@@ -1,0 +1,35 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Edrak: Maven Test",
+      "type": "shell",
+      "command": ".\\scripts\\maven-test.ps1",
+      "problemMatcher": []
+    },
+    {
+      "label": "Edrak: Maven Verify",
+      "type": "shell",
+      "command": ".\\scripts\\maven-verify.ps1",
+      "problemMatcher": []
+    },
+    {
+      "label": "Edrak: Maven Package",
+      "type": "shell",
+      "command": ".\\scripts\\maven-package.ps1",
+      "problemMatcher": []
+    },
+    {
+      "label": "Edrak: Start Local Infra",
+      "type": "shell",
+      "command": ".\\scripts\\local-up.ps1",
+      "problemMatcher": []
+    },
+    {
+      "label": "Edrak: Full Local Check",
+      "type": "shell",
+      "command": ".\\scripts\\full-local-check.ps1",
+      "problemMatcher": []
+    }
+  ]
+}
