@@ -1,0 +1,15 @@
+{
+  "java.configuration.updateBuildConfiguration": "automatic",
+  "java.compile.nullAnalysis.mode": "automatic",
+  "java.test.config": {
+    "name": "Edrak Test Profile",
+    "vmArgs": [
+      "-Dspring.profiles.active=test"
+    ]
+  },
+  "spring-boot.ls.problem.application-properties.enabled": true,
+  "spring-boot.ls.problem.java.enabled": true,
+  "files.exclude": {
+    "**/target": true
+  }
+}

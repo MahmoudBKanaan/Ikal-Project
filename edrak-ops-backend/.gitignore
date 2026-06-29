@@ -1,11 +1,52 @@
+# Maven / Java build output
 target/
+*.class
+*.jar
+*.war
+*.ear
+
+# Maven wrapper runtime cache is stored outside the repository by default.
+
+# IDE files
 .idea/
-.vscode/
 *.iml
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+
+# Logs
 *.log
+logs/
+
+# Local environment and secrets
 .env
 .env.*
 !.env.example
-docker/.data/
-src/main/resources/application-local.yml
+*.pem
+*.key
+*.crt
+*.p12
+*.jks
 
+# Spring Boot local overrides
+
+# Docker local data
+docker/.data/
+
+# Test and coverage reports
+coverage/
+.coverage
+jacoco.exec
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Temporary files
+*.tmp
+*.temp
+*.swp
+*.swo

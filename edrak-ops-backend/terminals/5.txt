@@ -1,0 +1,58 @@
+---
+pid: 18216
+cwd: "C:\Users\mbk73\Downloads\Edrak Ops Mgmt Project\edrak-ops-backend"
+command: "$env:JAVA_HOME = \"C:\\Users\\mbk73\\.jdks\\temurin-25\"; $env:PATH = \"$env:JAVA_HOME\\bin;$env:PATH\"; cd \"C:\\Users\\mbk73\\Downloads\\Edrak Ops Mgmt Project\\edrak-ops-backend\"; .\\mvnw.cmd -q test 2>&1; echo \"TEST_EXIT: $LASTEXITCODE\""
+started_at: 2026-06-28T18:04:15.016Z
+running_for_ms: 225062   
+---
+.\mvnw.cmd : WARNING: A restricted method in java.lang.System has been called
+At line:1 char:169
++ ...  Ops Mgmt Project\edrak-ops-backend"; .\mvnw.cmd -q test 2>&1; echo " ...
++                                           ~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (WARNING: A rest...has been called:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+WARNING: java.lang.System::load has been called by org.fusesource.jansi.internal.JansiLoader in an unnamed module 
+(file:/C:/Users/mbk73/.m2/wrapper/dists/apache-maven-3.9.10-bin/93fb1152/apache-maven-3.9.10/lib/jansi-2.4.2.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::staticFieldBase has been called by com.google.inject.internal.aop.HiddenClassDefiner (file:/C
+:/Users/mbk73/.m2/wrapper/dists/apache-maven-3.9.10-bin/93fb1152/apache-maven-3.9.10/lib/guice-5.1.0-classes.jar)
+WARNING: Please consider reporting this to the maintainers of class com.google.inject.internal.aop.HiddenClassDefiner
+WARNING: sun.misc.Unsafe::staticFieldBase will be removed in a future release
+21:04:30.007 [main] INFO org.testcontainers.DockerClientFactory -- Testcontainers version: 1.21.4
+21:04:30.897 [main] INFO org.testcontainers.dockerclient.DockerClientProviderStrategy -- Found Docker environment with local Npipe socket (npipe:////./pipe/docker_engine)
+21:04:30.918 [main] INFO org.testcontainers.DockerClientFactory -- Docker host IP address is localhost
+21:04:30.943 [main] INFO org.testcontainers.DockerClientFactory -- Connected to docker: 
+  Server Version: 29.5.3
+  API Version: 1.54
+  Operating System: Docker Desktop
+  Total Memory: 7896 MB
+  Labels: 
+    com.docker.desktop.address=npipe://\\.\pipe\docker_cli
+21:04:30.958 [main] INFO org.testcontainers.images.PullPolicy -- Image pull policy will be performed by: DefaultPullPolicy()
+21:04:30.961 [main] INFO org.testcontainers.utility.ImageNameSubstitutor -- Image name substitution will be performed by: DefaultImageNameSubstitutor (composite of 'ConfigurationFileImageNameSubstitutor' and 'PrefixingImageNameSubstitutor')
+21:04:31.129 [main] INFO tc.testcontainers/ryuk:0.12.0 -- Pulling docker image: testcontainers/ryuk:0.12.0. Please be patient; this may take some time but only needs to be done once.
+21:04:31.278 [main] INFO org.testcontainers.utility.RegistryAuthLocator -- Credential helper/store (docker-credential-desktop) does not have credentials for https://index.docker.io/v1/
+21:04:34.744 [docker-java-stream--1931961954] INFO tc.testcontainers/ryuk:0.12.0 -- Starting to pull image
+21:04:34.773 [docker-java-stream--1931961954] INFO tc.testcontainers/ryuk:0.12.0 -- Pulling image layers:  0 pending,  0 downloaded,  0 extracted, (0 bytes/0 bytes)
+21:04:37.359 [docker-java-stream--1931961954] INFO tc.testcontainers/ryuk:0.12.0 -- Pulling image layers:  2 pending,  1 downloaded,  0 extracted, (1 MB/? MB)
+21:04:38.061 [docker-java-stream--1931961954] INFO tc.testcontainers/ryuk:0.12.0 -- Pulling image layers:  1 pending,  2 downloaded,  0 extracted, (4 MB/? MB)
+21:04:38.464 [docker-java-stream--1931961954] INFO tc.testcontainers/ryuk:0.12.0 -- Pulling image layers:  1 pending,  2 downloaded,  1 extracted, (5 MB/? MB)
+21:04:38.658 [docker-java-stream--1931961954] INFO tc.testcontainers/ryuk:0.12.0 -- Pulling image layers:  1 pending,  2 downloaded,  2 extracted, (5 MB/? MB)
+21:04:40.659 [docker-java-stream--1931961954] INFO tc.testcontainers/ryuk:0.12.0 -- Pulling image layers:  0 pending,  3 downloaded,  2 extracted, (10 MB/11 MB)
+21:04:40.728 [docker-java-stream--1931961954] INFO tc.testcontainers/ryuk:0.12.0 -- Pulling image layers:  0 pending,  3 downloaded,  3 extracted, (10 MB/11 MB)
+21:04:40.749 [docker-java-stream--1931961954] INFO tc.testcontainers/ryuk:0.12.0 -- Pull complete. 3 layers, pulled in 6s (downloaded 10 MB at 1 MB/s)
+21:04:40.749 [main] INFO tc.testcontainers/ryuk:0.12.0 -- Image testcontainers/ryuk:0.12.0 pull took PT9.6200961S
+21:04:41.018 [main] INFO tc.testcontainers/ryuk:0.12.0 -- Creating container for image: testcontainers/ryuk:0.12.0
+21:04:42.917 [main] INFO tc.testcontainers/ryuk:0.12.0 -- Container testcontainers/ryuk:0.12.0 is starting: 348902e01ccbeb219cc43b2ddb5ed9ef1b8ca4e934ec564e3122b07bed05aa97
+21:04:44.556 [main] INFO tc.testcontainers/ryuk:0.12.0 -- Container testcontainers/ryuk:0.12.0 started in PT3.5381024S
+21:04:44.592 [main] INFO org.testcontainers.utility.RyukResourceReaper -- Ryuk started - will monitor and terminate Testcontainers containers on JVM exit
+21:04:44.592 [main] INFO org.testcontainers.DockerClientFactory -- Checking the system...
+21:04:44.593 [main] INFO org.testcontainers.DockerClientFactory -- ?? Docker server version should be at least 1.6.0
+21:04:44.608 [main] INFO tc.postgres:16 -- Creating container for image: postgres:16
+21:04:45.056 [main] INFO tc.postgres:16 -- Container postgres:16 is starting: a0e01d530f9038794976a1a375e8379c5a27ce6cf5c03175373e6f25200f1aea
+21:04:48.635 [main] INFO tc.postgres:16 -- Container postgres:16 started in PT4.0268584S
+21:04:48.636 [main] INFO tc.postgres:16 -- Container is started (JDBC URL: jdbc:postgresql://localhost:60999/edrak_ops_test?loggerLevel=OFF)
+TEST_EXIT: 0

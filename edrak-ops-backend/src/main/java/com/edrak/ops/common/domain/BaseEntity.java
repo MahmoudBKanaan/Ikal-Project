@@ -48,6 +48,12 @@ public abstract class BaseEntity {
         this.deletedBy = userId;
     }
 
+    public void restore(UUID userId) {
+        this.deletedAt = null;
+        this.deletedBy = null;
+        markUpdated(userId);
+    }
+
     public boolean isDeleted() {
         return deletedAt != null;
     }
