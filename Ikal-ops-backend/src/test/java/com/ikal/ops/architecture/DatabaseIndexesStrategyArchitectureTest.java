@@ -1,0 +1,67 @@
+package com.ikal.ops.architecture;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.Test;
+
+class DatabaseIndexesStrategyArchitectureTest {
+
+    private static final Path MIGRATION_DIR = Path.of("src/main/resources/db/migration");
+    private static final Pattern INDEX_NAME = Pattern.compile("CREATE\\s+INDEX\\s+([a-zA-Z0-9_]+)", Pattern.CASE_INSENSITIVE);
+    private static final Pattern KB_INDEX_NAME = Pattern.compile("ix_[a-z][a-z0-9_]*");
+
+    @Test
+    void migrationIndexesUseKnowledgeBaseNamingConvention() throws IOException {
+        String migrationSql = readAllMigrationSql();
+        var matcher = INDEX_NAME.matcher(migrationSql);
+        int indexCount = 0;
+
+        while (matcher.find()) {
+            indexCount++;
+            assertThat(matcher.group(1))
+                    .as("Database indexes must use ix_<table>_<column_or_rule>")
+                    .matches(KB_INDEX_NAME);
+        }
+
+        assertThat(indexCount).isGreaterThanOrEqualTo(10);
+    }
+
+    @Test
+    void foundationMigrationsDefineRequiredAccessPatternIndexes() throws IOException {
+        String migrationSql = readAllMigrationSql();
+
+        assertThat(migrationSql)
+                .contains("CREATE INDEX ix_brands_ikal_company_id ON brands (ikal_company_id)")
+                .contains("CREATE INDEX ix_legal_entities_ikal_company_id ON legal_entities (ikal_company_id)")
+                .contains("CREATE INDEX ix_legal_entities_brand_id ON legal_entities (brand_id)")
+                .contains("CREATE INDEX ix_brands_status ON brands (status)")
+                .contains("CREATE INDEX ix_legal_entities_status ON legal_entities (status)")
+                .contains("CREATE INDEX ix_audit_events_ikal_company_id_created_at")
+                .contains("CREATE INDEX ix_audit_events_actor_user_id_created_at")
+                .contains("CREATE INDEX ix_audit_events_request_id ON audit_events (request_id)")
+                .contains("CREATE INDEX ix_ikal_companies_deleted_at ON ikal_companies (deleted_at)");
+    }
+
+    private static String readAllMigrationSql() throws IOException {
+        try (Stream<Path> files = Files.list(MIGRATION_DIR)) {
+            return files.filter(path -> path.getFileName().toString().endsWith(".sql"))
+                    .sorted()
+                    .map(DatabaseIndexesStrategyArchitectureTest::readString)
+                    .collect(Collectors.joining(System.lineSeparator()));
+        }
+    }
+
+    private static String readString(Path path) {
+        try {
+            return Files.readString(path);
+        } catch (IOException exception) {
+            throw new IllegalStateException("Unable to read migration " + path, exception);
+        }
+    }
+}

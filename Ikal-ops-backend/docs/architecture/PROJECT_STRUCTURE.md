@@ -1,0 +1,86 @@
+# Project Structure
+
+```text
+ikal-ops-backend/
+  pom.xml
+  Dockerfile
+  docker/
+    docker-compose.local.yml
+  docs/
+    api/
+    architecture/
+    database/
+    security/
+  infra/
+    aws/
+    local/
+  scripts/
+  src/
+    main/
+      java/com/ikal/ops/
+        IkalOpsApplication.java
+        common/
+          api/
+          domain/
+          exception/
+          validation/
+          i18n/
+          audit/
+          config/
+        security/
+        audit/
+        organization/
+        legalentity/
+        brand/
+        outlet/
+        kitchen/
+        product/
+        menu/
+        order/
+        platformorder/
+        delivery/
+        inventory/
+        purchasing/
+        waste/
+        hr/
+        attendance/
+        payroll/
+        accounting/
+        zatca/
+        vat/
+        cashier/
+        crm/
+        loyalty/
+        wallet/
+        coupon/
+        complaint/
+        marketing/
+        social/
+        analytics/
+        bottleneck/
+        integration/
+        file/
+        notification/
+        devproject/
+      resources/
+        application.yml
+        db/migration/
+        i18n/
+        openapi/
+    test/
+      java/com/ikal/ops/
+      resources/
+```
+
+Each business module contains:
+
+```text
+domain/
+repository/
+service/
+api/
+dto/
+mapper/
+event/
+```
+
