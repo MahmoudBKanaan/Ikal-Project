@@ -1,0 +1,22 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "java",
+      "name": "Ikal Ops Backend",
+      "request": "launch",
+      "mainClass": "com.ikal.ops.IkalOpsApplication",
+      "projectName": "ikal-ops-backend",
+      "env": {
+        "SPRING_PROFILES_ACTIVE": "local",
+        "DB_HOST": "localhost",
+        "DB_PORT": "5432",
+        "DB_NAME": "ikal_ops",
+        "DB_USER": "ikal",
+        "DB_PASSWORD": "ikal_dev_password",
+        "OIDC_ISSUER_URI": "http://localhost:18080/realms/ikal-local",
+        "OIDC_AUDIENCE": "ikal-ops-api"
+      }
+    }
+  ]
+}
