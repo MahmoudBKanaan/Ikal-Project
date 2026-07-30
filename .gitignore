@@ -1,0 +1,47 @@
+# Generated build and dependency output
+**/target/
+**/node_modules/
+**/dist/
+**/build/
+**/coverage/
+**/.expo/
+**/.gradle/
+
+# Local runtime data
+**/.data/
+**/logs/
+*.log
+
+# Local secrets and overrides
+**/.env
+**/.env.*
+!**/.env.example
+**/*.pem
+**/*.key
+**/*.p12
+**/*.jks
+**/secrets/
+
+# IDE, operating-system, and temporary files
+**/.idea/
+*.iml
+.DS_Store
+Thumbs.db
+desktop.ini
+*.tmp
+*.temp
+*.swp
+*.swo
+~$*
+
+# Local project support and obsolete copies
+/agent-tools/
+/terminals/
+/OutDatedFiles/
+
+# Supplied transfer archives are not source-of-truth repository content
+/*.zip
+
+# Large editable Lugma UI exports are local design artifacts, not repository content
+/LugmaMobileApp/LugmaAppUI.ai
+/LugmaMobileApp/LugmaAppUI.pdf

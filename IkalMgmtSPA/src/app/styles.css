@@ -1,0 +1,251 @@
+:root {
+  font-family:
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+  color: CanvasText;
+  background: Canvas;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 20rem;
+  min-height: 100vh;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+.app-shell {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  padding: 2rem;
+}
+
+.foundation-card {
+  width: min(100%, 48rem);
+  padding: 2rem;
+  border: 1px solid currentColor;
+  border-radius: 0.5rem;
+}
+
+.foundation-card h1 {
+  margin-block: 0.25rem 1rem;
+}
+
+.eyebrow {
+  margin: 0;
+  font-weight: 700;
+}
+
+.foundation-card dl {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  margin-block: 2rem 0;
+}
+
+.foundation-card dl div {
+  min-width: 0;
+}
+
+.foundation-card dt {
+  font-weight: 700;
+}
+
+.foundation-card dd {
+  margin: 0.25rem 0 0;
+  overflow-wrap: anywhere;
+}
+
+.orders-board-page {
+  width: 100%;
+  padding: var(--space-6, 1.5rem);
+}
+
+.orders-filter-bar {
+  display: grid;
+  gap: var(--space-4, 1rem);
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  margin-block: var(--space-5, 1.25rem);
+}
+
+.orders-filter-bar label {
+  display: grid;
+  gap: var(--space-2, 0.5rem);
+  font-weight: 600;
+}
+
+.orders-filter-bar input,
+.orders-filter-bar select {
+  min-height: 2.75rem;
+  padding-inline: var(--space-3, 0.75rem);
+}
+
+.order-board-columns {
+  display: grid;
+  gap: var(--space-4, 1rem);
+  grid-auto-columns: minmax(18rem, 1fr);
+  grid-auto-flow: column;
+  overflow-x: auto;
+  padding-block-end: var(--space-3, 0.75rem);
+}
+
+.order-board-columns > section {
+  min-width: 0;
+}
+
+.order-card-grid {
+  display: grid;
+  gap: var(--space-4, 1rem);
+  grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+  padding: 0;
+  list-style: none;
+}
+
+.order-card {
+  display: grid;
+  gap: var(--space-2, 0.5rem);
+  height: 100%;
+  padding: var(--space-4, 1rem);
+  border: 1px solid currentColor;
+  border-radius: var(--radius-md, 0.5rem);
+}
+
+.order-card h3 {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 1rem;
+}
+
+.order-status-chip {
+  width: fit-content;
+  padding: 0.25rem 0.625rem;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-weight: 700;
+}
+
+.order-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2, 0.5rem);
+}
+
+.orders-board-page nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3, 0.75rem);
+  align-items: center;
+  margin-block-start: var(--space-5, 1.25rem);
+}
+
+@media (max-width: 47.99rem) {
+  .orders-board-page {
+    padding: var(--space-4, 1rem);
+  }
+
+  .orders-filter-bar,
+  .order-card-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .order-board-columns {
+    display: block;
+    overflow-x: visible;
+  }
+
+  .order-board-columns > section {
+    margin-block-end: var(--space-5, 1.25rem);
+  }
+}
+
+.order-detail-page {
+  width: 100%;
+  padding: var(--space-6, 1.5rem);
+}
+
+.order-detail-layout {
+  display: grid;
+  gap: var(--space-5, 1.25rem);
+  grid-template-columns: minmax(15rem, 1fr) minmax(20rem, 2fr) minmax(
+      14rem,
+      1fr
+    );
+}
+
+.order-detail-summary,
+.order-detail-layout > section,
+.order-detail-layout > aside {
+  padding: var(--space-4, 1rem);
+  border: 1px solid currentColor;
+  border-radius: var(--radius-md, 0.5rem);
+}
+
+.order-detail-summary dl,
+.order-detail-layout aside dl {
+  display: grid;
+  gap: var(--space-3, 0.75rem);
+}
+
+.order-detail-summary dl div,
+.order-detail-layout aside dl div {
+  display: grid;
+  gap: var(--space-1, 0.25rem);
+}
+
+.order-detail-summary dd,
+.order-detail-layout aside dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.order-detail-items {
+  display: grid;
+  gap: var(--space-3, 0.75rem);
+  padding: 0;
+  list-style: none;
+}
+
+.order-detail-items > li {
+  padding: var(--space-3, 0.75rem);
+  border: 1px solid currentColor;
+  border-radius: var(--radius-sm, 0.375rem);
+}
+
+@media (max-width: 63.99rem) {
+  .order-detail-layout {
+    grid-template-columns: minmax(14rem, 1fr) minmax(20rem, 2fr);
+  }
+
+  .order-detail-layout > aside {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 47.99rem) {
+  .order-detail-page {
+    padding: var(--space-4, 1rem);
+  }
+
+  .order-detail-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .order-detail-layout > aside {
+    grid-column: auto;
+  }
+}

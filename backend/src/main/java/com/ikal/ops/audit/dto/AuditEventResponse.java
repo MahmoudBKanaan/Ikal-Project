@@ -1,0 +1,29 @@
+package com.ikal.ops.audit.dto;
+
+import com.fasterxml.jackson.annotation.JsonFormat;
+import java.time.Instant;
+import java.util.UUID;
+
+public record AuditEventResponse(
+        UUID id,
+        UUID ikalCompanyId,
+        UUID legalEntityId,
+        UUID brandId,
+        UUID actorUserId,
+        String action,
+        String resourceType,
+        UUID resourceId,
+        String ipAddress,
+        String userAgent,
+        UUID requestId,
+        String detailsJson,
+        @JsonFormat(shape = JsonFormat.Shape.STRING) Instant createdAt
+) {
+    public AuditEventResponse(
+            UUID id, UUID ikalCompanyId, UUID legalEntityId, UUID actorUserId, String action,
+            String resourceType, UUID resourceId, String ipAddress, String userAgent,
+            UUID requestId, String detailsJson, Instant createdAt) {
+        this(id, ikalCompanyId, legalEntityId, null, actorUserId, action, resourceType,
+                resourceId, ipAddress, userAgent, requestId, detailsJson, createdAt);
+    }
+}

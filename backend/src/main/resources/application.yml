@@ -1,0 +1,152 @@
+spring:
+  application:
+    name: ikal-ops-backend
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:ikal_ops}
+    username: ${DB_USER:ikal}
+    password: ${DB_PASSWORD:ikal_dev_password}
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
+    serialization:
+      write-dates-as-timestamps: false
+  messages:
+    basename: i18n/messages
+  servlet:
+    multipart:
+      max-file-size: ${MAX_UPLOAD_FILE_SIZE:10MB}
+      max-request-size: ${MAX_REQUEST_BODY_SIZE:10MB}
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${OIDC_ISSUER_URI:https://issuer.example.com}
+
+server:
+  port: 8080
+  # Safe defaults for all profiles (SKB §15.2 / §15.4):
+  # - never expose stack traces
+  # - never expose SQL / exception messages (include-message: never)
+  # - never expose token contents via default error pages (include-message: never)
+  # - never expose internal secret references via default error pages (include-message: never)
+  # Production/staging restate these explicitly; never override to always in production.
+  error:
+    include-message: never
+    include-binding-errors: never
+    include-stacktrace: never
+    include-exception: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: when_authorized
+
+logging:
+  pattern:
+    level: "%5p [requestId:%X{requestId:-none}]"
+
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+ikal:
+  security:
+    # Stateless bearer JWT is the default. Enabling browser cookie sessions automatically enables CSRF protection.
+    cookie-sessions-enabled: ${COOKIE_SESSIONS_ENABLED:false}
+    public-form-captcha:
+      enabled: ${PUBLIC_FORM_CAPTCHA_ENABLED:false}
+  http:
+    max-request-body-size: ${MAX_REQUEST_BODY_SIZE:10MB}
+    # Safe client IP resolution: only trust X-Forwarded-For / X-Real-IP / Forwarded when true
+    # and the app sits behind a reverse proxy that overwrites those headers.
+    trust-forwarded-headers: ${IKAL_TRUST_FORWARDED_HEADERS:false}
+  rate-limit:
+    default:
+      maximum-requests: ${RATE_LIMIT_DEFAULT_MAXIMUM_REQUESTS:100}
+      window: ${RATE_LIMIT_DEFAULT_WINDOW:PT1M}
+      fail-closed: ${RATE_LIMIT_DEFAULT_FAIL_CLOSED:false}
+    otp:
+      request:
+        maximum-requests: ${OTP_REQUEST_RATE_LIMIT_MAXIMUM_REQUESTS:5}
+        window: ${OTP_REQUEST_RATE_LIMIT_WINDOW:PT15M}
+      verify:
+        maximum-requests: ${OTP_VERIFY_RATE_LIMIT_MAXIMUM_REQUESTS:10}
+        window: ${OTP_VERIFY_RATE_LIMIT_WINDOW:PT15M}
+    public-form:
+      contact:
+        maximum-requests: ${CONTACT_FORM_RATE_LIMIT_MAXIMUM_REQUESTS:5}
+        window: ${CONTACT_FORM_RATE_LIMIT_WINDOW:PT1H}
+      job-application:
+        maximum-requests: ${JOB_APPLICATION_RATE_LIMIT_MAXIMUM_REQUESTS:3}
+        window: ${JOB_APPLICATION_RATE_LIMIT_WINDOW:PT1H}
+      complaint:
+        maximum-requests: ${COMPLAINT_FORM_RATE_LIMIT_MAXIMUM_REQUESTS:10}
+        window: ${COMPLAINT_FORM_RATE_LIMIT_WINDOW:PT1H}
+      rating:
+        maximum-requests: ${RATING_FORM_RATE_LIMIT_MAXIMUM_REQUESTS:10}
+        window: ${RATING_FORM_RATE_LIMIT_WINDOW:PT1H}
+    login:
+      internal:
+        maximum-requests: ${INTERNAL_LOGIN_RATE_LIMIT_MAXIMUM_REQUESTS:10}
+        window: ${INTERNAL_LOGIN_RATE_LIMIT_WINDOW:PT15M}
+      customer:
+        maximum-requests: ${CUSTOMER_LOGIN_RATE_LIMIT_MAXIMUM_REQUESTS:15}
+        window: ${CUSTOMER_LOGIN_RATE_LIMIT_WINDOW:PT15M}
+      google:
+        maximum-requests: ${GOOGLE_LOGIN_RATE_LIMIT_MAXIMUM_REQUESTS:20}
+        window: ${GOOGLE_LOGIN_RATE_LIMIT_WINDOW:PT15M}
+      apple:
+        maximum-requests: ${APPLE_LOGIN_RATE_LIMIT_MAXIMUM_REQUESTS:20}
+        window: ${APPLE_LOGIN_RATE_LIMIT_WINDOW:PT15M}
+    file-upload:
+      applicant-cv:
+        maximum-requests: ${APPLICANT_CV_UPLOAD_RATE_LIMIT_MAXIMUM_REQUESTS:3}
+        window: ${APPLICANT_CV_UPLOAD_RATE_LIMIT_WINDOW:PT1H}
+      customer-attachment:
+        maximum-requests: ${CUSTOMER_ATTACHMENT_UPLOAD_RATE_LIMIT_MAXIMUM_REQUESTS:10}
+        window: ${CUSTOMER_ATTACHMENT_UPLOAD_RATE_LIMIT_WINDOW:PT1H}
+      content-image:
+        maximum-requests: ${CONTENT_IMAGE_UPLOAD_RATE_LIMIT_MAXIMUM_REQUESTS:30}
+        window: ${CONTENT_IMAGE_UPLOAD_RATE_LIMIT_WINDOW:PT1H}
+      sensitive-document:
+        maximum-requests: ${SENSITIVE_DOCUMENT_UPLOAD_RATE_LIMIT_MAXIMUM_REQUESTS:10}
+        window: ${SENSITIVE_DOCUMENT_UPLOAD_RATE_LIMIT_WINDOW:PT1H}
+  api:
+    base-path: /api/v1
+    audience: ${OIDC_AUDIENCE:ikal-ops-api}
+    # Maximum page-size enforcement (SKB §9.5). Oversized page/size requests are rejected.
+    pagination:
+      max-page-size: ${IKAL_API_MAX_PAGE_SIZE:100}
+      default-page-size: ${IKAL_API_DEFAULT_PAGE_SIZE:20}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000}
+  auth:
+    login-throttle:
+      maximum-failures: ${LOGIN_THROTTLE_MAXIMUM_FAILURES:5}
+      window: ${LOGIN_THROTTLE_WINDOW:PT15M}
+    login-risk:
+      maximum-failures: ${LOGIN_RISK_MAXIMUM_FAILURES:5}
+      lock-duration: ${LOGIN_RISK_LOCK_DURATION:PT30M}
+    google:
+      client-id: ${GOOGLE_OAUTH_CLIENT_ID:}
+    apple:
+      client-ids: ${APPLE_OAUTH_CLIENT_IDS:}

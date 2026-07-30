@@ -1,0 +1,468 @@
+name: Ikal Project CI
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - develop
+      - development
+      - "feature/**"
+      - "bugfix/**"
+      - "hotfix/**"
+      - "release/**"
+  pull_request:
+    branches:
+      - main
+      - develop
+      - development
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ikal-project-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  project-layout:
+    name: Validate project structure
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          lfs: true
+
+      - name: Verify required project components
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f "Project Knowledge Base KB.txt"
+          test -f "backend/pom.xml"
+          test -f "backend/mvnw"
+          test -d "IkalFoodsSPA"
+          test -d "IkalMgmtSPA"
+          test -d "LugmaMobileApp"
+
+      - name: Record frontend implementation state
+        shell: bash
+        run: |
+          {
+            echo "## Frontend build discovery"
+            for app in IkalFoodsSPA IkalMgmtSPA LugmaMobileApp; do
+              if [[ -f "${app}/package.json" ]]; then
+                echo "- ${app}: application manifest found"
+              else
+                echo "- ${app}: design/specification source only; build job pending scaffold"
+              fi
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  ifm-frontend-verify:
+    name: IFM frontend verification
+    needs: project-layout
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: IkalMgmtSPA
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          lfs: true
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11.9.0
+          run_install: false
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: IkalMgmtSPA/.node-version
+          cache: pnpm
+          cache-dependency-path: IkalMgmtSPA/pnpm-lock.yaml
+
+      - name: Install exact locked dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Reject lockfile drift
+        run: git diff --exit-code -- pnpm-lock.yaml
+
+      - name: Validate Conventional Commits
+        if: github.event_name == 'pull_request'
+        run: >-
+          pnpm commitlint
+          --from "${{ github.event.pull_request.base.sha }}"
+          --to "${{ github.event.pull_request.head.sha }}"
+          --verbose
+
+      - name: Run IFM quality gate
+        run: pnpm check
+
+      - name: Publish API compatibility summary
+        run: cat reports/api-compatibility.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Verify checked-in OpenAPI generation state
+        shell: bash
+        run: |
+          shopt -s nullglob
+          snapshots=(contracts/openapi/staging-v*.json)
+          if (( ${#snapshots[@]} == 0 )); then
+            test ! -f src/shared/api/generated/schema.d.ts
+            echo "Staging OpenAPI baseline remains explicitly blocked."
+          else
+            snapshot="$(printf '%s\n' "${snapshots[@]}" | sort -V | tail -n 1)"
+            IFM_OPENAPI_SNAPSHOT="$snapshot" pnpm api:verify
+          fi
+
+      - name: Reject unreviewed structural OpenAPI breaks
+        if: github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          candidate="$(find contracts/openapi -maxdepth 1 -name 'staging-v*.json' -print | sort -V | tail -n 1)"
+          baseline="$(git ls-tree -r --name-only "${{ github.event.pull_request.base.sha }}" -- contracts/openapi |
+            grep -E '^contracts/openapi/staging-v[0-9]+\.json$' |
+            sort -V |
+            tail -n 1 || true)"
+          if [[ -n "$baseline" && -n "$candidate" && "$baseline" != "$candidate" ]]; then
+            git show "${{ github.event.pull_request.base.sha }}:$baseline" > "$RUNNER_TEMP/ifm-openapi-baseline.json"
+            node scripts/openapi/breaking-change-check.mjs \
+              "$RUNNER_TEMP/ifm-openapi-baseline.json" \
+              "$candidate"
+          fi
+
+      - name: Enforce IFM coverage thresholds
+        run: pnpm test:coverage
+
+      - name: Install Playwright browser
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Run desktop/mobile browser tests
+        run: pnpm test:e2e
+
+      - name: Build component documentation
+        run: pnpm storybook:build
+
+      - name: Audit production dependencies
+        run: pnpm dependency:audit
+
+      - name: Enforce production dependency licenses
+        run: pnpm dependency:licenses
+
+      - name: Upload browser test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ifm-playwright-report
+          path: IkalMgmtSPA/playwright-report/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload API compatibility evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ifm-api-compatibility
+          path: IkalMgmtSPA/reports/api-compatibility.*
+          if-no-files-found: warn
+          retention-days: 30
+
+  backend-verify:
+    name: Backend clean verification
+    needs: project-layout
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: ikal_ops
+          POSTGRES_USER: ikal
+          POSTGRES_PASSWORD: ikal_ci_password
+          POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C.UTF-8"
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ikal -d ikal_ops"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      SPRING_PROFILES_ACTIVE: test
+      MAVEN_OPTS: -Dfile.encoding=UTF-8
+      DB_HOST: localhost
+      DB_PORT: "5432"
+      DB_NAME: ikal_ops
+      DB_USER: ikal
+      DB_PASSWORD: ikal_ci_password
+      TEST_DB_URL: jdbc:postgresql://localhost:5432/ikal_ops
+      TEST_DB_USER: ikal
+      TEST_DB_PASSWORD: ikal_ci_password
+      REDIS_HOST: localhost
+      REDIS_PORT: "6379"
+      OIDC_ISSUER_URI: http://localhost:18080/realms/ikal-test
+      OIDC_AUDIENCE: ikal-ops-api-test
+      TEST_OIDC_ISSUER_URI: http://localhost:18080/realms/ikal-test
+      TEST_OIDC_AUDIENCE: ikal-ops-api-test
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+
+      - name: Make Maven Wrapper executable
+        run: chmod +x ./mvnw
+
+      - name: Run authoritative clean verification
+        run: ./mvnw -B -ntp clean verify -Dspring.profiles.active=test
+
+      - name: Upload unit-test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-reports
+          path: backend/target/surefire-reports/
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Upload integration-test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: integration-test-reports
+          path: backend/target/failsafe-reports/
+          if-no-files-found: warn
+          retention-days: 7
+
+  flyway-validation:
+    name: Flyway migration validation
+    needs: project-layout
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: ikal_flyway_validation
+          POSTGRES_USER: ikal
+          POSTGRES_PASSWORD: ikal_ci_password
+          POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C.UTF-8"
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ikal -d ikal_flyway_validation"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+
+      - name: Make Maven Wrapper executable
+        run: chmod +x ./mvnw
+
+      - name: Migrate and validate clean PostgreSQL schema
+        run: >-
+          ./mvnw -B -ntp
+          -Dflyway.url=jdbc:postgresql://localhost:5432/ikal_flyway_validation
+          -Dflyway.user=ikal
+          -Dflyway.password=ikal_ci_password
+          -Dflyway.locations=filesystem:src/main/resources/db/migration
+          flyway:migrate flyway:validate
+
+  dependency-security:
+    name: Backend dependency vulnerability scan
+    needs: project-layout
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    permissions:
+      contents: read
+      security-events: write
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+
+      - name: Make Maven Wrapper executable
+        run: chmod +x ./mvnw
+
+      - name: Scan dependencies
+        shell: bash
+        run: |
+          nvd_args=()
+          if [[ -n "${NVD_API_KEY:-}" ]]; then
+            nvd_args+=("-DnvdApiKey=${NVD_API_KEY}")
+          fi
+          ./mvnw -B -ntp \
+            org.owasp:dependency-check-maven:12.2.2:check \
+            -DfailBuildOnCVSS=7 \
+            -Dformats=HTML,JSON \
+            "${nvd_args[@]}"
+
+      - name: Upload vulnerability reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dependency-vulnerability-reports
+          path: |
+            backend/target/dependency-check-report.html
+            backend/target/dependency-check-report.json
+          if-no-files-found: warn
+          retention-days: 14
+
+  management-spa:
+    name: Management SPA verification
+    needs: project-layout
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      VITE_APP_ENV: development
+      VITE_API_BASE_URL: https://api-ci.invalid
+      VITE_RELEASE_ID: ci-${{ github.sha }}
+      VITE_ENABLE_API_MOCKS: "true"
+    defaults:
+      run:
+        working-directory: IkalMgmtSPA
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Set up pnpm 11.9.0
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11.9.0
+          run_install: false
+
+      - name: Set up Node.js 24.14.0
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24.14.0
+          cache: pnpm
+          cache-dependency-path: IkalMgmtSPA/pnpm-lock.yaml
+
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run Management SPA quality suite
+        run: pnpm check
+
+      - name: Audit production dependencies
+        run: pnpm dependency:audit
+
+      - name: Install Chromium for browser tests
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Run browser end-to-end tests
+        run: pnpm test:e2e
+
+      - name: Upload browser-test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: management-spa-playwright-report
+          path: IkalMgmtSPA/playwright-report/
+          if-no-files-found: warn
+          retention-days: 7
+
+  backend-container:
+    name: Backend package and container
+    needs:
+      - backend-verify
+      - flyway-validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+
+      - name: Make Maven Wrapper executable
+        run: chmod +x ./mvnw
+
+      - name: Package verified application
+        run: ./mvnw -B -ntp package -DskipTests
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build validation image
+        uses: docker/build-push-action@v6
+        with:
+          context: backend
+          file: backend/Dockerfile
+          push: false
+          load: true
+          tags: ikal-ops-backend:ci-${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Inspect built image
+        shell: bash
+        run: |
+          image="ikal-ops-backend:ci-${GITHUB_SHA}"
+          docker image inspect "$image"
+          test "$(docker image inspect "$image" --format '{{ index .Config.Entrypoint 0 }}')" = "java"
+          docker image inspect "$image" --format '{{ json .Config.ExposedPorts }}' |
+            grep -q '"8080/tcp"'

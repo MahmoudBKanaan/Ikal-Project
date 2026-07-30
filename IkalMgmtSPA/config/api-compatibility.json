@@ -1,0 +1,34 @@
+{
+  "operations": [
+    {
+      "operationId": "login",
+      "method": "POST",
+      "path": "/api/v1/auth/login",
+      "status": "implemented",
+      "evidence": "src/shared/auth/auth-client.ts"
+    },
+    {
+      "operationId": "refresh",
+      "method": "POST",
+      "path": "/api/v1/auth/refresh",
+      "status": "partial",
+      "evidence": "P0D-004 blocks credential mechanism"
+    },
+    {
+      "operationId": "logout",
+      "method": "POST",
+      "path": "/api/v1/auth/logout",
+      "status": "partial",
+      "evidence": "P0D-004 blocks credential mechanism"
+    },
+    {
+      "operationId": "currentSession",
+      "method": "GET",
+      "path": "/api/v1/auth/session",
+      "status": "implemented",
+      "evidence": "backend CurrentUserSessionController"
+    }
+  ],
+  "statuses": ["implemented", "partial", "missing", "deprecated"],
+  "note": "Add an entry when an IFM operation is introduced. Operation IDs must match the frozen staging OpenAPI baseline."
+}
