@@ -1,0 +1,38 @@
+name: Test Reports
+
+on:
+  workflow_run:
+    workflows:
+      - Backend Unit Tests
+      - Backend Integration Tests
+    types:
+      - completed
+
+permissions:
+  actions: read
+  checks: write
+  contents: read
+
+concurrency:
+  group: test-reports-${{ github.event.workflow_run.id }}
+  cancel-in-progress: false
+
+jobs:
+  publish-test-report:
+    name: Publish JUnit test report
+    if: github.event.workflow_run.conclusion != 'cancelled'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      # Do not check out or execute code from the triggering workflow. The
+      # reporter reads only the retained JUnit XML artifact.
+      - name: Publish unit or integration test results
+        uses: dorny/test-reporter@v3
+        with:
+          artifact: ${{ github.event.workflow_run.name == 'Backend Unit Tests' && 'unit-test-reports' || 'integration-test-reports' }}
+          name: ${{ github.event.workflow_run.name == 'Backend Unit Tests' && 'Unit Test Results' || 'Integration Test Results' }}
+          path: "**/*.xml"
+          reporter: java-junit
+          fail-on-error: true
+          fail-on-empty: true

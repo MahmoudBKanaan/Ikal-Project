@@ -1,0 +1,25 @@
+# Preserve the large editable design sources without exceeding GitHub's normal
+# per-file Git object limit.
+*.ai filter=lfs diff=lfs merge=lfs -text
+*.pdf filter=lfs diff=lfs merge=lfs -text
+
+# Treat design and office deliverables as binary so Git never performs text
+# conversion or produces meaningless line-based diffs.
+*.doc binary
+*.docx binary
+*.xls binary
+*.xlsx binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+
+# This authoritative export contains embedded carriage-return table separators.
+Project*Knowledge*Base.txt binary
+
+# Keep shell scripts executable and line-ending stable on Linux runners.
+*.sh text eol=lf
+mvnw text eol=lf
+
+# Keep Windows scripts native on Windows.
+*.cmd text eol=crlf
+*.ps1 text eol=crlf

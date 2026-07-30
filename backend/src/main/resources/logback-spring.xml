@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+    <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+
+    <springProperty scope="context" name="applicationName" source="spring.application.name" defaultValue="ikal-ops-backend"/>
+
+    <!--
+      Structured JSON console logging (LogstashEncoder).
+      Ensure request ID is included in structured logs (SKB §9.5 / RequestContext MDC).
+      Ensure correlation ID is included in structured logs (SKB §15.5 / RequestContext MDC).
+      RequestContextFilter puts MDC keys "requestId" and "correlationId" per request;
+      includeMdcKeyName whitelists those keys as top-level JSON fields on every log line.
+    -->
+    <appender name="STRUCTURED_CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder class="net.logstash.logback.encoder.LogstashEncoder">
+            <customFields>{"application":"${applicationName}"}</customFields>
+            <!-- Ensure request ID is included in structured logs -->
+            <includeMdcKeyName>requestId</includeMdcKeyName>
+            <!-- Ensure correlation ID is included in structured logs -->
+            <includeMdcKeyName>correlationId</includeMdcKeyName>
+            <fieldNames>
+                <timestamp>timestamp</timestamp>
+                <level>level</level>
+                <logger>logger</logger>
+                <thread>thread</thread>
+                <message>message</message>
+                <stackTrace>stackTrace</stackTrace>
+            </fieldNames>
+            <throwableConverter class="net.logstash.logback.stacktrace.ShortenedThrowableConverter">
+                <maxDepthPerThrowable>30</maxDepthPerThrowable>
+                <maxLength>4096</maxLength>
+                <shortenedClassNameLength>40</shortenedClassNameLength>
+                <rootCauseFirst>true</rootCauseFirst>
+            </throwableConverter>
+        </encoder>
+    </appender>
+
+    <root level="INFO">
+        <appender-ref ref="STRUCTURED_CONSOLE"/>
+    </root>
+</configuration>

@@ -1,0 +1,68 @@
+name: Code Style
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - develop
+      - development
+      - "feature/**"
+      - "bugfix/**"
+      - "hotfix/**"
+      - "release/**"
+  pull_request:
+    branches:
+      - main
+      - develop
+
+permissions:
+  contents: read
+
+concurrency:
+  group: code-style-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  code-style:
+    name: Selected formatter or Checkstyle verification
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Make Maven Wrapper executable
+        run: chmod +x ./mvnw
+
+      - name: Detect selected code-style tool
+        id: style-tool
+        shell: bash
+        run: |
+          if grep -q '<artifactId>maven-checkstyle-plugin</artifactId>' pom.xml; then
+            echo "name=checkstyle" >> "$GITHUB_OUTPUT"
+          elif grep -q '<artifactId>spotless-maven-plugin</artifactId>' pom.xml; then
+            echo "name=spotless" >> "$GITHUB_OUTPUT"
+          else
+            echo "name=none" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Verify Checkstyle
+        if: steps.style-tool.outputs.name == 'checkstyle'
+        run: ./mvnw -B -ntp checkstyle:check
+
+      - name: Verify Spotless formatting
+        if: steps.style-tool.outputs.name == 'spotless'
+        run: ./mvnw -B -ntp spotless:check
+
+      - name: Record that no style tool is selected
+        if: steps.style-tool.outputs.name == 'none'
+        run: echo "No formatter or Checkstyle ruleset is selected in pom.xml." >> "$GITHUB_STEP_SUMMARY"

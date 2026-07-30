@@ -1,0 +1,416 @@
+:root {
+  /* Provisional structural tokens. Approval remains gated by P0D-002. */
+  --ifm-compact-max: 63.999rem;
+  --ifm-mobile-max: 47.999rem;
+  --ifm-sidebar-width: 16rem;
+  --ifm-rail-width: 4.5rem;
+  --ifm-touch-target: 2.75rem;
+}
+
+.management-shell {
+  display: grid;
+  grid-template-columns: var(--ifm-sidebar-width) minmax(0, 1fr);
+  min-height: 100vh;
+}
+.desktop-sidebar {
+  border-inline-end: 1px solid currentColor;
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+  padding: 1rem;
+}
+.desktop-sidebar nav {
+  display: grid;
+  gap: 0.5rem;
+}
+.shell-workspace {
+  min-width: 0;
+}
+.top-app-bar {
+  align-items: center;
+  border-block-end: 1px solid currentColor;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  min-height: 4rem;
+  padding: 0.5rem 1rem;
+}
+.top-app-bar .active-scope {
+  margin-inline-end: auto;
+}
+.mobile-brand,
+.mobile-navigation {
+  display: none;
+}
+.mobile-navigation button,
+.mobile-navigation a,
+.desktop-sidebar button,
+.desktop-sidebar a,
+.top-app-bar button {
+  align-items: center;
+  display: flex;
+  justify-content: center;
+  min-height: var(--ifm-touch-target);
+}
+.dashboard-page {
+  padding: clamp(1rem, 3vw, 2rem);
+}
+.dashboard-layout {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr);
+}
+.dashboard-layout > * {
+  border: 1px solid currentColor;
+  border-radius: 0.5rem;
+  padding: 1rem;
+}
+.dashboard-kpi-grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+}
+.dashboard-kpi-grid > div,
+.dashboard-panel {
+  border: 1px solid currentColor;
+  border-radius: 0.5rem;
+  padding: 1rem;
+}
+.dashboard-kpi-grid dd {
+  font-size: 1.5rem;
+  font-weight: 700;
+  margin-inline: 0;
+}
+.dashboard-compact-chart {
+  display: grid;
+  gap: 0.5rem;
+}
+.brand-selector-page {
+  padding: clamp(1rem, 3vw, 2rem);
+}
+.brand-card-grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  list-style: none;
+  padding: 0;
+}
+.brand-card {
+  align-items: start;
+  display: grid;
+  gap: 0.5rem;
+  min-height: var(--ifm-touch-target);
+  padding: 1rem;
+  text-align: start;
+  width: 100%;
+}
+.legal-entity-selector-page {
+  padding: clamp(1rem, 3vw, 2rem);
+}
+.legal-entity-card-grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  list-style: none;
+  padding: 0;
+}
+.legal-entity-card {
+  display: grid;
+  gap: 0.5rem;
+  min-height: var(--ifm-touch-target);
+  padding: 1rem;
+  text-align: start;
+  width: 100%;
+}
+.branch-selector-page {
+  padding: clamp(1rem, 3vw, 2rem);
+}
+.branch-card-grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  list-style: none;
+  padding: 0;
+}
+.branch-card {
+  border: 1px solid currentColor;
+  border-radius: 0.5rem;
+  padding: 1rem;
+}
+.branch-card button {
+  min-height: var(--ifm-touch-target);
+}
+.menu-list-page {
+  padding: clamp(1rem, 3vw, 2rem);
+}
+
+.item-editor-form {
+  display: grid;
+  gap: var(--space-5);
+  max-inline-size: 72rem;
+}
+
+.item-editor-fields {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.item-editor-fields label {
+  display: grid;
+  gap: var(--space-2);
+}
+
+@media (max-width: 48rem) {
+  .item-editor-fields {
+    grid-template-columns: 1fr;
+  }
+}
+
+.price-editor-page {
+  padding: clamp(1rem, 3vw, 2rem);
+}
+
+.price-editor-page > header {
+  align-items: center;
+  display: flex;
+  gap: var(--space-4);
+  justify-content: space-between;
+}
+
+.price-card-grid {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+  list-style: none;
+  padding: 0;
+}
+
+.price-editor-form {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-block: var(--space-5);
+}
+
+.modifier-editor-page {
+  padding: clamp(1rem, 3vw, 2rem);
+}
+
+.modifier-editor-form {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.modifier-editor-form fieldset,
+.modifier-editor-form label {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.modifier-card-grid {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  list-style: none;
+  padding: 0;
+}
+
+.modifier-card {
+  border: 1px solid currentColor;
+  border-radius: var(--radius-md);
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+}
+
+.modifier-draft-preview {
+  border: 2px dashed currentColor;
+  border-radius: var(--radius-md);
+  margin-block: var(--space-5);
+  padding: var(--space-4);
+}
+
+.modifier-draft-preview > header {
+  align-items: center;
+  display: flex;
+  gap: var(--space-3);
+  justify-content: space-between;
+}
+
+.offers-editor-page {
+  padding: clamp(1rem, 3vw, 2rem);
+}
+
+.offers-contract-state {
+  border: 1px solid currentColor;
+  border-radius: var(--radius-md);
+  display: grid;
+  gap: var(--space-3);
+  max-inline-size: 60rem;
+  padding: clamp(1rem, 3vw, 2rem);
+}
+
+.price-editor-form label {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.price-card {
+  border: 1px solid currentColor;
+  border-radius: var(--radius-md);
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+.price-card dl,
+.price-actions {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.price-card dl > div {
+  display: flex;
+  justify-content: space-between;
+}
+
+@media (max-width: 48rem) {
+  .price-editor-page > header {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .price-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .price-editor-form {
+    grid-template-columns: 1fr;
+  }
+
+  .modifier-editor-form {
+    grid-template-columns: 1fr;
+  }
+}
+.menu-list-page > header {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+}
+.menu-card-grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  list-style: none;
+  padding: 0;
+}
+.menu-card {
+  border: 1px solid currentColor;
+  border-radius: 0.5rem;
+  padding: 1rem;
+}
+.menu-card button {
+  min-height: var(--ifm-touch-target);
+}
+.auth-shell {
+  display: grid;
+  gap: 2rem;
+  margin-inline: auto;
+  max-width: 32rem;
+  min-height: 100vh;
+  padding: 1rem;
+}
+.auth-shell header {
+  display: flex;
+  justify-content: space-between;
+}
+.login-card {
+  align-self: center;
+  border: 1px solid currentColor;
+  border-radius: 0.5rem;
+  padding: clamp(1rem, 4vw, 2rem);
+}
+.login-card form {
+  display: grid;
+  gap: 0.75rem;
+}
+.login-card input,
+.login-card button {
+  min-height: var(--ifm-touch-target);
+  width: 100%;
+}
+.otp-code-input {
+  position: relative;
+}
+.otp-code-cells {
+  display: grid;
+  direction: ltr;
+  gap: 0.5rem;
+  grid-template-columns: repeat(6, minmax(2.75rem, 1fr));
+}
+.otp-code-cell {
+  align-items: center;
+  border: 1px solid currentColor;
+  display: flex;
+  justify-content: center;
+  min-height: var(--ifm-touch-target);
+}
+.otp-code-logical-input {
+  inset: 1.5rem 0 auto;
+  opacity: 0.01;
+  position: absolute;
+}
+
+@media (width < 64rem) {
+  .management-shell {
+    grid-template-columns: var(--ifm-rail-width) minmax(0, 1fr);
+  }
+  .desktop-sidebar {
+    overflow: hidden;
+    padding-inline: 0.5rem;
+  }
+  .desktop-sidebar strong,
+  .desktop-sidebar button,
+  .desktop-sidebar a {
+    max-width: 3.5rem;
+    overflow: hidden;
+  }
+}
+
+@media (width < 48rem) {
+  .management-shell {
+    display: block;
+    padding-block-end: 4rem;
+  }
+  .desktop-sidebar,
+  .top-app-bar [aria-label="Breadcrumb"] {
+    display: none;
+  }
+  .mobile-brand,
+  .mobile-navigation {
+    display: flex;
+  }
+  .top-app-bar {
+    position: sticky;
+    top: 0;
+  }
+  .mobile-navigation {
+    background: Canvas;
+    border-block-start: 1px solid currentColor;
+    bottom: 0;
+    justify-content: space-around;
+    position: fixed;
+    width: 100%;
+  }
+  .mobile-navigation button {
+    flex: 1;
+  }
+  .mobile-navigation a {
+    flex: 1;
+  }
+  .dashboard-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

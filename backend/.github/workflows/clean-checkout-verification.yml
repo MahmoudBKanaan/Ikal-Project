@@ -1,0 +1,109 @@
+name: Clean Checkout Verification
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - develop
+      - development
+      - "feature/**"
+      - "bugfix/**"
+      - "hotfix/**"
+      - "release/**"
+  pull_request:
+    branches:
+      - main
+      - develop
+
+permissions:
+  contents: read
+
+concurrency:
+  group: clean-checkout-verification-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  clean-checkout-verification:
+    name: Clean Maven verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: ikal_ops
+          POSTGRES_USER: ikal
+          POSTGRES_PASSWORD: ikal_ci_password
+          POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C.UTF-8"
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ikal -d ikal_ops"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+
+    env:
+      SPRING_PROFILES_ACTIVE: test
+      MAVEN_OPTS: -Dfile.encoding=UTF-8
+      DB_HOST: localhost
+      DB_PORT: "5432"
+      DB_NAME: ikal_ops
+      DB_USER: ikal
+      DB_PASSWORD: ikal_ci_password
+      TEST_DB_URL: jdbc:postgresql://localhost:5432/ikal_ops
+      TEST_DB_USER: ikal
+      TEST_DB_PASSWORD: ikal_ci_password
+      REDIS_HOST: localhost
+      REDIS_PORT: "6379"
+      OIDC_ISSUER_URI: http://localhost:18080/realms/ikal-test
+      OIDC_AUDIENCE: ikal-ops-api-test
+      TEST_OIDC_ISSUER_URI: http://localhost:18080/realms/ikal-test
+      TEST_OIDC_AUDIENCE: ikal-ops-api-test
+
+    steps:
+      - name: Checkout repository without retained workspace state
+        uses: actions/checkout@v4
+        with:
+          clean: true
+          fetch-depth: 1
+
+      - name: Confirm checkout contains no generated or untracked files
+        shell: bash
+        run: test -z "$(git status --porcelain --untracked-files=all)"
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Make Maven Wrapper executable
+        run: chmod +x ./mvnw
+
+      - name: Run complete test suite from clean build output
+        run: ./mvnw -B -ntp clean verify -Dspring.profiles.active=test
+
+      - name: Upload clean-checkout test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: clean-checkout-test-reports
+          path: |
+            target/surefire-reports/
+            target/failsafe-reports/
+          if-no-files-found: warn
+          retention-days: 7

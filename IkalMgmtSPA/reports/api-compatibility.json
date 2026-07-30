@@ -1,0 +1,47 @@
+{
+  "baseline": null,
+  "counts": {
+    "implemented": 0,
+    "partial": 0,
+    "missing": 4,
+    "deprecated": 0
+  },
+  "operations": [
+    {
+      "operationId": "login",
+      "method": "POST",
+      "path": "/api/v1/auth/login",
+      "status": "implemented",
+      "evidence": "src/shared/auth/auth-client.ts",
+      "inBaseline": false,
+      "effectiveStatus": "missing"
+    },
+    {
+      "operationId": "refresh",
+      "method": "POST",
+      "path": "/api/v1/auth/refresh",
+      "status": "partial",
+      "evidence": "P0D-004 blocks credential mechanism",
+      "inBaseline": false,
+      "effectiveStatus": "missing"
+    },
+    {
+      "operationId": "logout",
+      "method": "POST",
+      "path": "/api/v1/auth/logout",
+      "status": "partial",
+      "evidence": "P0D-004 blocks credential mechanism",
+      "inBaseline": false,
+      "effectiveStatus": "missing"
+    },
+    {
+      "operationId": "currentSession",
+      "method": "GET",
+      "path": "/api/v1/auth/session",
+      "status": "implemented",
+      "evidence": "backend CurrentUserSessionController",
+      "inBaseline": false,
+      "effectiveStatus": "missing"
+    }
+  ]
+}

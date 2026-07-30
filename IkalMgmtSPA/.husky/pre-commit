@@ -1,0 +1,1 @@
+pnpm --dir IkalMgmtSPA exec lint-staged --config package.json

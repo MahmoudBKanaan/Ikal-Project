@@ -1,0 +1,94 @@
+spring:
+  config:
+    activate:
+      on-profile: production
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:ikal_ops}}
+    username: ${DB_USER:change_me_production_user}
+    password: ${DB_PASSWORD:change_me_production_password}
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${OIDC_ISSUER_URI:https://issuer.example.com/realms/ikal-production}
+
+server:
+  port: ${SERVER_PORT:8080}
+  # Respect Forwarded/X-Forwarded-* from the trusted production ingress so
+  # requests whose external connection used TLS are recognized as secure.
+  forward-headers-strategy: framework
+  # Ensure production never returns stack traces (SKB §15.4).
+  # Ensure production never returns SQL errors (SKB §15.2 — include-message never).
+  # Ensure production never returns token contents (SKB §15.2 — include-message never).
+  # Ensure production never returns internal secret references (SKB §15.2 — include-message never).
+  error:
+    include-message: never
+    include-binding-errors: never
+    include-stacktrace: never
+    include-exception: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: when_authorized
+
+springdoc:
+  api-docs:
+    path: /api-docs
+    enabled: ${OPENAPI_ENABLED:false}
+  swagger-ui:
+    path: /swagger-ui.html
+    enabled: ${SWAGGER_UI_ENABLED:false}
+
+ikal:
+  security:
+    require-https: true
+    public-form-captcha:
+      enabled: ${PUBLIC_FORM_CAPTCHA_ENABLED:true}
+  environment:
+    name: production
+    real-operations: true
+    manual-deployment-approval-required: true
+    backups-required: true
+    audit-logging-required: true
+    monitoring-required: true
+    direct-db-edits-forbidden: true
+  api:
+    base-path: /api/v1
+    audience: ${OIDC_AUDIENCE:ikal-ops-api}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:https://app.example.com}
+  redis:
+    host: ${REDIS_HOST:localhost}
+    port: ${REDIS_PORT:6379}
+  object-storage:
+    enabled: ${OBJECT_STORAGE_ENABLED:false}
+    access: PRIVATE
+    direct-upload-enabled: ${OBJECT_STORAGE_DIRECT_UPLOAD_ENABLED:false}
+    signed-upload-ttl: ${OBJECT_STORAGE_SIGNED_UPLOAD_TTL:PT5M}
+    signed-download-ttl: ${OBJECT_STORAGE_SIGNED_DOWNLOAD_TTL:PT2M}
+    endpoint: ${OBJECT_STORAGE_ENDPOINT:https://object-storage.example.com}
+    region: ${OBJECT_STORAGE_REGION:me-south-1}
+    bucket: ${OBJECT_STORAGE_BUCKET:ikal-production}
+    access-key: ${OBJECT_STORAGE_ACCESS_KEY:change_me_secret_reference_only}
+    secret-key: ${OBJECT_STORAGE_SECRET_KEY:change_me_secret_reference_only}

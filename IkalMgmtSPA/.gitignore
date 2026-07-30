@@ -1,0 +1,16 @@
+node_modules/
+dist/
+coverage/
+storybook-static/
+playwright-report/
+test-results/
+.vite/
+*.log
+
+# Local overrides may contain workstation-specific public configuration.
+.env.*.local
+
+# IDE and operating-system files.
+.idea/
+.DS_Store
+Thumbs.db

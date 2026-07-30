@@ -1,0 +1,2373 @@
+Ikal Operations Server Knowledge Base v3
+Complete Architecture Map and Implementation Guide
+Spring Boot + PostgreSQL + REST API + Full Arabic Support + Security-First Modular Monolith
+1. Purpose of This Knowledge Base
+This document is the authoritative Server Knowledge Base for the Ikal backend.
+It replaces the previous Server Knowledge Base where the Company Knowledge Base changes business scope, contextual facts, brand portfolio, product ecosystem, or MVP priority.
+This document is intended to be used by coding agents and software engineers to generate, extend, review, and maintain the backend codebase.
+The Spring Boot backend is the system of record. Frontend applications are clients only. They must not own final business rules, final permission checks, financial truth, order totals, wallet balances, loyalty points, customer eligibility, HR decisions, recruitment workflow decisions, or security decisions.
+The backend must support full Arabic and English data input/output, RTL/LTR client requirements, Saudi business context, Saudi PDPL-aligned privacy practices, and high-security controls.
+1. Authority and Override Rules
+1.1 Source Priority
+When business facts conflict:
+1. Company Knowledge Base overrides Server Knowledge Base.
+2. This Server Knowledge Base v3 overrides both older documents for backend implementation.
+3. Legal, tax, payment, and privacy requirements must be validated by qualified professionals before production use.
+1.2 Corrected Business Scope
+The old SKB stated that Ikal operates six brands: SH’Hala, SHabab, CheesyPal, LasTapas, Papel, and Tillit.
+The corrected current business scope is:
+1. SH’Hala
+2. SHabab
+3. CheesyPal
+4. Luqma
+LasTapas, Papel, and Tillit must not be hard-coded into the new backend as confirmed current brands.
+They may be inserted later as normal Brand records if Ikal chooses to add them.
+1.3 Legal Entity Correction
+The old SKB stated that every brand is its own legal entity.
+The corrected design is:
+* The backend must support legal entities.
+* A legal entity may own one brand or multiple brands.
+* A brand may be connected to one legal entity when legal/tax/accounting data is required.
+* The system must not assume that every brand automatically has a separate CR, VAT registration, ZATCA profile, payroll book, accounting book, or supplier book.
+* Legal entity data is optional for modules that do not require accounting, VAT, ZATCA, payroll, or official document handling.
+* If a brand later becomes a separate legal entity, the backend must support that change without code changes.
+1.4 Brand SPA Correction
+Brand React SPAs are out of backend scope if they are static.
+A Brand SPA becomes backend-dependent only if it uses dynamic content, menu synchronization, offers, contact forms, customer login, analytics events, or other API-backed features.
+1.5 Brand Hard-Coding Prohibition
+Brands must never be hard-coded in Java enums, business rules, controllers, permissions, or frontend routes.
+Initial brands may be inserted only through seed data, Flyway dev data, admin UI, or controlled production setup scripts.
+2. Project Identity
+Project name:
+Ikal Operations Server
+Parent company:
+Ikal
+Company location:
+Abha, Saudi Arabia
+Backend type:
+Enterprise-grade Spring Boot modular monolith
+Database:
+PostgreSQL
+API style:
+REST API first
+Primary clients:
+* Brand Ordering React Native apps
+* Ikal Foods public React app
+* Ikal Foods Management internal React app
+* Optional dynamic Brand SPAs if needed later
+Hosting target:
+AWS-compatible cloud architecture, but local/dev/staging/production must be environment-driven and portable.
+Primary system rule:
+The server owns all business logic, security, validation, data ownership, permissions, audit logs, order truth, pricing truth, payment verification, customer account state, recruitment state, employee data, and public content state.
+3. Company Overview
+Ikal is a startup food company based in Abha, Saudi Arabia.
+Ikal operates several food and beverage brands. Each brand currently has one physical branch, operating location, physical kitchen, or food preparation location. Some brands may rely heavily on online ordering and may be considered online-first or cloud-first, but they must still be tied to a physical operating location or kitchen for fulfillment, auditability, inventory, hygiene, and order routing.
+Ikal’s customer base is primarily middle-class Saudi local customers who prefer a premium, clean, convenient, and modern ordering experience.
+Some brands may also target tourists, visitors, younger customers, casual dine-in customers, or family customers depending on the brand concept.
+Main customer contact channels:
+* In-branch ordering
+* Drive-through ordering where applicable
+* Custom online ordering apps
+* Social media accounts
+* Public company website or SPA
+* Optional brand websites or SPAs
+4. Brand Portfolio
+4.1 SH’Hala
+Brand type:
+Drive-through café and tea/snack brand.
+Customer base:
+Saudi local customers looking for fast, convenient, affordable, clean drinks and snacks.
+Products:
+* Black Tea
+* Green Tea
+* Saudi Coffee
+* Americano / American Coffee
+* Chicken Sambosa
+* Cheese Sambosa
+* Cheese Bread
+* Plain Bread
+* Sweet Spring Rolls
+* Cup of Corn with Butter
+* Water
+Implementation notes:
+* “Americano Coffee” and “American Coffee” may be duplicate menu items.
+* The backend must support SKU-level clarification.
+* Do not merge automatically in code.
+* Provide admin tools to mark items as duplicates, aliases, separate SKUs, or inactive items.
+* Arabic and English product names must be supported.
+4.2 SHabab
+Brand type:
+Traditional Saudi kitchen brand.
+Customer base:
+Saudi locals, families, and customers looking for traditional meals.
+Menu direction:
+* Kabsa
+* Traditional Saudi meals
+* Camel meat dishes
+* Rice dishes
+* Appetizers
+* Family-style meals
+Implementation notes:
+* The brand should preserve traditional Saudi identity.
+* The backend must support family-size options, meat type options, rice options, add-ons, and branch/kitchen availability.
+* Menu items must support Arabic-first names and descriptions.
+4.3 CheesyPal
+Brand type:
+Casual fast-food restaurant.
+Customer base:
+Tourists, visitors, younger customers, and casual diners.
+Menu direction:
+* Burgers
+* Pizza
+* Fried chicken
+* Casual meals
+* Sides
+* Drinks
+Implementation notes:
+* Brand identity is modern, casual, friendly, and attractive to tourists or casual customers.
+* Backend must support images, modifiers, combo meals, add-ons, item ratings, and comments.
+4.4 Luqma
+Brand type:
+Premium-oriented, online-ordering-focused restaurant brand.
+Customer base:
+Middle-class Saudi local customers who prefer a premium, convenient, polished ordering experience.
+Menu direction:
+* Burgers
+* Pizza
+* Fried chicken
+* Pastries
+* Oven-cooked Turkish pastries
+* Sweets
+* Café drinks
+* Tea
+* Cold drinks
+Implementation notes:
+* Luqma may share some item types with CheesyPal.
+* CheesyPal and Luqma must remain separate brands with separate positioning, pricing, presentation, item images, packaging, app experience, availability, offers, and analytics.
+* Backend must allow the same underlying Product to be exposed as different MenuItem records under different brands if needed.
+* Backend must also allow fully separate Product records if recipes, costs, or SKU identity differ.
+5. Digital Product Ecosystem
+5.1 Backend Server
+The Spring Boot backend is the central API and business system.
+It serves all connected applications through secure REST APIs.
+It manages:
+* Authentication
+* Authorization
+* Role-based access control
+* Permission-based access control
+* Legal entity scoping where applicable
+* Brand scoping
+* Branch/outlet scoping
+* Kitchen scoping
+* Menu management
+* Item management
+* Modifier and specification management
+* Price management
+* Customer accounts
+* Order creation and tracking
+* Payment integration support
+* Wallet and loyalty logic when enabled
+* Ratings and comments
+* Complaint management
+* Recruitment and job applications
+* Employee records
+* HR requests
+* Public content management
+* File uploads
+* Notifications
+* Audit logging
+* Security event logging
+* Admin user management
+5.2 Brand Ordering App
+Each commercial brand may have a React Native app for Android and iOS.
+Purpose:
+Customers browse menus, customize items, place orders, pay online, track orders, manage accounts, submit ratings/comments, and open complaints.
+Backend dependencies:
+* Public brand data
+* Menu categories
+* Menu items
+* Item details
+* Modifiers
+* Add-ons
+* Availability
+* Customer auth
+* Customer profile
+* Cart validation
+* Order placement
+* Order status
+* Payment verification
+* Wallet/loyalty if enabled
+* Complaints
+* Ratings/comments
+* Privacy and terms documents
+Security:
+All sensitive validation must be server-side.
+The app must never be trusted for:
+* Price
+* Discount
+* Order total
+* Tax total
+* Wallet balance
+* Loyalty points
+* Payment status
+* Order status transition
+* User permission
+* Customer identity beyond verified token
+* Delivery fee
+* Branch/kitchen availability
+5.3 Ikal Foods Public App
+App type:
+React + Vite + TypeScript public company app.
+Purpose:
+Represents Ikal, its brands, services, contact channels, and recruitment opportunities.
+Possible backend dependencies:
+* Public pages
+* Brand content
+* Contact messages
+* CRM leads
+* Job posts
+* Job applications
+* CV uploads
+* Applicant accounts
+* Application status
+* Notifications
+* Public marketing/offers if enabled
+Security:
+Protect against:
+* Malicious file uploads
+* Applicant PII leakage
+* XSS from CMS content
+* Contact form abuse
+* Spam applications
+* Account enumeration
+* Public API abuse
+5.4 Ikal Foods Management App
+App type:
+Internal React + Vite + TypeScript management portal.
+Correct abbreviation:
+IFM
+Purpose:
+Internal portal to manage Ikal’s digital ecosystem.
+Primary users:
+* CEO
+* Executives
+* System administrator
+* App manager
+* HR manager
+* Operations manager
+* Branch manager
+* Content manager
+* Customer service staff
+Core responsibilities:
+* Manage brands
+* Manage branches/outlets
+* Manage kitchens
+* Manage menus
+* Manage items, prices, modifiers, add-ons, and availability
+* Manage customers
+* Monitor orders
+* Manage complaints
+* Moderate comments and ratings
+* Manage offers
+* Manage loyalty rules if enabled
+* Manage public app content
+* Manage job posts
+* Manage applications
+* Manage employee records
+* Manage employee requests
+* Manage roles and permissions
+* View audit logs
+* View security events
+* View reports
+5.5 Optional Brand SPAs
+Each brand may have a static public SPA.
+If static:
+* It is out of backend scope.
+* It may be hosted on CDN/static hosting.
+* It does not require backend data.
+If dynamic:
+* It must use the same secured public API patterns as Ikal Foods.
+* It must never duplicate backend business rules.
+* It must use safe public endpoints only.
+6. Core Architecture
+6.1 Architecture Style
+Architecture:
+Modular monolith
+API:
+REST
+Database:
+PostgreSQL authoritative database
+Cache:
+Redis optional
+Files:
+Object storage such as AWS S3 or compatible storage
+Integrations:
+Outbox/inbox pattern for reliable async integration
+Search:
+PostgreSQL full-text search first; OpenSearch optional later
+Deployment:
+Dockerized service with environment-specific configuration
+6.2 Package Root
+Package root:
+com.ikal.ops
+Use lowercase package naming.
+Do not use com.Ikal.ops.
+6.3 Package Structure
+com.ikal.ops
+??? common
+??? config
+??? security
+??? audit
+??? organization
+??? legalentity
+??? brand
+??? outlet
+??? kitchen
+??? product
+??? menu
+??? order
+??? platformorder
+??? payment
+??? delivery
+??? customer
+??? crm
+??? loyalty
+??? wallet
+??? coupon
+??? complaint
+??? content
+??? recruitment
+??? hr
+??? notification
+??? file
+??? integration
+??? analytics
+??? inventory
+??? purchasing
+??? waste
+??? accounting
+??? vat
+??? zatca
+??? devproject
+6.4 Module Status
+Active MVP modules:
+* common
+* config
+* security
+* audit
+* organization
+* legalentity
+* brand
+* outlet
+* kitchen
+* product
+* menu
+* order
+* payment
+* customer
+* complaint
+* content
+* recruitment
+* hr basic
+* notification basic
+* file
+* integration basic
+Post-MVP modules:
+* loyalty
+* wallet
+* coupon advanced
+* crm advanced
+* delivery advanced
+* marketing/social if needed
+* analytics advanced
+* inventory
+* purchasing
+* waste
+* accounting
+* vat
+* zatca
+* payroll
+Important:
+Post-MVP modules may have package placeholders and domain planning, but coding agents must not overbuild them before MVP unless explicitly instructed.
+6.5 Standard Module Structure
+Each business module must use:
+module
+??? domain
+??? repository
+??? service
+??? api
+??? dto
+??? mapper
+??? event
+Optional subpackages:
+??? command
+??? query
+??? policy
+??? validation
+??? integration
+7. Technology Stack
+7.1 Backend
+Required:
+* Java 21
+* Spring Boot 3.x
+* Spring Security
+* Spring Data JPA
+* Hibernate
+* Jakarta Bean Validation
+* Maven
+* Flyway
+* MapStruct
+* OpenAPI / Swagger
+* JUnit 5
+* Mockito
+* Testcontainers
+* PostgreSQL JDBC driver
+7.2 Database
+Required:
+* PostgreSQL
+* UTF-8 database encoding
+* UUID primary keys
+* Flyway migrations
+* Strict foreign keys
+* Optimistic locking where updates are sensitive
+* Soft delete where data must be retained
+7.3 Optional Infrastructure
+Optional:
+* Redis
+* AWS S3
+* AWS KMS
+* AWS Secrets Manager
+* AWS RDS PostgreSQL
+* AWS ElastiCache
+* AWS WAF
+* AWS CloudWatch
+* AWS CloudTrail
+* AWS SQS
+* AWS EventBridge
+* OpenSearch
+7.4 Authentication Options
+The system must support a flexible authentication model.
+Supported login methods:
+* Email and password
+* Google login
+* Apple login for mobile apps
+* Saudi mobile number login
+* WhatsApp OTP verification
+* Password reset by email
+* MFA for privileged internal users
+Implementation rule:
+Use one internal AppUser model regardless of login method.
+Identity providers and login methods attach to AppUser through separate identity records.
+8. Full Arabic and English Support
+8.1 Language Requirements
+The backend must support:
+* Arabic input
+* Arabic output
+* English input
+* English output
+* Mixed Arabic/English fields
+* Arabic names
+* Arabic product names
+* Arabic menu descriptions
+* Arabic customer names
+* Arabic employee names
+* Arabic job posts
+* Arabic legal pages
+* Arabic error messages
+* Arabic notifications
+* Arabic file names
+* RTL-ready frontend responses
+8.2 Encoding Requirements
+The entire system must use UTF-8.
+Required:
+* PostgreSQL database encoding UTF8
+* HTTP request/response charset UTF-8
+* JSON serialization UTF-8
+* Source files UTF-8
+* Log pipeline UTF-8 safe
+* Object storage metadata UTF-8 safe where supported
+8.3 Database Text Fields
+For translatable business fields, use explicit Arabic and English columns.
+Examples:
+* name_ar
+* name_en
+* description_ar
+* description_en
+* title_ar
+* title_en
+* message_ar
+* message_en
+Do not store Arabic and English in the same field unless the field is user-generated free text.
+Examples requiring bilingual fields:
+* Brand name
+* Menu category name
+* Menu item display name
+* Product description
+* Modifier name
+* Public page title
+* Legal document title
+* Job post title
+* Notification template
+* Error/message catalog
+Examples that may be single-language user-generated fields:
+* Customer comment
+* Complaint text
+* Contact message
+* Applicant cover letter
+* Internal note
+8.4 Locale Handling
+API clients may send:
+Accept-Language: ar
+Accept-Language: en
+The backend must:
+* Resolve locale per request.
+* Include locale in ApiMeta.
+* Return localized validation messages.
+* Return localized error messages.
+* Return localized display fields when endpoint is designed for public/customer apps.
+* Allow management endpoints to return both Arabic and English fields.
+8.5 Public Response Pattern
+For customer/public endpoints, responses may include:
+displayName:
+Resolved according to requested locale.
+nameAr:
+Included only when needed.
+nameEn:
+Included only when needed.
+For management endpoints, return both:
+* nameAr
+* nameEn
+8.6 Arabic Search
+The system must support Arabic search for:
+* Menu items
+* Brands
+* Public content
+* Job posts
+* Customers
+* Employees
+* Orders by customer name or phone
+* Complaints
+Implementation:
+* Start with PostgreSQL indexes and normalized search columns.
+* Add OpenSearch only if needed later.
+Search normalization:
+* Store original text exactly as entered.
+* Store normalized_search_text separately.
+* Normalize Arabic variants for search only, not for display.
+* Optional Arabic normalization:
+o ?, ?, ? to ?
+o ? to ?
+o ? to ? or keep configurable
+o Remove tatweel
+o Remove optional diacritics
+o Normalize Arabic/Western numerals for phone/order search
+8.7 Arabic Validation
+Validation must not reject Arabic characters.
+Validation must:
+* Count length by Unicode code points, not bytes.
+* Allow Arabic letters, spaces, punctuation, Arabic numerals, and English text where appropriate.
+* Reject control characters.
+* Reject dangerous HTML/script content unless the field is trusted rich text and sanitized.
+* Normalize whitespace.
+* Preserve user-intended Arabic spelling in display fields.
+8.8 RTL/LTR Support
+Backend must not send layout instructions, but it must provide enough metadata for clients:
+* language code
+* text direction if content is known
+* localized display fields
+* translated legal documents
+* translated content blocks
+* translated notification templates
+Direction values:
+* RTL for Arabic
+* LTR for English
+8.9 File Names
+Uploaded files may have Arabic names.
+Rules:
+* Preserve original filename for display after sanitization.
+* Never use original filename as storage key.
+* Generate opaque storage keys.
+* Remove path separators and control characters.
+* Validate extension, MIME type, file signature, size, and virus scan status.
+9. Security Architecture
+9.1 Security Principles
+The system must follow a security-first model.
+Mandatory principles:
+* Deny by default
+* Least privilege
+* Backend-enforced permissions
+* Backend-enforced scopes
+* Server-side validation
+* Server-side pricing
+* Server-side order totals
+* Server-side payment verification
+* No sensitive data in logs
+* No secrets in source code
+* No direct production DB edits except approved emergency procedure
+* Every sensitive action audited
+* Every suspicious action logged as SecurityEvent
+9.2 Authentication
+Internal users:
+* Must authenticate through secure login.
+* Privileged users must use MFA.
+* Passwords must be hashed with Argon2id or BCrypt.
+* Password reset tokens must be short-lived, single-use, and hashed at rest.
+* Refresh tokens must be rotated and stored hashed.
+* Login attempt throttling required.
+* Account lock or risk escalation required after repeated failures.
+Customers:
+* May use email/password, Google, Apple, Saudi mobile login, or WhatsApp OTP.
+* OTP must be rate-limited by phone, IP, device, and user when possible.
+* OTP values must be hashed at rest.
+* OTP must expire quickly.
+* OTP verification attempts must be limited.
+Applicants:
+* Public job application does not require login by default.
+* Applicant accounts may be enabled later.
+9.3 Authorization
+Authorization must enforce:
+* Authentication
+* Permission
+* Legal entity scope where applicable
+* Brand scope where applicable
+* Branch/outlet scope where applicable
+* Kitchen scope where applicable
+* Field-level access where applicable
+* Object state rule where applicable
+* Audit event where applicable
+Access policy format:
+permission_code @ scope_type
+Examples:
+* security.user.manage @ IKAL_COMPANY
+* brand.read @ IKAL_COMPANY/BRAND
+* menu.item.manage @ BRAND
+* orders.order.read @ BRAND/OUTLET/KITCHEN
+* complaint.reply @ BRAND
+* recruitment.application.read @ IKAL_COMPANY
+* hr.employee.sensitive.read @ LEGAL_ENTITY/BRAND
+9.4 Role and Permission Model
+Use RBAC plus permission codes plus scopes.
+Entities:
+* AppUser
+* Role
+* Permission
+* RolePermission
+* AccessScope
+* UserRole
+* UserAccessScope
+CEO policy:
+CEO may have all business scopes across Ikal but is still audited.
+System Admin policy:
+System Admin can manage technical/security configuration but must not automatically receive unrestricted financial, HR-sensitive, or legal approval permissions unless explicitly assigned.
+Customer policy:
+Customer users can only access their own profile, addresses, orders, complaints, wallet/loyalty records, ratings, comments, and notifications.
+Applicant policy:
+Applicants can access only their own application status if applicant login is enabled.
+Employee policy:
+Employees can access limited own profile and submit HR requests if employee self-service is enabled.
+9.5 API Security
+Required:
+* HTTPS only in production
+* Strict CORS allowlist
+* Rate limiting
+* Request ID for every request
+* Security headers
+* Input validation
+* Output encoding
+* Pagination limits
+* Safe error responses
+* No stack traces in production
+* Consistent error codes
+* OpenAPI documentation excluding sensitive internal details
+* CAPTCHA or Turnstile for public forms where abuse risk exists
+* CSRF protection if cookies are used for browser sessions
+* JWT validation if bearer token architecture is used
+9.6 File Upload Security
+Required:
+* File size limit
+* Extension allowlist
+* MIME type validation
+* Magic-byte validation
+* Virus scan workflow
+* Object storage isolation
+* Private bucket by default
+* Signed URLs with short TTL
+* Sensitive file download audit
+* CV/document access controlled by permission
+* No executable uploads
+* No public direct object URLs for sensitive files
+9.7 Payment Security
+Rules:
+* Do not store raw card numbers.
+* Do not store CVV.
+* Use payment provider tokenization/hosted checkout.
+* Verify payment status server-side using provider API/webhook.
+* Order paid status must not be accepted from client.
+* Payment webhooks must verify signature.
+* Refunds require permission and audit.
+9.8 Audit and Security Logs
+Audit required for:
+* Login failures and suspicious login
+* OTP abuse
+* Permission denied for sensitive endpoint
+* User creation/update/disable
+* Role assignment
+* Scope assignment
+* Menu price changes
+* Order cancellation/refund
+* Payment status change
+* Complaint reply/closure
+* Job application status change
+* Employee sensitive data read/update
+* File download for sensitive files
+* Public content publication
+* Legal document changes
+* Bulk export
+Audit logs are append-only.
+Security events are append-only except resolution marker.
+10. Legal and Compliance Requirements
+10.1 Saudi PDPL-Aligned Privacy
+The system must support:
+* Privacy notices for customers
+* Privacy notices for applicants
+* Privacy notices for employees
+* Contact form data usage notice
+* Recruitment data handling policy
+* Employee data access restrictions
+* Terms and conditions for ordering apps
+* Refund and cancellation policies
+* Delivery policy
+* Cookie/analytics consent if tracking is used
+* Secure CV and document handling
+* Commercial identity disclosure on public apps
+10.2 Data Minimization
+Collect only needed data.
+Examples:
+* Customer app should not require date of birth unless needed.
+* Job application should not require unnecessary sensitive data.
+* Employee records must be restricted.
+* Logs must not store tokens, passwords, OTP values, raw payment data, or sensitive document contents.
+10.3 Retention
+Each module must support retention policies later.
+At minimum:
+* Audit logs retained according to operational/legal need.
+* Security events retained according to operational/legal need.
+* CVs and job applications can be archived/deleted based on retention policy.
+* Customer deletion/anonymization must be planned.
+* Employee records must follow legal HR retention requirements.
+11. Development Environments
+11.1 local
+Used for developer work.
+Rules:
+* No production secrets
+* No real customer data
+* No real employee data
+* Docker Compose allowed
+* Fake data allowed
+* Local object storage emulator allowed
+11.2 dev
+Used for unstable shared testing.
+Rules:
+* Can be reset
+* Fake data only
+* CI deployment allowed
+* Debug logs allowed only without sensitive data
+11.3 staging
+Used for production-like validation.
+Rules:
+* Production-like configuration
+* No unmasked production personal data
+* Smoke tests required
+* Security tests required
+* Manual validation before production
+11.4 production
+Used for real operations.
+Rules:
+* Manual deployment approval required
+* Backups required
+* Audit logging required
+* Monitoring required
+* No direct DB edits except approved emergency procedure
+* Secrets must come from secret manager
+* Debug endpoints disabled
+* Stack traces hidden
+12. Repository and Documentation Standards
+12.1 Branch Strategy
+Branches:
+* main
+* develop
+* feature/*
+* bugfix/*
+* hotfix/*
+* release/*
+* docs/*
+Rules:
+* main = stable production-ready code
+* develop = active integration branch
+* feature/* = one feature or module
+* bugfix/* = non-production fix
+* hotfix/* = urgent production fix
+* release/* = release stabilization
+* docs/* = documentation-only changes
+12.2 Commit Standards
+Use Conventional Commits.
+Format:
+type(scope): message
+Allowed types:
+* feat
+* fix
+* docs
+* test
+* refactor
+* chore
+* build
+* ci
+* perf
+* security
+Examples:
+* feat(order): add order creation service
+* security(access): enforce brand scope on order queries
+* test(menu): add price change audit tests
+* docs(api): document customer order response
+* ci(github): add backend CI workflow
+12.3 Documentation Structure
+/docs
+??? architecture
+??? api
+??? database
+??? security
+??? modules
+??? deployment
+??? decisions
+??? testing
+Root files:
+* README.md
+* CONTRIBUTING.md
+* SECURITY.md
+* CHANGELOG.md
+* .env.example
+* .gitignore
+* docker-compose.yml
+* pom.xml
+13. Universal Coding Rules
+13.1 Entity Rules
+Every JPA entity must have:
+* protected no-args constructor for JPA
+* public domain constructor for required business fields
+* UUID id
+* optimistic locking when mutable
+* createdAt, createdBy, updatedAt, updatedBy
+* deletedAt, deletedBy for soft deletable entities
+* status enum where lifecycle matters
+Entities must protect invariants using methods.
+Do not expose setters for sensitive state transitions.
+13.2 Service Rules
+Every service uses constructor injection.
+Services:
+* enforce permissions through PermissionService
+* enforce scope through access policy services
+* validate business rules
+* create audit events
+* publish domain events when needed
+* never trust client-calculated totals
+* never call repositories in controllers directly
+13.3 Controller Rules
+Controllers:
+* contain no business logic
+* validate request DTOs
+* call services
+* return ApiResponse
+* use CurrentUser where protected
+* use request locale
+* document endpoints in OpenAPI
+* never expose entities directly
+13.4 DTO Rules
+Use Java records where practical.
+Common DTO patterns:
+* CreateRequest
+* UpdateRequest
+* Response
+* SummaryResponse
+* SearchRequest
+* SearchQuery
+* Action request records such as ApproveRequest, RejectRequest, CancelRequest
+Sensitive response DTOs must be separate from public response DTOs.
+13.5 Repository Rules
+Repositories are internal only.
+Required repository patterns:
+* findAccessibleById(...)
+* searchAccessible(...)
+* existsByIdAndScope(...)
+Forbidden:
+* Direct findById for scoped business access in service methods unless followed immediately by mandatory access check.
+* Returning soft-deleted records by default.
+* Querying cross-brand data without permission.
+13.6 Mapper Rules
+Use MapStruct.
+Mappers:
+* convert entity to response DTO
+* convert create request to entity only where safe
+* update entity only through explicit service-approved methods
+* must not expose sensitive fields accidentally
+13.7 Event Rules
+Domain events should be immutable records.
+Examples:
+* OrderCreatedEvent
+* OrderStatusChangedEvent
+* MenuItemPriceChangedEvent
+* ComplaintClosedEvent
+* JobApplicationSubmittedEvent
+* EmployeeCreatedEvent
+* SecurityPermissionDeniedEvent
+13.8 Test Rules
+Every module must include:
+* Service tests
+* Controller integration tests
+* Repository tests
+* Access policy tests
+* Mapper tests where mapping is non-trivial
+Required tests:
+* Happy path
+* Validation failure
+* Permission failure
+* Scope failure
+* State transition failure
+* Audit event creation
+* Database migration validity
+* Arabic input/output test
+* Locale error message test where applicable
+14. Universal Base Classes
+14.1 BaseEntity
+Package:
+common.domain
+Fields:
+* UUID id
+* Instant createdAt
+* UUID createdBy
+* Instant updatedAt
+* UUID updatedBy
+* Instant deletedAt
+* UUID deletedBy
+* Long version
+Methods:
+* markCreated(UUID userId)
+* markUpdated(UUID userId)
+* markDeleted(UUID userId)
+* isDeleted()
+* restore(UUID userId)
+14.2 IkalScopedEntity
+Fields:
+* UUID ikalCompanyId
+Methods:
+* belongsToIkalCompany(UUID ikalCompanyId)
+14.3 LegalEntityScopedEntity
+Fields:
+* UUID legalEntityId
+Methods:
+* belongsToLegalEntity(UUID legalEntityId)
+Use only where legal entity is required.
+14.4 BrandScopedEntity
+Fields:
+* UUID brandId
+Methods:
+* belongsToBrand(UUID brandId)
+14.5 OutletScopedEntity
+Fields:
+* UUID outletId
+Methods:
+* belongsToOutlet(UUID outletId)
+14.6 KitchenScopedEntity
+Fields:
+* UUID kitchenId
+Methods:
+* belongsToKitchen(UUID kitchenId)
+15. Common API Classes
+15.1 ApiResponse
+Fields:
+* boolean success
+* T data
+* ApiError error
+* ApiMeta meta
+Methods:
+* success(T data)
+* success(T data, ApiMeta meta)
+* failure(ApiError error)
+* failure(ApiError error, ApiMeta meta)
+15.2 ApiError
+Fields:
+* String code
+* String message
+* String messageAr
+* List details
+Rule:
+Do not reveal stack traces, SQL errors, token contents, or internal secrets.
+15.3 ApiMeta
+Fields:
+* UUID requestId
+* Instant timestamp
+* String locale
+* String direction
+15.4 GlobalExceptionHandler
+Must handle:
+* validation errors
+* access denied
+* authentication failure
+* not found
+* business rule exception
+* integration exception
+* upload exception
+* rate limit exception
+* unexpected exception
+Production:
+Never expose stack trace.
+15.5 RequestContext
+Fields:
+* UUID requestId
+* String locale
+* String direction
+* String ipAddress
+* String userAgent
+* String correlationId
+15.6 MessageService
+Responsibilities:
+* Resolve localized messages.
+* Support Arabic and English.
+* Provide fallback to English if Arabic message missing.
+* Provide message codes for frontend display.
+16. Security Module
+16.1 AppUser
+Fields:
+* UUID id
+* UUID ikalCompanyId
+* String email
+* String phone
+* String displayName
+* UserType userType
+* UserStatus status
+* boolean mfaEnabled
+* Instant lastLoginAt
+UserType:
+* INTERNAL
+* CUSTOMER
+* EMPLOYEE
+* APPLICANT
+* SYSTEM
+Methods:
+* activate()
+* disable(String reason)
+* enableMfa()
+* disableMfa()
+* recordLogin(Instant loginAt)
+* changeDisplayName(String displayName)
+* changePhone(String phone)
+16.2 UserIdentity
+Fields:
+* UUID id
+* UUID userId
+* LoginProvider provider
+* String providerSubject
+* String email
+* String phone
+* boolean verified
+* Instant linkedAt
+LoginProvider:
+* LOCAL_PASSWORD
+* GOOGLE
+* APPLE
+* SAUDI_MOBILE
+* WHATSAPP_OTP
+16.3 PasswordCredential
+Fields:
+* UUID userId
+* String passwordHash
+* Instant changedAt
+* boolean forceReset
+Never store plaintext password.
+16.4 OtpVerification
+Fields:
+* UUID id
+* String phone
+* String purpose
+* String otpHash
+* Instant expiresAt
+* Integer attempts
+* OtpStatus status
+* String ipAddress
+Purposes:
+* LOGIN
+* REGISTER
+* PASSWORD_RESET
+* PHONE_VERIFY
+16.5 Role
+Fields:
+* UUID id
+* UUID ikalCompanyId
+* String code
+* String nameEn
+* String nameAr
+* RoleStatus status
+16.6 Permission
+Fields:
+* UUID id
+* String code
+* String domain
+* String resource
+* String action
+* String descriptionEn
+* String descriptionAr
+16.7 AccessScope
+Fields:
+* UUID id
+* UUID ikalCompanyId
+* ScopeType scopeType
+* UUID scopeId
+* String nameEn
+* String nameAr
+ScopeType:
+* IKAL_COMPANY
+* LEGAL_ENTITY
+* BRAND
+* OUTLET
+* KITCHEN
+* SELF
+16.8 PermissionService
+Required methods:
+* require(CurrentUser user, String permissionCode, RequiredScope scope)
+* hasPermission(CurrentUser user, String permissionCode, RequiredScope scope)
+* requireAny(CurrentUser user, List permissionCodes, RequiredScope scope)
+* getEffectivePermissions(UUID userId)
+* getResolvedScopes(UUID userId)
+17. Audit Module
+17.1 AuditEvent
+Fields:
+* UUID id
+* UUID ikalCompanyId
+* UUID legalEntityId nullable
+* UUID brandId nullable
+* UUID actorUserId nullable
+* String action
+* String resourceType
+* UUID resourceId nullable
+* String ipAddress
+* String userAgent
+* UUID requestId
+* String detailsJson
+* Instant createdAt
+Rules:
+* Append-only.
+* No update/delete API.
+* Sensitive details must be masked.
+17.2 SecurityEvent
+Fields:
+* UUID id
+* UUID ikalCompanyId
+* UUID actorUserId nullable
+* String eventType
+* RiskLevel riskLevel
+* String ipAddress
+* String userAgent
+* String detailsJson
+* SecurityEventStatus status
+* Instant createdAt
+* UUID resolvedBy
+* Instant resolvedAt
+18. Organization, Legal Entity, Brand, Outlet, Kitchen
+18.1 IkalCompany
+Fields:
+* UUID id
+* String nameEn
+* String nameAr
+* String code
+* String countryCode
+* String timezone
+* String defaultCurrency
+* CompanyStatus status
+Default:
+* countryCode = SA
+* timezone = Asia/Riyadh
+* currency = SAR
+18.2 LegalEntity
+Fields:
+* UUID id
+* UUID ikalCompanyId
+* String legalNameEn
+* String legalNameAr
+* String commercialRegistrationNumber nullable
+* String vatRegistrationNumber nullable
+* String nationalAddress nullable
+* String city
+* String countryCode
+* LegalEntityStatus status
+Rules:
+* Legal entity is not equal to brand.
+* Brand links to legalEntityId when required.
+* Legal entity data changes are audited.
+18.3 Brand
+Fields:
+* UUID id
+* UUID ikalCompanyId
+* UUID legalEntityId nullable
+* String nameEn
+* String nameAr
+* String brandCode
+* BrandType brandType
+* BrandPositioning positioning
+* BrandStatus status
+BrandType examples:
+* DRIVE_THROUGH_CAFE
+* TRADITIONAL_KITCHEN
+* CASUAL_FAST_FOOD
+* ONLINE_ORDERING_RESTAURANT
+* GENERAL_RESTAURANT
+Initial seed brands:
+* SH’Hala
+* SHabab
+* CheesyPal
+* Luqma
+Rules:
+* Seed data only.
+* Must be editable.
+* Must be deactivatable.
+* Must not be hard-coded.
+18.4 Outlet
+Fields:
+* UUID id
+* UUID ikalCompanyId
+* UUID legalEntityId nullable
+* UUID brandId
+* String nameEn
+* String nameAr
+* OutletType outletType
+* String city
+* String address
+* BigDecimal latitude nullable
+* BigDecimal longitude nullable
+* OutletStatus status
+OutletType:
+* PHYSICAL_BRANCH
+* DRIVE_THROUGH
+* CLOUD_KITCHEN_LOCATION
+* PICKUP_POINT
+18.5 Kitchen
+Fields:
+* UUID id
+* UUID ikalCompanyId
+* UUID outletId
+* String nameEn
+* String nameAr
+* KitchenType kitchenType
+* Integer capacityLevel
+* KitchenStatus status
+KitchenType:
+* BRAND_KITCHEN
+* SHARED_KITCHEN
+* CLOUD_KITCHEN
+* PREP_KITCHEN
+18.6 BrandKitchen
+Fields:
+* UUID id
+* UUID brandId
+* UUID kitchenId
+* BrandKitchenStatus status
+Purpose:
+Supports routing multiple brands to one kitchen if needed.
+19. Product and Menu Module
+19.1 ProductCategory
+Fields:
+* UUID id
+* UUID ikalCompanyId
+* String nameEn
+* String nameAr
+* ProductCategoryStatus status
+19.2 Product
+Fields:
+* UUID id
+* UUID ikalCompanyId
+* UUID productCategoryId nullable
+* String nameEn
+* String nameAr
+* ProductType productType
+* String baseUnit
+* ProductStatus status
+Purpose:
+Represents reusable internal product/SKU identity.
+19.3 ProductVariant
+Fields:
+* UUID id
+* UUID productId
+* String nameEn
+* String nameAr
+* String sku
+* ProductVariantStatus status
+19.4 Menu
+Fields:
+* UUID id
+* UUID brandId
+* String nameEn
+* String nameAr
+* MenuStatus status
+19.5 MenuCategory
+Fields:
+* UUID id
+* UUID menuId
+* UUID parentCategoryId nullable
+* String nameEn
+* String nameAr
+* Integer sortOrder
+* MenuCategoryStatus status
+19.6 MenuItem
+Fields:
+* UUID id
+* UUID ikalCompanyId
+* UUID brandId
+* UUID menuId
+* UUID menuCategoryId
+* UUID productId nullable
+* String displayNameEn
+* String displayNameAr
+* String descriptionEn
+* String descriptionAr
+* String imageFileId nullable
+* Integer estimatedPrepMinutes
+* KitchenStationType preparationStation nullable
+* MenuItemStatus status
+Rules:
+* MenuItem belongs to one brand.
+* Same Product may appear as different MenuItems across brands.
+* Display name and description are brand-specific.
+* Availability is not only a frontend concern.
+19.7 MenuItemPrice
+Fields:
+* UUID id
+* UUID menuItemId
+* UUID outletId nullable
+* UUID salesChannelId nullable
+* BigDecimal price
+* String currency
+* boolean taxIncluded
+* LocalDate validFrom
+* LocalDate validTo nullable
+* PriceStatus status
+Rules:
+* Price changes audited.
+* Backend calculates order totals.
+* Client price is display-only.
+19.8 ModifierGroup
+Fields:
+* UUID id
+* UUID brandId
+* String nameEn
+* String nameAr
+* boolean required
+* Integer minSelections
+* Integer maxSelections
+* ModifierGroupStatus status
+19.9 Modifier
+Fields:
+* UUID id
+* UUID modifierGroupId
+* String nameEn
+* String nameAr
+* BigDecimal priceDelta
+* ModifierStatus status
+19.10 MenuItemModifierGroup
+Fields:
+* UUID id
+* UUID menuItemId
+* UUID modifierGroupId
+* Integer sortOrder
+19.11 ItemSpecification
+Purpose:
+Represents customer-selectable specifications such as size, bread type, meat type, rice type, sweetness level, or temperature.
+Fields:
+* UUID id
+* UUID menuItemId
+* String nameEn
+* String nameAr
+* SpecificationType type
+* boolean required
+19.12 ItemSpecificationOption
+Fields:
+* UUID id
+* UUID specificationId
+* String nameEn
+* String nameAr
+* BigDecimal priceDelta
+* Integer sortOrder
+* boolean defaultOption
+19.13 BranchAvailability
+Fields:
+* UUID id
+* UUID menuItemId
+* UUID outletId
+* boolean available
+* String unavailableReasonEn
+* String unavailableReasonAr
+* Instant updatedAt
+20. Order Module
+20.1 Order
+Fields:
+* UUID id
+* UUID ikalCompanyId
+* UUID legalEntityId nullable
+* UUID brandId
+* UUID outletId nullable
+* UUID kitchenId nullable
+* UUID customerId nullable
+* UUID salesChannelId
+* OrderType orderType
+* OrderStatus status
+* BigDecimal subtotal
+* BigDecimal discountTotal
+* BigDecimal deliveryFee
+* BigDecimal taxTotal
+* BigDecimal grandTotal
+* String currency
+* String customerNote
+* Instant placedAt
+OrderType:
+* PICKUP
+* DELIVERY
+* DINE_IN
+* DRIVE_THROUGH
+* PLATFORM_DELIVERY
+OrderStatus:
+* DRAFT
+* PLACED
+* ACCEPTED
+* SENT_TO_KITCHEN
+* PREPARING
+* READY
+* OUT_FOR_DELIVERY
+* COMPLETED
+* CANCELLED
+* REFUND_REQUESTED
+* REFUNDED
+Rules:
+* Backend creates authoritative order totals.
+* Backend validates item availability.
+* Backend validates selected modifiers/specifications.
+* Backend validates branch/kitchen availability.
+* Backend validates payment state.
+* Status transitions must be controlled and audited.
+20.2 OrderItem
+Fields:
+* UUID id
+* UUID orderId
+* UUID menuItemId
+* UUID productId nullable
+* String itemNameSnapshotEn
+* String itemNameSnapshotAr
+* Integer quantity
+* BigDecimal unitPrice
+* BigDecimal totalPrice
+* OrderItemStatus status
+Snapshot rule:
+Order item must store item name and price snapshot at time of order.
+20.3 OrderItemModifier
+Fields:
+* UUID id
+* UUID orderItemId
+* UUID modifierId
+* String modifierNameSnapshotEn
+* String modifierNameSnapshotAr
+* BigDecimal priceDeltaSnapshot
+20.4 OrderStatusHistory
+Fields:
+* UUID id
+* UUID orderId
+* OrderStatus fromStatus
+* OrderStatus toStatus
+* UUID changedBy nullable
+* String reason
+* Instant changedAt
+Append-only.
+20.5 OrderService
+Required methods:
+* createOrder(CreateOrderCommand command, CurrentUser user)
+* createGuestOrder(CreateGuestOrderCommand command)
+* getOrder(UUID orderId, CurrentUser user)
+* searchOrders(OrderSearchQuery query, CurrentUser user)
+* acceptOrder(UUID orderId, CurrentUser user)
+* sendToKitchen(UUID orderId, CurrentUser user)
+* markPreparing(UUID orderId, CurrentUser user)
+* markReady(UUID orderId, CurrentUser user)
+* completeOrder(UUID orderId, CurrentUser user)
+* cancelOrder(UUID orderId, CancelOrderCommand command, CurrentUser user)
+* requestRefund(UUID orderId, RefundRequestCommand command, CurrentUser user)
+21. Payment Module
+21.1 Payment
+Fields:
+* UUID id
+* UUID orderId
+* PaymentMethod method
+* PaymentStatus status
+* BigDecimal amount
+* String currency
+* String provider
+* String providerPaymentId
+* String providerReference
+* Instant createdAt
+PaymentStatus:
+* INITIATED
+* AUTHORIZED
+* CAPTURED
+* FAILED
+* CANCELLED
+* REFUNDED
+* PARTIALLY_REFUNDED
+21.2 PaymentService
+Required methods:
+* createPaymentIntent(...)
+* verifyPayment(...)
+* handlePaymentWebhook(...)
+* markPaymentCaptured(...)
+* markPaymentFailed(...)
+* requestRefund(...)
+* approveRefund(...)
+Rules:
+* Webhook signature verification required.
+* Payment status must be verified with provider.
+* Sensitive payment data must never be stored.
+22. Customer, CRM, Ratings, Comments, Complaints
+22.1 Customer
+Fields:
+* UUID id
+* UUID appUserId nullable
+* String fullName
+* String phone
+* String email nullable
+* CustomerStatus status
+* Instant createdAt
+22.2 CustomerAddress
+Fields:
+* UUID id
+* UUID customerId
+* String label
+* String city
+* String district
+* String addressLine
+* BigDecimal latitude nullable
+* BigDecimal longitude nullable
+* boolean defaultAddress
+22.3 CustomerConsent
+Fields:
+* UUID id
+* UUID customerId
+* ConsentType type
+* boolean granted
+* Instant grantedAt
+* Instant withdrawnAt
+* String source
+22.4 CustomerRating
+Fields:
+* UUID id
+* UUID customerId
+* UUID orderId
+* UUID menuItemId nullable
+* Integer rating
+* String comment nullable
+* RatingStatus status
+Rules:
+* Rating must be linked to real completed order where possible.
+* Prevent duplicate rating abuse.
+* Moderation required for public display.
+22.5 CustomerComment
+Fields:
+* UUID id
+* UUID customerId
+* UUID menuItemId nullable
+* UUID orderId nullable
+* String body
+* CommentStatus status
+* Instant createdAt
+22.6 Complaint
+Fields:
+* UUID id
+* UUID customerId nullable
+* UUID orderId nullable
+* UUID brandId
+* ComplaintCategory category
+* String subject
+* String description
+* ComplaintStatus status
+* UUID assignedTo nullable
+* Instant createdAt
+* Instant closedAt nullable
+ComplaintStatus:
+* OPEN
+* IN_REVIEW
+* WAITING_CUSTOMER
+* RESOLVED
+* REJECTED
+* CLOSED
+22.7 BlacklistRecord
+Fields:
+* UUID id
+* UUID customerId
+* String reason
+* UUID createdBy
+* Instant createdAt
+* BlacklistStatus status
+23. Content Management Module
+23.1 Page
+Fields:
+* UUID id
+* String slug
+* String titleEn
+* String titleAr
+* PageType pageType
+* PageStatus status
+* Instant publishedAt
+PageType:
+* HOME
+* ABOUT
+* BRANDS
+* SERVICES
+* CONTACT
+* CAREERS
+* FAQ
+* PRIVACY_POLICY
+* TERMS
+* COOKIE_POLICY
+* REFUND_POLICY
+* DELIVERY_POLICY
+23.2 ContentBlock
+Fields:
+* UUID id
+* UUID pageId
+* String blockKey
+* String contentEn
+* String contentAr
+* ContentBlockType type
+* Integer sortOrder
+* ContentBlockStatus status
+Rule:
+Rich text must be sanitized.
+23.3 Banner
+Fields:
+* UUID id
+* UUID brandId nullable
+* String titleEn
+* String titleAr
+* String imageFileId
+* String targetUrl nullable
+* BannerStatus status
+23.4 FAQ
+Fields:
+* UUID id
+* String questionEn
+* String questionAr
+* String answerEn
+* String answerAr
+* Integer sortOrder
+* FAQStatus status
+23.5 LegalDocument
+Fields:
+* UUID id
+* LegalDocumentType type
+* String version
+* String titleEn
+* String titleAr
+* String bodyEn
+* String bodyAr
+* LegalDocumentStatus status
+* Instant publishedAt
+LegalDocumentType:
+* PRIVACY_POLICY
+* TERMS_AND_CONDITIONS
+* COOKIE_POLICY
+* APPLICANT_PRIVACY_NOTICE
+* CUSTOMER_PRIVACY_NOTICE
+* EMPLOYEE_PRIVACY_NOTICE
+* REFUND_POLICY
+* DELIVERY_POLICY
+24. Recruitment Module
+24.1 JobPost
+Fields:
+* UUID id
+* String titleEn
+* String titleAr
+* String descriptionEn
+* String descriptionAr
+* String requirementsEn
+* String requirementsAr
+* JobType jobType
+* JobPostStatus status
+* Instant publishedAt
+* Instant closedAt nullable
+24.2 JobApplication
+Fields:
+* UUID id
+* UUID jobPostId
+* String applicantName
+* String applicantEmail
+* String applicantPhone
+* UUID cvFileId nullable
+* String coverLetter nullable
+* JobApplicationStatus status
+* Instant submittedAt
+JobApplicationStatus:
+* SUBMITTED
+* UNDER_REVIEW
+* SHORTLISTED
+* INTERVIEW
+* ACCEPTED
+* REJECTED
+* WITHDRAWN
+Rules:
+* CV files are sensitive.
+* Applicant PII must be restricted.
+* Status changes audited.
+* Public API must not expose other applicants.
+25. HR Basic Module
+25.1 Employee
+Fields:
+* UUID id
+* UUID legalEntityId nullable
+* UUID brandId nullable
+* String employeeNumber
+* String fullNameEn
+* String fullNameAr
+* String phone
+* String email nullable
+* LocalDate hireDate
+* EmployeeStatus status
+25.2 EmployeeDocument
+Fields:
+* UUID id
+* UUID employeeId
+* DocumentType type
+* UUID fileId
+* DocumentStatus status
+* LocalDate expiresAt nullable
+25.3 HRRequest
+Fields:
+* UUID id
+* UUID employeeId
+* HRRequestType type
+* String title
+* String description
+* HRRequestStatus status
+* UUID reviewedBy nullable
+* Instant createdAt
+* Instant reviewedAt nullable
+MVP HR scope:
+* Employee records
+* Employee documents
+* Basic HR requests
+* No full payroll unless explicitly started later
+26. Notification Module
+26.1 Notification
+Fields:
+* UUID id
+* UUID recipientUserId
+* NotificationType type
+* String titleEn
+* String titleAr
+* String messageEn
+* String messageAr
+* NotificationStatus status
+* Instant createdAt
+* Instant readAt nullable
+26.2 NotificationTemplate
+Fields:
+* UUID id
+* String code
+* String titleEn
+* String titleAr
+* String bodyEn
+* String bodyAr
+* NotificationChannel channel
+* TemplateStatus status
+Channels:
+* IN_APP
+* EMAIL
+* SMS
+* WHATSAPP
+* PUSH
+27. File Module
+27.1 FileAsset
+Fields:
+* UUID id
+* UUID ikalCompanyId
+* UUID legalEntityId nullable
+* UUID brandId nullable
+* String originalFilename
+* String safeDisplayFilename
+* String storageKey
+* String contentType
+* long sizeBytes
+* FilePurpose purpose
+* FileScanStatus scanStatus
+* FileStatus status
+* UUID uploadedBy nullable
+* Instant uploadedAt
+FilePurpose:
+* MENU_IMAGE
+* BRAND_IMAGE
+* BANNER_IMAGE
+* CV
+* EMPLOYEE_DOCUMENT
+* LEGAL_ENTITY_CERTIFICATE
+* CONTENT_IMAGE
+* OTHER
+27.2 FileService
+Required methods:
+* createUploadRequest(...)
+* completeUpload(...)
+* markVirusScanPassed(...)
+* markVirusScanFailed(...)
+* getDownloadUrl(...)
+* deleteFile(...)
+Rules:
+* Sensitive file download audited.
+* CV and employee document downloads require strong permissions.
+28. Integration Module
+28.1 IntegrationProvider
+Fields:
+* UUID id
+* String code
+* String nameEn
+* String nameAr
+* IntegrationProviderType type
+* IntegrationProviderStatus status
+28.2 IntegrationAccount
+Fields:
+* UUID id
+* UUID providerId
+* UUID legalEntityId nullable
+* UUID brandId nullable
+* String externalAccountId
+* String displayName
+* String credentialSecretRef
+* IntegrationAccountStatus status
+28.3 OutboxEvent
+Fields:
+* UUID id
+* String aggregateType
+* UUID aggregateId
+* String eventType
+* String payloadJson
+* OutboxStatus status
+* Integer attemptCount
+* Instant nextAttemptAt
+* Instant createdAt
+28.4 InboxEvent
+Fields:
+* UUID id
+* String provider
+* String externalEventId
+* String payloadHash
+* InboxStatus status
+* Instant receivedAt
+29. Platform Orders and Sales Channels
+29.1 SalesChannel
+Fields:
+* UUID id
+* String code
+* String nameEn
+* String nameAr
+* SalesChannelType type
+* SalesChannelStatus status
+Examples:
+* IKAL_APP
+* IN_BRANCH
+* DRIVE_THROUGH
+* HUNGERSTATION
+* JAHEZ
+* PHONE
+* WHATSAPP
+29.2 PlatformOrderPayload
+Fields:
+* UUID id
+* UUID salesChannelId
+* UUID integrationAccountId nullable
+* String externalOrderId
+* String rawPayloadJson
+* PlatformPayloadStatus status
+* UUID orderId nullable
+Rules:
+* Raw payload access restricted.
+* Payload processing idempotent.
+* External duplicate detection required.
+30. Optional Post-MVP Modules
+30.1 Loyalty
+Entities:
+* LoyaltyAccount
+* LoyaltyTransaction
+* LoyaltyRule
+Rules:
+* Backend calculates points.
+* Client never controls loyalty balance.
+30.2 Wallet
+Entities:
+* WalletAccount
+* WalletTransaction
+Rules:
+* Backend owns wallet balance.
+* Transactions append-only.
+* Refund/credit requires audit.
+30.3 Coupons and Promotions
+Entities:
+* Coupon
+* PromoCode
+* PromotionRule
+* Redemption
+Rules:
+* Backend validates eligibility.
+* Backend calculates discounts.
+* Prevent abuse and duplicate redemption.
+30.4 Inventory, Purchasing, Waste
+Keep as post-MVP unless explicitly required.
+Entities:
+* Supplier
+* InventoryItem
+* StorageLocation
+* StockMovement
+* PurchaseOrder
+* GoodsReceipt
+* WasteEvent
+Rules:
+* Stock movements append-only.
+* Recipe consumption can be added later.
+30.5 Accounting, VAT, ZATCA
+Keep as post-MVP unless legally/operationally required.
+Entities:
+* ChartOfAccount
+* AccountingPeriod
+* JournalEntry
+* CustomerInvoice
+* TaxCode
+* VatReport
+* ZatcaProfile
+* ZatcaInvoiceSubmission
+Rules:
+* Do not generate production ZATCA behavior without validated legal/tax requirements.
+* Payment receipts and customer invoices must follow Saudi requirements when enabled.
+* Do not store sensitive ZATCA private keys in database plaintext.
+30.6 Payroll
+Keep as post-MVP.
+Entities:
+* SalaryProfile
+* PayrollRun
+* PayrollRunLine
+* AdvancePaymentRequest
+* EndOfServiceCalculation
+Rules:
+* Salary data requires strict permission.
+* Payroll approval separated from HR data entry.
+* Audit required for every salary/payroll change.
+31. API Endpoint Map
+31.1 Common
+GET /api/v1/health
+GET /api/v1/me
+GET /api/v1/me/permissions
+31.2 Auth
+POST /api/v1/auth/register
+POST /api/v1/auth/login
+POST /api/v1/auth/logout
+POST /api/v1/auth/refresh
+POST /api/v1/auth/password-reset/request
+POST /api/v1/auth/password-reset/confirm
+POST /api/v1/auth/otp/request
+POST /api/v1/auth/otp/verify
+POST /api/v1/auth/oauth/google
+POST /api/v1/auth/oauth/apple
+31.3 Security Admin
+GET /api/v1/security/users
+POST /api/v1/security/users
+PATCH /api/v1/security/users/{id}
+POST /api/v1/security/users/{id}/roles
+POST /api/v1/security/users/{id}/scopes
+GET /api/v1/security/roles
+POST /api/v1/security/roles
+PATCH /api/v1/security/roles/{id}
+GET /api/v1/security/permissions
+31.4 Brands and Organization
+GET /api/v1/ikal/company
+PATCH /api/v1/ikal/company
+GET /api/v1/legal-entities
+POST /api/v1/legal-entities
+PATCH /api/v1/legal-entities/{id}
+GET /api/v1/brands
+POST /api/v1/brands
+GET /api/v1/brands/{id}
+PATCH /api/v1/brands/{id}
+POST /api/v1/brands/{id}/activate
+POST /api/v1/brands/{id}/deactivate
+GET /api/v1/outlets
+POST /api/v1/outlets
+PATCH /api/v1/outlets/{id}
+GET /api/v1/kitchens
+POST /api/v1/kitchens
+PATCH /api/v1/kitchens/{id}
+31.5 Public APIs
+GET /api/v1/public/brands
+GET /api/v1/public/brands/{brandCode}
+GET /api/v1/public/brands/{brandCode}/menu
+GET /api/v1/public/menu-items/{id}
+GET /api/v1/public/pages/{slug}
+GET /api/v1/public/legal-documents/{type}
+GET /api/v1/public/jobs
+GET /api/v1/public/jobs/{id}
+POST /api/v1/public/contact-messages
+POST /api/v1/public/job-applications
+31.6 Customer APIs
+GET /api/v1/customer/profile
+PATCH /api/v1/customer/profile
+GET /api/v1/customer/addresses
+POST /api/v1/customer/addresses
+PATCH /api/v1/customer/addresses/{id}
+GET /api/v1/customer/orders
+POST /api/v1/customer/orders
+GET /api/v1/customer/orders/{id}
+POST /api/v1/customer/orders/{id}/cancel-request
+POST /api/v1/customer/orders/{id}/rating
+GET /api/v1/customer/complaints
+POST /api/v1/customer/complaints
+31.7 Management APIs
+GET /api/v1/menu/items
+POST /api/v1/menu/items
+GET /api/v1/menu/items/{id}
+PATCH /api/v1/menu/items/{id}
+POST /api/v1/menu/items/{id}/activate
+POST /api/v1/menu/items/{id}/deactivate
+POST /api/v1/menu/items/{id}/prices
+POST /api/v1/menu/items/{id}/availability
+GET /api/v1/orders
+GET /api/v1/orders/{id}
+POST /api/v1/orders/{id}/accept
+POST /api/v1/orders/{id}/send-to-kitchen
+POST /api/v1/orders/{id}/ready
+POST /api/v1/orders/{id}/complete
+POST /api/v1/orders/{id}/cancel
+GET /api/v1/complaints
+GET /api/v1/complaints/{id}
+POST /api/v1/complaints/{id}/reply
+POST /api/v1/complaints/{id}/close
+GET /api/v1/content/pages
+POST /api/v1/content/pages
+PATCH /api/v1/content/pages/{id}
+POST /api/v1/content/pages/{id}/publish
+GET /api/v1/recruitment/jobs
+POST /api/v1/recruitment/jobs
+PATCH /api/v1/recruitment/jobs/{id}
+GET /api/v1/recruitment/applications
+GET /api/v1/recruitment/applications/{id}
+POST /api/v1/recruitment/applications/{id}/status
+GET /api/v1/hr/employees
+POST /api/v1/hr/employees
+GET /api/v1/hr/employees/{id}
+PATCH /api/v1/hr/employees/{id}
+GET /api/v1/hr/requests
+POST /api/v1/hr/requests/{id}/approve
+POST /api/v1/hr/requests/{id}/reject
+GET /api/v1/audit/events
+GET /api/v1/audit/security-events
+32. MVP Implementation Plan
+32.1 MVP 0 — Foundation
+Build:
+* Spring Boot project skeleton
+* Maven
+* Docker Compose
+* PostgreSQL
+* Flyway
+* BaseEntity
+* ApiResponse
+* ApiError
+* ApiMeta
+* GlobalExceptionHandler
+* RequestContext
+* Logging
+* OpenAPI
+* Health endpoint
+* Testcontainers setup
+* CI pipeline
+32.2 MVP 1 — Security and Organization
+Build:
+* AppUser
+* UserIdentity
+* PasswordCredential
+* OTP verification
+* Role
+* Permission
+* AccessScope
+* UserRole
+* UserAccessScope
+* PermissionService
+* AuditEvent
+* SecurityEvent
+* IkalCompany
+* LegalEntity
+* Brand
+* Outlet
+* Kitchen
+* Initial seed data for SH’Hala, SHabab, CheesyPal, Luqma
+32.3 MVP 2 — Menu and Public Content
+Build:
+* ProductCategory
+* Product
+* Menu
+* MenuCategory
+* MenuItem
+* MenuItemPrice
+* ModifierGroup
+* Modifier
+* ItemSpecification
+* BranchAvailability
+* FileAsset for menu images
+* Page
+* ContentBlock
+* LegalDocument
+* FAQ
+* Public brand/menu APIs
+* Arabic/English response support
+32.4 MVP 3 — Customer and Orders
+Build:
+* Customer
+* CustomerAddress
+* CustomerConsent
+* Order
+* OrderItem
+* OrderItemModifier
+* OrderStatusHistory
+* Payment basic integration abstraction
+* Customer complaints
+* Basic order status tracking
+* Backend pricing/totals engine
+* Customer app APIs
+32.5 MVP 4 — Management App Backend
+Build:
+* Management endpoints for brands/outlets/kitchens
+* Management endpoints for menus/items/prices/availability
+* Orders board APIs
+* Complaint management APIs
+* Customer management APIs
+* User/role/scope admin APIs
+* Audit log viewer APIs
+32.6 MVP 5 — Recruitment and HR Basic
+Build:
+* JobPost
+* JobApplication
+* CV upload
+* Application status workflow
+* Employee
+* EmployeeDocument
+* HRRequest
+* Employee account creation optional
+* Sensitive file access audit
+32.7 MVP 6 — Hardening
+Build:
+* Rate limits
+* OTP abuse prevention
+* CORS allowlist
+* Security headers
+* Public form CAPTCHA/Turnstile support
+* File scan workflow
+* Audit coverage tests
+* Arabic input/output tests
+* Access policy tests
+* Production configuration checklist
+33. Required Enums
+Create enum classes for:
+Security:
+* UserType
+* UserStatus
+* LoginProvider
+* RoleStatus
+* ScopeType
+* OtpStatus
+* RiskLevel
+* SecurityEventStatus
+Organization:
+* CompanyStatus
+* LegalEntityStatus
+* BrandType
+* BrandPositioning
+* BrandStatus
+* OutletType
+* OutletStatus
+* KitchenType
+* KitchenStatus
+Menu:
+* ProductType
+* ProductStatus
+* MenuStatus
+* MenuCategoryStatus
+* MenuItemStatus
+* PriceStatus
+* ModifierStatus
+* SpecificationType
+Order:
+* OrderType
+* OrderStatus
+* OrderItemStatus
+* PaymentMethod
+* PaymentStatus
+* SalesChannelType
+* SalesChannelStatus
+Customer:
+* CustomerStatus
+* ConsentType
+* RatingStatus
+* CommentStatus
+* ComplaintStatus
+* ComplaintCategory
+* BlacklistStatus
+Content:
+* PageType
+* PageStatus
+* ContentBlockType
+* ContentBlockStatus
+* LegalDocumentType
+* LegalDocumentStatus
+* FAQStatus
+* BannerStatus
+Recruitment:
+* JobType
+* JobPostStatus
+* JobApplicationStatus
+HR:
+* EmployeeStatus
+* DocumentType
+* DocumentStatus
+* HRRequestType
+* HRRequestStatus
+File:
+* FilePurpose
+* FileScanStatus
+* FileStatus
+Integration:
+* IntegrationProviderType
+* IntegrationProviderStatus
+* IntegrationAccountStatus
+* OutboxStatus
+* InboxStatus
+34. Database Rules
+34.1 Naming
+Use snake_case table and column names.
+Examples:
+* app_user
+* menu_item
+* menu_item_price
+* order_status_history
+* job_application
+34.2 IDs
+Use UUID primary keys.
+34.3 Timestamps
+Use timestamptz for instants.
+34.4 Money
+Use numeric(19, 4) for money.
+Currency:
+Use ISO currency code, default SAR.
+34.5 Soft Delete
+Use deleted_at and deleted_by where records should not be physically deleted.
+34.6 Uniqueness
+Examples:
+* brand_code unique per ikal_company_id
+* menu item SKU unique where applicable
+* user email unique where verified and not null
+* phone unique where verified and not null
+* sales channel code unique
+* page slug unique
+34.7 Indexes
+Required indexes:
+* brand scope indexes
+* outlet scope indexes
+* kitchen scope indexes
+* order created_at/status/brand indexes
+* customer phone index
+* job application job_post_id/status index
+* audit requestId and actorUserId indexes
+* Arabic normalized search indexes where search is needed
+35. Frontend Compatibility Rules
+All React and React Native apps must use:
+* Generated OpenAPI client where possible
+* Backend-provided permissions
+* Backend-provided localized labels where relevant
+* Backend-provided prices/totals
+* Backend-provided order status
+* Backend-provided legal documents
+Frontend apps must not:
+* Calculate authoritative prices
+* Calculate authoritative discounts
+* Calculate order totals as truth
+* Decide final permissions
+* Change order status without API permission
+* Store secrets
+* Trust local user role as final
+* Bypass backend validation
+36. Coding Agent Rules
+Coding agents must:
+* Follow this SKB v3 as the implementation authority.
+* Use CKB business facts over old SKB facts.
+* Use package root com.ikal.ops.
+* Do not hard-code brands.
+* Seed SH’Hala, SHabab, CheesyPal, and Luqma only as data.
+* Build MVP modules before post-MVP modules.
+* Add Arabic and English fields for translatable data.
+* Add Arabic input/output tests.
+* Add permission and scope checks to every protected operation.
+* Add audit logs for sensitive actions.
+* Use DTOs, mappers, services, repositories, and controllers.
+* Use constructor injection.
+* Use Flyway migrations.
+* Use ApiResponse consistently.
+* Never expose JPA entities directly.
+* Never store plaintext secrets, passwords, OTPs, tokens, or payment card data.
+* Never use frontend-calculated values as authoritative.
+* Never skip access policy tests for protected endpoints.
+Coding agents must not:
+* Reintroduce LasTapas, Papel, or Tillit as confirmed current brands.
+* Assume every brand is a separate legal entity.
+* Treat Brand SPAs as backend-dependent unless dynamic features are explicitly enabled.
+* Add full accounting, payroll, inventory, VAT, or ZATCA implementation into MVP unless specifically requested.
+* Put business rules in controllers.
+* Put business rules in frontend clients.
+* Use direct repository access from controllers.
+* Expose sensitive fields in public DTOs.
+* Generate APIs without authorization rules.
+* Generate file upload endpoints without validation and scan workflow.
+37. Final Backend Scope Summary
+The Ikal backend is a secure, modular Spring Boot server for a multi-brand food company in Abha, Saudi Arabia.
+It must support the current brands:
+* SH’Hala
+* SHabab
+* CheesyPal
+* Luqma
+It must serve:
+* Brand Ordering React Native apps
+* Ikal Foods public React app
+* Ikal Foods Management internal React app
+* Optional dynamic Brand SPAs later
+It must be:
+* API-first
+* Security-first
+* Arabic/English capable
+* RTL/LTR compatible
+* Permission-controlled
+* Scope-controlled
+* Audit-ready
+* Modular
+* Maintainable
+* PostgreSQL-backed
+* Future-ready for wallet, loyalty, inventory, accounting, VAT, ZATCA, payroll, marketing, analytics, and multi-branch expansion
+The first implementation must focus on:
+* Foundation
+* Security
+* Organization
+* Brands
+* Outlets/kitchens
+* Menu
+* Public content
+* Customer accounts
+* Orders
+* Basic payment verification
+* Complaints
+* Recruitment
+* Basic HR
+* File uploads
+* Audit/security logs
+The backend must remain flexible enough to add or remove brands, branches, kitchens, legal entities, apps, modules, and integrations without rewriting the architecture.
+

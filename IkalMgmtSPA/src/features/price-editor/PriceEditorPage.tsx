@@ -1,0 +1,298 @@
+import type { CurrentScope } from "@shared/scope/current-scope";
+import { PageMeta } from "@shared/ui/PageMeta";
+import { formatDateOnly, parseDateOnly } from "@shared/api/adapters/date-time";
+import { formatMoney, parseMoney } from "@shared/api/adapters/money";
+import {
+  priceEditorQueryKey,
+  type PriceEditorRowViewModel,
+  type PriceEditorState,
+} from "./model";
+import {
+  requirePriceChangeConfirmation,
+  type PriceChangeSummary,
+} from "./mutation-safety";
+
+function formString(data: FormData, key: string): string {
+  const value = data.get(key);
+  return typeof value === "string" ? value : "";
+}
+
+export function PriceEditorPage({
+  locale,
+  scope,
+  state = { kind: "disabled" },
+  onCreatePrice,
+  confirmPriceChange,
+}: {
+  readonly locale: "ar" | "en";
+  readonly scope: CurrentScope;
+  readonly state?: PriceEditorState;
+  readonly onCreatePrice?: (values: Readonly<Record<string, string>>) => void;
+  readonly confirmPriceChange?: (summary: PriceChangeSummary) => boolean;
+}) {
+  const ar = locale === "ar";
+  const itemId = window.location.pathname.split("/")[3] ?? "";
+  return (
+    <section
+      aria-labelledby="price-editor-title"
+      className="price-editor-page"
+      data-query-scope={priceEditorQueryKey(scope, itemId).slice(2).join(":")}
+    >
+      <PageMeta
+        breadcrumbs={
+          ar
+            ? ["الرئيسية", "القوائم", "العناصر", "الأسعار"]
+            : ["Home", "Menus", "Items", "Prices"]
+        }
+        title={ar ? "محرر الأسعار" : "Price Editor"}
+      />
+      <h1 id="price-editor-title">{ar ? "محرر الأسعار" : "Price Editor"}</h1>
+      {state.kind === "success" ? (
+        <>
+          <header>
+            <p>
+              {ar
+                ? "القيم المالية معتمدة من الخادم."
+                : "Money values are server-authoritative."}
+            </p>
+          </header>
+          {state.canManage ? (
+            <form
+              className="price-editor-form"
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (
+                  onCreatePrice === undefined ||
+                  confirmPriceChange === undefined
+                )
+                  return;
+                const data = new FormData(event.currentTarget);
+                const values = Object.freeze({
+                  outletId: formString(data, "outletId"),
+                  salesChannelId: formString(data, "salesChannelId"),
+                  price: formString(data, "price"),
+                  currency: "SAR",
+                  taxIncluded:
+                    data.get("taxIncluded") === "on" ? "true" : "false",
+                  validFrom: formString(data, "validFrom"),
+                  validTo: formString(data, "validTo"),
+                });
+                const selectedOutlet =
+                  state.outlets?.find((outlet) => outlet.id === values.outletId)
+                    ?.label ?? (ar ? "كل الفروع" : "All outlets");
+                const selectedChannel =
+                  state.salesChannels?.find(
+                    (channel) => channel.id === values.salesChannelId,
+                  )?.label ?? (ar ? "كل قنوات البيع" : "All sales channels");
+                if (
+                  requirePriceChangeConfirmation(
+                    {
+                      itemLabel: ar ? "عنصر القائمة الحالي" : "Current item",
+                      outletLabel: selectedOutlet,
+                      salesChannelLabel: selectedChannel,
+                      exactAmount: values.price,
+                      currency: values.currency,
+                      taxIncluded: values.taxIncluded === "true",
+                      validFrom: values.validFrom,
+                      validTo:
+                        values.validTo.length === 0 ? null : values.validTo,
+                    },
+                    confirmPriceChange,
+                  )
+                ) {
+                  onCreatePrice(values);
+                }
+              }}
+            >
+              <h2>{ar ? "إضافة سعر" : "Add price"}</h2>
+              <label>
+                {ar ? "الفرع" : "Outlet"}
+                <select name="outletId">
+                  <option value="">{ar ? "كل الفروع" : "All outlets"}</option>
+                  {(state.outlets ?? []).map((outlet) => (
+                    <option key={outlet.id} value={outlet.id}>
+                      {outlet.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                {ar ? "قناة البيع" : "Sales channel"}
+                <select name="salesChannelId">
+                  <option value="">
+                    {ar ? "كل قنوات البيع" : "All sales channels"}
+                  </option>
+                  {(state.salesChannels ?? []).map((channel) => (
+                    <option key={channel.id} value={channel.id}>
+                      {channel.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                {ar ? "المبلغ الدقيق" : "Exact amount"}
+                <input
+                  autoComplete="off"
+                  inputMode="decimal"
+                  name="price"
+                  pattern="(?:0|[1-9][0-9]*)(?:\.[0-9]{1,4})?"
+                  required
+                  type="text"
+                />
+              </label>
+              <label>
+                {ar ? "العملة" : "Currency"}
+                <input dir="ltr" readOnly value="SAR" />
+              </label>
+              <label>
+                <input name="taxIncluded" type="checkbox" />
+                {ar ? "السعر شامل الضريبة" : "Tax included"}
+              </label>
+              <label>
+                {ar ? "صالح من" : "Valid from"}
+                <input name="validFrom" required type="date" />
+              </label>
+              <label>
+                {ar ? "صالح حتى" : "Valid to"}
+                <input name="validTo" type="date" />
+              </label>
+              <p role="note">
+                {ar
+                  ? "الحالة والتعارضات يعتمدها الخادم."
+                  : "Status and overlap conflicts are server-authoritative."}
+              </p>
+              <section
+                aria-label={ar ? "ملخص تغيير مدقق" : "Audited change summary"}
+              >
+                <h3>{ar ? "راجع التغيير قبل الحفظ" : "Review before save"}</h3>
+                <p>
+                  {ar
+                    ? "ستظهر تفاصيل المبلغ والنطاق والضريبة والتواريخ للتأكيد."
+                    : "Amount, scope, tax, and validity details require confirmation."}
+                </p>
+              </section>
+              <button
+                disabled={
+                  onCreatePrice === undefined ||
+                  confirmPriceChange === undefined
+                }
+                type="submit"
+              >
+                {ar ? "إنشاء السعر" : "Create price"}
+              </button>
+            </form>
+          ) : null}
+          {state.prices.length === 0 ? (
+            <p role="status">{ar ? "لا توجد أسعار" : "No prices exist"}</p>
+          ) : (
+            <ul className="price-card-grid">
+              {state.prices.map((price) => (
+                <li key={price.id}>
+                  <PriceCard
+                    canManage={state.canManage}
+                    locale={locale}
+                    price={price}
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      ) : (
+        <section
+          aria-busy={state.kind === "loading" || state.kind === "submitting"}
+          role={state.kind === "validation" ? "alert" : "status"}
+        >
+          <h2>{priceStateMessage(state.kind, ar)}</h2>
+          {state.kind === "validation" ? (
+            <p>
+              {ar
+                ? "راجع المبلغ والعملة ونطاق التاريخ."
+                : "Review the amount, currency, and date range."}
+            </p>
+          ) : null}
+        </section>
+      )}
+    </section>
+  );
+}
+
+function PriceCard({
+  canManage,
+  locale,
+  price,
+}: {
+  readonly canManage: boolean;
+  readonly locale: "ar" | "en";
+  readonly price: PriceEditorRowViewModel;
+}) {
+  const ar = locale === "ar";
+  return (
+    <article className="price-card">
+      <h2 dir="ltr">
+        {formatMoney(
+          parseMoney({ amount: price.amount, currency: price.currency }),
+          locale,
+        )}
+      </h2>
+      <dl>
+        <div>
+          <dt>{ar ? "الحالة" : "Status"}</dt>
+          <dd dir="ltr">{price.status}</dd>
+        </div>
+        <div>
+          <dt>{ar ? "شامل الضريبة" : "Tax included"}</dt>
+          <dd>{price.taxIncluded ? (ar ? "نعم" : "Yes") : ar ? "لا" : "No"}</dd>
+        </div>
+        <div>
+          <dt>{ar ? "صالح من" : "Valid from"}</dt>
+          <dd>{formatDateOnly(parseDateOnly(price.validFrom), locale)}</dd>
+        </div>
+        <div>
+          <dt>{ar ? "صالح حتى" : "Valid to"}</dt>
+          <dd>
+            {price.validTo === null
+              ? ar
+                ? "بدون تاريخ انتهاء"
+                : "No end date"
+              : formatDateOnly(parseDateOnly(price.validTo), locale)}
+          </dd>
+        </div>
+      </dl>
+      {canManage ? (
+        <div className="price-actions">
+          <button type="button">{ar ? "تعديل" : "Edit"}</button>
+          <button type="button">{ar ? "إلغاء التفعيل" : "Deactivate"}</button>
+        </div>
+      ) : null}
+    </article>
+  );
+}
+
+function priceStateMessage(
+  kind: Exclude<PriceEditorState["kind"], "success">,
+  ar: boolean,
+): string {
+  const messages = {
+    loading: ["جارٍ تحميل الأسعار", "Loading prices"],
+    empty: ["لا توجد أسعار", "No prices exist"],
+    "filtered-empty": ["لا توجد أسعار مطابقة", "No matching prices"],
+    "permission-limited": [
+      "الوصول إلى الأسعار محدود",
+      "Price access is limited",
+    ],
+    validation: ["تعذر حفظ السعر", "The price could not be saved"],
+    conflict: ["تم تحديث السعر على الخادم", "The price changed on the server"],
+    "rate-limited": [
+      "طلبات كثيرة، حاول لاحقًا",
+      "Too many requests; try again later",
+    ],
+    "integration-error": ["تعذر تحميل الأسعار", "Prices could not be loaded"],
+    offline: ["أنت غير متصل بالإنترنت", "You are offline"],
+    disabled: ["محرر الأسعار غير متاح", "Price Editor is unavailable"],
+    submitting: ["جارٍ حفظ السعر", "Saving price"],
+  } as const;
+  return messages[kind][ar ? 0 : 1];
+}
+
+export default PriceEditorPage;

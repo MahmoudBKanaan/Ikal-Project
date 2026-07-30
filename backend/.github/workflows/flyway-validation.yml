@@ -1,0 +1,77 @@
+name: Flyway Migration Validation
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - develop
+      - development
+      - "feature/**"
+      - "bugfix/**"
+      - "hotfix/**"
+      - "release/**"
+  pull_request:
+    branches:
+      - main
+      - develop
+
+permissions:
+  contents: read
+
+concurrency:
+  group: flyway-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  flyway-validation:
+    name: Migrate and validate PostgreSQL schema
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: ikal_flyway_validation
+          POSTGRES_USER: ikal
+          POSTGRES_PASSWORD: ikal_ci_password
+          POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C.UTF-8"
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ikal -d ikal_flyway_validation"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+
+    env:
+      MAVEN_OPTS: -Dfile.encoding=UTF-8
+      FLYWAY_URL: jdbc:postgresql://localhost:5432/ikal_flyway_validation
+      FLYWAY_USER: ikal
+      FLYWAY_PASSWORD: ikal_ci_password
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Make Maven Wrapper executable
+        run: chmod +x ./mvnw
+
+      # The database service is ephemeral. Applying every migration before
+      # validation checks both executability and Flyway checksum consistency.
+      - name: Migrate clean CI database and validate migrations
+        run: >-
+          ./mvnw -B -ntp
+          -Dflyway.url=${FLYWAY_URL}
+          -Dflyway.user=${FLYWAY_USER}
+          -Dflyway.password=${FLYWAY_PASSWORD}
+          -Dflyway.locations=filesystem:src/main/resources/db/migration
+          flyway:migrate flyway:validate

@@ -1,0 +1,71 @@
+name: Container Image Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - develop
+      - development
+      - "feature/**"
+      - "bugfix/**"
+      - "hotfix/**"
+      - "release/**"
+  pull_request:
+    branches:
+      - main
+      - develop
+
+permissions:
+  contents: read
+
+concurrency:
+  group: container-image-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  container-image-build:
+    name: Package and build container image
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    env:
+      MAVEN_OPTS: -Dfile.encoding=UTF-8
+      IMAGE_TAG: ikal-ops-backend:ci-${{ github.sha }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Make Maven Wrapper executable
+        run: chmod +x ./mvnw
+
+      - name: Package application without rerunning tests
+        run: ./mvnw -B -ntp package -DskipTests
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Build local validation image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: ./Dockerfile
+          push: false
+          load: true
+          tags: ${{ env.IMAGE_TAG }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Inspect built image
+        run: |
+          docker image inspect "${IMAGE_TAG}"
+          test "$(docker image inspect "${IMAGE_TAG}" --format '{{ index .Config.Entrypoint 0 }}')" = "java"
+          docker image inspect "${IMAGE_TAG}" --format '{{ json .Config.ExposedPorts }}' | grep -q '"8080/tcp"'
