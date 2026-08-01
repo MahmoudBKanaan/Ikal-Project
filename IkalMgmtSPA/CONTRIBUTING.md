@@ -2,6 +2,8 @@
 
 ## Before work starts
 
+- Read and follow the adopted
+  [IKAL Management SPA KB v1.0 authority policy](docs/governance/KB_AUTHORITY.md).
 - Choose an approved task from the project board.
 - Confirm its dependencies are complete and its owner/reviewer are assigned.
 - Do not implement a blocked product decision or invent a backend contract.
@@ -28,6 +30,8 @@ docs(api): record management contract baseline
 ## Pull requests
 
 - Keep changes scoped to one task or coherent dependency set.
+- Identify the KB requirements affected. If the change deviates from the KB, link an
+  accepted ADR; an unapproved deviation must not be implemented or merged.
 - Update the screen/API/permission matrix and knowledge base when required.
 - Include tests, Arabic/English and RTL/LTR impact, security/privacy impact, and
   evidence.
