@@ -88,3 +88,15 @@ Only active MVP modules with implemented and authorized backend contracts may ap
 functional production features. Post-MVP navigation, routes, actions, dashboards,
 reports, and background requests remain unavailable until explicitly activated through
 an approved decision, backend capability, permissions, and production configuration.
+
+## DEC-006: Canonical product names
+
+**Priority:** P0
+
+**Status:** Accepted
+
+**ADR:** [ADR-047](ADR-047-canonical-product-aliases.md)
+
+“Bookma” is a legacy alias for the canonical **Brand Ordering App**. “EatalFood SBA”
+is a legacy alias for the canonical **Ikal Foods Public SPA**. Code, configuration,
+contracts, tests, UI copy, and new documentation use only the canonical names.

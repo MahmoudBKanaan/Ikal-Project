@@ -6,6 +6,11 @@ product routes remain gated by approved decisions and verified backend contracts
 
 ## Governing documents
 
+The adopted implementation authority is
+[IKAL Management SPA KB v1.0](IKAL_Management_SPA_Knowledge_Base_v1.0.docx), governed
+by the [KB authority and deviation policy](docs/governance/KB_AUTHORITY.md). Every
+deviation requires an accepted ADR before implementation.
+
 Apply these sources in order:
 
 1. Approved Ikal business decisions and applicable, professionally validated law,
