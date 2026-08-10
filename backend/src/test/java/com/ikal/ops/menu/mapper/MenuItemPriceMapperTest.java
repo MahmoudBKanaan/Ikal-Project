@@ -34,7 +34,7 @@ class MenuItemPriceMapperTest {
         assertThat(response.menuItemId()).isEqualTo(itemId);
         assertThat(response.outletId()).isEqualTo(outletId);
         assertThat(response.salesChannelId()).isEqualTo(channelId);
-        assertThat(response.price()).isEqualByComparingTo("42.0000");
+        assertThat(response.price()).isEqualTo("42.0000");
         assertThat(response.currency()).isEqualTo("SAR");
         assertThat(response.taxIncluded()).isTrue();
         assertThat(response.validFrom()).isEqualTo(validFrom);

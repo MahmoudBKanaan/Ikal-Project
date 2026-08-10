@@ -1,0 +1,9 @@
+coverage/
+dist/
+node_modules/
+playwright-report/
+src/shared/api/generated/
+test-results/
+contracts/openapi/ikal-public-api-v1.json
+contracts/openapi/manifest.json
+docs/controlled/

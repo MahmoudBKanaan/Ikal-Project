@@ -7,6 +7,7 @@ import com.ikal.ops.security.dto.EmailPasswordLoginResponse;
 import com.ikal.ops.security.dto.EmailPasswordRegistrationRequest;
 import com.ikal.ops.security.dto.EmailPasswordRegistrationResponse;
 import com.ikal.ops.security.service.AuthService;
+import com.ikal.ops.security.service.BrowserSessionService;
 import com.ikal.ops.security.service.LoginEndpointRateLimits;
 import com.ikal.ops.common.context.ClientIpResolver;
 import jakarta.servlet.http.HttpServletRequest;
@@ -25,28 +26,36 @@ public class AuthController {
     private final AuthService authService;
     private final ClientIpResolver clientIpResolver;
     private final LoginEndpointRateLimits rateLimits;
+    private final BrowserSessionService browserSessionService;
 
     public AuthController(
             AuthService authService,
             ClientIpResolver clientIpResolver,
-            LoginEndpointRateLimits rateLimits) {
+            LoginEndpointRateLimits rateLimits,
+            BrowserSessionService browserSessionService) {
         this.authService = Objects.requireNonNull(authService, "authService is required");
         this.clientIpResolver = Objects.requireNonNull(clientIpResolver, "clientIpResolver is required");
         this.rateLimits = Objects.requireNonNull(rateLimits, "rateLimits is required");
+        this.browserSessionService =
+                Objects.requireNonNull(browserSessionService, "browserSessionService is required");
     }
 
     @PostMapping("/customer/login")
     public ResponseEntity<ApiResponse<CustomerLoginResponse>> customerLogin(
             @Valid @RequestBody EmailPasswordLoginRequest request, HttpServletRequest servletRequest) {
         rateLimits.customerLogin(request.email(), clientIpResolver.resolve(servletRequest));
-        return ResponseEntity.ok(ApiResponse.success(authService.customerLogin(request)));
+        CustomerLoginResponse login = authService.customerLogin(request);
+        browserSessionService.establishAfterCustomerLogin(login, servletRequest);
+        return ResponseEntity.ok(ApiResponse.success(login));
     }
 
     @PostMapping("/login")
     public ResponseEntity<ApiResponse<EmailPasswordLoginResponse>> login(
             @Valid @RequestBody EmailPasswordLoginRequest request, HttpServletRequest servletRequest) {
         rateLimits.internalLogin(request.email(), clientIpResolver.resolve(servletRequest));
-        return ResponseEntity.ok(ApiResponse.success(authService.login(request)));
+        EmailPasswordLoginResponse login = authService.login(request);
+        browserSessionService.establishAfterLogin(login, servletRequest);
+        return ResponseEntity.ok(ApiResponse.success(login));
     }
 
     @PostMapping("/register")

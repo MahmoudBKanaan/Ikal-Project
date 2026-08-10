@@ -1,8 +1,11 @@
 type AppEnvironment = "local" | "development" | "staging" | "production";
+type AuthMode = "local-cookie" | "disabled";
 
 export interface PublicEnvironmentSource {
   readonly apiBaseUrl: string;
   readonly appEnvironment: string;
+  readonly authMode: string;
+  readonly dataSource: string;
   readonly releaseId: string;
 }
 
@@ -38,10 +41,44 @@ function readApiBaseUrl(value: string): URL {
   }
 }
 
+function readDataSource(value: string): "backend" {
+  const requiredValue = readRequiredValue("VITE_DATA_SOURCE", value);
+
+  if (requiredValue !== "backend") {
+    throw new Error(
+      "VITE_DATA_SOURCE must be backend; runtime mocks and fallback datasets are prohibited",
+    );
+  }
+
+  return requiredValue;
+}
+
+function readAuthMode(value: string, appEnvironment: AppEnvironment): AuthMode {
+  const requiredValue = readRequiredValue("VITE_AUTH_MODE", value);
+
+  if (requiredValue !== "local-cookie" && requiredValue !== "disabled") {
+    throw new Error("VITE_AUTH_MODE is invalid");
+  }
+  if (
+    requiredValue === "local-cookie" &&
+    appEnvironment !== "local" &&
+    appEnvironment !== "development"
+  ) {
+    throw new Error(
+      "Local cookie authentication is restricted to local/development environments",
+    );
+  }
+
+  return requiredValue;
+}
+
 export function createEnvironment(source: PublicEnvironmentSource) {
+  const appEnvironment = readAppEnvironment(source.appEnvironment);
   return Object.freeze({
     apiBaseUrl: readApiBaseUrl(source.apiBaseUrl),
-    appEnvironment: readAppEnvironment(source.appEnvironment),
+    appEnvironment,
+    authMode: readAuthMode(source.authMode, appEnvironment),
+    dataSource: readDataSource(source.dataSource),
     releaseId: readRequiredValue("VITE_RELEASE_ID", source.releaseId),
   });
 }
@@ -49,5 +86,7 @@ export function createEnvironment(source: PublicEnvironmentSource) {
 export const environment = createEnvironment({
   apiBaseUrl: import.meta.env.VITE_API_BASE_URL,
   appEnvironment: import.meta.env.VITE_APP_ENV,
+  authMode: import.meta.env.VITE_AUTH_MODE,
+  dataSource: import.meta.env.VITE_DATA_SOURCE,
   releaseId: import.meta.env.VITE_RELEASE_ID,
 });

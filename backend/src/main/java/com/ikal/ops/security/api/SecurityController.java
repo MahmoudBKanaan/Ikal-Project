@@ -7,15 +7,20 @@ import com.ikal.ops.security.PermissionService;
 import com.ikal.ops.security.CurrentUser;
 import com.ikal.ops.security.dto.AssignRoleRequest;
 import com.ikal.ops.security.dto.AssignScopeRequest;
+import com.ikal.ops.security.dto.AssignPermissionRequest;
 import com.ikal.ops.security.dto.CreateInternalUserRequest;
 import com.ikal.ops.security.dto.CreateRoleRequest;
 import com.ikal.ops.security.dto.CreateUserRequest;
 import com.ikal.ops.security.dto.InternalUserCreationResponse;
 import com.ikal.ops.security.dto.PermissionResponse;
 import com.ikal.ops.security.dto.RoleResponse;
+import com.ikal.ops.security.dto.RoleDetailResponse;
 import com.ikal.ops.security.dto.UpdateRoleRequest;
 import com.ikal.ops.security.dto.UpdateUserRequest;
 import com.ikal.ops.security.dto.UserResponse;
+import com.ikal.ops.security.dto.EffectiveAccessResponse;
+import com.ikal.ops.security.dto.RevokeSessionsResponse;
+import com.ikal.ops.security.service.SessionRevocationService;
 import com.ikal.ops.security.service.InternalUserCreationService;
 import com.ikal.ops.security.service.RoleService;
 import com.ikal.ops.security.service.UserAdminService;
@@ -31,6 +36,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -41,6 +47,21 @@ public class SecurityController {
     private final RoleService roleService;
     private final InternalUserCreationService internalUserCreationService;
     private final PermissionService permissionService;
+    private final SessionRevocationService sessionRevocationService;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public SecurityController(
+            UserAdminService userAdminService,
+            RoleService roleService,
+            InternalUserCreationService internalUserCreationService,
+            PermissionService permissionService,
+            SessionRevocationService sessionRevocationService) {
+        this.userAdminService = userAdminService;
+        this.roleService = roleService;
+        this.internalUserCreationService = internalUserCreationService;
+        this.permissionService = permissionService;
+        this.sessionRevocationService = sessionRevocationService;
+    }
 
     public SecurityController(
             UserAdminService userAdminService,
@@ -51,6 +72,7 @@ public class SecurityController {
         this.roleService = roleService;
         this.internalUserCreationService = internalUserCreationService;
         this.permissionService = permissionService;
+        this.sessionRevocationService = null;
     }
 
     @GetMapping("/users")
@@ -107,10 +129,52 @@ public class SecurityController {
         return success(response);
     }
 
+    @DeleteMapping("/users/{userId}/roles/{roleId}")
+    @PreAuthorize("hasAuthority('security.user.manage')")
+    public ApiResponse<UserResponse> removeRole(
+            @PathVariable UUID userId, @PathVariable UUID roleId, CurrentUser currentUser) {
+        return success(userAdminService.removeRole(userId, roleId));
+    }
+
+    @DeleteMapping("/users/{userId}/scopes/{scopeId}")
+    @PreAuthorize("hasAuthority('security.scope.manage')")
+    public ApiResponse<UserResponse> removeScope(
+            @PathVariable UUID userId, @PathVariable UUID scopeId, CurrentUser currentUser) {
+        return success(userAdminService.removeScope(userId, scopeId));
+    }
+
+    @GetMapping("/users/{userId}/effective-access")
+    @PreAuthorize("hasAuthority('security.user.read')")
+    public ApiResponse<EffectiveAccessResponse> effectiveAccess(
+            @PathVariable UUID userId, CurrentUser currentUser) {
+        userAdminService.getUser(userId);
+        return success(new EffectiveAccessResponse(
+                userId,
+                permissionService.getEffectivePermissions(userId),
+                permissionService.getResolvedScopes(userId)));
+    }
+
+    @PostMapping("/users/{userId}/sessions/revoke-all")
+    @PreAuthorize("hasAuthority('security.user.manage')")
+    public ApiResponse<RevokeSessionsResponse> revokeSessions(
+            @PathVariable UUID userId, CurrentUser currentUser) {
+        if (sessionRevocationService == null) {
+            throw new IllegalStateException("Session revocation service is unavailable");
+        }
+        userAdminService.getUser(userId);
+        return success(sessionRevocationService.revokeAll(userId));
+    }
+
     @GetMapping("/roles")
     @PreAuthorize("hasAuthority('security.role.read')")
     public ApiResponse<List<RoleResponse>> getRoles(CurrentUser currentUser) {
         return success(roleService.getRoles());
+    }
+
+    @GetMapping("/roles/{id}")
+    @PreAuthorize("hasAuthority('security.role.read')")
+    public ApiResponse<RoleDetailResponse> getRole(@PathVariable UUID id, CurrentUser currentUser) {
+        return success(roleService.getRole(id));
     }
 
     @GetMapping("/permissions")
@@ -136,6 +200,20 @@ public class SecurityController {
             @Valid @RequestBody UpdateRoleRequest request) {
         RoleResponse response = roleService.updateRole(id, request);
         return success(response);
+    }
+
+    @PostMapping("/roles/{id}/permissions")
+    @PreAuthorize("hasAuthority('security.role.manage')")
+    public ApiResponse<RoleDetailResponse> assignRolePermission(@PathVariable UUID id,
+            CurrentUser currentUser, @Valid @RequestBody AssignPermissionRequest request) {
+        return success(roleService.assignPermission(id, request.permissionId()));
+    }
+
+    @DeleteMapping("/roles/{id}/permissions/{permissionId}")
+    @PreAuthorize("hasAuthority('security.role.manage')")
+    public ApiResponse<RoleDetailResponse> removeRolePermission(@PathVariable UUID id,
+            @PathVariable UUID permissionId, CurrentUser currentUser) {
+        return success(roleService.removePermission(id, permissionId));
     }
 
     private static <T> ApiResponse<T> success(T data) {

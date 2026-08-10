@@ -16,7 +16,6 @@ export default tseslint.config(
       "playwright-report",
       "test-results",
       "node_modules",
-      "public/mockServiceWorker.js",
       "eslint.config.js",
       "dependency-cruiser.config.cjs",
     ],

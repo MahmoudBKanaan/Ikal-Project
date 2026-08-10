@@ -4,39 +4,38 @@ import { expect, test, type Page } from "@playwright/test";
 const foundationHeading = (page: Page) =>
   page.getByRole("heading", { name: "IFM application foundation" });
 
+async function expectOrdersUnavailable(page: Page, name: RegExp | string) {
+  const controls = page.getByRole("button", { name });
+  for (let index = 0; index < (await controls.count()); index++) {
+    await expect(controls.nth(index)).toBeDisabled();
+  }
+}
+
 test("foundation renders without dead navigation", async ({ page }) => {
   await page.goto("/");
 
   await expect(foundationHeading(page)).toBeVisible({ timeout: 15_000 });
-  await expect(
-    page.getByRole("button", { name: /Orders|الطلبات/u }).first(),
-  ).toBeDisabled();
+  await expectOrdersUnavailable(page, /Orders|الطلبات/u);
   await expect(page.locator("nav a")).toHaveCount(0);
 });
 
-test("language switch updates document semantics and localized navigation", async ({
+test("language switch updates document semantics without exposing unavailable navigation", async ({
   page,
 }) => {
   await page.goto("/");
   await expect(foundationHeading(page)).toBeVisible({ timeout: 15_000 });
   await expect(page.locator("html")).toHaveAttribute("lang", "ar");
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-  await expect(
-    page.getByRole("button", { name: "الطلبات" }).first(),
-  ).toBeDisabled();
+  await expectOrdersUnavailable(page, "الطلبات");
 
   await page.getByRole("button", { name: "العربية / English" }).click();
 
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
-  await expect(
-    page.getByRole("button", { name: "Orders" }).first(),
-  ).toBeDisabled();
+  await expectOrdersUnavailable(page, "Orders");
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
-  await expect(
-    page.getByRole("button", { name: "Orders" }).first(),
-  ).toBeDisabled();
+  await expectOrdersUnavailable(page, "Orders");
 });
 
 test("reduced-motion preference removes nonessential animation duration", async ({

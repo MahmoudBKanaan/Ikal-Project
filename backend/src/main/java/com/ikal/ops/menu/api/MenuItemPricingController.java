@@ -3,15 +3,22 @@ package com.ikal.ops.menu.api;
 import com.ikal.ops.common.api.ApiResponse;
 import com.ikal.ops.menu.dto.CreateMenuItemPriceRequest;
 import com.ikal.ops.menu.dto.MenuItemPriceResponse;
+import com.ikal.ops.menu.dto.UpdateMenuItemPriceRequest;
+import com.ikal.ops.menu.dto.DeactivateMenuItemPriceRequest;
 import com.ikal.ops.menu.service.MenuItemPricingService;
 import com.ikal.ops.security.CurrentUser;
 import jakarta.validation.Valid;
 import java.util.Objects;
 import java.util.UUID;
+import java.time.LocalDate;
+import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -34,5 +41,55 @@ public class MenuItemPricingController {
             CurrentUser currentUser,
             @Valid @RequestBody CreateMenuItemPriceRequest request) {
         return ApiResponse.success(pricingService.createPrice(request.toCommand(id), currentUser));
+    }
+
+    @GetMapping("/{id}/prices")
+    @PreAuthorize("hasAuthority('menu.read')")
+    public ApiResponse<List<MenuItemPriceResponse>> listPrices(
+            @PathVariable UUID id, CurrentUser currentUser) {
+        return ApiResponse.success(pricingService.listPrices(id, currentUser));
+    }
+
+    @GetMapping("/{id}/prices/effective")
+    @PreAuthorize("hasAuthority('menu.read')")
+    public ApiResponse<MenuItemPriceResponse> effectivePrice(
+            @PathVariable UUID id,
+            @RequestParam(required = false) UUID outletId,
+            @RequestParam(required = false) UUID salesChannelId,
+            @RequestParam LocalDate effectiveDate,
+            CurrentUser currentUser) {
+        return ApiResponse.success(pricingService.resolveEffectivePrice(
+                id, outletId, salesChannelId, effectiveDate, currentUser));
+    }
+
+    @GetMapping("/prices/{priceId}")
+    @PreAuthorize("hasAuthority('menu.read')")
+    public ApiResponse<MenuItemPriceResponse> getPrice(
+            @PathVariable UUID priceId, CurrentUser currentUser) {
+        return ApiResponse.success(pricingService.getPrice(priceId, currentUser));
+    }
+
+    @PatchMapping("/prices/{priceId}")
+    @PreAuthorize("hasAuthority('menu.manage')")
+    public ApiResponse<MenuItemPriceResponse> updatePrice(
+            @PathVariable UUID priceId,
+            @Valid @RequestBody UpdateMenuItemPriceRequest request,
+            CurrentUser currentUser) {
+        return ApiResponse.success(pricingService.updatePrice(
+                priceId, request.toCommand(), currentUser));
+    }
+
+    @PostMapping("/prices/{priceId}/deactivate")
+    @PreAuthorize("hasAuthority('menu.manage')")
+    public ApiResponse<MenuItemPriceResponse> deactivatePrice(
+            @PathVariable UUID priceId,
+            @Valid @RequestBody DeactivateMenuItemPriceRequest request,
+            CurrentUser currentUser) {
+        MenuItemPriceResponse current = pricingService.getPrice(priceId, currentUser);
+        if (!Objects.equals(current.version(), request.version())) {
+            throw new jakarta.persistence.OptimisticLockException("Menu item price version is stale");
+        }
+        return ApiResponse.success(pricingService.deactivatePrice(
+                priceId, request.reason(), currentUser));
     }
 }

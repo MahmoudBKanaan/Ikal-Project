@@ -51,7 +51,7 @@ import org.springframework.web.bind.annotation.RestController;
                 "management.health.redis.enabled=false",
                 "management.endpoint.health.group.liveness.include=ping",
                 "spring.security.oauth2.resourceserver.jwt.issuer-uri=http://localhost:18080/realms/ikal-test",
-                "ikal.cors.allowed-origins=http://localhost:3000,http://localhost:5173"
+                "ikal.cors.allowed-origins=http://localhost:6002,http://localhost:6001"
         })
 @AutoConfigureMockMvc
 class SecurityConfigWebTest {
@@ -581,11 +581,11 @@ class SecurityConfigWebTest {
     @Test
     void allowsCorsPreflightFromConfiguredOrigin() throws Exception {
         mockMvc.perform(options("/api/v1/security-test")
-                        .header("Origin", "http://localhost:5173")
+                        .header("Origin", "http://localhost:6001")
                         .header("Access-Control-Request-Method", "POST")
                         .header("Access-Control-Request-Headers", "Authorization,Content-Type"))
                 .andExpect(status().isOk())
-                .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:5173"))
+                .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:6001"))
                 .andExpect(header().doesNotExist("Access-Control-Allow-Credentials"));
     }
 
@@ -602,9 +602,9 @@ class SecurityConfigWebTest {
     @Test
     void actualRequestFromAllowedOriginReceivesCorsAndExposedRequestIdHeaders() throws Exception {
         mockMvc.perform(get("/actuator/health")
-                        .header("Origin", "http://localhost:3000"))
+                        .header("Origin", "http://localhost:6002"))
                 .andExpect(status().isOk())
-                .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:3000"))
+                .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:6002"))
                 .andExpect(header().string("Access-Control-Expose-Headers", "X-Request-Id"))
                 .andExpect(header().string("Vary", org.hamcrest.Matchers.containsString("Origin")))
                 .andExpect(header().doesNotExist("Access-Control-Allow-Credentials"));
@@ -622,13 +622,13 @@ class SecurityConfigWebTest {
     @Test
     void preflightRejectsMethodsAndHeadersOutsideExplicitAllowlists() throws Exception {
         mockMvc.perform(options("/api/v1/security-test")
-                        .header("Origin", "http://localhost:3000")
+                        .header("Origin", "http://localhost:6002")
                         .header("Access-Control-Request-Method", "TRACE"))
                 .andExpect(status().isForbidden())
                 .andExpect(header().doesNotExist("Access-Control-Allow-Origin"));
 
         mockMvc.perform(options("/api/v1/security-test")
-                        .header("Origin", "http://localhost:3000")
+                        .header("Origin", "http://localhost:6002")
                         .header("Access-Control-Request-Method", "POST")
                         .header("Access-Control-Request-Headers", "X-Internal-Secret"))
                 .andExpect(status().isForbidden())
@@ -638,11 +638,11 @@ class SecurityConfigWebTest {
     @Test
     void allowedPreflightAdvertisesOnlyConfiguredPolicy() throws Exception {
         mockMvc.perform(options("/api/v1/security-test")
-                        .header("Origin", "http://localhost:5173")
+                        .header("Origin", "http://localhost:6001")
                         .header("Access-Control-Request-Method", "PATCH")
                         .header("Access-Control-Request-Headers", "Authorization,X-Request-Id"))
                 .andExpect(status().isOk())
-                .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:5173"))
+                .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:6001"))
                 .andExpect(header().string("Access-Control-Allow-Methods",
                         org.hamcrest.Matchers.allOf(
                                 org.hamcrest.Matchers.containsString("PATCH"),

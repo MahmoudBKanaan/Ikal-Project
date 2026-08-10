@@ -11,6 +11,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ikal.ops.security.domain.UserType;
 import com.ikal.ops.security.dto.EmailPasswordLoginResponse;
 import com.ikal.ops.security.service.AuthService;
+import com.ikal.ops.security.service.BrowserSessionService;
 import com.ikal.ops.security.service.LoginEndpointRateLimits;
 import com.ikal.ops.common.context.ClientIpResolver;
 import java.util.UUID;
@@ -29,6 +30,7 @@ class AuthControllerTest {
     @Mock private AuthService authService;
     @Mock private ClientIpResolver clientIpResolver;
     @Mock private LoginEndpointRateLimits rateLimits;
+    @Mock private BrowserSessionService browserSessionService;
 
     private MockMvc mockMvc;
     private ObjectMapper objectMapper;
@@ -36,7 +38,8 @@ class AuthControllerTest {
     @BeforeEach
     void setUp() {
         mockMvc = MockMvcBuilders
-                .standaloneSetup(new AuthController(authService, clientIpResolver, rateLimits))
+                .standaloneSetup(new AuthController(
+                        authService, clientIpResolver, rateLimits, browserSessionService))
                 .build();
         objectMapper = new ObjectMapper();
         org.mockito.Mockito.lenient().when(clientIpResolver.resolve(any())).thenReturn("127.0.0.1");
@@ -65,6 +68,7 @@ class AuthControllerTest {
 
         verify(authService).login(any());
         verify(rateLimits).internalLogin("user@example.com", "127.0.0.1");
+        verify(browserSessionService).establishAfterLogin(any(), any());
     }
 
     @Test
@@ -88,6 +92,7 @@ class AuthControllerTest {
 
         verify(authService).customerLogin(any());
         verify(rateLimits).customerLogin("customer@example.com", "127.0.0.1");
+        verify(browserSessionService).establishAfterCustomerLogin(any(), any());
     }
 
     @Test

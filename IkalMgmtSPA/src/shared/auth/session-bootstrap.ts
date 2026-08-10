@@ -12,10 +12,14 @@ export type BootstrapDisposition =
 export async function bootstrapManagementSession(
   login: LoginResponse,
   loadSession: () => Promise<ApiSuccess<CurrentUserSession>>,
+  onAuthenticated?: (session: CurrentUserSession) => void,
 ): Promise<BootstrapDisposition> {
   const internal = requireInternalLogin(login);
   if (internal.passwordResetRequired) return "password-reset-required";
   if (internal.mfaRequired) return "mfa-required";
-  const resolved = sessionDisposition((await loadSession()).data);
-  return resolved === "disabled" ? "disabled" : "authenticated";
+  const session = (await loadSession()).data;
+  const resolved = sessionDisposition(session);
+  if (resolved === "disabled") return "disabled";
+  onAuthenticated?.(session);
+  return "authenticated";
 }

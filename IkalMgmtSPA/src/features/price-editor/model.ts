@@ -1,4 +1,4 @@
-import type { CurrentScope } from "@shared/scope/current-scope";
+import { extendedScopeQueryDimensions, type CurrentScope } from "@shared/scope/current-scope";
 import { parseDateOnly } from "@shared/api/adapters/date-time";
 
 export const priceEditorPermissions = Object.freeze({
@@ -17,6 +17,7 @@ export interface PriceEditorRowViewModel {
   readonly validFrom: string;
   readonly validTo: string | null;
   readonly status: string;
+  readonly version: number;
 }
 
 export interface PriceScopeChoice {
@@ -45,6 +46,7 @@ export type PriceEditorState =
       readonly canManage: boolean;
       readonly outlets?: readonly PriceScopeChoice[];
       readonly salesChannels?: readonly PriceScopeChoice[];
+      readonly effectivePrice?: PriceEditorRowViewModel | null;
     };
 
 function requiredString(record: Record<string, unknown>, key: string): string {
@@ -129,6 +131,7 @@ export function adaptPrice(data: unknown): PriceEditorRowViewModel {
         ? null
         : parseDateOnly(requiredString(record, "validTo")),
     status: requiredString(record, "status"),
+    version: typeof record["version"] === "number" ? record["version"] : 0,
   });
 }
 
@@ -141,6 +144,7 @@ export function priceEditorQueryKey(scope: CurrentScope, itemId: string) {
     scope.brand?.id ?? null,
     scope.outlet?.id ?? null,
     scope.kitchen?.id ?? null,
+    ...extendedScopeQueryDimensions(scope),
     itemId,
   ] as const;
 }

@@ -1,5 +1,5 @@
 import type { QueryClient } from "@tanstack/react-query";
-import type { CurrentScope } from "@shared/scope/current-scope";
+import { extendedScopeQueryDimensions, type CurrentScope } from "@shared/scope/current-scope";
 import { priceEditorQueryKey } from "./model";
 
 export interface PriceChangeSummary {
@@ -27,6 +27,7 @@ export function affectedPriceQueryKeys(scope: CurrentScope, itemId: string) {
     scope.brand?.id ?? null,
     scope.outlet?.id ?? null,
     scope.kitchen?.id ?? null,
+    ...extendedScopeQueryDimensions(scope),
   ] as const;
   return Object.freeze([
     priceEditorQueryKey(scope, itemId),

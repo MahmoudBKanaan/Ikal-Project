@@ -1,4 +1,8 @@
-import { grantedChildren, isGrantedScope } from "./current-scope";
+import {
+  extendedScopeQueryDimensions,
+  grantedChildren,
+  isGrantedScope,
+} from "./current-scope";
 const grants = [
   { kind: "company", id: "c", label: "Ikal", parentId: null },
   { kind: "brand", id: "b1", label: "لقمة", parentId: "c" },
@@ -11,5 +15,19 @@ describe("server-granted scopes", () => {
     ]);
     expect(isGrantedScope(grants, "brand", "b1")).toBe(true);
     expect(isGrantedScope(grants, "brand", "unknown")).toBe(false);
+  });
+  it("adds every selected extended scope to query identity", () => {
+    expect(
+      extendedScopeQueryDimensions({
+        company: null,
+        legalEntity: null,
+        brand: null,
+        outlet: null,
+        kitchen: null,
+        department: { id: "department", label: "Department" },
+        salesChannel: { id: "channel", label: "Channel" },
+        self: { id: "self", label: "Self" },
+      }),
+    ).toEqual(["department", "channel", "self"]);
   });
 });

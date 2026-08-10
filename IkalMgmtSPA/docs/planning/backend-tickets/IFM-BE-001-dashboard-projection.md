@@ -1,6 +1,6 @@
 # IFM-BE-001 — Permission-filtered Dashboard Projection
 
-Status: OPEN  
+Status: IMPLEMENTED — VALIDATION BLOCKED
 Priority: P0  
 Frontend flag: `dashboardAggregate` (default `false`)  
 Related: SCR-04-002–SCR-04-025, SCR-04-090, ADR-006, P0D-008, P0D-017
@@ -41,5 +41,15 @@ rate-limits; freshness; and suppression rules preventing unauthorized inference.
 - generated frontend types, adapter tests and staging E2E evidence;
 - product, backend, security/privacy, accessibility and QA approval.
 
-The `dashboardAggregate` flag remains false until every acceptance item is linked and
-reviewed.
+## Implementation evidence
+
+- `backend/src/main/java/com/ikal/ops/dashboard/api/DashboardController.java`
+- `backend/src/main/java/com/ikal/ops/dashboard/service/DashboardService.java`
+- `backend/src/main/java/com/ikal/ops/dashboard/dto/`
+- server count queries in the order, complaint, recruitment, HR-request and
+  security-event repositories
+- ADR-040
+
+Implementation was completed without running tests at the user's direction. The
+`dashboardAggregate` flag remains false until the frozen OpenAPI snapshot, automated
+scope/permission evidence and required reviews exist.

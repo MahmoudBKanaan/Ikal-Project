@@ -1,4 +1,4 @@
-import type { CurrentScope } from "@shared/scope/current-scope";
+import { extendedScopeQueryDimensions, type CurrentScope } from "@shared/scope/current-scope";
 
 export const menuPermissions = {
   read: "menu.read",
@@ -58,6 +58,7 @@ export function menuListQueryKey(scope: CurrentScope) {
     scope.brand?.id ?? null,
     scope.outlet?.id ?? null,
     scope.kitchen?.id ?? null,
+    ...extendedScopeQueryDimensions(scope),
   ] as const;
 }
 
@@ -81,6 +82,18 @@ export type MenuListState =
       readonly menus: readonly MenuListItemViewModel[];
       readonly canManage: boolean;
     };
+
+export type MenuDetailState =
+  | {
+      readonly kind:
+        | "loading"
+        | "permission-limited"
+        | "rate-limited"
+        | "integration-error"
+        | "offline"
+        | "not-found";
+    }
+  | { readonly kind: "success"; readonly menu: MenuListItemViewModel };
 
 export function stableSortMenus(
   menus: readonly MenuListItemViewModel[],

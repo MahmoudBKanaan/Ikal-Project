@@ -9,10 +9,16 @@ import com.ikal.ops.security.PermissionService;
 import com.ikal.ops.security.RequiredScope;
 import com.ikal.ops.security.domain.Role;
 import com.ikal.ops.security.domain.RoleStatus;
+import com.ikal.ops.security.domain.RolePermission;
+import com.ikal.ops.security.domain.Permission;
+import com.ikal.ops.security.dto.PermissionResponse;
+import com.ikal.ops.security.dto.RoleDetailResponse;
 import com.ikal.ops.security.dto.CreateRoleRequest;
 import com.ikal.ops.security.dto.RoleResponse;
 import com.ikal.ops.security.dto.UpdateRoleRequest;
 import com.ikal.ops.security.repository.RoleRepository;
+import com.ikal.ops.security.repository.RolePermissionRepository;
+import com.ikal.ops.security.repository.PermissionRepository;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -29,16 +35,33 @@ public class RoleService {
     private final RoleRepository roleRepository;
     private final PermissionService permissionService;
     private final AuditService auditService;
+    private final RolePermissionRepository rolePermissionRepository;
+    private final PermissionRepository permissionRepository;
 
+    @org.springframework.beans.factory.annotation.Autowired
     public RoleService(
             CurrentUserResolver currentUserResolver,
             RoleRepository roleRepository,
             PermissionService permissionService,
-            AuditService auditService) {
+            AuditService auditService,
+            RolePermissionRepository rolePermissionRepository,
+            PermissionRepository permissionRepository) {
         this.currentUserResolver = Objects.requireNonNull(currentUserResolver, "currentUserResolver is required");
         this.roleRepository = Objects.requireNonNull(roleRepository, "roleRepository is required");
         this.permissionService = Objects.requireNonNull(permissionService, "permissionService is required");
         this.auditService = Objects.requireNonNull(auditService, "auditService is required");
+        this.rolePermissionRepository = Objects.requireNonNull(rolePermissionRepository);
+        this.permissionRepository = Objects.requireNonNull(permissionRepository);
+    }
+
+    RoleService(CurrentUserResolver currentUserResolver, RoleRepository roleRepository,
+            PermissionService permissionService, AuditService auditService) {
+        this.currentUserResolver = Objects.requireNonNull(currentUserResolver);
+        this.roleRepository = Objects.requireNonNull(roleRepository);
+        this.permissionService = Objects.requireNonNull(permissionService);
+        this.auditService = Objects.requireNonNull(auditService);
+        this.rolePermissionRepository = null;
+        this.permissionRepository = null;
     }
 
     public List<RoleResponse> getRoles() {
@@ -46,6 +69,46 @@ public class RoleService {
         return roleRepository.searchAccessible(actor.ikalCompanyId(), null).stream()
                 .map(RoleService::toResponse)
                 .toList();
+    }
+
+    public RoleDetailResponse getRole(UUID roleId) {
+        CurrentUser actor = currentUserResolver.currentUser();
+        Role role = accessibleRole(roleId, actor);
+        List<PermissionResponse> assigned = rolePermissions().findByRoleId(roleId).stream()
+                .map(RolePermission::getPermissionId)
+                .map(id -> permissions().findById(id)
+                        .orElseThrow(() -> NotFoundOrAccessDeniedException.forResource("permission")))
+                .map(RoleService::toPermissionResponse)
+                .sorted(java.util.Comparator.comparing(PermissionResponse::code)).toList();
+        return new RoleDetailResponse(role.getId(), role.getIkalCompanyId(), role.getCode(),
+                role.getNameEn(), role.getNameAr(), role.getStatus(), assigned);
+    }
+
+    @Transactional
+    public RoleDetailResponse assignPermission(UUID roleId, UUID permissionId) {
+        CurrentUser actor = currentUserResolver.currentUser();
+        requireRoleManage(actor);
+        accessibleRole(roleId, actor);
+        permissions().findById(permissionId)
+                .orElseThrow(() -> NotFoundOrAccessDeniedException.forResource("permission"));
+        if (!rolePermissions().existsByRoleIdAndPermissionId(roleId, permissionId)) {
+            rolePermissions().save(new RolePermission(roleId, permissionId));
+            auditService.recordRoleChange(null, roleId, "role.permission.assigned");
+        }
+        return getRole(roleId);
+    }
+
+    @Transactional
+    public RoleDetailResponse removePermission(UUID roleId, UUID permissionId) {
+        CurrentUser actor = currentUserResolver.currentUser();
+        requireRoleManage(actor);
+        accessibleRole(roleId, actor);
+        if (!rolePermissions().existsByRoleIdAndPermissionId(roleId, permissionId)) {
+            throw NotFoundOrAccessDeniedException.forResource("role permission");
+        }
+        rolePermissions().deleteByRoleIdAndPermissionId(roleId, permissionId);
+        auditService.recordRoleChange(null, roleId, "role.permission.removed");
+        return getRole(roleId);
     }
 
     @Transactional
@@ -101,6 +164,27 @@ public class RoleService {
     private void requireRoleManage(CurrentUser actor) {
         permissionService.require(
                 actor, "security.role.manage", RequiredScope.ikalCompany(actor.ikalCompanyId()));
+    }
+
+    private Role accessibleRole(UUID roleId, CurrentUser actor) {
+        return roleRepository.findAccessibleById(roleId, actor.ikalCompanyId())
+                .orElseThrow(() -> NotFoundOrAccessDeniedException.forResource("role"));
+    }
+
+    private RolePermissionRepository rolePermissions() {
+        if (rolePermissionRepository == null) throw new IllegalStateException("Role permission repository unavailable");
+        return rolePermissionRepository;
+    }
+
+    private PermissionRepository permissions() {
+        if (permissionRepository == null) throw new IllegalStateException("Permission repository unavailable");
+        return permissionRepository;
+    }
+
+    private static PermissionResponse toPermissionResponse(Permission permission) {
+        return new PermissionResponse(permission.getId(), permission.getCode(), permission.getDomain(),
+                permission.getResource(), permission.getAction(), permission.getDescriptionEn(),
+                permission.getDescriptionAr());
     }
 
     private static String normalizeCode(String code) {

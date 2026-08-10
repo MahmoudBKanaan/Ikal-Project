@@ -1,4 +1,4 @@
-import type { CurrentScope } from "@shared/scope/current-scope";
+import { extendedScopeQueryDimensions, type CurrentScope } from "@shared/scope/current-scope";
 import {
   parseUtcInstant,
   type UtcInstant,
@@ -160,6 +160,7 @@ export function customerListQueryKey(
     scope.brand?.id ?? null,
     scope.outlet?.id ?? null,
     scope.kitchen?.id ?? null,
+    ...extendedScopeQueryDimensions(scope),
     filters.query,
     filters.status,
     filters.page,

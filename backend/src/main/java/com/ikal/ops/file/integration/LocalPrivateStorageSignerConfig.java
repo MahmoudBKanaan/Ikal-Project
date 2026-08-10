@@ -1,13 +1,19 @@
 package com.ikal.ops.file.integration;
 
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
 
 /** Fail-closed signer placeholders for local environments where object storage is disabled. */
 @Configuration(proxyBeanMethods = false)
-@Profile("local")
+@Profile({"local", "dev"})
+@ConditionalOnProperty(
+        prefix = "ikal.object-storage",
+        name = "enabled",
+        havingValue = "false",
+        matchIfMissing = true)
 public class LocalPrivateStorageSignerConfig {
 
     @Bean

@@ -6,5 +6,9 @@ public record MenuItemModifierGroupResponse(
         UUID id,
         UUID menuItemId,
         UUID modifierGroupId,
-        Integer sortOrder) {
+        Integer sortOrder,
+        Long version) {
+    public MenuItemModifierGroupResponse(UUID id, UUID menuItemId, UUID modifierGroupId, Integer sortOrder) {
+        this(id, menuItemId, modifierGroupId, sortOrder, null);
+    }
 }

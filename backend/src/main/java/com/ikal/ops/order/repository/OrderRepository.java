@@ -13,6 +13,24 @@ import org.springframework.data.repository.query.Param;
 
 public interface OrderRepository extends JpaRepository<Order, UUID> {
     @Query("""
+            select o.status, count(o)
+            from Order o
+            where o.ikalCompanyId = :companyId
+              and o.deletedAt is null
+              and (:legalEntityId is null or o.legalEntityId = :legalEntityId)
+              and (:brandId is null or o.brandId = :brandId)
+              and (:outletId is null or o.outletId = :outletId)
+              and (:kitchenId is null or o.kitchenId = :kitchenId)
+            group by o.status
+            """)
+    List<Object[]> countDashboardByStatus(
+            @Param("companyId") UUID companyId,
+            @Param("legalEntityId") UUID legalEntityId,
+            @Param("brandId") UUID brandId,
+            @Param("outletId") UUID outletId,
+            @Param("kitchenId") UUID kitchenId);
+
+    @Query("""
             select o from Order o
             where o.ikalCompanyId = :companyId
               and o.deletedAt is null
@@ -22,10 +40,10 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
               and (:kitchenId is null or o.kitchenId = :kitchenId)
               and (:customerId is null or o.customerId = :customerId)
               and (:salesChannelId is null or o.salesChannelId = :salesChannelId)
-              and (:status is null or o.status = :status)
-              and (:orderType is null or o.orderType = :orderType)
-              and (:placedFrom is null or o.placedAt >= :placedFrom)
-              and (:placedTo is null or o.placedAt <= :placedTo)
+              and o.status = coalesce(:status, o.status)
+              and o.orderType = coalesce(:orderType, o.orderType)
+              and o.placedAt >= coalesce(:placedFrom, o.placedAt)
+              and o.placedAt <= coalesce(:placedTo, o.placedAt)
               and (:broadAccess = true
                    or o.legalEntityId in :allowedLegalEntityIds
                    or o.brandId in :allowedBrandIds
@@ -66,10 +84,10 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
               and (:kitchenId is null or o.kitchenId = :kitchenId)
               and (:customerId is null or o.customerId = :customerId)
               and (:salesChannelId is null or o.salesChannelId = :salesChannelId)
-              and (:status is null or o.status = :status)
-              and (:orderType is null or o.orderType = :orderType)
-              and (:placedFrom is null or o.placedAt >= :placedFrom)
-              and (:placedTo is null or o.placedAt <= :placedTo)
+              and o.status = coalesce(:status, o.status)
+              and o.orderType = coalesce(:orderType, o.orderType)
+              and o.placedAt >= coalesce(:placedFrom, o.placedAt)
+              and o.placedAt <= coalesce(:placedTo, o.placedAt)
               and (customer.normalizedSearchText like concat('%', :normalizedNameQuery, '%')
                    or customer.normalizedPhoneSearchText like concat('%', :normalizedPhoneQuery, '%')
                    or o.normalizedGuestNameSearchText like concat('%', :normalizedNameQuery, '%')

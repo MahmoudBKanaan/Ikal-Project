@@ -12,6 +12,7 @@ import com.ikal.ops.file.dto.ApplicantCvFileReceipt;
 import com.ikal.ops.file.dto.ApplicantCvUploadGrant;
 import com.ikal.ops.file.integration.PrivateObjectMetadata;
 import com.ikal.ops.file.integration.PrivateObjectMetadataReader;
+import com.ikal.ops.file.integration.FileMalwareScanner;
 import com.ikal.ops.file.repository.FileAssetRepository;
 import com.ikal.ops.file.repository.FileUploadTicketRepository;
 import java.nio.charset.StandardCharsets;
@@ -41,26 +42,38 @@ public class ApplicantCvUploadService {
     private final FileAssetRepository assets;
     private final PrivateObjectMetadataReader metadataReader;
     private final FileUploadRateLimits rateLimits;
+    private final java.util.Optional<FileMalwareScanner> malwareScanner;
     private final SecureRandom random;
     private final Clock clock;
 
     @Autowired
     public ApplicantCvUploadService(SignedUploadService signedUploads,
             FileUploadTicketRepository tickets, FileAssetRepository assets,
-            PrivateObjectMetadataReader metadataReader, FileUploadRateLimits rateLimits) {
+            PrivateObjectMetadataReader metadataReader, FileUploadRateLimits rateLimits,
+            java.util.Optional<FileMalwareScanner> malwareScanner) {
         this(signedUploads, tickets, assets, metadataReader, rateLimits,
-                new SecureRandom(), Clock.systemUTC());
+                malwareScanner, new SecureRandom(), Clock.systemUTC());
     }
 
     ApplicantCvUploadService(SignedUploadService signedUploads,
             FileUploadTicketRepository tickets, FileAssetRepository assets,
             PrivateObjectMetadataReader metadataReader, FileUploadRateLimits rateLimits,
             SecureRandom random, Clock clock) {
+        this(signedUploads, tickets, assets, metadataReader, rateLimits,
+                java.util.Optional.empty(), random, clock);
+    }
+
+    ApplicantCvUploadService(SignedUploadService signedUploads,
+            FileUploadTicketRepository tickets, FileAssetRepository assets,
+            PrivateObjectMetadataReader metadataReader, FileUploadRateLimits rateLimits,
+            java.util.Optional<FileMalwareScanner> malwareScanner,
+            SecureRandom random, Clock clock) {
         this.signedUploads = Objects.requireNonNull(signedUploads);
         this.tickets = Objects.requireNonNull(tickets);
         this.assets = Objects.requireNonNull(assets);
         this.metadataReader = Objects.requireNonNull(metadataReader);
         this.rateLimits = Objects.requireNonNull(rateLimits);
+        this.malwareScanner = Objects.requireNonNull(malwareScanner);
         this.random = Objects.requireNonNull(random);
         this.clock = Objects.requireNonNull(clock);
     }
@@ -110,6 +123,7 @@ public class ApplicantCvUploadService {
         FileAsset asset = assets.save(new FileAsset(ticket.getIkalCompanyId(), null, null,
                 ticket.getOriginalFilename(), ticket.getSafeDisplayFilename(), ticket.getStorageKey(),
                 ticket.getContentType(), ticket.getSizeBytes(), FilePurpose.CV, null));
+        malwareScanner.ifPresent(scanner -> scanner.scan(asset));
         return new ApplicantCvFileReceipt(asset.getId(), asset.getScanStatus(), asset.getStatus());
     }
 

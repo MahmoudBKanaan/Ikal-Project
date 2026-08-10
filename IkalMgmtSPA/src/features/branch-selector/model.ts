@@ -1,4 +1,4 @@
-import type { CurrentScope } from "@shared/scope/current-scope";
+import { extendedScopeQueryDimensions, type CurrentScope } from "@shared/scope/current-scope";
 
 export const branchSelectorPermissions = [
   "outlet.read",
@@ -99,6 +99,7 @@ export function branchSelectorQueryKey(scope: CurrentScope) {
     scope.brand?.id ?? null,
     scope.outlet?.id ?? null,
     scope.kitchen?.id ?? null,
+    ...extendedScopeQueryDimensions(scope),
   ] as const;
 }
 

@@ -4,6 +4,8 @@ import {
   modifierEditorQueryKey,
   type ModifierDraftPreview,
   type ModifierEditorState,
+  type ModifierGroupViewModel,
+  type ModifierViewModel,
 } from "./model";
 
 export function ModifierEditorPage({
@@ -11,11 +13,23 @@ export function ModifierEditorPage({
   scope,
   state = { kind: "disabled" },
   draftPreview,
+  onCreateGroup,
+  onEditGroup,
+  onToggleGroup,
+  onCreateOption,
+  onEditOption,
+  onToggleOption,
 }: {
   readonly locale: "ar" | "en";
   readonly scope: CurrentScope;
   readonly state?: ModifierEditorState;
   readonly draftPreview?: ModifierDraftPreview;
+  readonly onCreateGroup?: () => void;
+  readonly onEditGroup?: (group: ModifierGroupViewModel) => void;
+  readonly onToggleGroup?: (group: ModifierGroupViewModel) => void;
+  readonly onCreateOption?: (group: ModifierGroupViewModel) => void;
+  readonly onEditOption?: (option: ModifierViewModel) => void;
+  readonly onToggleOption?: (option: ModifierViewModel) => void;
 }) {
   const ar = locale === "ar";
   return (
@@ -40,11 +54,12 @@ export function ModifierEditorPage({
           <header>
             <p>
               {ar
-                ? "عقود الإدارة غير متاحة؛ النماذج للعرض فقط."
-                : "Management contracts are unavailable; forms are read-only."}
+                ? "بيانات الإضافات معتمدة من الخادم."
+                : "Modifier data is server-authoritative."}
             </p>
+            {state.canManage ? <button onClick={onCreateGroup} type="button">{ar ? "إنشاء مجموعة" : "Create group"}</button> : null}
           </header>
-          <form className="modifier-editor-form">
+          <form aria-hidden="true" className="modifier-editor-form" hidden>
             <fieldset>
               <legend>{ar ? "مجموعة الإضافات" : "Modifier group"}</legend>
               <div className="bilingual-field-group">
@@ -153,6 +168,15 @@ export function ModifierEditorPage({
                     {group.minimumSelections ?? "—"}–
                     {group.maximumSelections ?? "—"}
                   </span>
+                  {state.canManage ? <div>
+                    <button onClick={() => onEditGroup?.(group)} type="button">{ar ? "تعديل" : "Edit"}</button>
+                    <button onClick={() => onToggleGroup?.(group)} type="button">{group.status === "ACTIVE" ? (ar ? "إلغاء التفعيل" : "Deactivate") : (ar ? "تفعيل" : "Activate")}</button>
+                    <button onClick={() => onCreateOption?.(group)} type="button">{ar ? "إضافة خيار" : "Add option"}</button>
+                  </div> : null}
+                  <ul>{state.modifiers.filter((option) => option.groupId === group.id).map((option) => <li key={option.id}>
+                    <span>{option.name[locale]} ({option.priceDelta}) — {option.status}</span>
+                    {state.canManage ? <span><button onClick={() => onEditOption?.(option)} type="button">{ar ? "تعديل" : "Edit"}</button><button onClick={() => onToggleOption?.(option)} type="button">{option.status === "ACTIVE" ? (ar ? "إلغاء التفعيل" : "Deactivate") : (ar ? "تفعيل" : "Activate")}</button></span> : null}
+                  </li>)}</ul>
                 </article>
               </li>
             ))}

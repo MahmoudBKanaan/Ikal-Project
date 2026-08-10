@@ -3,6 +3,7 @@ package com.ikal.ops.security.api;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -23,6 +24,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 @ExtendWith(MockitoExtension.class)
@@ -71,5 +73,17 @@ class CurrentUserSessionControllerTest {
                 .andExpect(jsonPath("$.data.resolvedScopes[0].type").value("OUTLET"));
 
         verify(sessionService).load(actor);
+    }
+
+    @Test
+    void logoutInvalidatesOnlyTheCurrentBrowserSession() throws Exception {
+        MockHttpSession session = new MockHttpSession();
+
+        mvc.perform(post("/api/v1/auth/session/logout").session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.loggedOut").value(true));
+
+        org.junit.jupiter.api.Assertions.assertTrue(session.isInvalid());
     }
 }

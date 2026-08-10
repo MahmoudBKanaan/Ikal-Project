@@ -4,13 +4,16 @@ import com.ikal.ops.outlet.domain.Outlet;
 import com.ikal.ops.outlet.domain.OutletStatus;
 import com.ikal.ops.outlet.domain.OutletType;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-public interface OutletRepository extends JpaRepository<Outlet, UUID> {
+public interface OutletRepository extends JpaRepository<Outlet, UUID>, JpaSpecificationExecutor<Outlet> {
 
     @Query("""
             select outlet
@@ -20,24 +23,32 @@ public interface OutletRepository extends JpaRepository<Outlet, UUID> {
             """)
     Optional<Outlet> findAccessibleById(@Param("id") UUID id);
 
-    @Query("""
-            select outlet
-            from Outlet outlet
-            where outlet.ikalCompanyId = :ikalCompanyId
-              and outlet.deletedAt is null
-              and (:brandId is null or outlet.brandId = :brandId)
-              and (:outletType is null or outlet.outletType = :outletType)
-              and (:status is null or outlet.status = :status)
-              and (cast(:query as string) is null
-                   or lower(outlet.nameEn) like lower(concat('%', cast(:query as string), '%'))
-                   or lower(outlet.nameAr) like lower(concat('%', cast(:query as string), '%'))
-                   or lower(outlet.city) like lower(concat('%', cast(:query as string), '%')))
-            order by outlet.nameEn asc
-            """)
-    List<Outlet> searchAccessible(
-            @Param("ikalCompanyId") UUID ikalCompanyId,
-            @Param("brandId") UUID brandId,
-            @Param("outletType") OutletType outletType,
-            @Param("status") OutletStatus status,
-            @Param("query") String query);
+    default List<Outlet> searchAccessible(
+            UUID ikalCompanyId, UUID brandId, String outletType, String status, String query) {
+        return findAll((root, criteriaQuery, builder) -> {
+            var predicate = builder.and(
+                    builder.equal(root.get("ikalCompanyId"), ikalCompanyId),
+                    builder.isNull(root.get("deletedAt")));
+            if (brandId != null) {
+                predicate = builder.and(predicate, builder.equal(root.get("brandId"), brandId));
+            }
+            if (outletType != null) {
+                predicate = builder.and(
+                        predicate, builder.equal(root.get("outletType"), OutletType.valueOf(outletType)));
+            }
+            if (status != null) {
+                predicate = builder.and(predicate, builder.equal(root.get("status"), OutletStatus.valueOf(status)));
+            }
+            if (query != null) {
+                String pattern = "%" + query.toLowerCase(Locale.ROOT) + "%";
+                predicate = builder.and(
+                        predicate,
+                        builder.or(
+                                builder.like(builder.lower(root.get("nameEn")), pattern),
+                                builder.like(builder.lower(root.get("nameAr")), pattern),
+                                builder.like(builder.lower(root.get("city")), pattern)));
+            }
+            return predicate;
+        }, Sort.by(Sort.Direction.ASC, "nameEn"));
+    }
 }

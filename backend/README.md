@@ -296,7 +296,7 @@ docker compose --profile object-storage up -d object-storage
 ```
 
 Set `OBJECT_STORAGE_ENABLED=true` only when exercising file flows. The API is exposed
-on `http://localhost:9000` and the console on `http://localhost:9001`. Credentials in
+on `http://localhost:10000` and the console on `http://localhost:10001`. Credentials in
 `.env.example` are local placeholders only; never commit real secret material.
 
 ### Stop or reset local services
@@ -318,7 +318,7 @@ shared or production infrastructure.
 
 ### Troubleshooting
 
-- If port `5432`, `6379`, `8080`, `9000`, or `9001` is occupied, stop the conflicting
+- If port `5432`, `6379`, `8080`, `10000`, or `10001` is occupied, stop the conflicting
   process or override its corresponding environment variable.
 - If startup fails while creating the JWT decoder, verify that `OIDC_ISSUER_URI` is
   reachable and serves correct discovery metadata.
@@ -377,8 +377,8 @@ Compose reads these local overrides from `.env`:
 | `DB_PASSWORD` | `ikal_dev_password` | Local PostgreSQL password |
 | `DB_PORT` | `5432` | Host PostgreSQL port |
 | `REDIS_PORT` | `6379` | Host Redis port |
-| `OBJECT_STORAGE_API_PORT` | `9000` | Host MinIO API port |
-| `OBJECT_STORAGE_CONSOLE_PORT` | `9001` | Host MinIO console port |
+| `OBJECT_STORAGE_API_PORT` | `10000` | Host MinIO API port |
+| `OBJECT_STORAGE_CONSOLE_PORT` | `10001` | Host MinIO console port |
 | `OBJECT_STORAGE_ACCESS_KEY` | local placeholder | Local MinIO user |
 | `OBJECT_STORAGE_SECRET_KEY` | local placeholder | Local MinIO password |
 
@@ -479,15 +479,15 @@ and forwarded-header strategy are profile policy rather than optional local sett
 | --- | --- | --- |
 | `OBJECT_STORAGE_ENABLED` | `false` | Enables the object-storage adapter. |
 | `OBJECT_STORAGE_DIRECT_UPLOAD_ENABLED` | `false` | Enables signed direct uploads where the File module permits them. |
-| `OBJECT_STORAGE_ENDPOINT` | local `http://localhost:9000` | S3-compatible endpoint. |
+| `OBJECT_STORAGE_ENDPOINT` | local `http://localhost:10000` | S3-compatible endpoint. |
 | `OBJECT_STORAGE_REGION` | local `local` | Storage region. |
 | `OBJECT_STORAGE_BUCKET` | profile-specific | Private application bucket. |
 | `OBJECT_STORAGE_ACCESS_KEY` | local placeholder | Secret/reference supplied by the deployment platform. |
 | `OBJECT_STORAGE_SECRET_KEY` | local placeholder | Secret/reference supplied by the deployment platform. |
 | `OBJECT_STORAGE_SIGNED_UPLOAD_TTL` | `PT5M` | Signed upload lifetime. |
 | `OBJECT_STORAGE_SIGNED_DOWNLOAD_TTL` | `PT2M` | Signed download lifetime. |
-| `OBJECT_STORAGE_API_PORT` | `9000` | Compose-only MinIO API host port. |
-| `OBJECT_STORAGE_CONSOLE_PORT` | `9001` | Compose-only MinIO console host port. |
+| `OBJECT_STORAGE_API_PORT` | `10000` | Compose-only MinIO API host port. |
+| `OBJECT_STORAGE_CONSOLE_PORT` | `10001` | Compose-only MinIO console host port. |
 | `MAX_UPLOAD_FILE_SIZE` | `10MB` | Maximum individual multipart file size. |
 | `MAX_REQUEST_BODY_SIZE` | `10MB` | Maximum multipart request and application request-body size. |
 

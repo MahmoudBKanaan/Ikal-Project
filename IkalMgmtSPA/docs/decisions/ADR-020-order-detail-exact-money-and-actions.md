@@ -11,6 +11,9 @@ immutable item/modifier snapshots, but Java `BigDecimal` values serialize as JSO
 numbers. The IFM KB requires exact decimal strings at the browser boundary. The
 projection also does not return server-valid transition actions, so the browser cannot
 safely determine which action is valid from the response state.
+The cancellation endpoint accepts no reason even though the IFM contract requires
+one. The detail response also omits payment state, status history, audit references,
+and a privacy-minimal customer/fulfillment projection.
 
 ## Decision
 
@@ -21,6 +24,8 @@ actions from status. Backend authorization and safe not-found behavior remain fi
 Activation requires a versioned OpenAPI operation whose money fields are decimal
 strings and whose detail response provides server-valid actions or a separately
 approved action-policy operation.
+Cancellation remains hidden until the backend accepts and audits an approved reason
+payload.
 
 ## Consequences
 

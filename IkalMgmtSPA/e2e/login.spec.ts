@@ -34,7 +34,9 @@ test("login happy path leaves no submitted data in URL or storage", async ({
     .fill("ifm-test@example.invalid");
   await page.getByLabel(/Password|كلمة المرور/u).fill("TEST_ONLY_VALUE");
   await page.getByRole("button", { name: /Sign in|تسجيل الدخول/u }).click();
-  await expect(page.getByRole("status")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "IFM application foundation" }),
+  ).toBeVisible();
   expect(page.url()).not.toContain("ifm-test");
   expect(page.url()).not.toContain("TEST_ONLY_VALUE");
   expect(
@@ -43,7 +45,7 @@ test("login happy path leaves no submitted data in URL or storage", async ({
       sessionKeys: Object.keys(sessionStorage),
     })),
   ).toEqual({ localKeys: [], sessionKeys: [] });
-  await expect(page.getByLabel(/Password|كلمة المرور/u)).toHaveValue("");
+  await expect(page.getByLabel(/Password|كلمة المرور/u)).toHaveCount(0);
 });
 
 for (const scenario of [

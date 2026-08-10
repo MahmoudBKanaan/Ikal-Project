@@ -1,5 +1,6 @@
 package com.ikal.ops.order.service;
 
+import com.ikal.ops.common.money.MoneyValues;
 import com.ikal.ops.menu.domain.PriceStatus;
 import com.ikal.ops.menu.dto.ItemSpecificationValidationResult;
 import com.ikal.ops.menu.dto.MenuItemPriceResponse;
@@ -101,7 +102,7 @@ public class DefaultOrderPricingEngine implements OrderPricingEngine {
                 throw new IllegalArgumentException("order item currencies are inconsistent");
             }
             pricedItems.add(new ServerPricedOrderItem(
-                    price.price(),
+                    MoneyValues.parse(price.price()),
                     modifiers.get(index).modifiers().stream()
                             .map(ValidatedModifier::priceDelta).toList(),
                     specifications.get(index).options().stream()
@@ -127,8 +128,7 @@ public class DefaultOrderPricingEngine implements OrderPricingEngine {
             OrderPricingRequest request) {
         return item.menuItemId().equals(price.menuItemId())
                 && price.status() == PriceStatus.ACTIVE
-                && price.price() != null
-                && price.price().signum() >= 0
+                && isValidPrice(price.price())
                 && price.validFrom() != null
                 && !request.effectiveDate().isBefore(price.validFrom())
                 && (price.validTo() == null || !request.effectiveDate().isAfter(price.validTo()))
@@ -136,5 +136,14 @@ public class DefaultOrderPricingEngine implements OrderPricingEngine {
                         || price.outletId().equals(request.command().outletId()))
                 && (price.salesChannelId() == null
                         || price.salesChannelId().equals(request.command().salesChannelId()));
+    }
+
+    private static boolean isValidPrice(String price) {
+        try {
+            MoneyValues.parse(price);
+            return true;
+        } catch (IllegalArgumentException exception) {
+            return false;
+        }
     }
 }

@@ -189,7 +189,7 @@ export class HttpTransport {
       if (request.idempotencyKey !== undefined) {
         headers.set("Idempotency-Key", request.idempotencyKey);
       }
-      await this.session.authorize(headers);
+      await this.session.authorize(headers, method);
 
       let response: Response;
       try {

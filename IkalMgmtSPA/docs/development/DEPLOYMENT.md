@@ -14,3 +14,7 @@ silently with MVP deployment.
 The web host must rewrite unknown document requests to `index.html` while preserving the
 original path. This supports direct refresh and deep links such as `/auth/login`. API
 and static-asset paths must never use the SPA fallback.
+
+Release packaging and mandatory hosting behavior are defined in the
+[hosting contract](HOSTING_CONTRACT.md). The workflow creates an artifact, SBOM and
+checksums; it does not authorize or perform a production deployment.

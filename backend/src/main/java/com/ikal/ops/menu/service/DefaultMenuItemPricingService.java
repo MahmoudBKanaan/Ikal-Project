@@ -21,6 +21,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
+import jakarta.persistence.OptimisticLockException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -76,6 +77,9 @@ public class DefaultMenuItemPricingService implements MenuItemPricingService {
         Objects.requireNonNull(command, "command is required");
         CurrentUser requiredUser = requireUser(user);
         MenuItemPrice price = loadPrice(priceId);
+        if (command.version() != null && !Objects.equals(price.getVersion(), command.version())) {
+            throw new OptimisticLockException("Menu item price version is stale");
+        }
         MenuItem item = loadItem(price.getMenuItemId());
         requireCompany(item, requiredUser);
         requireManage(item, requiredUser);
@@ -165,7 +169,7 @@ public class DefaultMenuItemPricingService implements MenuItemPricingService {
                         existing.getValidFrom(), existing.getValidTo(),
                         candidate.getValidFrom(), candidate.getValidTo()));
         if (overlaps) {
-            throw new IllegalArgumentException("Active menu item price date range overlaps");
+            throw new OptimisticLockException("Active menu item price date range overlaps");
         }
     }
 

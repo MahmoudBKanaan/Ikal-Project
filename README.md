@@ -51,3 +51,117 @@ generated from or verified against the backend OpenAPI contract.
 Production deployment is intentionally not automatic. Release candidates require
 staging validation, immutable artifact provenance, and protected manual approval as
 defined by the knowledge base.
+
+## Local development startup order
+
+The current completion target is **Local Dev Operational**, not Production Ready. Use
+fake/resettable development data only. Never use production databases, PII, files,
+credentials, tokens, signed URLs, or provider secrets.
+
+**Public SPA operator guides (Y-001–Y-011):**  
+`IkalFoodsSPA/docs/controlled/local-development/LOCAL_SETUP_GUIDE.md` (clean clone),  
+`ENVIRONMENT_VARIABLES.md`, `LOCAL_START_ORDER.md`, `OPERATOR_LOCAL_RUNBOOK.md`.
+
+```powershell
+# After first-time setup — daily start + health
+Set-Location .\IkalFoodsSPA
+npm run start:local -- -StartSpa
+npm run health:local
+```
+
+1. Verify tool versions from the repository root:
+
+   ```powershell
+   .\scripts\report-local-versions.ps1
+   ```
+
+   Create ignored local environment files from the committed non-secret templates when
+   they do not yet exist, then run preflight:
+
+   ```powershell
+   Copy-Item .\backend\.env.dev.example .\backend\.env.dev
+   Copy-Item .\IkalFoodsSPA\.env.example .\IkalFoodsSPA\.env.local
+   .\scripts\preflight-local.ps1
+   ```
+
+2. Start the resettable backend dependencies:
+
+   ```powershell
+   Set-Location .\backend
+   .\scripts\dev\Start-PublicSpaDevInfrastructure.ps1
+   Set-Location ..
+   ```
+
+3. Start the backend with Java 21 and the `dev` profile:
+
+   ```powershell
+   Set-Location .\backend
+   .\scripts\dev\Start-PublicSpaDevBackend.ps1
+   ```
+
+4. In a new shell, start the Public SPA (**npm**, not pnpm) after dependencies are installed:
+
+   ```powershell
+   Set-Location .\IkalFoodsSPA
+   npm install
+   npm run dev
+   # Daily alternative after first setup:
+   # npm run start:local -- -StartSpa
+   # http://127.0.0.1:6001/
+   ```
+
+5. Start IFM only when local content must be created or published:
+
+   ```powershell
+   Set-Location .\IkalMgmtSPA
+   pnpm install --frozen-lockfile
+   pnpm dev:local
+   # http://127.0.0.1:6002/
+   ```
+
+The Public SPA template is `IkalFoodsSPA/.env.example`. The backend development template
+is `backend/.env.dev.example`; the committed values are development-only examples, not
+production credentials. Required/default ports and coordinated alternatives are recorded
+in `IkalFoodsSPA/docs/controlled/local-development/PORT_REGISTER.md`.
+
+The backend normally runs on the host and reaches dependencies through `localhost` ports.
+If it is containerized, attach it to the stable `ikal-local` Docker network and use
+`backend/.env.dev.container.example`; service DNS names are `postgres`, `redis`, and
+`object-storage`. Browser-facing signed URLs use `localhost:10000`.
+
+The dev scanner is in-process. In its default `AUTO` mode, ordinary fake filenames scan
+clean; prefixes `pending-`, `rejected-`/`infected-`, and `failure-`/`failed-` simulate the
+other controlled outcomes. These switches are forbidden outside local/dev profiles.
+
+Stop infrastructure without deleting data, or explicitly destroy and recreate all fake
+development data, with separate commands:
+
+```powershell
+Set-Location .\backend
+.\scripts\dev\Stop-PublicSpaDevInfrastructure.ps1
+.\scripts\dev\Reset-PublicSpaDevInfrastructure.ps1 -ConfirmReset
+```
+
+Controlled failure drills (V-001–V-015: dependency stops, scanner/CAPTCHA, rate limits,
+validation, 5xx draft preserve, offline cache/writes, no-duplicate retries, locale
+isolation, unpublish revalidation, safe diagnostics, restore smoke) are documented in
+`IkalFoodsSPA/docs/controlled/local-development/LOCAL_FAILURE_INJECTION.md`, with helpers
+`backend/scripts/dev/Inject-PublicSpaDevFailure.ps1`,
+`npm run failure:writes:local`, and `npm run failure:restore-smoke:local`.
+
+Mobile visual/keyboard acceptance (**W-001–W-016**: **390×844** baseline through zoom/clip,
+fixed-nav clearance, AR/EN SR smoke, and zero critical/serious defects) is in
+`IkalFoodsSPA/docs/design-system/VISUAL_A11Y_ACCEPTANCE.md`,
+`npm run e2e -- e2e/visual-a11y.spec.ts`, and `npm run e2e -- e2e/sr-smoke.spec.ts`.
+
+The reset command deletes only the `ikal-ops-local` PostgreSQL, Redis, and MinIO volumes.
+
+The Public SPA currently has no `package.json` or lockfile, so step 4 remains blocked until
+the application scaffold and explicit Node/package-manager pins are added.
+
+The persistent fake development infrastructure is reset only by the explicit command below:
+
+```powershell
+Set-Location .\backend
+.\scripts\dev\Reset-PublicSpaDevInfrastructure.ps1 -ConfirmReset
+```

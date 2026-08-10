@@ -9,5 +9,10 @@ public record ItemSpecificationResponse(
         String nameEn,
         String nameAr,
         SpecificationType type,
-        boolean required) {
+        boolean required,
+        Long version) {
+    public ItemSpecificationResponse(UUID id, UUID menuItemId, String nameEn, String nameAr,
+            SpecificationType type, boolean required) {
+        this(id, menuItemId, nameEn, nameAr, type, required, null);
+    }
 }

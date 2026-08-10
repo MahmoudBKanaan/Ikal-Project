@@ -39,22 +39,24 @@ describe("cache and mutation policy", () => {
     expect(isSensitiveDomain("signed-urls")).toBe(true);
   });
 
-  it("removes sensitive data on permission refresh and invalidates safe data", async () => {
+  it("clears sensitive and scope-specific data on permission refresh", async () => {
     queryClient.setQueryData(["hr", {}, "employee"], { private: true });
     queryClient.setQueryData(["menu", {}, "list"], { safe: true });
     await evictForSecurityEvent("permission-refresh");
     expect(queryClient.getQueryData(["hr", {}, "employee"])).toBeUndefined();
-    expect(queryClient.getQueryData(["menu", {}, "list"])).toEqual({
-      safe: true,
-    });
-    expect(queryClient.getQueryState(["menu", {}, "list"])?.isInvalidated).toBe(
-      true,
-    );
+    expect(queryClient.getQueryData(["menu", {}, "list"])).toBeUndefined();
   });
 
   it("clears every scope-bound cache entry on scope change", async () => {
     queryClient.setQueryData(["menu", {}, "list"], { safe: true });
     await evictForSecurityEvent("scope-change");
+    expect(queryClient.getQueryCache().getAll()).toHaveLength(0);
+  });
+
+  it("clears sensitive and scope-specific entries on route exit", async () => {
+    queryClient.setQueryData(["audit", {}, "detail"], { private: true });
+    queryClient.setQueryData(["orders", {}, "list"], { scoped: true });
+    await evictForSecurityEvent("route-exit");
     expect(queryClient.getQueryCache().getAll()).toHaveLength(0);
   });
 

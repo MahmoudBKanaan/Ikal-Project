@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { resolveRoute, routeDefinitions } from "./route-config";
+import {
+  employeeEditIdFromPath,
+  salaryEmployeeIdFromPath,
+  terminationEmployeeIdFromPath,
+  resolveRoute,
+  routeDefinitions,
+} from "./route-config";
 
 describe("login route", () => {
   it("resolves direct refresh at the canonical public path", () => {
@@ -38,6 +44,87 @@ describe("login route", () => {
     expect(routeDefinitions).toContainEqual({
       id: "dashboard",
       path: "/dashboard",
+      public: false,
+      navigation: "application-entry",
+      lazy: true,
+    });
+  });
+
+  it("registers the private Permission Scopes deep link", () => {
+    expect(resolveRoute("/security/scopes")).toBe("scopes");
+    expect(routeDefinitions).toContainEqual({
+      id: "scopes",
+      path: "/security/scopes",
+      public: false,
+      navigation: "application-entry",
+      lazy: true,
+    });
+  });
+
+  it("registers only UUID Hiring Post Editor deep links", () => {
+    expect(
+      resolveRoute(
+        "/recruitment/jobs/00000000-0000-4000-8000-000000000001/edit",
+      ),
+    ).toBe("hiring-post-editor");
+    expect(resolveRoute("/recruitment/jobs/not-a-job/edit")).toBe("not-found");
+    expect(routeDefinitions).toContainEqual({
+      id: "hiring-post-editor",
+      path: "/recruitment/jobs/:jobId/edit",
+      public: false,
+      navigation: "application-entry",
+      lazy: true,
+    });
+  });
+
+  it("registers the private Applications List deep link", () => {
+    expect(resolveRoute("/recruitment/applications")).toBe("applications-list");
+    expect(routeDefinitions).toContainEqual({
+      id: "applications-list",
+      path: "/recruitment/applications",
+      public: false,
+      navigation: "application-entry",
+      lazy: true,
+    });
+  });
+
+  it("registers the private Employee List deep link", () => {
+    expect(resolveRoute("/hr/employees")).toBe("employee-list");
+    expect(routeDefinitions).toContainEqual({
+      id: "employee-list",
+      path: "/hr/employees",
+      public: false,
+      navigation: "application-entry",
+      lazy: true,
+    });
+  });
+
+  it("registers only UUID Employee Detail deep links", () => {
+    expect(
+      resolveRoute("/hr/employees/00000000-0000-4000-8000-000000000001"),
+    ).toBe("employee-detail");
+    expect(resolveRoute("/hr/employees/not-an-id")).toBe("not-found");
+    expect(routeDefinitions).toContainEqual({
+      id: "employee-detail",
+      path: "/hr/employees/:employeeId",
+      public: false,
+      navigation: "application-entry",
+      lazy: true,
+    });
+  });
+
+  it("registers only UUID Application Detail deep links", () => {
+    expect(
+      resolveRoute(
+        "/recruitment/applications/00000000-0000-4000-8000-000000000001",
+      ),
+    ).toBe("application-detail");
+    expect(resolveRoute("/recruitment/applications/not-an-id")).toBe(
+      "not-found",
+    );
+    expect(routeDefinitions).toContainEqual({
+      id: "application-detail",
+      path: "/recruitment/applications/:applicationId",
       public: false,
       navigation: "application-entry",
       lazy: true,
@@ -128,6 +215,162 @@ describe("login route", () => {
     expect(routeDefinitions).toContainEqual({
       id: "order-detail",
       path: "/orders/:orderId",
+      public: false,
+      navigation: "application-entry",
+      lazy: true,
+    });
+  });
+
+  it("registers the private lazy Delivery Board route", () => {
+    expect(resolveRoute("/delivery")).toBe("delivery-board");
+    expect(routeDefinitions).toContainEqual({
+      id: "delivery-board",
+      path: "/delivery",
+      public: false,
+      navigation: "application-entry",
+      lazy: true,
+    });
+  });
+
+  it("registers the private lazy Storage Locations route", () => {
+    expect(resolveRoute("/storage-locations")).toBe("storage-locations");
+    expect(routeDefinitions).toContainEqual({
+      id: "storage-locations",
+      path: "/storage-locations",
+      public: false,
+      navigation: "application-entry",
+      lazy: true,
+    });
+  });
+
+  it("registers the private lazy Users route", () => {
+    expect(resolveRoute("/security/users")).toBe("users");
+    expect(routeDefinitions).toContainEqual({
+      id: "users",
+      path: "/security/users",
+      public: false,
+      navigation: "application-entry",
+      lazy: true,
+    });
+  });
+
+  it("registers the private lazy Roles route", () => {
+    expect(resolveRoute("/security/roles")).toBe("roles");
+    expect(routeDefinitions).toContainEqual({
+      id: "roles",
+      path: "/security/roles",
+      public: false,
+      navigation: "application-entry",
+      lazy: true,
+    });
+  });
+
+  it("registers the private lazy Complaints route", () => {
+    expect(resolveRoute("/complaints")).toBe("complaints");
+    expect(routeDefinitions).toContainEqual({
+      id: "complaints",
+      path: "/complaints",
+      public: false,
+      navigation: "application-entry",
+      lazy: true,
+    });
+  });
+
+  it("registers the private lazy Public Content route", () => {
+    expect(resolveRoute("/content")).toBe("public-content");
+    expect(routeDefinitions).toContainEqual({
+      id: "public-content",
+      path: "/content",
+      public: false,
+      navigation: "application-entry",
+      lazy: true,
+    });
+  });
+
+  it("registers the private lazy Brands Management route", () => {
+    expect(resolveRoute("/brands")).toBe("brands-management");
+    expect(routeDefinitions).toContainEqual({
+      id: "brands-management",
+      path: "/brands",
+      public: false,
+      navigation: "application-entry",
+      lazy: true,
+    });
+  });
+
+  it("registers the private UUID-only lazy Employee Form route", () => {
+    const id = "00000000-0000-4000-8000-000000000001";
+    expect(resolveRoute(`/hr/employees/${id}/edit`)).toBe("employee-form");
+    expect(employeeEditIdFromPath(`/hr/employees/${id}/edit`)).toBe(id);
+    expect(resolveRoute("/hr/employees/not-an-id/edit")).toBe("not-found");
+    expect(employeeEditIdFromPath("/hr/employees/not-an-id/edit")).toBeNull();
+    expect(routeDefinitions).toContainEqual({
+      id: "employee-form",
+      path: "/hr/employees/:employeeId/edit",
+      public: false,
+      navigation: "application-entry",
+      lazy: true,
+    });
+  });
+
+  it("registers the quarantined UUID-only lazy Salary Profile route", () => {
+    const id = "00000000-0000-4000-8000-000000000001";
+    expect(resolveRoute(`/hr/employees/${id}/salary`)).toBe("salary-profile");
+    expect(salaryEmployeeIdFromPath(`/hr/employees/${id}/salary`)).toBe(id);
+    expect(resolveRoute("/hr/employees/not-an-id/salary")).toBe("not-found");
+    expect(routeDefinitions).toContainEqual({
+      id: "salary-profile",
+      path: "/hr/employees/:employeeId/salary",
+      public: false,
+      navigation: "application-entry",
+      lazy: true,
+    });
+  });
+
+  it("registers the private lazy Hire Workflow route", () => {
+    expect(resolveRoute("/hr/hire")).toBe("hire-workflow");
+    expect(routeDefinitions).toContainEqual({
+      id: "hire-workflow",
+      path: "/hr/hire",
+      public: false,
+      navigation: "application-entry",
+      lazy: true,
+    });
+  });
+
+  it("registers the quarantined UUID-only lazy Termination Workflow route", () => {
+    const id = "00000000-0000-4000-8000-000000000001";
+    expect(resolveRoute(`/hr/termination/${id}`)).toBe("termination-workflow");
+    expect(terminationEmployeeIdFromPath(`/hr/termination/${id}`)).toBe(id);
+    expect(resolveRoute("/hr/termination/not-an-id")).toBe("not-found");
+    expect(
+      terminationEmployeeIdFromPath("/hr/termination/not-an-id"),
+    ).toBeNull();
+    expect(routeDefinitions).toContainEqual({
+      id: "termination-workflow",
+      path: "/hr/termination/:employeeId",
+      public: false,
+      navigation: "application-entry",
+      lazy: true,
+    });
+  });
+
+  it("registers the private lazy HR Requests route", () => {
+    expect(resolveRoute("/hr/requests")).toBe("hr-requests");
+    expect(routeDefinitions).toContainEqual({
+      id: "hr-requests",
+      path: "/hr/requests",
+      public: false,
+      navigation: "application-entry",
+      lazy: true,
+    });
+  });
+
+  it("registers the private lazy Audit Events route", () => {
+    expect(resolveRoute("/audit/events")).toBe("audit-events");
+    expect(routeDefinitions).toContainEqual({
+      id: "audit-events",
+      path: "/audit/events",
       public: false,
       navigation: "application-entry",
       lazy: true,

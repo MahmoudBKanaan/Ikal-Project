@@ -174,7 +174,7 @@ describe("Modifier Editor contract", () => {
     });
   });
 
-  it("renders bilingual read-only contract forms and equivalent group cards", () => {
+  it("renders bilingual management controls and equivalent group cards", () => {
     const group = adaptModifierGroup({
       id: "group",
       brandId: "brand",
@@ -200,7 +200,8 @@ describe("Modifier Editor contract", () => {
     expect(screen.getByLabelText("Arabic name")).toHaveAttribute("dir", "rtl");
     expect(screen.getByLabelText("English name")).toHaveAttribute("dir", "ltr");
     expect(screen.getByText("Sauces")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Save changes" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Create group" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Add option" })).toBeEnabled();
     expect(
       screen.getByText("Currency code is absent from the modifier contract."),
     ).toBeInTheDocument();

@@ -11,5 +11,10 @@ public record ModifierGroupResponse(
         boolean required,
         Integer minSelections,
         Integer maxSelections,
-        ModifierGroupStatus status) {
+        ModifierGroupStatus status,
+        Long version) {
+    public ModifierGroupResponse(UUID id, UUID brandId, String nameEn, String nameAr,
+            boolean required, Integer minSelections, Integer maxSelections, ModifierGroupStatus status) {
+        this(id, brandId, nameEn, nameAr, required, minSelections, maxSelections, status, null);
+    }
 }

@@ -84,6 +84,25 @@ public class EmployeeDocumentMetadataService {
         return result;
     }
 
+    @Transactional
+    public EmployeeDocumentResponse revoke(
+            UUID employeeId, UUID documentId, CurrentUser actor) {
+        CurrentUser user = Objects.requireNonNull(actor, "actor is required");
+        Employee employee = employee(employeeId, user);
+        require(employee, user, UPDATE_PERMISSION);
+        EmployeeDocument document = documents
+                .findByIdAndIkalCompanyIdAndDeletedAtIsNull(
+                        Objects.requireNonNull(documentId), user.ikalCompanyId())
+                .filter(candidate -> candidate.getEmployeeId().equals(employee.getId()))
+                .orElseThrow(() -> NotFoundOrAccessDeniedException.forResource("employee_document"));
+        document.revoke();
+        EmployeeDocument saved = documents.save(document);
+        audit.record(AuditCommand.of(
+                user.ikalCompanyId(), employee.getLegalEntityId(), employee.getBrandId(),
+                user.userId(), "hr.employee.document.revoked", "EMPLOYEE_DOCUMENT", saved.getId()));
+        return response(saved);
+    }
+
     private Employee employee(UUID id, CurrentUser user) {
         Objects.requireNonNull(id, "employeeId is required");
         return employees.findByIdAndIkalCompanyIdAndDeletedAtIsNull(id, user.ikalCompanyId())

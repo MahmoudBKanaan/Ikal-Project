@@ -53,8 +53,14 @@ this document.
 
 ## P0D-004: Browser session architecture
 
-**Status:** BLOCKED — cross-system security decision required  
+**Status:** ACCEPTED FOR LOCAL/DEV ONLY — production remains blocked  
 **Backend constraints:** `docs/security/AUTHENTICATION.md`
+
+[ADR-048](ADR-048-local-development-authentication.md) selects the backend
+`LOCAL_PASSWORD` plus server-side cookie-session flow for isolated local/development
+use. The SPA explicitly rejects that mode in staging/production. The remaining
+requirements below apply to the future production browser architecture and remain a
+release blocker; this development decision is not a production waiver.
 
 The backend currently defines bearer JWT stateless operation as the default. Refresh
 credentials are opaque high-value secrets, stored hashed by the backend, rotated on

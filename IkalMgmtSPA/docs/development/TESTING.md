@@ -28,10 +28,11 @@ accessible semantics rather than component internals. Critical workflows additio
 require backend integration and end-to-end evidence before launch.
 
 MSW handlers under `src/test/mocks` provide deterministic,
-backend-envelope-shaped responses in tests. Local mock mode is opt-in through
-`VITE_ENABLE_API_MOCKS`; it is disabled outside `devlocal`. Fixtures remain
-provisional until the P0D-017 OpenAPI baseline is frozen and must then be
-mechanically verified against generated types.
+backend-envelope-shaped responses to isolated Vitest processes only. The running SPA
+does not install a browser service worker and has no development mock mode: local,
+development, E2E, staging, and production application builds always request their
+configured backend origin. Fixtures remain provisional until the P0D-017 OpenAPI
+baseline is frozen and must then be mechanically verified against generated types.
 
 Playwright runs behavioral and accessibility checks at desktop and mobile
 viewports. Storybook is the component documentation and visual-review environment;

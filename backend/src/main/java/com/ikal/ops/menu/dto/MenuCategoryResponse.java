@@ -10,6 +10,17 @@ public record MenuCategoryResponse(
         String nameEn,
         String nameAr,
         Integer sortOrder,
-        MenuCategoryStatus status
+        MenuCategoryStatus status,
+        Long version
 ) {
+    public MenuCategoryResponse(
+            UUID id,
+            UUID menuId,
+            UUID parentCategoryId,
+            String nameEn,
+            String nameAr,
+            Integer sortOrder,
+            MenuCategoryStatus status) {
+        this(id, menuId, parentCategoryId, nameEn, nameAr, sortOrder, status, null);
+    }
 }

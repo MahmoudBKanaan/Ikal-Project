@@ -4,12 +4,19 @@ import { FileStateIndicator } from "@shared/files/FileStateIndicator";
 import { useUnsavedChangesGuard } from "@shared/forms/unsaved-changes";
 import { itemEditorQueryKey, type ItemEditorState } from "./model";
 
+function formValue(data: FormData, key: string, fallback = ""): string {
+  const value = data.get(key);
+  return typeof value === "string" ? value : fallback;
+}
+
 export function ItemEditorPage({
   locale,
   scope,
   state = { kind: "disabled" },
   onActivate,
   onDeactivate,
+  onSave,
+  onSetAvailability,
   isDirty = false,
   onReloadLatest,
   onReapplySelected,
@@ -19,6 +26,8 @@ export function ItemEditorPage({
   readonly state?: ItemEditorState;
   readonly onActivate?: () => void;
   readonly onDeactivate?: () => void;
+  readonly onSave?: (values: Readonly<Record<string, string>>) => void;
+  readonly onSetAvailability?: () => void;
   readonly isDirty?: boolean;
   readonly onReloadLatest?: () => void;
   readonly onReapplySelected?: () => void;
@@ -47,6 +56,16 @@ export function ItemEditorPage({
           className="item-editor-form"
           onSubmit={(event) => {
             event.preventDefault();
+            if (onSave === undefined) return;
+            const data = new FormData(event.currentTarget);
+            onSave(Object.freeze({
+              displayNameAr: formValue(data, "displayNameAr"),
+              descriptionAr: formValue(data, "descriptionAr"),
+              displayNameEn: formValue(data, "displayNameEn"),
+              descriptionEn: formValue(data, "descriptionEn"),
+              estimatedPrepMinutes: formValue(data, "estimatedPrepMinutes", "0"),
+              preparationStation: formValue(data, "preparationStation"),
+            }));
           }}
         >
           <fieldset className="bilingual-field-group">
@@ -174,7 +193,7 @@ export function ItemEditorPage({
               {state.related?.outletAvailabilityCount ?? 0}{" "}
               {ar ? "فرع مضبوط" : "configured outlets"}
             </p>
-            <button disabled={!state.canSave} type="button">
+            <button disabled={!state.canSave || onSetAvailability === undefined} onClick={onSetAvailability} type="button">
               {ar ? "ضبط توفر الفرع" : "Set outlet availability"}
             </button>
             <button disabled={!state.canSave} type="button">
@@ -213,7 +232,7 @@ export function ItemEditorPage({
             </button>
           </section>
           {state.canSave ? (
-            <button type="submit">
+            <button disabled={onSave === undefined} type="submit">
               {ar ? "حفظ التغييرات" : "Save changes"}
             </button>
           ) : (

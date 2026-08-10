@@ -1,0 +1,4 @@
+{
+  "extends": "./tsconfig.generated.json",
+  "include": ["src/shared/api/generated/**/*.ts", "src/shared/api/fixtures/**/*.ts"]
+}

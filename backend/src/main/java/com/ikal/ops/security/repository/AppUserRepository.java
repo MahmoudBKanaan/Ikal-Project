@@ -28,9 +28,9 @@ public interface AppUserRepository extends JpaRepository<AppUser, UUID> {
             from AppUser appUser
             where appUser.ikalCompanyId = :ikalCompanyId
               and appUser.deletedAt is null
-              and (:query is null
-                   or lower(appUser.email) like lower(concat('%', :query, '%'))
-                   or lower(appUser.displayName) like lower(concat('%', :query, '%')))
+              and (cast(:query as string) is null
+                   or lower(appUser.email) like lower(concat('%', cast(:query as string), '%'))
+                   or lower(appUser.displayName) like lower(concat('%', cast(:query as string), '%')))
             order by appUser.displayName asc
             """)
     List<AppUser> searchAccessible(

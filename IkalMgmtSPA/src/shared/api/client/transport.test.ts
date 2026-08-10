@@ -3,6 +3,7 @@ import { vi } from "vitest";
 import { HttpTransport } from "./transport";
 import { HttpTransportError, statusToFailureKind } from "./transport-state";
 import type { SessionTransportStrategy } from "./session-strategy";
+import { cookieSessionStrategy } from "./session-strategy";
 
 const meta = {
   requestId: "00000000-0000-4000-8000-000000000001",
@@ -117,6 +118,40 @@ describe("HttpTransport", () => {
       state: { kind: "server-error", status: 503 },
     });
     expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
+  it("includes local session credentials and echoes the CSRF cookie on mutations", async () => {
+    document.cookie = "XSRF-TOKEN=local%2Dcsrf%2Dtoken; path=/";
+    const fetchMock = vi.fn<typeof fetch>((_input, init) => {
+      const headers = new Headers(init?.headers);
+      expect(init?.credentials).toBe("include");
+      expect(headers.get("X-XSRF-TOKEN")).toBe("local-csrf-token");
+      return Promise.resolve(successResponse());
+    });
+    const transport = new HttpTransport({
+      baseUrl: new URL("http://localhost:8080/"),
+      fetch: fetchMock,
+      session: cookieSessionStrategy,
+    });
+
+    await transport.request(requestOptions({ method: "PATCH" }));
+
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
+  it("does not send the CSRF header on safe reads", async () => {
+    document.cookie = "XSRF-TOKEN=local-csrf-token; path=/";
+    const fetchMock = vi.fn<typeof fetch>((_input, init) => {
+      expect(new Headers(init?.headers).has("X-XSRF-TOKEN")).toBe(false);
+      return Promise.resolve(successResponse());
+    });
+    const transport = new HttpTransport({
+      baseUrl: new URL("http://localhost:8080/"),
+      fetch: fetchMock,
+      session: cookieSessionStrategy,
+    });
+
+    await transport.request(requestOptions());
   });
 
   it("retries only explicitly approved idempotent mutations", async () => {

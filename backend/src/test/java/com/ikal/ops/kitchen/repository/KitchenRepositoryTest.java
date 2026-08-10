@@ -88,7 +88,7 @@ class KitchenRepositoryTest extends BaseIntegrationTest {
                 });
 
         assertThat(kitchenRepository.searchAccessible(
-                        companyId, outletId, KitchenType.BRAND_KITCHEN, KitchenStatus.ACTIVE, "main"))
+                        companyId, outletId, KitchenType.BRAND_KITCHEN.name(), KitchenStatus.ACTIVE.name(), "main"))
                 .extracting(Kitchen::getId)
                 .containsExactly(kitchen.getId());
     }

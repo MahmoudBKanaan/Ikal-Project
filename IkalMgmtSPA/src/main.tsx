@@ -7,15 +7,7 @@ import "@app/styles.css";
 import "@app/responsive-tokens.css";
 import "@app/design-tokens.css";
 
-async function enableDevelopmentMocks() {
-  if (import.meta.env.DEV && import.meta.env.VITE_ENABLE_API_MOCKS === "true") {
-    const { worker } = await import("@test/mocks/browser");
-    await worker.start({ onUnhandledRequest: "bypass" });
-  }
-}
-
-async function bootstrap() {
-  await enableDevelopmentMocks();
+function bootstrap() {
   const rootElement = document.querySelector<HTMLElement>("#root");
 
   if (rootElement === null) {
@@ -31,4 +23,4 @@ async function bootstrap() {
   );
 }
 
-void bootstrap();
+bootstrap();

@@ -7,6 +7,7 @@ import org.mapstruct.Mapper;
 
 @Mapper(componentModel = "spring")
 public interface MenuItemPriceMapper {
+    @org.mapstruct.Mapping(target = "price", expression = "java(price.getPrice().toPlainString())")
     MenuItemPriceResponse toResponse(MenuItemPrice price);
 
     List<MenuItemPriceResponse> toResponses(List<MenuItemPrice> prices);

@@ -58,11 +58,11 @@ export class AuthClient {
     );
   }
 
-  logout(refreshToken: string, signal?: AbortSignal) {
+  logout(signal?: AbortSignal) {
     return this.post(
-      "/api/v1/auth/logout",
+      "/api/v1/auth/session/logout",
       "auth.logout",
-      { refreshToken },
+      {},
       booleanResult("loggedOut"),
       signal,
     );

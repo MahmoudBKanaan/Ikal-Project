@@ -1,0 +1,38 @@
+name: ikal-ops-dev-ephemeral
+
+services:
+  postgres-dev:
+    image: postgres:16
+    container_name: ikal-ops-postgres-dev
+    restart: "no"
+    environment:
+      POSTGRES_DB: ikal_ops_dev
+      POSTGRES_USER: ikal
+      POSTGRES_PASSWORD: ikal_dev_password
+      POSTGRES_INITDB_ARGS: --encoding=UTF8 --locale=C.UTF-8
+    ports:
+      - "5433:5432"
+    # Dev scenario records live only in RAM. Removing/recreating the container
+    # destroys the database and no Docker volume is created.
+    tmpfs:
+      - /var/lib/postgresql/data:size=1024m,mode=0700
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ikal -d ikal_ops_dev"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  redis-dev:
+    image: redis:7
+    container_name: ikal-ops-redis-dev
+    restart: "no"
+    command: redis-server --save "" --appendonly no
+    ports:
+      - "6380:6379"
+    tmpfs:
+      - /data:size=128m,mode=0700
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30

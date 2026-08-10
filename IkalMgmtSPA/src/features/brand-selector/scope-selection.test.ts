@@ -50,6 +50,8 @@ describe("brand scope selection", () => {
       brand: { id: "brand-1", label: "Brand" },
       outlet: null,
       kitchen: null,
+      department: null,
+      salesChannel: null,
     });
     expect([...values.values()]).toEqual(["brand-1"]);
     expect(JSON.stringify([...values])).not.toContain("علامة");

@@ -24,3 +24,20 @@ secret management and must never be delivered to the browser.
 
 Developer-specific overrides use ignored `.env.*.local` files and remain subject to the
 same public-only rule.
+
+## Current public contract and unresolved values
+
+| Concern                 | Current source                                                      | Status                                                                       |
+| ----------------------- | ------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| API origin              | `VITE_API_BASE_URL`                                                 | Local/development use Spring Boot on port 8080; deployment placeholders remain reviewed separately |
+| Environment label       | `VITE_APP_ENV`                                                      | Defined and validated                                                        |
+| Release identity        | `VITE_RELEASE_ID`                                                   | Defined and required                                                         |
+| Runtime API data        | `VITE_DATA_SOURCE=backend`                                          | Required and validated; any mock/fixture value stops application bootstrap   |
+| Auth/cookie behavior    | `VITE_AUTH_MODE`                                                    | `local-cookie` for local/dev; `disabled` for staging/production pending the production identity ADR |
+| Feature activation      | Fail-closed defaults plus approved backend/deployment configuration | Blocked by BKG-029; no browser variable may claim backend activation         |
+| Monitoring DSN/provider | Privacy-approved monitoring configuration                           | Blocked by P0D-015/OBS-001/OBS-005; no DSN is currently delivered            |
+
+Deployment configuration must replace placeholders with reviewed public values, bind
+them to an immutable release, and retain approval evidence. A value being public does
+not make it safe to expose if it embeds credentials, sensitive identifiers, or private
+provider configuration.

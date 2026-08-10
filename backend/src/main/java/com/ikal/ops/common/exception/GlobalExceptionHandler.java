@@ -11,6 +11,7 @@ import com.ikal.ops.common.context.RequestContextHolder;
 import com.ikal.ops.common.i18n.MessageService;
 import com.ikal.ops.common.logging.SensitiveLogSanitizer;
 import jakarta.persistence.PersistenceException;
+import jakarta.persistence.OptimisticLockException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import java.sql.SQLException;
@@ -271,6 +272,16 @@ public class GlobalExceptionHandler {
             IllegalArgumentException exception, HttpServletRequest request) {
         Locale locale = resolveLocaleObject(request);
         return failure(HttpStatus.BAD_REQUEST, catalogApiError(ErrorCodes.REQUEST_INVALID, locale), request);
+    }
+
+    @ExceptionHandler(OptimisticLockException.class)
+    ResponseEntity<ApiResponse<Void>> handleOptimisticConflict(
+            OptimisticLockException exception, HttpServletRequest request) {
+        Locale locale = resolveLocaleObject(request);
+        return failure(
+                HttpStatus.CONFLICT,
+                catalogApiError(ErrorCodes.RESOURCE_CONFLICT, locale),
+                request);
     }
 
     @ExceptionHandler({RequestBodyTooLargeException.class, MaxUploadSizeExceededException.class})

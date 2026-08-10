@@ -7,10 +7,14 @@ export function BranchSelectorPage({
   locale,
   scope,
   state = { kind: "disabled" },
+  onSelectOutlet,
+  onSelectKitchen,
 }: {
   readonly locale: "ar" | "en";
   readonly scope: CurrentScope;
   readonly state?: BranchSelectorState;
+  readonly onSelectOutlet?: (outletId: string) => void;
+  readonly onSelectKitchen?: (kitchenId: string) => void;
 }) {
   const ar = locale === "ar";
   const [search, setSearch] = useState("");
@@ -78,6 +82,7 @@ export function BranchSelectorPage({
                     <button
                       aria-pressed={outlet.id === state.selectedOutletId}
                       disabled={outlet.status !== "ACTIVE"}
+                      onClick={() => onSelectOutlet?.(outlet.id)}
                       type="button"
                     >
                       {ar ? "اختيار الفرع" : "Select outlet"}
@@ -92,6 +97,7 @@ export function BranchSelectorPage({
                                 kitchen.id === state.selectedKitchenId
                               }
                               disabled={kitchen.status !== "ACTIVE"}
+                              onClick={() => onSelectKitchen?.(kitchen.id)}
                               type="button"
                             >
                               {kitchen.name[locale]}{" "}

@@ -38,6 +38,17 @@ public class JobPostManagementService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
+    public JobPostManagementResponse get(UUID id, CurrentUser actor) {
+        Objects.requireNonNull(id, "job id is required");
+        CurrentUser user = Objects.requireNonNull(actor, "actor is required");
+        permissions.require(user, MANAGE_PERMISSION,
+                RequiredScope.ikalCompany(user.ikalCompanyId()));
+        return jobs.findByIdAndIkalCompanyIdAndDeletedAtIsNull(id, user.ikalCompanyId())
+                .map(JobPostManagementMapper::toResponse)
+                .orElseThrow(() -> NotFoundOrAccessDeniedException.forResource("job"));
+    }
+
     @Transactional
     public JobPostManagementResponse create(CreateJobPostRequest request, CurrentUser actor) {
         Objects.requireNonNull(request, "request is required");

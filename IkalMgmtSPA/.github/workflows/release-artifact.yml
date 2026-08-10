@@ -1,0 +1,56 @@
+name: IFM immutable release artifact
+
+on:
+  push:
+    tags:
+      - "ifm-v*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: package-release
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      VITE_RELEASE_ID: ${{ github.sha }}
+      IFM_BACKEND_RELEASE: ${{ vars.IFM_BACKEND_RELEASE }}
+      IFM_OPENAPI_SHA256: ${{ vars.IFM_OPENAPI_SHA256 }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.9.0
+          run_install: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Reject unsupported frontend/backend pairing
+        run: pnpm release:compatibility
+      - name: Build immutable production assets
+        run: pnpm build
+      - name: Generate CycloneDX SBOM
+        uses: anchore/sbom-action@v0
+        with:
+          path: .
+          format: cyclonedx-json
+          output-file: ifm-${{ github.sha }}.cdx.json
+      - name: Package and checksum exact assets
+        shell: bash
+        run: |
+          tar -czf "ifm-${GITHUB_SHA}.tar.gz" dist
+          sha256sum "ifm-${GITHUB_SHA}.tar.gz" "ifm-${GITHUB_SHA}.cdx.json" > "ifm-${GITHUB_SHA}.sha256"
+      - name: Publish immutable release package
+        uses: actions/upload-artifact@v4
+        with:
+          name: ifm-${{ github.sha }}
+          path: |
+            ifm-${{ github.sha }}.tar.gz
+            ifm-${{ github.sha }}.cdx.json
+            ifm-${{ github.sha }}.sha256
+          if-no-files-found: error
+          retention-days: 90

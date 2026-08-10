@@ -13,4 +13,6 @@ public interface RolePermissionRepository extends JpaRepository<RolePermission, 
     Optional<RolePermission> findByRoleIdAndPermissionId(UUID roleId, UUID permissionId);
 
     boolean existsByRoleIdAndPermissionId(UUID roleId, UUID permissionId);
+
+    void deleteByRoleIdAndPermissionId(UUID roleId, UUID permissionId);
 }

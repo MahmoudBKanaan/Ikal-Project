@@ -53,7 +53,7 @@ describe("authentication client", () => {
     const client = new AuthClient(transport, () => "en");
     await client.login("a@b.test", "secret");
     await client.refresh("opaque");
-    await client.logout("opaque");
+    await client.logout();
     await client.requestPasswordReset("a@b.test");
     await client.confirmPasswordReset("t", "password");
     await client.requestWhatsAppOtp("+966");

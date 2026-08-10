@@ -9,8 +9,10 @@
     "pnpm": "11.9.0"
   },
   "scripts": {
-    "dev": "vite",
-    "dev:local": "vite --mode devlocal",
+    "dev": "vite --host 127.0.0.1 --port 6002 --strictPort",
+    "dev:local": "vite --mode devlocal --host 127.0.0.1 --port 6002 --strictPort",
+    "dev:e2e": "vite --mode e2e --host 127.0.0.1 --port 6002 --strictPort",
+    "preview": "vite preview --host 127.0.0.1 --port 6002 --strictPort",
     "build": "tsc -b && vite build",
     "build:staging": "tsc -b && vite build --mode staging",
     "typecheck": "tsc -b --pretty false",
@@ -18,6 +20,7 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
+    "test:integration:local": "playwright test --config playwright.real-backend.config.ts",
     "test:e2e:a11y": "playwright test --grep @a11y",
     "storybook": "storybook dev -p 6006",
     "storybook:build": "storybook build --quiet",
@@ -33,6 +36,7 @@
     "i18n:verify": "node scripts/verify-i18n.mjs",
     "dependency:audit": "pnpm audit --prod --audit-level high",
     "dependency:licenses": "node scripts/check-licenses.mjs",
+    "release:compatibility": "node scripts/verify-release-compatibility.mjs",
     "prepare": "cd .. && husky IkalMgmtSPA/.husky",
     "commitlint": "commitlint",
     "check": "pnpm format && pnpm lint && pnpm typecheck && pnpm boundaries && pnpm i18n:verify && pnpm test && pnpm build && pnpm bundle:size && pnpm api:compatibility"
@@ -89,10 +93,5 @@
     "vite": "7.3.6",
     "vite-tsconfig-paths": "6.1.1",
     "vitest": "4.1.10"
-  },
-  "msw": {
-    "workerDirectory": [
-      "public"
-    ]
   }
 }

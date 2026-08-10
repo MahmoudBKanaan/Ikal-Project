@@ -40,32 +40,94 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test -f "Project Knowledge Base KB.txt"
+          test -f "Knowledge Base.txt"
           test -f "backend/pom.xml"
           test -f "backend/mvnw"
-          test -d "IkalFoodsSPA"
-          test -d "IkalMgmtSPA"
-          test -d "LugmaMobileApp"
+          test -f "IkalFoodsSPA/package.json"
+          test -f "IkalFoodsSPA/package-lock.json"
+          test -f "IkalMgmtSPA/package.json"
+          test -f "IkalMgmtSPA/pnpm-lock.yaml"
+          test -d "Lugma"
 
       - name: Record frontend implementation state
         shell: bash
         run: |
           {
             echo "## Frontend build discovery"
-            for app in IkalFoodsSPA IkalMgmtSPA LugmaMobileApp; do
+            for app in IkalFoodsSPA IkalMgmtSPA; do
               if [[ -f "${app}/package.json" ]]; then
                 echo "- ${app}: application manifest found"
               else
-                echo "- ${app}: design/specification source only; build job pending scaffold"
+                echo "- ${app}: required application manifest missing"
+                exit 1
               fi
             done
+            echo "- Lugma: React Native application manifest found; validated by mobile-verify"
           } >> "$GITHUB_STEP_SUMMARY"
 
-  ifm-frontend-verify:
-    name: IFM frontend verification
+  public-spa-verify:
+    name: Public SPA verification
     needs: project-layout
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: IkalFoodsSPA
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          lfs: true
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24.14.0
+          cache: npm
+          cache-dependency-path: IkalFoodsSPA/package-lock.json
+
+      - name: Install exact locked dependencies
+        run: npm ci
+
+      - name: Reject lockfile drift
+        run: git diff --exit-code -- package-lock.json
+
+      - name: Verify generated OpenAPI client is current
+        shell: pwsh
+        run: ./scripts/contracts/Test-GeneratedClientCurrent.ps1
+
+      - name: Type-check Public SPA
+        run: npm run typecheck
+
+      - name: Lint Public SPA
+        run: npm run lint
+
+      - name: Build Public SPA production bundle
+        run: npx vite build
+
+      - name: Run unit tests
+        run: npm run unit
+
+      - name: Run component tests
+        run: npm run component
+
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Upload production build
+        uses: actions/upload-artifact@v4
+        with:
+          name: public-spa-production-build
+          path: IkalFoodsSPA/dist/
+          if-no-files-found: error
+          retention-days: 14
+
+  management-spa-verify:
+    name: Management SPA verification
+    needs: project-layout
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: IkalMgmtSPA
@@ -174,6 +236,36 @@ jobs:
           if-no-files-found: warn
           retention-days: 30
 
+  mobile-verify:
+    name: Luqma mobile verification
+    needs: project-layout
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: Lugma
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.12.0
+          cache: npm
+          cache-dependency-path: Lugma/package-lock.json
+
+      - name: Install exact locked dependencies
+        run: npm ci
+
+      - name: Reject lockfile drift
+        run: git diff --exit-code -- package-lock.json
+
+      - name: Run Luqma type, lint, unit, and component tests
+        run: npm run validate
+
   backend-verify:
     name: Backend clean verification
     needs: project-layout
@@ -260,6 +352,169 @@ jobs:
           path: backend/target/failsafe-reports/
           if-no-files-found: warn
           retention-days: 7
+
+  public-spa-integration:
+    name: Public SPA real-backend integration
+    needs:
+      - backend-verify
+      - public-spa-verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          lfs: true
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24.14.0
+          cache: npm
+          cache-dependency-path: IkalFoodsSPA/package-lock.json
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+
+      - name: Install exact Public SPA dependencies
+        working-directory: IkalFoodsSPA
+        run: npm ci
+
+      - name: Install Chromium
+        working-directory: IkalFoodsSPA
+        run: npx playwright install --with-deps chromium
+
+      - name: Prepare fake development configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp backend/.env.dev.example backend/.env.dev
+          cp IkalFoodsSPA/.env.example IkalFoodsSPA/.env.local
+          chmod +x backend/mvnw
+
+      - name: Start PostgreSQL, Redis, and private object storage
+        working-directory: backend
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker compose --env-file .env.dev --profile object-storage config --quiet
+          docker compose --env-file .env.dev --profile object-storage up -d --wait \
+            postgres redis object-storage
+          docker compose --env-file .env.dev --profile object-storage run --rm --no-deps \
+            object-storage-init
+
+      - name: Start development backend and require readiness
+        working-directory: backend
+        shell: bash
+        run: |
+          set -euo pipefail
+          set -a
+          source .env.dev
+          set +a
+
+          nohup ./mvnw -B -ntp spring-boot:run \
+            > "$RUNNER_TEMP/public-spa-backend.log" 2>&1 &
+          echo "$!" > "$RUNNER_TEMP/public-spa-backend.pid"
+
+          ready=false
+          for attempt in {1..120}; do
+            if curl --fail --silent --show-error \
+              http://127.0.0.1:8080/actuator/health/readiness > /dev/null; then
+              ready=true
+              break
+            fi
+            if ! kill -0 "$(cat "$RUNNER_TEMP/public-spa-backend.pid")" 2>/dev/null; then
+              break
+            fi
+            sleep 2
+          done
+
+          if [[ "$ready" != "true" ]]; then
+            tail -n 300 "$RUNNER_TEMP/public-spa-backend.log" || true
+            exit 1
+          fi
+
+      - name: Seed deterministic synthetic development data
+        shell: bash
+        run: |
+          set -euo pipefail
+          for fixture in \
+            backend/scripts/dev/seed-dev-dataset.sql \
+            backend/scripts/dev/seed-dev-complete-dataset.sql; do
+            docker exec -i ikal-ops-postgres \
+              psql --set ON_ERROR_STOP=1 -U ikal -d ikal_ops_dev < "$fixture"
+          done
+
+      - name: Require live public API before browser tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          response="$(curl --fail --silent --show-error \
+            -H 'Accept: application/json' \
+            -H 'Accept-Language: en' \
+            http://127.0.0.1:8080/api/v1/public/pages/home)"
+          node -e \
+            'const body=JSON.parse(process.argv[1]); if(body.success!==true) process.exit(1)' \
+            "$response"
+
+      - name: Verify Luqma entry and authentication contracts against the live backend
+        working-directory: Lugma
+        run: |
+            npm run integration:entry:local
+            npm run integration:auth:local
+            npm run integration:catalog:local
+            npm run integration:commerce:local
+
+      - name: Run real-backend browser, accessibility, localization, and visual tests
+        working-directory: IkalFoodsSPA
+        run: npm run e2e -- --project=mobile-chromium
+
+      - name: Capture integration service logs
+        if: always()
+        working-directory: backend
+        shell: bash
+        run: |
+          docker compose --env-file .env.dev --profile object-storage logs --no-color \
+            > "$RUNNER_TEMP/public-spa-containers.log" 2>&1 || true
+
+      - name: Upload Public SPA browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: public-spa-playwright-report
+          path: |
+            IkalFoodsSPA/playwright-report/
+            IkalFoodsSPA/test-results/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Upload Public SPA integration logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: public-spa-integration-logs
+          path: |
+            ${{ runner.temp }}/public-spa-backend.log
+            ${{ runner.temp }}/public-spa-containers.log
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Stop fake development services
+        if: always()
+        working-directory: backend
+        shell: bash
+        run: |
+          if [[ -f "$RUNNER_TEMP/public-spa-backend.pid" ]]; then
+            kill "$(cat "$RUNNER_TEMP/public-spa-backend.pid")" 2>/dev/null || true
+          fi
+          docker compose --env-file .env.dev --profile object-storage down --volumes \
+            --remove-orphans || true
 
   flyway-validation:
     name: Flyway migration validation
@@ -360,62 +615,6 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
-  management-spa:
-    name: Management SPA verification
-    needs: project-layout
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    env:
-      VITE_APP_ENV: development
-      VITE_API_BASE_URL: https://api-ci.invalid
-      VITE_RELEASE_ID: ci-${{ github.sha }}
-      VITE_ENABLE_API_MOCKS: "true"
-    defaults:
-      run:
-        working-directory: IkalMgmtSPA
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-        with:
-          lfs: true
-
-      - name: Set up pnpm 11.9.0
-        uses: pnpm/action-setup@v4
-        with:
-          version: 11.9.0
-          run_install: false
-
-      - name: Set up Node.js 24.14.0
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24.14.0
-          cache: pnpm
-          cache-dependency-path: IkalMgmtSPA/pnpm-lock.yaml
-
-      - name: Install locked dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Run Management SPA quality suite
-        run: pnpm check
-
-      - name: Audit production dependencies
-        run: pnpm dependency:audit
-
-      - name: Install Chromium for browser tests
-        run: pnpm exec playwright install --with-deps chromium
-
-      - name: Run browser end-to-end tests
-        run: pnpm test:e2e
-
-      - name: Upload browser-test report
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: management-spa-playwright-report
-          path: IkalMgmtSPA/playwright-report/
-          if-no-files-found: warn
-          retention-days: 7
-
   backend-container:
     name: Backend package and container
     needs:
@@ -466,3 +665,52 @@ jobs:
           test "$(docker image inspect "$image" --format '{{ index .Config.Entrypoint 0 }}')" = "java"
           docker image inspect "$image" --format '{{ json .Config.ExposedPorts }}' |
             grep -q '"8080/tcp"'
+
+  project-ci-gate:
+    name: Integrated project CI gate
+    if: always()
+    needs:
+      - backend-verify
+      - flyway-validation
+      - dependency-security
+      - backend-container
+      - public-spa-verify
+      - public-spa-integration
+      - management-spa-verify
+      - mobile-verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      BACKEND_VERIFY_RESULT: ${{ needs.backend-verify.result }}
+      FLYWAY_RESULT: ${{ needs.flyway-validation.result }}
+      DEPENDENCY_SECURITY_RESULT: ${{ needs.dependency-security.result }}
+      BACKEND_CONTAINER_RESULT: ${{ needs.backend-container.result }}
+      PUBLIC_SPA_VERIFY_RESULT: ${{ needs.public-spa-verify.result }}
+      PUBLIC_SPA_INTEGRATION_RESULT: ${{ needs.public-spa-integration.result }}
+      MANAGEMENT_SPA_RESULT: ${{ needs.management-spa-verify.result }}
+      MOBILE_RESULT: ${{ needs.mobile-verify.result }}
+    steps:
+      - name: Require every implemented component pipeline to pass
+        shell: bash
+        run: |
+          set -euo pipefail
+          failed=false
+          for result_name in \
+            BACKEND_VERIFY_RESULT \
+            FLYWAY_RESULT \
+            DEPENDENCY_SECURITY_RESULT \
+            BACKEND_CONTAINER_RESULT \
+            PUBLIC_SPA_VERIFY_RESULT \
+            PUBLIC_SPA_INTEGRATION_RESULT \
+            MANAGEMENT_SPA_RESULT \
+            MOBILE_RESULT; do
+            result="${!result_name}"
+            echo "${result_name}=${result}"
+            if [[ "$result" != "success" ]]; then
+              failed=true
+            fi
+          done
+          if [[ "$failed" == "true" ]]; then
+            echo "One or more required project CI jobs did not pass."
+            exit 1
+          fi
