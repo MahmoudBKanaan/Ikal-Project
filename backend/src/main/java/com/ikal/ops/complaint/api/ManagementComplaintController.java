@@ -14,6 +14,13 @@ import com.ikal.ops.complaint.service.ComplaintCloseService;
 import com.ikal.ops.complaint.dto.CreateComplaintReplyRequest;
 import com.ikal.ops.complaint.dto.ComplaintReplyResponse;
 import com.ikal.ops.complaint.dto.CloseComplaintRequest;
+import com.ikal.ops.complaint.dto.AssignComplaintRequest;
+import com.ikal.ops.complaint.dto.ComplaintReasonRequest;
+import com.ikal.ops.complaint.dto.ResolveComplaintCommand;
+import com.ikal.ops.complaint.dto.RejectComplaintCommand;
+import com.ikal.ops.complaint.service.ComplaintAssignmentService;
+import com.ikal.ops.complaint.service.ComplaintResolutionService;
+import com.ikal.ops.complaint.service.ComplaintRejectionService;
 import jakarta.validation.Valid;
 import com.ikal.ops.security.CurrentUser;
 import java.util.Objects;
@@ -37,16 +44,40 @@ public class ManagementComplaintController {
     private final ManagementComplaintDetailService detailService;
     private final ComplaintReplyService replyService;
     private final ComplaintCloseService closeService;
+    private final ComplaintAssignmentService assignmentService;
+    private final ComplaintResolutionService resolutionService;
+    private final ComplaintRejectionService rejectionService;
 
+    @org.springframework.beans.factory.annotation.Autowired
     public ManagementComplaintController(
             ManagementComplaintSearchService searchService,
             ManagementComplaintDetailService detailService,
             ComplaintReplyService replyService,
-            ComplaintCloseService closeService) {
+            ComplaintCloseService closeService,
+            ComplaintAssignmentService assignmentService,
+            ComplaintResolutionService resolutionService,
+            ComplaintRejectionService rejectionService) {
         this.searchService = Objects.requireNonNull(searchService, "searchService is required");
         this.detailService = Objects.requireNonNull(detailService, "detailService is required");
         this.replyService = Objects.requireNonNull(replyService, "replyService is required");
         this.closeService = Objects.requireNonNull(closeService, "closeService is required");
+        this.assignmentService = Objects.requireNonNull(assignmentService, "assignmentService is required");
+        this.resolutionService = Objects.requireNonNull(resolutionService, "resolutionService is required");
+        this.rejectionService = Objects.requireNonNull(rejectionService, "rejectionService is required");
+    }
+
+    ManagementComplaintController(
+            ManagementComplaintSearchService searchService,
+            ManagementComplaintDetailService detailService,
+            ComplaintReplyService replyService,
+            ComplaintCloseService closeService) {
+        this.searchService = Objects.requireNonNull(searchService);
+        this.detailService = Objects.requireNonNull(detailService);
+        this.replyService = Objects.requireNonNull(replyService);
+        this.closeService = Objects.requireNonNull(closeService);
+        this.assignmentService = null;
+        this.resolutionService = null;
+        this.rejectionService = null;
     }
 
     @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
@@ -95,5 +126,40 @@ public class ManagementComplaintController {
             @Valid @RequestBody CloseComplaintRequest request) {
         return ApiResponse.success(ManagementComplaintSummary.from(
                 closeService.close(id, request.toCommand(), currentUser)));
+    }
+
+    @PostMapping("/{id}/assign")
+    @PreAuthorize("hasAuthority('complaint.manage')")
+    public ApiResponse<ManagementComplaintSummary> assign(
+            @PathVariable UUID id, CurrentUser currentUser,
+            @Valid @RequestBody AssignComplaintRequest request) {
+        return ApiResponse.success(ManagementComplaintSummary.from(
+                assignmentService.assign(id, request.assigneeUserId(), currentUser)));
+    }
+
+    @PostMapping("/{id}/unassign")
+    @PreAuthorize("hasAuthority('complaint.manage')")
+    public ApiResponse<ManagementComplaintSummary> unassign(
+            @PathVariable UUID id, CurrentUser currentUser) {
+        return ApiResponse.success(ManagementComplaintSummary.from(
+                assignmentService.unassign(id, currentUser)));
+    }
+
+    @PostMapping("/{id}/resolve")
+    @PreAuthorize("hasAuthority('complaint.manage')")
+    public ApiResponse<ManagementComplaintSummary> resolve(
+            @PathVariable UUID id, CurrentUser currentUser,
+            @Valid @RequestBody ComplaintReasonRequest request) {
+        return ApiResponse.success(ManagementComplaintSummary.from(
+                resolutionService.resolve(id, new ResolveComplaintCommand(request.reason()), currentUser)));
+    }
+
+    @PostMapping("/{id}/reject")
+    @PreAuthorize("hasAuthority('complaint.manage')")
+    public ApiResponse<ManagementComplaintSummary> reject(
+            @PathVariable UUID id, CurrentUser currentUser,
+            @Valid @RequestBody ComplaintReasonRequest request) {
+        return ApiResponse.success(ManagementComplaintSummary.from(
+                rejectionService.reject(id, new RejectComplaintCommand(request.reason()), currentUser)));
     }
 }

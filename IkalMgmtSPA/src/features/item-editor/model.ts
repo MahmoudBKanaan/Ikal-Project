@@ -1,4 +1,4 @@
-import type { CurrentScope } from "@shared/scope/current-scope";
+import { extendedScopeQueryDimensions, type CurrentScope } from "@shared/scope/current-scope";
 import type { FileDisplayState } from "@shared/files/file-state";
 import type { ConflictDifference } from "@shared/forms/conflict";
 
@@ -130,6 +130,7 @@ export function itemEditorQueryKey(scope: CurrentScope, itemId: string) {
     scope.brand?.id ?? null,
     scope.outlet?.id ?? null,
     scope.kitchen?.id ?? null,
+    ...extendedScopeQueryDimensions(scope),
     itemId,
   ] as const;
 }

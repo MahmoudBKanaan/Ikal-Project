@@ -1,0 +1,721 @@
+-- IFM development scenario fixture.
+-- Safe scope: local/dev database only. Uses synthetic people and deterministic IDs.
+-- Repeatable: every owned row is upserted by a deterministic UUID.
+
+\set ON_ERROR_STOP on
+
+BEGIN;
+
+-- Bootstrap the synthetic Dev administrator after shared migrations create the
+-- company, roles, permission catalogue, and company access scope.
+INSERT INTO app_users (
+  id, ikal_company_id, email, display_name, status, user_type, mfa_enabled,
+  normalized_search_text
+)
+VALUES (
+  '0828642c-b100-409f-8c91-ca36d21e0c9f',
+  '00000000-0000-0000-0000-000000000001',
+  'admin@ikal.test',
+  'Test Administrator',
+  'ACTIVE',
+  'INTERNAL',
+  false,
+  'test administrator admin ikal'
+)
+ON CONFLICT (id) DO UPDATE SET
+  status = 'ACTIVE',
+  user_type = 'INTERNAL',
+  mfa_enabled = false,
+  deleted_at = NULL,
+  deleted_by = NULL,
+  updated_at = now();
+
+INSERT INTO user_identities (
+  id, user_id, provider, provider_subject, email, verified, linked_at
+)
+VALUES (
+  md5('dev-admin-local-identity')::uuid,
+  '0828642c-b100-409f-8c91-ca36d21e0c9f',
+  'LOCAL_PASSWORD',
+  'admin@ikal.test',
+  'admin@ikal.test',
+  true,
+  now()
+)
+ON CONFLICT (id) DO UPDATE SET
+  email = EXCLUDED.email,
+  verified = true,
+  linked_at = EXCLUDED.linked_at;
+
+INSERT INTO password_credentials (user_id, password_hash, changed_at, force_reset)
+VALUES (
+  '0828642c-b100-409f-8c91-ca36d21e0c9f',
+  '$2a$12$/Smb4tuaR4pn4/l6ylmH0.ztXUs4xcsaeqjgIzDjVbRYZ1xAmDNke',
+  now(),
+  false
+)
+ON CONFLICT (user_id) DO UPDATE SET
+  password_hash = EXCLUDED.password_hash,
+  changed_at = EXCLUDED.changed_at,
+  force_reset = false;
+
+DO $$
+BEGIN
+  IF current_database() <> 'ikal_ops_dev' THEN
+    RAISE EXCEPTION 'Refusing to seed unexpected database: %', current_database();
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM app_users
+    WHERE lower(email) = 'admin@ikal.test' AND status = 'ACTIVE'
+  ) THEN
+    RAISE EXCEPTION 'The active Dev administrator admin@ikal.test is required';
+  END IF;
+END $$;
+
+INSERT INTO user_roles (id, user_id, role_id)
+SELECT
+  md5('dev-admin-system-role')::uuid,
+  '0828642c-b100-409f-8c91-ca36d21e0c9f'::uuid,
+  id
+FROM roles
+WHERE code = 'system.admin' AND status = 'ACTIVE'
+ON CONFLICT (id) DO UPDATE SET deleted_at = NULL, deleted_by = NULL, updated_at = now();
+
+-- Development-only exhaustive access. This role is created by the disposable Dev
+-- dataset script rather than a Flyway migration, so it cannot exist in production
+-- unless someone deliberately runs a guarded Dev script against the wrong database.
+-- The database-name assertion above makes that operation fail closed.
+INSERT INTO roles (
+  id, ikal_company_id, code, name_en, name_ar, status
+)
+VALUES (
+  md5('dev-full-access-role')::uuid,
+  '00000000-0000-0000-0000-000000000001',
+  'dev.full.access',
+  'Dev Full Access',
+  'وصول كامل للتطوير',
+  'ACTIVE'
+)
+ON CONFLICT (ikal_company_id, code) DO UPDATE SET
+  name_en = EXCLUDED.name_en,
+  name_ar = EXCLUDED.name_ar,
+  status = 'ACTIVE',
+  deleted_at = NULL,
+  deleted_by = NULL,
+  updated_at = now();
+
+INSERT INTO role_permissions (id, role_id, permission_id)
+SELECT
+  md5('dev-full-access-permission-' || permission.id::text)::uuid,
+  role.id,
+  permission.id
+FROM roles role
+CROSS JOIN permissions permission
+WHERE role.ikal_company_id = '00000000-0000-0000-0000-000000000001'
+  AND role.code = 'dev.full.access'
+  AND role.status = 'ACTIVE'
+  AND role.deleted_at IS NULL
+  AND permission.deleted_at IS NULL
+ON CONFLICT (role_id, permission_id) DO UPDATE SET
+  deleted_at = NULL,
+  deleted_by = NULL,
+  updated_at = now();
+
+INSERT INTO user_roles (id, user_id, role_id)
+SELECT
+  md5('dev-admin-full-access-role')::uuid,
+  user_account.id,
+  role.id
+FROM app_users user_account
+CROSS JOIN roles role
+WHERE lower(user_account.email) = 'admin@ikal.test'
+  AND user_account.status = 'ACTIVE'
+  AND user_account.deleted_at IS NULL
+  AND role.ikal_company_id = user_account.ikal_company_id
+  AND role.code = 'dev.full.access'
+  AND role.status = 'ACTIVE'
+  AND role.deleted_at IS NULL
+ON CONFLICT (id) DO UPDATE SET
+  deleted_at = NULL,
+  deleted_by = NULL,
+  updated_at = now();
+
+-- The requested Dev administrator combines technical System Admin access with the
+-- seeded CEO business catalogue. Backend authorization remains authoritative.
+INSERT INTO user_roles (id, user_id, role_id)
+SELECT
+  md5('dev-admin-ceo-role')::uuid,
+  u.id,
+  r.id
+FROM app_users u
+CROSS JOIN roles r
+WHERE lower(u.email) = 'admin@ikal.test'
+  AND r.code = 'ceo'
+  AND r.status = 'ACTIVE'
+ON CONFLICT (id) DO UPDATE SET
+  deleted_at = NULL,
+  deleted_by = NULL,
+  updated_at = now();
+
+INSERT INTO user_access_scopes (id, user_id, access_scope_id)
+SELECT
+  md5('dev-admin-company-scope')::uuid,
+  '0828642c-b100-409f-8c91-ca36d21e0c9f'::uuid,
+  id
+FROM access_scopes
+WHERE scope_type = 'IKAL_COMPANY'
+  AND scope_id = '00000000-0000-0000-0000-000000000001'
+ON CONFLICT (id) DO UPDATE SET deleted_at = NULL, deleted_by = NULL, updated_at = now();
+
+-- Additional internal directory users for permission/role/scope experiments.
+INSERT INTO app_users (
+  id, ikal_company_id, email, display_name, status, user_type, mfa_enabled,
+  normalized_search_text
+)
+SELECT
+  md5('dev-internal-user-' || n)::uuid,
+  '00000000-0000-0000-0000-000000000001'::uuid,
+  'internal' || n || '@dev.ikal.test',
+  (ARRAY['Operations Manager','HR Manager','Content Manager',
+         'Customer Service Agent','Branch Manager','Read-only Auditor'])[n],
+  CASE WHEN n = 6 THEN 'DISABLED' ELSE 'ACTIVE' END,
+  'INTERNAL',
+  false,
+  'development internal user ' || n
+FROM generate_series(1, 6) g(n)
+ON CONFLICT (id) DO UPDATE SET
+  display_name = EXCLUDED.display_name,
+  status = EXCLUDED.status,
+  deleted_at = NULL,
+  deleted_by = NULL,
+  updated_at = now();
+
+INSERT INTO user_roles (id, user_id, role_id)
+SELECT
+  md5('dev-internal-user-role-' || n)::uuid,
+  md5('dev-internal-user-' || n)::uuid,
+  (SELECT id FROM roles WHERE code = 'ceo' AND status = 'ACTIVE')
+FROM generate_series(1, 6) g(n)
+ON CONFLICT (id) DO UPDATE SET deleted_at = NULL, deleted_by = NULL, updated_at = now();
+
+INSERT INTO user_access_scopes (id, user_id, access_scope_id)
+SELECT
+  md5('dev-internal-user-scope-' || n)::uuid,
+  md5('dev-internal-user-' || n)::uuid,
+  (SELECT id FROM access_scopes
+   WHERE scope_type = 'IKAL_COMPANY'
+     AND scope_id = '00000000-0000-0000-0000-000000000001')
+FROM generate_series(1, 6) g(n)
+ON CONFLICT (id) DO UPDATE SET deleted_at = NULL, deleted_by = NULL, updated_at = now();
+
+-- One synthetic legal entity, outlet, and kitchen per canonical brand.
+INSERT INTO legal_entities (
+  id, ikal_company_id, brand_id, legal_name_en, legal_name_ar,
+  commercial_registration_number, vat_registration_number, national_address,
+  country_code, city, status
+)
+SELECT
+  md5('dev-legal-' || b.brand_code)::uuid,
+  b.ikal_company_id,
+  b.id,
+  b.name_en || ' Development Company',
+  b.name_ar || ' شركة التطوير',
+  'DEV-CR-' || b.brand_code,
+  'DEV-VAT-' || b.brand_code,
+  'Synthetic development address, Riyadh',
+  'SA', 'Riyadh', 'ACTIVE'
+FROM brands b
+WHERE b.brand_code IN ('SHHALA', 'SHABAB', 'CHEESYPAL', 'LUQMA')
+ON CONFLICT (id) DO UPDATE SET
+  legal_name_en = EXCLUDED.legal_name_en,
+  legal_name_ar = EXCLUDED.legal_name_ar,
+  city = EXCLUDED.city,
+  status = EXCLUDED.status,
+  updated_at = now();
+
+UPDATE brands b
+SET legal_entity_id = le.id, updated_at = now()
+FROM legal_entities le
+WHERE le.brand_id = b.id
+  AND le.commercial_registration_number = 'DEV-CR-' || b.brand_code
+  AND b.brand_code IN ('SHHALA', 'SHABAB', 'CHEESYPAL', 'LUQMA');
+
+INSERT INTO outlets (
+  id, ikal_company_id, legal_entity_id, brand_id, name_en, name_ar,
+  outlet_type, address_en, address_ar, city, latitude, longitude, status
+)
+SELECT
+  md5('dev-outlet-' || b.brand_code)::uuid,
+  b.ikal_company_id,
+  md5('dev-legal-' || b.brand_code)::uuid,
+  b.id,
+  b.name_en || ' Riyadh Flagship',
+  b.name_ar || ' فرع الرياض',
+  'RESTAURANT',
+  'Development District, Riyadh',
+  'حي التطوير، الرياض',
+  'Riyadh',
+  24.7136 + row_number() OVER (ORDER BY b.brand_code) * 0.001,
+  46.6753 + row_number() OVER (ORDER BY b.brand_code) * 0.001,
+  'ACTIVE'
+FROM brands b
+WHERE b.brand_code IN ('SHHALA', 'SHABAB', 'CHEESYPAL', 'LUQMA')
+ON CONFLICT (id) DO UPDATE SET
+  name_en = EXCLUDED.name_en,
+  name_ar = EXCLUDED.name_ar,
+  status = EXCLUDED.status,
+  updated_at = now();
+
+INSERT INTO kitchens (
+  id, ikal_company_id, outlet_id, name_en, name_ar,
+  kitchen_type, capacity_level, status
+)
+SELECT
+  md5('dev-kitchen-' || b.brand_code)::uuid,
+  b.ikal_company_id,
+  md5('dev-outlet-' || b.brand_code)::uuid,
+  b.name_en || ' Main Kitchen',
+  b.name_ar || ' المطبخ الرئيسي',
+  'OUTLET_KITCHEN',
+  80,
+  'ACTIVE'
+FROM brands b
+WHERE b.brand_code IN ('SHHALA', 'SHABAB', 'CHEESYPAL', 'LUQMA')
+ON CONFLICT (id) DO UPDATE SET
+  name_en = EXCLUDED.name_en,
+  name_ar = EXCLUDED.name_ar,
+  capacity_level = EXCLUDED.capacity_level,
+  status = EXCLUDED.status,
+  updated_at = now();
+
+INSERT INTO brand_kitchens (id, brand_id, kitchen_id, status)
+SELECT
+  md5('dev-brand-kitchen-' || b.brand_code)::uuid,
+  b.id,
+  md5('dev-kitchen-' || b.brand_code)::uuid,
+  'ACTIVE'
+FROM brands b
+WHERE b.brand_code IN ('SHHALA', 'SHABAB', 'CHEESYPAL', 'LUQMA')
+ON CONFLICT (id) DO UPDATE SET status = EXCLUDED.status, updated_at = now();
+
+-- Menus, two categories, and three bilingual items per brand.
+INSERT INTO menus (id, brand_id, name_en, name_ar, status)
+SELECT md5('dev-menu-' || brand_code)::uuid, id,
+       name_en || ' Development Menu', name_ar || ' قائمة التطوير', 'ACTIVE'
+FROM brands
+WHERE brand_code IN ('SHHALA', 'SHABAB', 'CHEESYPAL', 'LUQMA')
+ON CONFLICT (id) DO UPDATE SET
+  name_en = EXCLUDED.name_en, name_ar = EXCLUDED.name_ar,
+  status = EXCLUDED.status, updated_at = now();
+
+INSERT INTO menu_categories (
+  id, menu_id, name_en, name_ar, sort_order, status
+)
+SELECT md5('dev-category-main-' || b.brand_code)::uuid,
+       md5('dev-menu-' || b.brand_code)::uuid,
+       'Main dishes', 'الأطباق الرئيسية', 10, 'ACTIVE'
+FROM brands b
+WHERE b.brand_code IN ('SHHALA', 'SHABAB', 'CHEESYPAL', 'LUQMA')
+UNION ALL
+SELECT md5('dev-category-drinks-' || b.brand_code)::uuid,
+       md5('dev-menu-' || b.brand_code)::uuid,
+       'Drinks', 'المشروبات', 20, 'ACTIVE'
+FROM brands b
+WHERE b.brand_code IN ('SHHALA', 'SHABAB', 'CHEESYPAL', 'LUQMA')
+ON CONFLICT (id) DO UPDATE SET
+  name_en = EXCLUDED.name_en, name_ar = EXCLUDED.name_ar,
+  sort_order = EXCLUDED.sort_order, status = EXCLUDED.status, updated_at = now();
+
+INSERT INTO menu_items (
+  id, ikal_company_id, brand_id, menu_id, menu_category_id,
+  display_name_en, display_name_ar, description_en, description_ar,
+  estimated_prep_minutes, preparation_station, status, normalized_search_text
+)
+SELECT
+  md5('dev-item-' || b.brand_code || '-' || item.n)::uuid,
+  b.ikal_company_id, b.id,
+  md5('dev-menu-' || b.brand_code)::uuid,
+  CASE WHEN item.n = 3
+    THEN md5('dev-category-drinks-' || b.brand_code)::uuid
+    ELSE md5('dev-category-main-' || b.brand_code)::uuid END,
+  b.name_en || ' ' || CASE item.n WHEN 1 THEN 'Signature Meal' WHEN 2 THEN 'Classic Meal' ELSE 'Fresh Drink' END,
+  b.name_ar || ' ' || CASE item.n WHEN 1 THEN 'وجبة مميزة' WHEN 2 THEN 'وجبة كلاسيكية' ELSE 'مشروب طازج' END,
+  'Synthetic menu item for development demonstrations',
+  'عنصر قائمة تجريبي لبيئة التطوير',
+  CASE item.n WHEN 1 THEN 15 WHEN 2 THEN 12 ELSE 3 END,
+  CASE item.n WHEN 1 THEN 'GRILL' WHEN 2 THEN 'PREP' ELSE 'BEVERAGE' END,
+  'ACTIVE',
+  lower(b.name_en || ' dev item ' || item.n)
+FROM brands b
+CROSS JOIN generate_series(1, 3) AS item(n)
+WHERE b.brand_code IN ('SHHALA', 'SHABAB', 'CHEESYPAL', 'LUQMA')
+ON CONFLICT (id) DO UPDATE SET
+  display_name_en = EXCLUDED.display_name_en,
+  display_name_ar = EXCLUDED.display_name_ar,
+  description_en = EXCLUDED.description_en,
+  description_ar = EXCLUDED.description_ar,
+  status = EXCLUDED.status,
+  normalized_search_text = EXCLUDED.normalized_search_text,
+  updated_at = now();
+
+INSERT INTO menu_item_prices (
+  id, menu_item_id, outlet_id, sales_channel_id, price, currency,
+  tax_included, valid_from, valid_to, status
+)
+SELECT
+  md5('dev-price-' || b.brand_code || '-' || item.n)::uuid,
+  md5('dev-item-' || b.brand_code || '-' || item.n)::uuid,
+  md5('dev-outlet-' || b.brand_code)::uuid,
+  (SELECT id FROM sales_channels WHERE code = 'IKAL_APP'),
+  CASE item.n WHEN 1 THEN 34.00 WHEN 2 THEN 26.00 ELSE 8.00 END,
+  'SAR', true, DATE '2026-01-01', NULL, 'ACTIVE'
+FROM brands b
+CROSS JOIN generate_series(1, 3) AS item(n)
+WHERE b.brand_code IN ('SHHALA', 'SHABAB', 'CHEESYPAL', 'LUQMA')
+ON CONFLICT (id) DO UPDATE SET
+  price = EXCLUDED.price, tax_included = EXCLUDED.tax_included,
+  status = EXCLUDED.status, updated_at = now();
+
+-- Synthetic customer directory.
+INSERT INTO customers (
+  id, ikal_company_id, full_name, phone, email, status,
+  normalized_search_text, created_at
+)
+SELECT
+  md5('dev-customer-' || n)::uuid,
+  '00000000-0000-0000-0000-000000000001'::uuid,
+  'Development Customer ' || lpad(n::text, 2, '0'),
+  '+96650000' || lpad(n::text, 4, '0'),
+  'customer' || n || '@dev.ikal.test',
+  CASE WHEN n = 12 THEN 'INACTIVE' ELSE 'ACTIVE' END,
+  'development customer ' || n,
+  now() - make_interval(days => n * 3)
+FROM generate_series(1, 12) AS g(n)
+ON CONFLICT (id) DO UPDATE SET
+  full_name = EXCLUDED.full_name, phone = EXCLUDED.phone,
+  email = EXCLUDED.email, status = EXCLUDED.status,
+  normalized_search_text = EXCLUDED.normalized_search_text,
+  updated_at = now();
+
+INSERT INTO customer_blacklist_records (
+  id, customer_id, reason, status, created_by, updated_by
+)
+SELECT
+  md5('dev-blacklist-' || n)::uuid,
+  md5('dev-customer-' || n)::uuid,
+  'Synthetic development review case ' || n,
+  CASE WHEN n = 4 THEN 'LIFTED' ELSE 'ACTIVE' END,
+  '0828642c-b100-409f-8c91-ca36d21e0c9f'::uuid,
+  '0828642c-b100-409f-8c91-ca36d21e0c9f'::uuid
+FROM generate_series(1, 4) g(n)
+ON CONFLICT (id) DO UPDATE SET
+  reason = EXCLUDED.reason,
+  status = EXCLUDED.status,
+  updated_by = EXCLUDED.updated_by,
+  updated_at = now();
+
+-- Twelve orders distributed across all brands and lifecycle states.
+WITH brand_rows AS (
+  SELECT b.*, row_number() OVER (ORDER BY b.brand_code) AS rn
+  FROM brands b
+  WHERE b.brand_code IN ('SHHALA', 'SHABAB', 'CHEESYPAL', 'LUQMA')
+), scenarios AS (
+  SELECT n,
+    ((n - 1) % 4) + 1 AS brand_rn,
+    (ARRAY['PLACED','ACCEPTED','SENT_TO_KITCHEN','PREPARING','READY','COMPLETED'])[((n - 1) % 6) + 1] AS order_status
+  FROM generate_series(1, 12) g(n)
+)
+INSERT INTO orders (
+  id, ikal_company_id, legal_entity_id, brand_id, outlet_id, kitchen_id,
+  customer_id, sales_channel_id, order_type, status,
+  subtotal, discount_total, delivery_fee, tax_total, grand_total,
+  currency, customer_note, placed_at, created_at
+)
+SELECT
+  md5('dev-order-' || s.n)::uuid,
+  b.ikal_company_id,
+  md5('dev-legal-' || b.brand_code)::uuid,
+  b.id,
+  md5('dev-outlet-' || b.brand_code)::uuid,
+  md5('dev-kitchen-' || b.brand_code)::uuid,
+  md5('dev-customer-' || s.n)::uuid,
+  (SELECT id FROM sales_channels WHERE code = 'IKAL_APP'),
+  CASE WHEN s.n % 3 = 0 THEN 'DINE_IN' WHEN s.n % 3 = 1 THEN 'PICKUP' ELSE 'DELIVERY' END,
+  s.order_status,
+  34.00, 0.00, CASE WHEN s.n % 3 = 2 THEN 8.00 ELSE 0.00 END,
+  5.10, 39.10 + CASE WHEN s.n % 3 = 2 THEN 8.00 ELSE 0.00 END,
+  'SAR', CASE WHEN s.n % 4 = 0 THEN 'Synthetic allergy note' ELSE NULL END,
+  now() - make_interval(hours => s.n * 2),
+  now() - make_interval(hours => s.n * 2)
+FROM scenarios s
+JOIN brand_rows b ON b.rn = s.brand_rn
+ON CONFLICT (id) DO UPDATE SET
+  status = EXCLUDED.status, customer_note = EXCLUDED.customer_note,
+  updated_at = now();
+
+WITH brand_rows AS (
+  SELECT b.*, row_number() OVER (ORDER BY b.brand_code) AS rn
+  FROM brands b
+  WHERE b.brand_code IN ('SHHALA', 'SHABAB', 'CHEESYPAL', 'LUQMA')
+), scenarios AS (
+  SELECT n, ((n - 1) % 4) + 1 AS brand_rn,
+    (ARRAY['PENDING','CONFIRMED','PREPARING','PREPARING','READY','COMPLETED'])[((n - 1) % 6) + 1] AS item_status
+  FROM generate_series(1, 12) g(n)
+)
+INSERT INTO order_items (
+  id, order_id, menu_item_id, item_name_snapshot_en, item_name_snapshot_ar,
+  quantity, unit_price, total_price, status
+)
+SELECT
+  md5('dev-order-item-' || s.n)::uuid,
+  md5('dev-order-' || s.n)::uuid,
+  md5('dev-item-' || b.brand_code || '-1')::uuid,
+  b.name_en || ' Signature Meal',
+  b.name_ar || ' وجبة مميزة',
+  1, 34.00, 34.00, s.item_status
+FROM scenarios s
+JOIN brand_rows b ON b.rn = s.brand_rn
+ON CONFLICT (id) DO UPDATE SET status = EXCLUDED.status, updated_at = now();
+
+-- Delivery-like operational history uses the authoritative order lifecycle.
+-- There is no dedicated delivery domain table in the implemented backend.
+INSERT INTO order_status_history (
+  id, order_id, from_status, to_status, changed_by, reason, changed_at
+)
+SELECT
+  md5('dev-delivery-history-' || n)::uuid,
+  md5('dev-order-' || n)::uuid,
+  'READY',
+  'OUT_FOR_DELIVERY',
+  '0828642c-b100-409f-8c91-ca36d21e0c9f'::uuid,
+  'Synthetic development delivery dispatch',
+  now() - make_interval(mins => n * 10)
+FROM generate_series(2, 10, 4) g(n)
+ON CONFLICT (id) DO NOTHING;
+
+-- Complaints with varied states and safe synthetic text.
+WITH brand_rows AS (
+  SELECT b.*, row_number() OVER (ORDER BY b.brand_code) AS rn
+  FROM brands b
+  WHERE b.brand_code IN ('SHHALA', 'SHABAB', 'CHEESYPAL', 'LUQMA')
+)
+INSERT INTO complaints (
+  id, customer_id, order_id, brand_id, category, subject, description,
+  status, assigned_to, closed_at, created_at, normalized_search_text
+)
+SELECT
+  md5('dev-complaint-' || n)::uuid,
+  md5('dev-customer-' || n)::uuid,
+  md5('dev-order-' || n)::uuid,
+  b.id,
+  (ARRAY['FOOD_QUALITY','ORDER_ACCURACY','DELIVERY','SERVICE'])[((n - 1) % 4) + 1],
+  'Development complaint ' || n,
+  'Synthetic complaint content used only in the development environment.',
+  CASE WHEN n <= 3 THEN 'OPEN' WHEN n <= 6 THEN 'IN_REVIEW' ELSE 'CLOSED' END,
+  CASE WHEN n BETWEEN 4 AND 6 THEN
+    (SELECT id FROM app_users WHERE lower(email) = 'admin@ikal.test') ELSE NULL END,
+  CASE WHEN n > 6 THEN now() - make_interval(hours => n) ELSE NULL END,
+  now() - make_interval(days => n),
+  'development complaint ' || n
+FROM generate_series(1, 8) g(n)
+JOIN brand_rows b ON b.rn = ((n - 1) % 4) + 1
+ON CONFLICT (id) DO UPDATE SET
+  status = EXCLUDED.status, assigned_to = EXCLUDED.assigned_to,
+  closed_at = EXCLUDED.closed_at, updated_at = now();
+
+-- Recruitment.
+INSERT INTO job_posts (
+  id, ikal_company_id, title_en, title_ar, description_en, description_ar,
+  requirements_en, requirements_ar, normalized_search_text,
+  job_type, status, published_at
+)
+SELECT
+  md5('dev-job-' || n)::uuid,
+  '00000000-0000-0000-0000-000000000001'::uuid,
+  (ARRAY['Branch Supervisor','Kitchen Team Member','Customer Care Specialist','Development Intern','Temporary Project Assistant'])[n],
+  (ARRAY['مشرف فرع','عضو فريق المطبخ','أخصائي خدمة العملاء','متدرب تجريبي','مساعد مشروع مؤقت'])[n],
+  'Synthetic development vacancy description.',
+  'وصف وظيفة تجريبي لبيئة التطوير.',
+  'Development experience and bilingual communication.',
+  'خبرة مناسبة ومهارات تواصل ثنائية اللغة.',
+  'development vacancy ' || n,
+  (ARRAY['FULL_TIME','PART_TIME','CONTRACT','INTERNSHIP','TEMPORARY'])[n],
+  'PUBLISHED',
+  now() - make_interval(days => n * 5)
+FROM generate_series(1, 5) g(n)
+ON CONFLICT (id) DO UPDATE SET
+  title_en = EXCLUDED.title_en, title_ar = EXCLUDED.title_ar,
+  job_type = EXCLUDED.job_type, status = EXCLUDED.status,
+  published_at = EXCLUDED.published_at, closed_at = NULL,
+  updated_at = now();
+
+-- Lifecycle cases share the same generic public-unavailable behavior.
+-- Reserved nonexistent case (never inserted): ffffffff-ffff-ffff-ffff-ffffffffffff.
+INSERT INTO job_posts (
+  id, ikal_company_id, title_en, title_ar, description_en, description_ar,
+  requirements_en, requirements_ar, normalized_search_text,
+  job_type, status, published_at, closed_at
+) VALUES
+ (md5('dev-job-closed')::uuid, '00000000-0000-0000-0000-000000000001',
+  'Closed Development Role', 'وظيفة تجريبية مغلقة',
+  'Synthetic closed vacancy.', 'وظيفة اصطناعية مغلقة.',
+  'Development-only requirements.', 'متطلبات للتطوير فقط.',
+  'closed development role وظيفة تجريبية مغلقة', 'FULL_TIME', 'CLOSED',
+  now()-interval '30 days', now()-interval '5 days'),
+ (md5('dev-job-draft')::uuid, '00000000-0000-0000-0000-000000000001',
+  'Draft Development Role', 'مسودة وظيفة تجريبية',
+  'Synthetic unpublished vacancy.', 'وظيفة اصطناعية غير منشورة.',
+  'Development-only requirements.', 'متطلبات للتطوير فقط.',
+  'draft development role مسودة وظيفة تجريبية', 'CONTRACT', 'DRAFT', NULL, NULL)
+ON CONFLICT (id) DO UPDATE SET
+ title_en = EXCLUDED.title_en, title_ar = EXCLUDED.title_ar,
+ description_en = EXCLUDED.description_en, description_ar = EXCLUDED.description_ar,
+ requirements_en = EXCLUDED.requirements_en, requirements_ar = EXCLUDED.requirements_ar,
+ normalized_search_text = EXCLUDED.normalized_search_text,
+ job_type = EXCLUDED.job_type, status = EXCLUDED.status,
+ published_at = EXCLUDED.published_at, closed_at = EXCLUDED.closed_at,
+ deleted_at = NULL, deleted_by = NULL, updated_at = now();
+
+INSERT INTO job_applications (
+  id, ikal_company_id, job_post_id, applicant_name, applicant_email,
+  applicant_phone, cover_letter, status, submitted_at
+)
+SELECT
+  md5('dev-application-' || n)::uuid,
+  '00000000-0000-0000-0000-000000000001'::uuid,
+  md5('dev-job-' || (((n - 1) % 3) + 1))::uuid,
+  'Synthetic Applicant ' || n,
+  'applicant' || n || '@dev.ikal.test',
+  '+96651111' || lpad(n::text, 4, '0'),
+  'Synthetic cover letter. No real applicant information.',
+  (ARRAY['SUBMITTED','UNDER_REVIEW','SHORTLISTED','INTERVIEW','ACCEPTED','REJECTED'])[n],
+  now() - make_interval(days => n)
+FROM generate_series(1, 6) g(n)
+ON CONFLICT (id) DO UPDATE SET
+  status = EXCLUDED.status, updated_at = now();
+
+-- Employees and HR requests.
+WITH brand_rows AS (
+  SELECT b.*, row_number() OVER (ORDER BY b.brand_code) AS rn
+  FROM brands b
+  WHERE b.brand_code IN ('SHHALA', 'SHABAB', 'CHEESYPAL', 'LUQMA')
+)
+INSERT INTO employees (
+  id, ikal_company_id, legal_entity_id, brand_id, employee_number,
+  full_name_en, full_name_ar, phone, email, hire_date, status,
+  normalized_search_text
+)
+SELECT
+  md5('dev-employee-' || n)::uuid,
+  b.ikal_company_id,
+  md5('dev-legal-' || b.brand_code)::uuid,
+  b.id,
+  'DEV-' || lpad(n::text, 4, '0'),
+  'Development Employee ' || n,
+  'موظف تطوير ' || n,
+  '+96652222' || lpad(n::text, 4, '0'),
+  'employee' || n || '@dev.ikal.test',
+  current_date - (n * 45),
+  CASE WHEN n = 8 THEN 'ON_LEAVE' ELSE 'ACTIVE' END,
+  'development employee ' || n
+FROM generate_series(1, 8) g(n)
+JOIN brand_rows b ON b.rn = ((n - 1) % 4) + 1
+ON CONFLICT (id) DO UPDATE SET
+  full_name_en = EXCLUDED.full_name_en, full_name_ar = EXCLUDED.full_name_ar,
+  status = EXCLUDED.status, normalized_search_text = EXCLUDED.normalized_search_text,
+  updated_at = now();
+
+INSERT INTO hr_requests (
+  id, ikal_company_id, employee_id, type, title, description, status,
+  reviewed_by, reviewed_at, created_at
+)
+SELECT
+  md5('dev-hr-request-' || n)::uuid,
+  '00000000-0000-0000-0000-000000000001'::uuid,
+  md5('dev-employee-' || n)::uuid,
+  (ARRAY['ANNUAL_LEAVE','SICK_LEAVE','EMPLOYMENT_LETTER','DOCUMENT_REQUEST',
+         'ANNUAL_LEAVE','SALARY_CERTIFICATE','OTHER','UNPAID_LEAVE'])[n],
+  'Development HR request ' || n,
+  'Synthetic HR request content for development.',
+  CASE WHEN n <= 4 THEN 'PENDING' WHEN n <= 6 THEN 'APPROVED' ELSE 'REJECTED' END,
+  CASE WHEN n > 4 THEN
+    (SELECT id FROM app_users WHERE lower(email) = 'admin@ikal.test') ELSE NULL END,
+  CASE WHEN n > 4 THEN now() - make_interval(hours => n) ELSE NULL END,
+  now() - make_interval(days => n)
+FROM generate_series(1, 8) g(n)
+ON CONFLICT (id) DO UPDATE SET
+  status = EXCLUDED.status, reviewed_by = EXCLUDED.reviewed_by,
+  reviewed_at = EXCLUDED.reviewed_at, updated_at = now();
+
+-- Read-only operational evidence.
+INSERT INTO audit_events (
+  id, ikal_company_id, actor_user_id, action, resource_type, resource_id,
+  ip_address, user_agent, request_id, details_json, created_at
+)
+SELECT
+  md5('dev-audit-' || n)::uuid,
+  '00000000-0000-0000-0000-000000000001'::uuid,
+  (SELECT id FROM app_users WHERE lower(email) = 'admin@ikal.test'),
+  (ARRAY['LOGIN_SUCCESS','ORDER_VIEWED','MENU_ITEM_UPDATED','HR_REQUEST_REVIEWED'])[((n - 1) % 4) + 1],
+  (ARRAY['SESSION','ORDER','MENU_ITEM','HR_REQUEST'])[((n - 1) % 4) + 1],
+  CASE ((n - 1) % 4) + 1
+    WHEN 2 THEN md5('dev-order-' || (((n - 1) % 12) + 1))::uuid
+    WHEN 3 THEN md5('dev-item-SHHALA-1')::uuid
+    WHEN 4 THEN md5('dev-hr-request-' || (((n - 1) % 8) + 1))::uuid
+    ELSE NULL END,
+  '127.0.0.1', 'IFM Development Fixture',
+  md5('dev-request-' || n)::uuid,
+  jsonb_build_object('fixture', true, 'sequence', n),
+  now() - make_interval(hours => n)
+FROM generate_series(1, 20) g(n)
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO security_events (
+  id, ikal_company_id, actor_user_id, event_type, risk_level,
+  ip_address, user_agent, request_id, created_at, resolved_at, resolved_by,
+  details_json
+)
+SELECT
+  md5('dev-security-' || n)::uuid,
+  '00000000-0000-0000-0000-000000000001'::uuid,
+  (SELECT id FROM app_users WHERE lower(email) = 'admin@ikal.test'),
+  (ARRAY['LOGIN_SUCCEEDED','LOGIN_FAILED','PERMISSION_CHANGED','SESSION_REVOKED'])[((n - 1) % 4) + 1],
+  (ARRAY['LOW','MEDIUM','HIGH','LOW'])[((n - 1) % 4) + 1],
+  '127.0.0.1', 'IFM Development Fixture',
+  md5('dev-security-request-' || n)::uuid,
+  now() - make_interval(hours => n * 3),
+  CASE WHEN n IN (4, 8) THEN now() - make_interval(hours => n) ELSE NULL END,
+  CASE WHEN n IN (4, 8) THEN
+    (SELECT id FROM app_users WHERE lower(email) = 'admin@ikal.test') ELSE NULL END,
+  jsonb_build_object('fixture', true, 'sequence', n)
+FROM generate_series(1, 8) g(n)
+ON CONFLICT (id) DO UPDATE SET
+  risk_level = EXCLUDED.risk_level,
+  resolved_at = EXCLUDED.resolved_at,
+  resolved_by = EXCLUDED.resolved_by,
+  details_json = EXCLUDED.details_json;
+
+COMMIT;
+
+SELECT 'legal_entities' AS dataset, count(*) AS rows FROM legal_entities WHERE commercial_registration_number LIKE 'DEV-CR-%'
+UNION ALL SELECT 'outlets', count(*) FROM outlets WHERE id IN (SELECT md5('dev-outlet-' || brand_code)::uuid FROM brands)
+UNION ALL SELECT 'kitchens', count(*) FROM kitchens WHERE id IN (SELECT md5('dev-kitchen-' || brand_code)::uuid FROM brands)
+UNION ALL SELECT 'menus', count(*) FROM menus WHERE id IN (SELECT md5('dev-menu-' || brand_code)::uuid FROM brands)
+UNION ALL SELECT 'menu_items', count(*) FROM menu_items WHERE id IN (
+  SELECT md5('dev-item-' || brand_code || '-' || n)::uuid
+  FROM brands CROSS JOIN generate_series(1,3) g(n)
+)
+UNION ALL SELECT 'customers', count(*) FROM customers WHERE email LIKE '%@dev.ikal.test'
+UNION ALL SELECT 'blacklist_records', count(*) FROM customer_blacklist_records WHERE reason LIKE 'Synthetic development%'
+UNION ALL SELECT 'orders', count(*) FROM orders WHERE id IN (SELECT md5('dev-order-' || n)::uuid FROM generate_series(1,12) g(n))
+UNION ALL SELECT 'delivery_history', count(*) FROM order_status_history WHERE reason = 'Synthetic development delivery dispatch'
+UNION ALL SELECT 'complaints', count(*) FROM complaints WHERE normalized_search_text LIKE 'development complaint%'
+UNION ALL SELECT 'job_applications', count(*) FROM job_applications WHERE applicant_email LIKE '%@dev.ikal.test'
+UNION ALL SELECT 'employees', count(*) FROM employees WHERE employee_number LIKE 'DEV-%'
+UNION ALL SELECT 'hr_requests', count(*) FROM hr_requests WHERE title LIKE 'Development HR request%'
+UNION ALL SELECT 'audit_events', count(*) FROM audit_events WHERE details_json @> '{"fixture":true}'
+UNION ALL SELECT 'security_events', count(*) FROM security_events WHERE details_json @> '{"fixture":true}'
+UNION ALL SELECT 'users', count(*) FROM app_users WHERE email = 'admin@ikal.test' OR email LIKE '%@dev.ikal.test'
+UNION ALL SELECT 'roles', count(*) FROM roles WHERE status = 'ACTIVE'
+UNION ALL SELECT 'permissions', count(*) FROM permissions
+ORDER BY dataset;

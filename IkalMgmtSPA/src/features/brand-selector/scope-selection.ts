@@ -37,6 +37,8 @@ export async function selectAuthorizedBrand({
     brand: { id: brand.id, label: brand.name.en },
     outlet: null,
     kitchen: null,
+    department: null,
+    salesChannel: null,
   });
   writeBrandPreference(brand.id, storage);
 }

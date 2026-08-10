@@ -77,6 +77,22 @@ class AuthDtoTest {
     }
 
     @Test
+    void passwordPolicyAcceptsEightTo1024UnicodeCharactersWithoutComplexityRules() {
+        assertThat(validator.validate(new EmailPasswordRegistrationRequest(
+                "user@example.com", "كلمةمرور", "Name", "+966500000000"))).isEmpty();
+        assertThat(validator.validate(new EmailPasswordRegistrationRequest(
+                "user@example.com", "abcdefgh", "Name", "+966500000000"))).isEmpty();
+        assertThat(validator.validate(new EmailPasswordRegistrationRequest(
+                "user@example.com", "x".repeat(1024), "Name", "+966500000000"))).isEmpty();
+        assertThat(validator.validate(new EmailPasswordRegistrationRequest(
+                "user@example.com", "x".repeat(7), "Name", "+966500000000"))).isNotEmpty();
+        assertThat(validator.validate(new EmailPasswordRegistrationRequest(
+                "user@example.com", " ".repeat(8), "Name", "+966500000000"))).isNotEmpty();
+        assertThat(validator.validate(new EmailPasswordRegistrationRequest(
+                "user@example.com", "x".repeat(1025), "Name", "+966500000000"))).isNotEmpty();
+    }
+
+    @Test
     void authResponsesNeverExposeCredentialHashesPasswordsOtpOrProviderTokens() {
         Set<String> forbidden = Set.of(
                 "password", "passwordHash", "otp", "otpHash", "idToken", "nonce", "newPassword");

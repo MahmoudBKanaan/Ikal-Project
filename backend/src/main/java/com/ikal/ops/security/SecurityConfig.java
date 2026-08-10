@@ -3,7 +3,10 @@ package com.ikal.ops.security;
 import static org.springframework.security.config.http.SessionCreationPolicy.STATELESS;
 import static org.springframework.security.web.util.matcher.AntPathRequestMatcher.antMatcher;
 
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.util.List;
+import java.util.function.Supplier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -14,6 +17,10 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfToken;
+import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
+import org.springframework.security.web.csrf.CsrfTokenRequestHandler;
+import org.springframework.security.web.csrf.XorCsrfTokenRequestAttributeHandler;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
 import org.springframework.security.web.header.writers.StaticHeadersWriter;
@@ -42,7 +49,26 @@ public class SecurityConfig {
             // Browser cookies are sent automatically, so every state-changing request requires a
             // CSRF token. The non-HttpOnly XSRF cookie is intentionally readable by SPA clients;
             // authentication/session cookies remain HttpOnly and Secure at the deployment edge.
-            http.csrf(csrf -> csrf.csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse()));
+            // Cookie CSRF protects authenticated browser sessions (IFM). Anonymous Public SPA
+            // writes are permitAll, use credentials:omit, and are protected by CAPTCHA + rate
+            // limits instead — do not require XSRF for those reviewed public endpoints.
+            http.csrf(csrf -> csrf
+                    .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
+                    .csrfTokenRequestHandler(new SpaCsrfTokenRequestHandler())
+                    .ignoringRequestMatchers(
+                            antMatcher(HttpMethod.POST, "/api/v1/auth/login"),
+                            antMatcher(HttpMethod.POST, "/api/v1/auth/customer/login"),
+                            antMatcher(HttpMethod.POST, "/api/v1/auth/otp/**"),
+                            antMatcher(HttpMethod.POST, "/api/v1/auth/password-reset/**"),
+                            antMatcher(HttpMethod.POST, "/api/v1/auth/register"),
+                            antMatcher(HttpMethod.POST, "/api/v1/public/contact-messages"),
+                            antMatcher(HttpMethod.POST, "/api/v1/public/job-applications"),
+                            antMatcher(
+                                    HttpMethod.POST,
+                                    "/api/v1/public/job-applications/cv/upload-request"),
+                            antMatcher(
+                                    HttpMethod.POST,
+                                    "/api/v1/public/job-applications/cv/upload-request/*/complete")));
             http.sessionManagement(session ->
                     session.sessionCreationPolicy(org.springframework.security.config.http.SessionCreationPolicy.IF_REQUIRED));
         } else {
@@ -207,9 +233,35 @@ public class SecurityConfig {
                 .build();
     }
 
+    /**
+     * Uses BREACH protection when publishing a token while accepting the plain
+     * cookie value that browser SPAs return through the X-XSRF-TOKEN header.
+     */
+    private static final class SpaCsrfTokenRequestHandler implements CsrfTokenRequestHandler {
+        private final CsrfTokenRequestHandler plain = new CsrfTokenRequestAttributeHandler();
+        private final CsrfTokenRequestHandler xor = new XorCsrfTokenRequestAttributeHandler();
+
+        @Override
+        public void handle(
+                HttpServletRequest request,
+                HttpServletResponse response,
+                Supplier<CsrfToken> deferredCsrfToken) {
+            xor.handle(request, response, deferredCsrfToken);
+            deferredCsrfToken.get();
+        }
+
+        @Override
+        public String resolveCsrfTokenValue(HttpServletRequest request, CsrfToken csrfToken) {
+            String headerValue = request.getHeader(csrfToken.getHeaderName());
+            CsrfTokenRequestHandler handler = StringUtils.hasText(headerValue) ? plain : xor;
+            return handler.resolveCsrfTokenValue(request, csrfToken);
+        }
+    }
+
     @Bean
     CorsConfigurationSource corsConfigurationSource(
-            @Value("${ikal.cors.allowed-origins}") List<String> allowedOrigins) {
+            @Value("${ikal.cors.allowed-origins}") List<String> allowedOrigins,
+            @Value("${ikal.security.cookie-sessions-enabled:false}") boolean cookieSessionsEnabled) {
         List<String> normalizedOrigins = allowedOrigins.stream()
                 .filter(StringUtils::hasText)
                 .map(String::trim)
@@ -223,9 +275,12 @@ public class SecurityConfig {
                 "Content-Type",
                 "Accept",
                 "Accept-Language",
-                "X-Request-Id"));
-        configuration.setExposedHeaders(List.of("X-Request-Id"));
-        configuration.setAllowCredentials(false);
+                "X-XSRF-TOKEN",
+                "X-Request-Id",
+                "X-Correlation-Id",
+                "Idempotency-Key"));
+        configuration.setExposedHeaders(List.of("X-Request-Id", "X-Correlation-Id"));
+        configuration.setAllowCredentials(cookieSessionsEnabled);
         configuration.setMaxAge(3600L);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();

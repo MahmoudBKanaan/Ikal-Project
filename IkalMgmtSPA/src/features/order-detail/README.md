@@ -10,6 +10,32 @@ The verified backend read is `GET /api/v1/orders/{orderId}` guarded by
 `orders.order.cancel`. UI guards never replace backend authorization; denied or
 out-of-scope resources use the safe permission-limited/concealed-not-found states.
 
+Implemented transition operations are:
+
+| Action          | Method/path                                     | Permission              |
+| --------------- | ----------------------------------------------- | ----------------------- |
+| Accept          | `POST /api/v1/orders/{orderId}/accept`          | `orders.order.accept`   |
+| Send to kitchen | `POST /api/v1/orders/{orderId}/send-to-kitchen` | `orders.order.manage`   |
+| Ready           | `POST /api/v1/orders/{orderId}/ready`           | `orders.order.manage`   |
+| Complete        | `POST /api/v1/orders/{orderId}/complete`        | `orders.order.complete` |
+| Cancel          | `POST /api/v1/orders/{orderId}/cancel`          | `orders.order.cancel`   |
+
+Mutations use `retryMode: none`, require explicit confirmation, disable all actions
+while submitting, surface backend rejection, and invalidate the scoped detail, board,
+and dashboard keys afterward. Product requires a cancellation reason, but the
+implemented cancel endpoint accepts no reason. Therefore cancel is not exposed until
+IFM-BE-015 corrects that contract.
+
+Visible buttons are the intersection of response `validActions` and effective
+permissions. Missing response actions means no buttons; status is never interpreted as
+a client transition table. A `409` transition failure reloads the latest detail once,
+shows that state, and requires the user to confirm and click again. It never
+automatically repeats a mutation.
+
+Transition errors expose only validated request/correlation UUIDs supplied by the
+central transport. They are rendered with bidi isolation for support. Raw exceptions,
+payloads, notes, credentials, and provider details are never included.
+
 The query key is `orders / detail / company / legal entity / brand / outlet / kitchen
 / order id`. Common scope transition, permission refresh, terminal session failure,
 and logout behavior cancel requests and clear incompatible sensitive data. Customer
@@ -23,6 +49,9 @@ actions; numeric values are rejected and no action is inferred.
 
 Desktop uses summary, item, and totals columns. Tablet uses two columns with totals
 spanning the row. Mobile stacks identical sections without hover-only controls.
+Customer ID is masked; customer note is rendered only in this authorized, memory-only
+detail. Payment state, status timeline, and audit references are explicitly labelled
+unavailable because they are absent from the management projection.
 
 The component explicitly represents loading, empty, filtered-empty,
 permission-limited, validation, conflict/stale-version, rate-limit,
@@ -36,3 +65,13 @@ isolation, Riyadh time, and responsive CSS are covered by automated tests. Playw
 covers desktop/mobile direct URL, refresh, invalid UUID, fail-closed behavior, and
 zero API requests while disabled. Live happy-path, denied-session, expiry, and backend
 failure tests await ADR-020, IFM-BE-015, P0D-004, AUTH-002, API-001, and activation.
+
+Test fixtures contain synthetic UUIDs, bilingual menu snapshots, UTC instants, and
+decimal strings only. Acceptance evidence currently consists of the feature unit/API
+tests, route/flag tests, desktop/mobile disabled-route Playwright tests, formatting,
+lint, type-check, dependency-boundary, i18n, and production build gates. Product,
+backend, security/privacy, accessibility, and QA sign-off remains outstanding.
+
+SCR-18-099 is blocked: product, backend, security/privacy, accessibility, and QA have
+not supplied approval/evidence links, ADR-020 remains Proposed, IFM-BE-015 is open, and
+the live authenticated E2E suite is incomplete.

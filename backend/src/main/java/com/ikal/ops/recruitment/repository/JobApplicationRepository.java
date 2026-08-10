@@ -10,6 +10,9 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface JobApplicationRepository extends JpaRepository<JobApplication, UUID> {
+    long countByIkalCompanyIdAndStatusInAndDeletedAtIsNull(
+            UUID ikalCompanyId, java.util.Collection<JobApplicationStatus> statuses);
+
     Optional<JobApplication> findByIdAndIkalCompanyIdAndDeletedAtIsNull(
             UUID id, UUID ikalCompanyId);
 

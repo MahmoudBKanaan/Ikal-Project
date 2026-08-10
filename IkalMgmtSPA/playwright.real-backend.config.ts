@@ -1,0 +1,31 @@
+import { defineConfig, devices } from "@playwright/test";
+
+export default defineConfig({
+  testDir: "./e2e-real",
+  fullyParallel: false,
+  workers: 1,
+  retries: 0,
+  reporter: "list",
+  timeout: 45_000,
+  expect: { timeout: 15_000 },
+  use: {
+    baseURL: process.env.IKAL_IFM_BASE_URL ?? "http://localhost:6002",
+    trace: "retain-on-failure",
+    screenshot: "only-on-failure",
+  },
+  projects: [
+    {
+      name: "local-real-backend",
+      use: { ...devices["Desktop Chrome"] },
+    },
+  ],
+  webServer: {
+    command: "pnpm dev:local --host 127.0.0.1 --port 6002 --strictPort",
+    url: "http://localhost:6002",
+    reuseExistingServer: true,
+    timeout: 120_000,
+    env: {
+      VITE_API_BASE_URL: process.env.IKAL_BACKEND_BASE_URL ?? "http://localhost:8080",
+    },
+  },
+});

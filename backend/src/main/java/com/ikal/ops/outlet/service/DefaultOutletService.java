@@ -155,8 +155,8 @@ public class DefaultOutletService implements OutletService {
                 outletRepository.searchAccessible(
                         companyId,
                         query.brandId(),
-                        query.outletType(),
-                        query.status(),
+                        query.outletType() == null ? null : query.outletType().name(),
+                        query.status() == null ? null : query.status().name(),
                         optionalText(query.query())));
     }
 

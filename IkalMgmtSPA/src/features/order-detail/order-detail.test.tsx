@@ -1,5 +1,7 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+import { HttpTransportError } from "@shared/api/client/transport-state";
 import { OrderDetailPage } from "./OrderDetailPage";
 import {
   adaptOrderDetail,
@@ -133,7 +135,8 @@ describe("Order Detail", () => {
     expect(screen.getByText("SAR 46.0000")).toBeVisible();
     expect(screen.getByText(/13:00/u)).toBeVisible();
     expect(screen.getByText(orderId).tagName).toBe("BDI");
-    expect(screen.queryByText("private customer note")).not.toBeInTheDocument();
+    expect(screen.getByText("private customer note")).toBeVisible();
+    expect(screen.getByText("cust…r-id")).toBeVisible();
     rerender(
       <OrderDetailPage
         locale="ar"
@@ -145,6 +148,85 @@ describe("Order Detail", () => {
     expect(screen.getByRole("heading", { name: "تفاصيل الطلب" })).toBeVisible();
     expect(screen.getByText("برجر")).toBeVisible();
     expect(screen.getByText(/46.0000 ر.س/u)).toBeVisible();
+  });
+
+  it("shows only response-valid permitted actions and handles rejection", async () => {
+    const rejected = vi.fn();
+    const action = vi.fn().mockRejectedValue(new Error("409"));
+    const confirm = vi
+      .fn()
+      .mockResolvedValue({ confirmed: true, reason: null });
+    const order = adaptOrderDetail({
+      ...payload,
+      validActions: ["ACCEPT", "COMPLETE", "CANCEL"],
+    });
+    render(
+      <OrderDetailPage
+        effectivePermissions={new Set(["orders.order.accept"])}
+        locale="en"
+        onAction={action}
+        onActionRejected={rejected}
+        orderId={orderId}
+        requestActionConfirmation={confirm}
+        scope={scope}
+        state={{ kind: "success", order }}
+      />,
+    );
+    expect(
+      screen.queryByRole("button", { name: "COMPLETE" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "CANCEL" }),
+    ).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "ACCEPT" }));
+    expect(confirm).toHaveBeenCalledWith("ACCEPT");
+    expect(action).toHaveBeenCalledWith("ACCEPT", null);
+    expect(rejected).toHaveBeenCalledOnce();
+  });
+
+  it("reloads latest state on conflict and displays safe support IDs", async () => {
+    const reload = vi.fn(() => Promise.resolve());
+    const action = vi.fn().mockRejectedValue(
+      new HttpTransportError({
+        kind: "conflict",
+        status: 409,
+        retryAt: null,
+        apiError: null,
+        meta: null,
+        supportIds: {
+          requestId: "00000000-0000-4000-8000-000000000031",
+          correlationId: "00000000-0000-4000-8000-000000000032",
+        },
+      }),
+    );
+    const order = adaptOrderDetail({
+      ...payload,
+      validActions: ["ACCEPT"],
+    });
+    render(
+      <OrderDetailPage
+        effectivePermissions={new Set(["orders.order.accept"])}
+        locale="en"
+        onAction={action}
+        orderId={orderId}
+        reloadLatest={reload}
+        requestActionConfirmation={() =>
+          Promise.resolve({ confirmed: true, reason: null })
+        }
+        scope={scope}
+        state={{ kind: "success", order }}
+      />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "ACCEPT" }));
+    expect(reload).toHaveBeenCalledOnce();
+    expect(await screen.findByText(/retry explicitly/u)).toBeVisible();
+    expect(
+      screen.getByText("00000000-0000-4000-8000-000000000031").tagName,
+    ).toBe("BDI");
+    expect(
+      screen.getByText("00000000-0000-4000-8000-000000000032").tagName,
+    ).toBe("BDI");
+    expect(action).toHaveBeenCalledOnce();
   });
 
   it.each([

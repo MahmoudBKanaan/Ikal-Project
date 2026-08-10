@@ -59,4 +59,19 @@ class RecruitmentJobListControllerTest {
                 .andExpect(jsonPath("$.data[0].status").value("DRAFT"));
         verify(jobs).list(actor);
     }
+
+    @Test
+    void returnsDirectManagementJobDetail() throws Exception {
+        UUID id = UUID.randomUUID();
+        when(jobs.get(id, actor)).thenReturn(new JobPostManagementResponse(id,
+                actor.ikalCompanyId(), "Barista", "باريستا", "Description", "الوصف",
+                "Requirements", "المتطلبات", JobType.FULL_TIME, JobPostStatus.DRAFT,
+                null, null));
+
+        mockMvc.perform(get("/api/v1/recruitment/jobs/{id}", id))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.id").value(id.toString()))
+                .andExpect(jsonPath("$.data.titleEn").value("Barista"));
+        verify(jobs).get(id, actor);
+    }
 }

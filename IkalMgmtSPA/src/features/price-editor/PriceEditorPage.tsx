@@ -22,12 +22,16 @@ export function PriceEditorPage({
   scope,
   state = { kind: "disabled" },
   onCreatePrice,
+  onUpdatePrice,
+  onDeactivatePrice,
   confirmPriceChange,
 }: {
   readonly locale: "ar" | "en";
   readonly scope: CurrentScope;
   readonly state?: PriceEditorState;
   readonly onCreatePrice?: (values: Readonly<Record<string, string>>) => void;
+  readonly onUpdatePrice?: (price: PriceEditorRowViewModel) => void;
+  readonly onDeactivatePrice?: (price: PriceEditorRowViewModel) => void;
   readonly confirmPriceChange?: (summary: PriceChangeSummary) => boolean;
 }) {
   const ar = locale === "ar";
@@ -55,6 +59,12 @@ export function PriceEditorPage({
                 ? "القيم المالية معتمدة من الخادم."
                 : "Money values are server-authoritative."}
             </p>
+            {state.effectivePrice ? (
+              <p>
+                {ar ? "السعر الفعّال اليوم: " : "Effective price today: "}
+                {formatMoney(parseMoney({ amount: state.effectivePrice.amount, currency: state.effectivePrice.currency }), locale)}
+              </p>
+            ) : null}
           </header>
           {state.canManage ? (
             <form
@@ -192,6 +202,8 @@ export function PriceEditorPage({
                     canManage={state.canManage}
                     locale={locale}
                     price={price}
+                    {...(onUpdatePrice === undefined ? {} : { onUpdate: onUpdatePrice })}
+                    {...(onDeactivatePrice === undefined ? {} : { onDeactivate: onDeactivatePrice })}
                   />
                 </li>
               ))}
@@ -221,10 +233,14 @@ function PriceCard({
   canManage,
   locale,
   price,
+  onUpdate,
+  onDeactivate,
 }: {
   readonly canManage: boolean;
   readonly locale: "ar" | "en";
   readonly price: PriceEditorRowViewModel;
+  readonly onUpdate?: (price: PriceEditorRowViewModel) => void;
+  readonly onDeactivate?: (price: PriceEditorRowViewModel) => void;
 }) {
   const ar = locale === "ar";
   return (
@@ -261,8 +277,8 @@ function PriceCard({
       </dl>
       {canManage ? (
         <div className="price-actions">
-          <button type="button">{ar ? "تعديل" : "Edit"}</button>
-          <button type="button">{ar ? "إلغاء التفعيل" : "Deactivate"}</button>
+          <button disabled={onUpdate === undefined} onClick={() => onUpdate?.(price)} type="button">{ar ? "تعديل" : "Edit"}</button>
+          <button disabled={onDeactivate === undefined || price.status !== "ACTIVE"} onClick={() => onDeactivate?.(price)} type="button">{ar ? "إلغاء التفعيل" : "Deactivate"}</button>
         </div>
       ) : null}
     </article>

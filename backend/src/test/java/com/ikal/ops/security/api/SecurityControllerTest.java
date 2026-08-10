@@ -7,6 +7,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -24,6 +25,7 @@ import com.ikal.ops.security.dto.CreateRoleRequest;
 import com.ikal.ops.security.dto.CreateUserRequest;
 import com.ikal.ops.security.dto.PermissionResponse;
 import com.ikal.ops.security.dto.RoleResponse;
+import com.ikal.ops.security.dto.RoleDetailResponse;
 import com.ikal.ops.security.dto.UpdateUserRequest;
 import com.ikal.ops.security.dto.UpdateRoleRequest;
 import com.ikal.ops.security.dto.UserResponse;
@@ -309,6 +311,34 @@ class SecurityControllerTest {
                 .andExpect(jsonPath("$.data.nameAr").value("قائد العمليات"));
 
         verify(roleService).updateRole(roleId, request);
+    }
+
+    @Test
+    void readsAndMutatesRolePermissionsThroughRoleService() throws Exception {
+        UUID companyId = UUID.randomUUID();
+        UUID roleId = UUID.randomUUID();
+        UUID permissionId = UUID.randomUUID();
+        PermissionResponse permission = new PermissionResponse(permissionId, "security.user.read",
+                "security", "user", "read", "Read users", "عرض المستخدمين");
+        RoleDetailResponse detail = new RoleDetailResponse(roleId, companyId, "ops.manager",
+                "Operations Manager", "مدير العمليات", RoleStatus.ACTIVE, List.of(permission));
+        when(roleService.getRole(roleId)).thenReturn(detail);
+        when(roleService.assignPermission(roleId, permissionId)).thenReturn(detail);
+        when(roleService.removePermission(roleId, permissionId)).thenReturn(detail);
+
+        mockMvc.perform(get("/api/v1/security/roles/{id}", roleId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.permissions[0].code").value("security.user.read"));
+        mockMvc.perform(post("/api/v1/security/roles/{id}/permissions", roleId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"permissionId\":\"" + permissionId + "\"}"))
+                .andExpect(status().isOk());
+        mockMvc.perform(delete("/api/v1/security/roles/{id}/permissions/{permissionId}", roleId, permissionId))
+                .andExpect(status().isOk());
+
+        verify(roleService).getRole(roleId);
+        verify(roleService).assignPermission(roleId, permissionId);
+        verify(roleService).removePermission(roleId, permissionId);
     }
 
     private static UserResponse user(UUID userId, UUID companyId) {

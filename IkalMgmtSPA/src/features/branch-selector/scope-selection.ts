@@ -37,5 +37,7 @@ export async function selectBranchScope({
     outlet: { id: outlet.id, label: outlet.name.en },
     kitchen:
       kitchen === null ? null : { id: kitchen.id, label: kitchen.name.en },
+    department: null,
+    salesChannel: null,
   });
 }

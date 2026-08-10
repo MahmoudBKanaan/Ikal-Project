@@ -14,6 +14,9 @@ export function scopedQueryKey(
     scope.brand?.id ?? null,
     scope.outlet?.id ?? null,
     scope.kitchen?.id ?? null,
+    scope.department?.id ?? null,
+    scope.salesChannel?.id ?? null,
+    scope.self?.id ?? null,
     Object.freeze({ ...parameters }),
   ]);
 }

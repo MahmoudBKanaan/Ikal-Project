@@ -3,7 +3,7 @@ import {
   type UtcInstant,
 } from "@shared/api/adapters/date-time";
 import { parseMoney, type Money } from "@shared/api/adapters/money";
-import type { CurrentScope } from "@shared/scope/current-scope";
+import { extendedScopeQueryDimensions, type CurrentScope } from "@shared/scope/current-scope";
 
 export const orderDetailPermissions = Object.freeze({
   read: "orders.order.read",
@@ -26,6 +26,43 @@ export interface OrderDetailAccess {
   readonly mayManage: boolean;
   readonly mayComplete: boolean;
   readonly mayCancel: boolean;
+}
+
+export const orderDetailActions = Object.freeze([
+  "ACCEPT",
+  "SEND_TO_KITCHEN",
+  "READY",
+  "COMPLETE",
+  "CANCEL",
+] as const);
+export type OrderDetailAction = (typeof orderDetailActions)[number];
+
+export const orderDetailActionPermissions: Readonly<
+  Record<OrderDetailAction, string>
+> = Object.freeze({
+  ACCEPT: orderDetailPermissions.accept,
+  SEND_TO_KITCHEN: orderDetailPermissions.manage,
+  READY: orderDetailPermissions.manage,
+  COMPLETE: orderDetailPermissions.complete,
+  CANCEL: orderDetailPermissions.cancel,
+});
+
+export const orderDetailActionPolicy = Object.freeze({
+  confirmationRequired: true,
+  cancelReasonRequiredByProduct: true,
+  cancelReasonSupportedByBackend: false,
+  retryMutationsAutomatically: false,
+});
+
+export function permittedOrderDetailActions(
+  serverValidActions: readonly OrderDetailAction[],
+  effectivePermissions: ReadonlySet<string>,
+): readonly OrderDetailAction[] {
+  return Object.freeze(
+    serverValidActions.filter((action) =>
+      effectivePermissions.has(orderDetailActionPermissions[action]),
+    ),
+  );
 }
 
 export function orderDetailAccess(
@@ -77,7 +114,7 @@ export interface OrderDetailViewModel {
   readonly placedAt: UtcInstant | null;
   readonly createdAt: UtcInstant;
   readonly items: readonly OrderItemViewModel[];
-  readonly serverValidActions: readonly never[];
+  readonly serverValidActions: readonly OrderDetailAction[];
 }
 
 function record(value: unknown, label: string): Record<string, unknown> {
@@ -141,8 +178,31 @@ export function adaptOrderDetail(data: unknown): OrderDetailViewModel {
     items: Object.freeze(
       source["items"].map((item) => adaptItem(item, currency)),
     ),
-    serverValidActions: Object.freeze([]),
+    serverValidActions: parseValidActions(source["validActions"]),
   });
+}
+
+function parseValidActions(value: unknown): readonly OrderDetailAction[] {
+  if (value === undefined) return Object.freeze([]);
+  if (!Array.isArray(value)) {
+    throw new TypeError("Order validActions must be an array");
+  }
+  return Object.freeze(
+    value.map((action) => {
+      if (
+        typeof action !== "string" ||
+        !orderDetailActions.includes(action as OrderDetailAction)
+      ) {
+        throw new TypeError("Order validActions contains an unknown action");
+      }
+      return action as OrderDetailAction;
+    }),
+  );
+}
+
+export function maskOrderCustomerId(customerId: string): string {
+  if (customerId.length < 8) return "••••";
+  return `${customerId.slice(0, 4)}…${customerId.slice(-4)}`;
 }
 
 function adaptItem(item: unknown, currency: unknown): OrderItemViewModel {
@@ -182,6 +242,7 @@ export function orderDetailQueryKey(scope: CurrentScope, orderId: string) {
     scope.brand?.id ?? null,
     scope.outlet?.id ?? null,
     scope.kitchen?.id ?? null,
+    ...extendedScopeQueryDimensions(scope),
     orderId,
   ] as const;
 }

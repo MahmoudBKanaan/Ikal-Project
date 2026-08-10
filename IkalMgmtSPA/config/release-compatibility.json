@@ -1,0 +1,6 @@
+{
+  "schemaVersion": 1,
+  "status": "blocked-pending-P0D-017-and-API-001",
+  "approvedCombinations": [],
+  "note": "No frontend/backend release combination is approved yet. Add only reviewed entries linked to immutable OpenAPI digests and release evidence."
+}

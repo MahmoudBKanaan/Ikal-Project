@@ -1,4 +1,4 @@
-import type { CurrentScope } from "@shared/scope/current-scope";
+import { extendedScopeQueryDimensions, type CurrentScope } from "@shared/scope/current-scope";
 import type { Money } from "@shared/api/adapters/money";
 import type { UtcInstant } from "@shared/api/adapters/date-time";
 
@@ -31,7 +31,7 @@ export interface DashboardProjectionViewModel {
   readonly generatedAt: UtcInstant;
   readonly orderKpis: {
     readonly orderCount: number;
-    readonly total: Money;
+    readonly total: Money | null;
     readonly stages: readonly DashboardCount[];
   } | null;
   readonly unresolvedComplaints: number | null;
@@ -59,15 +59,7 @@ export function createDashboardUnavailableViewModel(): DashboardUnavailableViewM
 
 export function dashboardProjectionQueryKey(
   scope: CurrentScope,
-): readonly [
-  "dashboard",
-  "projection",
-  string | null,
-  string | null,
-  string | null,
-  string | null,
-  string | null,
-] {
+) {
   return [
     "dashboard",
     "projection",
@@ -76,5 +68,6 @@ export function dashboardProjectionQueryKey(
     scope.brand?.id ?? null,
     scope.outlet?.id ?? null,
     scope.kitchen?.id ?? null,
+    ...extendedScopeQueryDimensions(scope),
   ];
 }

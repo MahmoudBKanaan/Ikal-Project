@@ -12,6 +12,21 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface ComplaintRepository extends JpaRepository<Complaint, UUID> {
+    @Query("""
+            select count(complaint) from Complaint complaint
+            where complaint.deletedAt is null
+              and complaint.status not in (
+                  com.ikal.ops.complaint.domain.ComplaintStatus.CLOSED,
+                  com.ikal.ops.complaint.domain.ComplaintStatus.REJECTED)
+              and complaint.brandId in (
+                  select brand.id from Brand brand
+                  where brand.ikalCompanyId = :companyId
+                    and brand.deletedAt is null
+                    and (:brandId is null or brand.id = :brandId))
+            """)
+    long countUnresolvedForDashboard(
+            @Param("companyId") UUID companyId, @Param("brandId") UUID brandId);
+
     Optional<Complaint> findByIdAndDeletedAtIsNull(UUID id);
 
     List<Complaint> findByCustomerIdAndDeletedAtIsNullOrderByCreatedAtDesc(UUID customerId);
@@ -33,8 +48,8 @@ public interface ComplaintRepository extends JpaRepository<Complaint, UUID> {
               and (:brandId is null or complaint.brandId = :brandId)
               and (:customerId is null or complaint.customerId = :customerId)
               and (:assignedTo is null or complaint.assignedTo = :assignedTo)
-              and (:category is null or complaint.category = :category)
-              and (:status is null or complaint.status = :status)
+              and complaint.category = coalesce(:category, complaint.category)
+              and complaint.status = coalesce(:status, complaint.status)
               and (cast(:normalizedQuery as string) is null
                    or complaint.normalizedSearchText like concat('%', cast(:normalizedQuery as string), '%'))
             """)

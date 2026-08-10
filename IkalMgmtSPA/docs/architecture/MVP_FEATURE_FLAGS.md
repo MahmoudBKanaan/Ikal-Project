@@ -94,7 +94,44 @@ A post-MVP capability may be enabled only when all of these conditions are true:
 These conditions combine with logical AND. A frontend flag alone never activates a
 feature, grants authority, or permits an API call.
 
+Delivery Board is gated by `deliveryOrchestration`, defaulting to `false`. ADR-021
+and IFM-BE-016 require formal post-MVP activation, approved permission/scope semantics,
+and a frozen OpenAPI contract before navigation, queries, polling, or actions exist.
+
 ## Fail-closed behavior
+
+Hire Workflow is gated by `hireWorkflow`, defaulting to `false`, until ADR-036 and
+IFM-BE-032 provide server-authoritative orchestration, recovery, audit,
+permissions/scopes, frozen OpenAPI, and integration evidence.
+
+Employee List is gated by `employeeList`, defaulting to `false`, until ADR-032,
+IFM-BE-028, P0D-009/P0D-012, frozen OpenAPI, and session scope integration are
+approved.
+
+Employee Detail is gated by `employeeDetail`, defaulting to `false`, until ADR-033,
+P0D-009/P0D-012, frozen OpenAPI, sensitive session scopes, and privacy/cache tests
+are approved.
+
+Employee Form is gated by `employeeForm`, defaulting to `false`, until ADR-034,
+P0D-009/P0D-012, frozen OpenAPI, independent load/save permission checks, session
+scope integration, and privacy/cache tests are approved.
+
+Salary Profile is gated by `payroll`, defaulting to `false`. ADR-035 preserves the
+KB post-MVP quarantine: no navigation, request, salary projection, permission guess,
+or functional UI may exist before separately approved backend activation.
+
+Termination Workflow is gated by `terminationWorkflow`, defaulting to `false`.
+ADR-037 preserves the KB authority hierarchy: no navigation, prefetch, API activity,
+permission guess, or functional termination control may exist before P0D-012 and
+IFM-BE-033 are approved and implemented.
+
+HR Requests is gated by `hrRequests`, defaulting to `false`, until ADR-038,
+IFM-BE-034, the frozen OpenAPI baseline, and session/scope/privacy integration are
+complete.
+
+Audit Events is gated by `auditEvents`, defaulting to `false`, until ADR-039,
+IFM-BE-036, frozen OpenAPI, sensitive-detail privacy review, and session/scope
+integration are complete.
 
 - All post-MVP flags default to `false` when configuration is absent, malformed, or
   unavailable.

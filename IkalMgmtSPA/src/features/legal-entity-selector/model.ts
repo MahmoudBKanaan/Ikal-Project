@@ -1,4 +1,4 @@
-import type { CurrentScope } from "@shared/scope/current-scope";
+import { extendedScopeQueryDimensions, type CurrentScope } from "@shared/scope/current-scope";
 
 export const legalEntityReadPermission = "legal_entity.read";
 
@@ -66,6 +66,7 @@ export function legalEntityListQueryKey(scope: CurrentScope) {
     scope.brand?.id ?? null,
     scope.outlet?.id ?? null,
     scope.kitchen?.id ?? null,
+    ...extendedScopeQueryDimensions(scope),
   ] as const;
 }
 

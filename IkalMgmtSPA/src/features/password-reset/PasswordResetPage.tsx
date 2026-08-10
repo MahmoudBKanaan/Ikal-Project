@@ -5,6 +5,7 @@ import {
   type TransportFailureKind,
 } from "@shared/api/client/transport-state";
 import { PageMeta } from "@shared/ui/PageMeta";
+import { SpaLink } from "@shared/ui/SpaLink";
 import {
   adaptPasswordResetConfirmed,
   adaptPasswordResetRequested,
@@ -68,7 +69,7 @@ export function PasswordResetPage({
       } else if (view.stage === "new-password") {
         const password = inputValue(form, "newPassword");
         const confirmation = inputValue(form, "confirmPassword");
-        if (!password || !confirmation) {
+        if (password.length < 8 || password.length > 1024 || !password.trim() || !confirmation) {
           setFailure("validation");
           return;
         }
@@ -128,7 +129,9 @@ export function PasswordResetPage({
               ? "تم تحديث كلمة المرور. يمكنك تسجيل الدخول."
               : "Password updated. You can sign in."}
           </p>
-          <a href="/auth/login">{ar ? "تسجيل الدخول" : "Sign in"}</a>
+          <SpaLink href="/auth/login">
+            {ar ? "تسجيل الدخول" : "Sign in"}
+          </SpaLink>
         </>
       ) : (
         <form noValidate onSubmit={(event) => void submit(event)}>
@@ -172,6 +175,8 @@ export function PasswordResetPage({
                 id="reset-password"
                 key="new-password"
                 name="newPassword"
+                minLength={8}
+                maxLength={1024}
                 type="password"
               />
               <label htmlFor="reset-confirm-password">
@@ -182,6 +187,8 @@ export function PasswordResetPage({
                 id="reset-confirm-password"
                 key="confirm-password"
                 name="confirmPassword"
+                minLength={8}
+                maxLength={1024}
                 type="password"
               />
             </>

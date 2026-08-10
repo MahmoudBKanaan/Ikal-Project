@@ -2,20 +2,77 @@ import { formatRiyadhInstant } from "@shared/api/adapters/date-time";
 import { formatMoney } from "@shared/api/adapters/money";
 import type { CurrentScope } from "@shared/scope/current-scope";
 import { PageMeta } from "@shared/ui/PageMeta";
-import { orderDetailQueryKey, type OrderDetailState } from "./model";
+import {
+  maskOrderCustomerId,
+  orderDetailQueryKey,
+  permittedOrderDetailActions,
+  type OrderDetailAction,
+  type OrderDetailState,
+} from "./model";
+import {
+  resolveOrderTransitionFailure,
+  type OrderTransitionFailure,
+} from "./transition-failure";
 
 export function OrderDetailPage({
   orderId,
   locale,
   scope,
   state = { kind: "loading" },
+  effectivePermissions = new Set<string>(),
+  requestActionConfirmation,
+  onAction,
+  onActionRejected,
+  reloadLatest = () => Promise.resolve(),
 }: {
   readonly orderId: string;
   readonly locale: "ar" | "en";
   readonly scope: CurrentScope;
   readonly state?: OrderDetailState;
+  readonly effectivePermissions?: ReadonlySet<string>;
+  readonly requestActionConfirmation?: (
+    action: OrderDetailAction,
+  ) => Promise<{ readonly confirmed: boolean; readonly reason: string | null }>;
+  readonly onAction?: (
+    action: OrderDetailAction,
+    reason: string | null,
+  ) => Promise<void>;
+  readonly onActionRejected?: (error: unknown) => void;
+  readonly reloadLatest?: () => Promise<void>;
 }) {
   const ar = locale === "ar";
+  const [submitting, setSubmitting] = useState(false);
+  const [transitionFailure, setTransitionFailure] =
+    useState<OrderTransitionFailure | null>(null);
+  const submit = async (action: OrderDetailAction) => {
+    if (
+      submitting ||
+      onAction === undefined ||
+      requestActionConfirmation === undefined
+    ) {
+      return;
+    }
+    const confirmation = await requestActionConfirmation(action);
+    if (!confirmation.confirmed) return;
+    if (
+      action === "CANCEL" &&
+      (confirmation.reason === null || confirmation.reason.trim() === "")
+    ) {
+      return;
+    }
+    setSubmitting(true);
+    setTransitionFailure(null);
+    try {
+      await onAction(action, confirmation.reason);
+    } catch (error: unknown) {
+      setTransitionFailure(
+        await resolveOrderTransitionFailure(error, reloadLatest),
+      );
+      onActionRejected?.(error);
+    } finally {
+      setSubmitting(false);
+    }
+  };
   return (
     <section
       aria-labelledby="order-detail-title"
@@ -58,6 +115,12 @@ export function OrderDetailPage({
                 </dd>
               </div>
               <div>
+                <dt>{ar ? "العميل" : "Customer"}</dt>
+                <dd>
+                  <bdi>{maskOrderCustomerId(state.order.customerId)}</bdi>
+                </dd>
+              </div>
+              <div>
                 <dt>{ar ? "وقت الطلب" : "Placed"}</dt>
                 <dd>
                   <time
@@ -71,6 +134,13 @@ export function OrderDetailPage({
                 </dd>
               </div>
             </dl>
+            <h3>{ar ? "ملاحظة العميل" : "Customer note"}</h3>
+            <p>
+              {state.order.customerNote ??
+                (ar ? "لا توجد ملاحظة" : "No customer note")}
+            </p>
+            <h3>{ar ? "حالة الدفع" : "Payment state"}</h3>
+            <p>{ar ? "غير متاحة من الخادم" : "Unavailable from server"}</p>
           </article>
           <section aria-labelledby="order-items-title">
             <h2 id="order-items-title">{ar ? "العناصر" : "Items"}</h2>
@@ -128,7 +198,62 @@ export function OrderDetailPage({
                 </dd>
               </div>
             </dl>
+            <h3>{ar ? "الخط الزمني للحالة" : "Status timeline"}</h3>
+            <p>{ar ? "غير متاح من الخادم" : "Unavailable from server"}</p>
+            <h3>{ar ? "مراجع التدقيق" : "Audit references"}</h3>
+            <p>{ar ? "غير متاحة من الخادم" : "Unavailable from server"}</p>
           </aside>
+          {(() => {
+            const actions = permittedOrderDetailActions(
+              state.order.serverValidActions,
+              effectivePermissions,
+            ).filter((action) => action !== "CANCEL");
+            return actions.length === 0 ? null : (
+              <div
+                aria-label={ar ? "إجراءات الطلب" : "Order actions"}
+                className="order-detail-actions"
+                role="group"
+              >
+                {actions.map((action) => (
+                  <button
+                    disabled={submitting}
+                    key={action}
+                    onClick={() => {
+                      void submit(action);
+                    }}
+                    type="button"
+                  >
+                    {action}
+                  </button>
+                ))}
+              </div>
+            );
+          })()}
+          {transitionFailure === null ? null : (
+            <aside className="order-transition-failure" role="alert">
+              <p>
+                {transitionFailure.kind === "conflict"
+                  ? ar
+                    ? "تم تحديث الطلب. راجع أحدث حالة ثم أعد المحاولة صراحةً."
+                    : "The order changed. Review the latest state, then retry explicitly."
+                  : ar
+                    ? "رفض الخادم الإجراء. لم تتم إعادة المحاولة تلقائيًا."
+                    : "The server rejected the action. It was not retried automatically."}
+              </p>
+              {transitionFailure.requestId === null ? null : (
+                <p>
+                  {ar ? "مرجع الطلب: " : "Request reference: "}
+                  <bdi>{transitionFailure.requestId}</bdi>
+                </p>
+              )}
+              {transitionFailure.correlationId === null ? null : (
+                <p>
+                  {ar ? "مرجع الارتباط: " : "Correlation reference: "}
+                  <bdi>{transitionFailure.correlationId}</bdi>
+                </p>
+              )}
+            </aside>
+          )}
         </div>
       ) : (
         <p
@@ -173,3 +298,4 @@ function message(
 }
 
 export default OrderDetailPage;
+import { useState } from "react";

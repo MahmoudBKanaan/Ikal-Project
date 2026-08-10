@@ -36,6 +36,12 @@ public class RecruitmentJobManagementController {
         return ApiResponse.success(jobs.list(actor));
     }
 
+    @GetMapping("/{id}")
+    @PreAuthorize("hasAuthority('recruitment.manage')")
+    public ApiResponse<JobPostManagementResponse> get(@PathVariable UUID id, CurrentUser actor) {
+        return ApiResponse.success(jobs.get(id, actor));
+    }
+
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasAuthority('recruitment.manage')")

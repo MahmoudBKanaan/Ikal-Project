@@ -1,4 +1,5 @@
 import { environment } from "@shared/config/environment";
+import { HealthBuildInfo } from "@shared/ui/HealthBuildInfo";
 
 export function FoundationPage() {
   return (
@@ -21,6 +22,7 @@ export function FoundationPage() {
             <dd>{environment.releaseId}</dd>
           </div>
         </dl>
+        <HealthBuildInfo />
       </section>
     </div>
   );

@@ -8,5 +8,15 @@ public record UpdateMenuItemPriceCommand(
         String currency,
         boolean taxIncluded,
         LocalDate validFrom,
-        LocalDate validTo) {
+        LocalDate validTo,
+        Long version) {
+
+    public UpdateMenuItemPriceCommand(
+            BigDecimal price,
+            String currency,
+            boolean taxIncluded,
+            LocalDate validFrom,
+            LocalDate validTo) {
+        this(price, currency, taxIncluded, validFrom, validTo, null);
+    }
 }

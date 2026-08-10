@@ -1,15 +1,25 @@
+import { useState } from "react";
 import type { CurrentScope } from "@shared/scope/current-scope";
 import { PageMeta } from "@shared/ui/PageMeta";
+import { SpaLink } from "@shared/ui/SpaLink";
 import { menuListQueryKey, stableSortMenus, type MenuListState } from "./model";
 
 export function MenuListPage({
   locale,
   scope,
   state = { kind: "disabled" },
+  onCreate,
+  onUpdate,
+  onActivate,
+  onDeactivate,
 }: {
   readonly locale: "ar" | "en";
   readonly scope: CurrentScope;
   readonly state?: MenuListState;
+  readonly onCreate?: () => void;
+  readonly onUpdate?: (menuId: string) => void;
+  readonly onActivate?: (menuId: string) => void;
+  readonly onDeactivate?: (menuId: string) => void;
 }) {
   const ar = locale === "ar";
   const [search, setSearch] = useState("");
@@ -37,7 +47,7 @@ export function MenuListPage({
       <header>
         <h1 id="menu-list-title">{ar ? "القوائم" : "Menus"}</h1>
         {state.kind === "success" && state.canManage ? (
-          <button type="button">{ar ? "إنشاء قائمة" : "Create menu"}</button>
+          <button onClick={onCreate} type="button">{ar ? "إنشاء قائمة" : "Create menu"}</button>
         ) : null}
       </header>
       {state.kind === "success" ? (
@@ -88,24 +98,25 @@ export function MenuListPage({
                         {ar ? "العناصر:" : "Items:"} {menu.itemCount}
                       </span>
                     )}
-                    <a href={`/menus/${menu.id}`}>
+                    <SpaLink href={`/menus/${menu.id}`}>
                       {ar ? "عرض التفاصيل" : "View detail"}
-                    </a>
+                    </SpaLink>
                     {state.canManage ? (
                       <div>
-                        <button type="button">{ar ? "تعديل" : "Edit"}</button>
-                        <button type="button">
+                        <button onClick={() => onUpdate?.(menu.id)} type="button">{ar ? "تعديل" : "Edit"}</button>
+                        <button disabled={menu.status === "ACTIVE" || onActivate === undefined} onClick={() => onActivate?.(menu.id)} type="button">
                           {ar ? "تفعيل" : "Activate"}
                         </button>
                         <button
-                          disabled={menu.deactivationImpactWarning === null}
+                          disabled={menu.status !== "ACTIVE" || onDeactivate === undefined}
+                          onClick={() => onDeactivate?.(menu.id)}
                           type="button"
                         >
                           {ar ? "إلغاء التفعيل" : "Deactivate"}
                         </button>
-                        <button type="button">
+                        <SpaLink href={`/menus/${menu.id}`}>
                           {ar ? "الفئات" : "Categories"}
-                        </button>
+                        </SpaLink>
                       </div>
                     ) : null}
                   </article>
@@ -151,4 +162,3 @@ function menuStateMessage(
   } as const;
   return messages[kind][ar ? 0 : 1];
 }
-import { useState } from "react";

@@ -13,6 +13,7 @@ import com.ikal.ops.security.CurrentUser;
 import com.ikal.ops.security.PermissionService;
 import com.ikal.ops.security.RequiredScope;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Tag;
@@ -46,5 +47,24 @@ class JobPostManagementListServiceTest {
         assertThat(result.getFirst().titleEn()).isEqualTo("Barista");
         assertThat(result.getFirst().titleAr()).isEqualTo("باريستا");
         assertThat(result.getFirst().status()).isEqualTo(JobPostStatus.DRAFT);
+    }
+
+    @Test
+    void getsOneTenantScopedManagementJob() {
+        UUID companyId = UUID.randomUUID();
+        UUID jobId = UUID.randomUUID();
+        CurrentUser actor = new CurrentUser(UUID.randomUUID(), companyId, "recruiter",
+                Set.of("recruitment.manage"), Set.of());
+        JobPost draft = new JobPost(companyId, "Barista", "باريستا", "Description",
+                "الوصف", "Requirements", "المتطلبات", JobType.FULL_TIME);
+        when(jobs.findByIdAndIkalCompanyIdAndDeletedAtIsNull(jobId, companyId))
+                .thenReturn(Optional.of(draft));
+
+        JobPostManagementResponse result =
+                new JobPostManagementService(jobs, permissions).get(jobId, actor);
+
+        verify(permissions).require(actor, "recruitment.manage",
+                RequiredScope.ikalCompany(companyId));
+        assertThat(result.titleEn()).isEqualTo("Barista");
     }
 }

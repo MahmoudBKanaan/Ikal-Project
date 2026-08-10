@@ -10,6 +10,9 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface HRRequestRepository extends JpaRepository<HRRequest, UUID> {
+    long countByIkalCompanyIdAndStatusAndDeletedAtIsNull(
+            UUID ikalCompanyId, HRRequestStatus status);
+
     Optional<HRRequest> findByIdAndIkalCompanyIdAndDeletedAtIsNull(UUID id, UUID ikalCompanyId);
 
     List<HRRequest> findAllByIkalCompanyIdAndDeletedAtIsNullOrderByCreatedAtDesc(

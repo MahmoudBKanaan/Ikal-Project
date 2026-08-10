@@ -106,6 +106,18 @@ public class UserAdminService {
                 .toList();
     }
 
+    public UserResponse getUser(UUID userId) {
+        CurrentUser actor = currentUserResolver.currentUser();
+        if (!actor.hasPermission("security.user.read")
+                && !actor.hasPermission("security.user.manage")) {
+            permissionService.require(
+                    actor, "security.user.read", RequiredScope.ikalCompany(actor.ikalCompanyId()));
+        }
+        return toResponse(
+                accessibleUser(userId, actor.ikalCompanyId()),
+                actor.hasPermission("security.user.manage"));
+    }
+
     @Transactional
     public UserResponse createUser(CreateUserRequest request) {
         Objects.requireNonNull(request, "request is required");

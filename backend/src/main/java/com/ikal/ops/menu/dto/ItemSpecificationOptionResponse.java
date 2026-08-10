@@ -10,5 +10,10 @@ public record ItemSpecificationOptionResponse(
         String nameAr,
         BigDecimal priceDelta,
         Integer sortOrder,
-        boolean defaultOption) {
+        boolean defaultOption,
+        Long version) {
+    public ItemSpecificationOptionResponse(UUID id, UUID specificationId, String nameEn, String nameAr,
+            BigDecimal priceDelta, Integer sortOrder, boolean defaultOption) {
+        this(id, specificationId, nameEn, nameAr, priceDelta, sortOrder, defaultOption, null);
+    }
 }

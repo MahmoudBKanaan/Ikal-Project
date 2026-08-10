@@ -5,9 +5,10 @@ Authorization rules are documented separately in [Access Policy](ACCESS_POLICY.m
 
 ## Trust boundary
 
-The backend is an OAuth2/OIDC JWT resource server. A configured external identity
-provider issues access tokens; the backend validates them and maps the trusted subject
-to its internal user, permissions, and scopes.
+The backend is an OAuth2/OIDC JWT resource server for environments where the approved
+provider is configured. During the current local/development phase, the Management SPA
+instead uses the backend `LOCAL_PASSWORD` flow and a server-side cookie session. This
+development exception does not define or enable production authentication.
 
 Authentication proves an identity. It never makes client claims authoritative for:
 
@@ -87,6 +88,13 @@ localized errors, request/correlation IDs, and abuse controls.
 The local password and OTP responses currently do **not** mint an API access JWT. Token
 issuance remains an identity-provider integration boundary. Do not extend these DTOs to
 return self-signed access tokens without a reviewed architecture/security decision.
+
+For the Management SPA local/development flow, a successful INTERNAL local-password
+login may establish a server-side Spring Security session when
+`ikal.security.cookie-sessions-enabled=true`. The browser receives only the session
+cookie and subsequently calls `GET /api/v1/auth/session`; permissions and scopes are
+always loaded from backend persistence. Staging and production must not enable this
+development flow merely to bypass the unresolved production identity decision.
 
 Google/Apple endpoints are identity-attachment operations in the current codebase, not
 anonymous social-login token exchange. A future anonymous social-login flow must be a
@@ -262,10 +270,11 @@ Required identity-related variables are documented in the root README:
 - `COOKIE_SESSIONS_ENABLED`
 - login/OTP rate-limit and lock-duration variables
 
-The repository does not bundle a local OIDC provider. Local startup requires a trusted
-development issuer or appropriate test doubles. Production issuer, client IDs, signing
-keys, client secrets, and provider credentials come from approved deployment
-configuration/secret management and are never committed.
+The Management SPA does not require a local OIDC provider during the current
+development phase. Its documented local flow uses `LOCAL_PASSWORD` and the backend
+server-side session. Production issuer, client IDs, signing keys, client secrets, and
+provider credentials remain deferred to a separate approved production identity
+decision and must never be committed.
 
 ## Authentication change checklist
 

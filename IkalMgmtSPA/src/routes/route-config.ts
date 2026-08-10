@@ -19,6 +19,28 @@ export type AppRoute =
   | "blacklist"
   | "orders-board"
   | "order-detail"
+  | "delivery-board"
+  | "complaints"
+  | "public-content"
+  | "brands-management"
+  | "storage-locations"
+  | "users"
+  | "roles"
+  | "scopes"
+  | "hiring-post-editor"
+  | "applications-list"
+  | "application-detail"
+  | "employee-list"
+  | "employee-detail"
+  | "employee-form"
+  | "salary-profile"
+  | "hire-workflow"
+  | "termination-workflow"
+  | "hr-requests"
+  | "audit-events"
+  | "security-events"
+  | "reports"
+  | "settings"
   | "foundation"
   | "not-found";
 
@@ -31,6 +53,132 @@ export interface RouteDefinition {
 }
 
 export const routeDefinitions: readonly RouteDefinition[] = Object.freeze([
+  {
+    id: "settings",
+    path: "/settings",
+    public: false,
+    navigation: "application-entry",
+    lazy: true,
+  },
+  {
+    id: "reports",
+    path: "/reports",
+    public: false,
+    navigation: "application-entry",
+    lazy: true,
+  },
+  {
+    id: "security-events",
+    path: "/audit/security-events",
+    public: false,
+    navigation: "application-entry",
+    lazy: true,
+  },
+  {
+    id: "audit-events",
+    path: "/audit/events",
+    public: false,
+    navigation: "application-entry",
+    lazy: true,
+  },
+  {
+    id: "hr-requests",
+    path: "/hr/requests",
+    public: false,
+    navigation: "application-entry",
+    lazy: true,
+  },
+  {
+    id: "termination-workflow",
+    path: "/hr/termination/:employeeId",
+    public: false,
+    navigation: "application-entry",
+    lazy: true,
+  },
+  {
+    id: "hire-workflow",
+    path: "/hr/hire",
+    public: false,
+    navigation: "application-entry",
+    lazy: true,
+  },
+  {
+    id: "salary-profile",
+    path: "/hr/employees/:employeeId/salary",
+    public: false,
+    navigation: "application-entry",
+    lazy: true,
+  },
+  {
+    id: "employee-form",
+    path: "/hr/employees/:employeeId/edit",
+    public: false,
+    navigation: "application-entry",
+    lazy: true,
+  },
+  {
+    id: "employee-detail",
+    path: "/hr/employees/:employeeId",
+    public: false,
+    navigation: "application-entry",
+    lazy: true,
+  },
+  {
+    id: "employee-list",
+    path: "/hr/employees",
+    public: false,
+    navigation: "application-entry",
+    lazy: true,
+  },
+  {
+    id: "application-detail",
+    path: "/recruitment/applications/:applicationId",
+    public: false,
+    navigation: "application-entry",
+    lazy: true,
+  },
+  {
+    id: "applications-list",
+    path: "/recruitment/applications",
+    public: false,
+    navigation: "application-entry",
+    lazy: true,
+  },
+  {
+    id: "hiring-post-editor",
+    path: "/recruitment/jobs/:jobId/edit",
+    public: false,
+    navigation: "application-entry",
+    lazy: true,
+  },
+  {
+    id: "scopes",
+    path: "/security/scopes",
+    public: false,
+    navigation: "application-entry",
+    lazy: true,
+  },
+  {
+    id: "roles",
+    path: "/security/roles",
+    public: false,
+    navigation: "application-entry",
+    lazy: true,
+  },
+  {
+    id: "users",
+    path: "/security/users",
+    public: false,
+    navigation: "application-entry",
+    lazy: true,
+  },
+  {
+    id: "storage-locations",
+    path: "/storage-locations",
+    public: false,
+    navigation: "application-entry",
+    lazy: true,
+  },
   {
     id: "login",
     path: "/auth/login",
@@ -57,6 +205,34 @@ export const routeDefinitions: readonly RouteDefinition[] = Object.freeze([
     path: "/auth/otp",
     public: true,
     navigation: "auth-entry",
+    lazy: true,
+  },
+  {
+    id: "brands-management",
+    path: "/brands",
+    public: false,
+    navigation: "application-entry",
+    lazy: true,
+  },
+  {
+    id: "public-content",
+    path: "/content",
+    public: false,
+    navigation: "application-entry",
+    lazy: true,
+  },
+  {
+    id: "complaints",
+    path: "/complaints",
+    public: false,
+    navigation: "application-entry",
+    lazy: true,
+  },
+  {
+    id: "delivery-board",
+    path: "/delivery",
+    public: false,
+    navigation: "application-entry",
     lazy: true,
   },
   {
@@ -184,6 +360,42 @@ export function resolveRoute(pathname: string): AppRoute {
   const exact = routeDefinitions.find((route) => route.path === pathname)?.id;
   if (exact !== undefined) return exact;
   if (
+    /^\/hr\/termination\/[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(
+      pathname,
+    )
+  )
+    return "termination-workflow";
+  if (
+    /^\/hr\/employees\/[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\/salary$/iu.test(
+      pathname,
+    )
+  )
+    return "salary-profile";
+  if (
+    /^\/hr\/employees\/(?:new|[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})\/edit$/iu.test(
+      pathname,
+    )
+  )
+    return "employee-form";
+  if (
+    /^\/hr\/employees\/[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(
+      pathname,
+    )
+  )
+    return "employee-detail";
+  if (
+    /^\/recruitment\/applications\/[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(
+      pathname,
+    )
+  )
+    return "application-detail";
+  if (
+    /^\/recruitment\/jobs\/(?:new|[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})\/edit$/iu.test(
+      pathname,
+    )
+  )
+    return "hiring-post-editor";
+  if (
     /^\/customers\/[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(
       pathname,
     )
@@ -218,6 +430,54 @@ export function resolveRoute(pathname: string): AppRoute {
     : "not-found";
 }
 
+export function employeeIdFromPath(pathname: string): string | null {
+  const match =
+    /^\/hr\/employees\/([0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/iu.exec(
+      pathname,
+    );
+  return match?.[1] ?? null;
+}
+
+export function employeeEditIdFromPath(pathname: string): string | null {
+  const match =
+    /^\/hr\/employees\/(new|[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})\/edit$/iu.exec(
+      pathname,
+    );
+  return match?.[1] ?? null;
+}
+
+export function salaryEmployeeIdFromPath(pathname: string): string | null {
+  const match =
+    /^\/hr\/employees\/([0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})\/salary$/iu.exec(
+      pathname,
+    );
+  return match?.[1] ?? null;
+}
+
+export function terminationEmployeeIdFromPath(pathname: string): string | null {
+  const match =
+    /^\/hr\/termination\/([0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/iu.exec(
+      pathname,
+    );
+  return match?.[1] ?? null;
+}
+
+export function jobIdFromPath(pathname: string): string | null {
+  const match =
+    /^\/recruitment\/jobs\/(new|[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})\/edit$/iu.exec(
+      pathname,
+    );
+  return match?.[1] ?? null;
+}
+
+export function applicationIdFromPath(pathname: string): string | null {
+  const match =
+    /^\/recruitment\/applications\/([0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/iu.exec(
+      pathname,
+    );
+  return match?.[1] ?? null;
+}
+
 export function customerIdFromPath(pathname: string): string | null {
   const match =
     /^\/customers\/([0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/iu.exec(
@@ -229,6 +489,14 @@ export function customerIdFromPath(pathname: string): string | null {
 export function orderIdFromPath(pathname: string): string | null {
   const match =
     /^\/orders\/([0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/iu.exec(
+      pathname,
+    );
+  return match?.[1] ?? null;
+}
+
+export function menuIdFromPath(pathname: string): string | null {
+  const match =
+    /^\/menus\/([0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/iu.exec(
       pathname,
     );
   return match?.[1] ?? null;

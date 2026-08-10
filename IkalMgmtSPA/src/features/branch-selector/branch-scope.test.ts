@@ -87,6 +87,8 @@ describe("Branch Selector authorization and scope", () => {
       brand: scope.brand,
       outlet: { id: "outlet-1", label: "Outlet" },
       kitchen: { id: "kitchen-1", label: "Kitchen" },
+      department: null,
+      salesChannel: null,
     });
   });
 });

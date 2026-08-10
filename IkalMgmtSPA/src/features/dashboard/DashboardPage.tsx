@@ -112,10 +112,12 @@ function DashboardState({
                 <dt>{isArabic ? "الطلبات" : "Orders"}</dt>
                 <dd>{viewState.orderKpis.orderCount}</dd>
               </div>
-              <div>
-                <dt>{isArabic ? "إجمالي الطلبات" : "Order total"}</dt>
-                <dd>{formatMoney(viewState.orderKpis.total, locale)}</dd>
-              </div>
+              {viewState.orderKpis.total === null ? null : (
+                <div>
+                  <dt>{isArabic ? "إجمالي الطلبات" : "Order total"}</dt>
+                  <dd>{formatMoney(viewState.orderKpis.total, locale)}</dd>
+                </div>
+              )}
             </>
           )}
           <OptionalKpi

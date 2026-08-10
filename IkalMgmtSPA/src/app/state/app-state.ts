@@ -12,6 +12,7 @@ import {
   readLocalePreference,
   writeLocalePreference,
 } from "@shared/localization/locale-preference";
+import { enforceBackendBackedFeatureFlags } from "@shared/config/feature-flags";
 
 export interface SelectedScopeIds {
   readonly companyId: string | null;
@@ -19,6 +20,9 @@ export interface SelectedScopeIds {
   readonly brandId: string | null;
   readonly outletId: string | null;
   readonly kitchenId: string | null;
+  readonly departmentId?: string | null;
+  readonly salesChannelId?: string | null;
+  readonly selfId?: string | null;
 }
 
 interface AppState {
@@ -32,7 +36,11 @@ interface AppState {
   readonly changeSelectedScopeIds: (
     scopeIds: SelectedScopeIds,
   ) => Promise<void>;
-  readonly changeCurrentScope: (scope: CurrentScope) => Promise<void>;
+  readonly changeCurrentScope: (
+    scope: CurrentScope,
+    destination?: string,
+  ) => Promise<void>;
+  readonly initializeCurrentScope: (scope: CurrentScope) => void;
   readonly replaceFeatureFlags: (
     flags: Readonly<Record<string, boolean>>,
   ) => void;
@@ -45,6 +53,9 @@ const initialScopeIds: SelectedScopeIds = Object.freeze({
   brandId: null,
   outletId: null,
   kitchenId: null,
+  departmentId: null,
+  salesChannelId: null,
+  selfId: null,
 });
 const initialCurrentScope: CurrentScope = Object.freeze({
   company: null,
@@ -52,6 +63,9 @@ const initialCurrentScope: CurrentScope = Object.freeze({
   brand: null,
   outlet: null,
   kitchen: null,
+  department: null,
+  salesChannel: null,
+  self: null,
 });
 
 export const useAppState = create<AppState>((set) => ({
@@ -74,12 +88,15 @@ export const useAppState = create<AppState>((set) => ({
     await clearServerState();
     set({ selectedScopeIds: Object.freeze({ ...selectedScopeIds }) });
   },
-  changeCurrentScope: async (currentScope) => {
-    await prepareScopeTransition("/");
+  changeCurrentScope: async (currentScope, destination = "/dashboard") => {
+    await prepareScopeTransition(destination);
+    set({ currentScope: Object.freeze({ ...currentScope }) });
+  },
+  initializeCurrentScope: (currentScope) => {
     set({ currentScope: Object.freeze({ ...currentScope }) });
   },
   replaceFeatureFlags: (featureFlags) => {
-    set({ featureFlags: Object.freeze({ ...featureFlags }) });
+    set({ featureFlags: enforceBackendBackedFeatureFlags(featureFlags) });
   },
   resetForLogout: async () => {
     await clearSensitiveRuntimeData();

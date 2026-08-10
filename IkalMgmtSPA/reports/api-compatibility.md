@@ -16,3 +16,4 @@ OpenAPI baseline: MISSING — P0D-017/API-001 blocked
 | refresh | POST /api/v1/auth/refresh | partial | missing | no | P0D-004 blocks credential mechanism |
 | logout | POST /api/v1/auth/logout | partial | missing | no | P0D-004 blocks credential mechanism |
 | currentSession | GET /api/v1/auth/session | implemented | missing | no | backend CurrentUserSessionController |
+

@@ -5,6 +5,7 @@ import type {
   SelectHTMLAttributes,
   TextareaHTMLAttributes,
 } from "react";
+import { SpaLink } from "./SpaLink";
 
 export function Button(props: ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
@@ -93,8 +94,8 @@ export function Link({
   children,
 }: PropsWithChildren<{ readonly href: string }>) {
   return (
-    <a className="control link" href={href}>
+    <SpaLink className="control link" href={href}>
       {children}
-    </a>
+    </SpaLink>
   );
 }

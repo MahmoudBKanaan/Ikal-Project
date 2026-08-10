@@ -137,8 +137,8 @@ public class DefaultKitchenService implements KitchenService {
                 kitchenRepository.searchAccessible(
                         companyId,
                         query.outletId(),
-                        query.kitchenType(),
-                        query.status(),
+                        query.kitchenType() == null ? null : query.kitchenType().name(),
+                        query.status() == null ? null : query.status().name(),
                         optionalText(query.query())));
     }
 

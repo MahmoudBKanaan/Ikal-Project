@@ -18,10 +18,28 @@
   align-content: start;
   gap: 1rem;
   padding: 1rem;
+  max-height: 100vh;
+  overflow-y: auto;
+  position: sticky;
+  top: 0;
 }
 .desktop-sidebar nav {
   display: grid;
   gap: 0.5rem;
+}
+.desktop-navigation-group {
+  display: grid;
+  gap: 0.25rem;
+}
+.desktop-navigation-group h2 {
+  font-size: 0.75rem;
+  margin: 0.75rem 0 0.25rem;
+  opacity: 0.72;
+  text-transform: uppercase;
+}
+.desktop-navigation-group a {
+  justify-content: flex-start;
+  padding-inline: 0.75rem;
 }
 .shell-workspace {
   min-width: 0;
@@ -39,7 +57,8 @@
   margin-inline-end: auto;
 }
 .mobile-brand,
-.mobile-navigation {
+.mobile-navigation,
+.mobile-all-functions {
   display: none;
 }
 .mobile-navigation button,
@@ -391,6 +410,30 @@
   .mobile-brand,
   .mobile-navigation {
     display: flex;
+  }
+  .mobile-all-functions {
+    background: Canvas;
+    border: 1px solid currentColor;
+    bottom: 4rem;
+    display: block;
+    inset-inline-end: 0.75rem;
+    max-width: min(22rem, calc(100vw - 1.5rem));
+    position: fixed;
+    z-index: 20;
+  }
+  .mobile-all-functions summary {
+    cursor: pointer;
+    min-height: var(--ifm-touch-target);
+    padding: 0.75rem 1rem;
+  }
+  .mobile-all-functions nav {
+    display: grid;
+    max-height: min(65vh, 32rem);
+    overflow-y: auto;
+  }
+  .mobile-all-functions a {
+    min-height: var(--ifm-touch-target);
+    padding: 0.75rem 1rem;
   }
   .top-app-bar {
     position: sticky;

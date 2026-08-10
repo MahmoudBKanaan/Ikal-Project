@@ -33,7 +33,7 @@ class SecurityConfigTest {
             .withBean(MfaEnforcementFilter.class, () -> org.mockito.Mockito.mock(MfaEnforcementFilter.class))
             .withBean(AuditingAccessDeniedHandler.class,
                     () -> org.mockito.Mockito.mock(AuditingAccessDeniedHandler.class))
-            .withPropertyValues("ikal.cors.allowed-origins=http://localhost:3000, http://localhost:5173")
+            .withPropertyValues("ikal.cors.allowed-origins=http://localhost:6002, http://localhost:6001")
             .withBean(JwtDecoder.class, () -> token -> Jwt.withTokenValue(token)
                     .headers(headers -> headers.putAll(Map.of("alg", "none")))
                     .claim("sub", "test-user")
@@ -73,7 +73,7 @@ class SecurityConfigTest {
 
             assertThat(configuration).isNotNull();
             assertThat(configuration.getAllowedOrigins())
-                    .containsExactly("http://localhost:3000", "http://localhost:5173");
+                    .containsExactly("http://localhost:6002", "http://localhost:6001");
             assertThat(configuration.getAllowedOrigins()).doesNotContain("*");
             assertThat(configuration.getAllowedMethods())
                     .containsExactlyElementsOf(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));

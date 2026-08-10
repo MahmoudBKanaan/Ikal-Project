@@ -4,7 +4,7 @@ import axe from "axe-core";
 import { App } from "./App";
 
 describe("App", () => {
-  it("announces the IFM foundation with disabled unimplemented destinations", async () => {
+  it("announces the IFM foundation with client-side retained-route links", async () => {
     render(<App />);
 
     expect(
@@ -17,8 +17,8 @@ describe("App", () => {
     ).toBeInTheDocument();
     expect(
       screen
-        .getAllByRole("button", { name: "الطلبات" })
-        .every((button) => button.hasAttribute("disabled")),
+        .getAllByRole("link", { name: "الطلبات" })
+        .every((link) => link.getAttribute("href") === "/orders"),
     ).toBe(true);
   });
 

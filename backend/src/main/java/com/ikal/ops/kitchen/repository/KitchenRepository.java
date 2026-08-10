@@ -4,13 +4,16 @@ import com.ikal.ops.kitchen.domain.Kitchen;
 import com.ikal.ops.kitchen.domain.KitchenStatus;
 import com.ikal.ops.kitchen.domain.KitchenType;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-public interface KitchenRepository extends JpaRepository<Kitchen, UUID> {
+public interface KitchenRepository extends JpaRepository<Kitchen, UUID>, JpaSpecificationExecutor<Kitchen> {
 
     @Query("""
             select kitchen
@@ -20,25 +23,33 @@ public interface KitchenRepository extends JpaRepository<Kitchen, UUID> {
             """)
     Optional<Kitchen> findAccessibleById(@Param("id") UUID id);
 
-    @Query("""
-            select kitchen
-            from Kitchen kitchen
-            where kitchen.ikalCompanyId = :ikalCompanyId
-              and kitchen.deletedAt is null
-              and (:outletId is null or kitchen.outletId = :outletId)
-              and (:kitchenType is null or kitchen.kitchenType = :kitchenType)
-              and (:status is null or kitchen.status = :status)
-              and (cast(:query as string) is null
-                   or lower(kitchen.nameEn) like lower(concat('%', cast(:query as string), '%'))
-                   or lower(kitchen.nameAr) like lower(concat('%', cast(:query as string), '%')))
-            order by kitchen.nameEn asc
-            """)
-    List<Kitchen> searchAccessible(
-            @Param("ikalCompanyId") UUID ikalCompanyId,
-            @Param("outletId") UUID outletId,
-            @Param("kitchenType") KitchenType kitchenType,
-            @Param("status") KitchenStatus status,
-            @Param("query") String query);
+    default List<Kitchen> searchAccessible(
+            UUID ikalCompanyId, UUID outletId, String kitchenType, String status, String query) {
+        return findAll((root, criteriaQuery, builder) -> {
+            var predicate = builder.and(
+                    builder.equal(root.get("ikalCompanyId"), ikalCompanyId),
+                    builder.isNull(root.get("deletedAt")));
+            if (outletId != null) {
+                predicate = builder.and(predicate, builder.equal(root.get("outletId"), outletId));
+            }
+            if (kitchenType != null) {
+                predicate = builder.and(
+                        predicate, builder.equal(root.get("kitchenType"), KitchenType.valueOf(kitchenType)));
+            }
+            if (status != null) {
+                predicate = builder.and(predicate, builder.equal(root.get("status"), KitchenStatus.valueOf(status)));
+            }
+            if (query != null) {
+                String pattern = "%" + query.toLowerCase(Locale.ROOT) + "%";
+                predicate = builder.and(
+                        predicate,
+                        builder.or(
+                                builder.like(builder.lower(root.get("nameEn")), pattern),
+                                builder.like(builder.lower(root.get("nameAr")), pattern)));
+            }
+            return predicate;
+        }, Sort.by(Sort.Direction.ASC, "nameEn"));
+    }
 
     @Query("""
             select kitchen

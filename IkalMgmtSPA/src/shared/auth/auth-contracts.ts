@@ -14,7 +14,14 @@ export interface LoginResponse {
 
 export interface SessionScope {
   readonly type:
-    "IKAL_COMPANY" | "LEGAL_ENTITY" | "BRAND" | "OUTLET" | "KITCHEN" | "SELF";
+    | "IKAL_COMPANY"
+    | "LEGAL_ENTITY"
+    | "BRAND"
+    | "OUTLET"
+    | "KITCHEN"
+    | "DEPARTMENT"
+    | "SALES_CHANNEL"
+    | "SELF";
   readonly resourceId: string;
 }
 
@@ -107,11 +114,23 @@ export function parseCurrentUserSession(value: unknown): CurrentUserSession {
     resolvedScopes: Object.freeze(
       scopes.map((item) => {
         const scope = record(item, "session.scope");
+        const type = string(scope["type"], "session.scope.type");
+        if (
+          ![
+            "IKAL_COMPANY",
+            "LEGAL_ENTITY",
+            "BRAND",
+            "OUTLET",
+            "KITCHEN",
+            "DEPARTMENT",
+            "SALES_CHANNEL",
+            "SELF",
+          ].includes(type)
+        ) {
+          throw new ApiContractError("session.scope.type is invalid");
+        }
         return Object.freeze({
-          type: string(
-            scope["type"],
-            "session.scope.type",
-          ) as SessionScope["type"],
+          type: type as SessionScope["type"],
           resourceId: string(scope["resourceId"], "session.scope.resourceId"),
         });
       }),

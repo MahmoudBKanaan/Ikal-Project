@@ -1,4 +1,4 @@
-import type { CurrentScope } from "@shared/scope/current-scope";
+import { extendedScopeQueryDimensions, type CurrentScope } from "@shared/scope/current-scope";
 
 export const modifierEditorPermissions = Object.freeze({
   read: "menu.read",
@@ -17,6 +17,7 @@ export interface ModifierGroupViewModel {
   readonly minimumSelections: number | null;
   readonly maximumSelections: number | null;
   readonly status: string;
+  readonly version: number;
 }
 
 export interface ModifierViewModel {
@@ -25,6 +26,7 @@ export interface ModifierViewModel {
   readonly name: Readonly<{ ar: string; en: string }>;
   readonly priceDelta: SignedDecimalString;
   readonly status: string;
+  readonly version: number;
 }
 
 export interface SpecificationViewModel {
@@ -181,6 +183,7 @@ export function adaptModifierGroup(data: unknown): ModifierGroupViewModel {
     minimumSelections,
     maximumSelections,
     status: requiredString(record, "status"),
+    version: typeof record["version"] === "number" ? record["version"] : 0,
   });
 }
 
@@ -195,6 +198,7 @@ export function adaptModifier(data: unknown): ModifierViewModel {
     }),
     priceDelta: parseSignedDecimal(record["priceDelta"]),
     status: requiredString(record, "status"),
+    version: typeof record["version"] === "number" ? record["version"] : 0,
   });
 }
 
@@ -256,6 +260,7 @@ export function modifierEditorQueryKey(scope: CurrentScope) {
     scope.brand?.id ?? null,
     scope.outlet?.id ?? null,
     scope.kitchen?.id ?? null,
+    ...extendedScopeQueryDimensions(scope),
   ] as const;
 }
 

@@ -39,7 +39,11 @@ test("password reset completes the primary path without URL secrets", async ({
   await page
     .getByRole("button", { name: /Update password|تحديث كلمة المرور/u })
     .click();
-  await expect(page.getByRole("status")).toBeVisible();
+  await expect(
+    page
+      .getByRole("region", { name: /Secure authentication|المصادقة الآمنة/u })
+      .getByRole("status"),
+  ).toContainText(/Password updated|تم تحديث كلمة المرور/u);
   expect(page.url()).not.toContain("TEST_RESET_TOKEN");
   expect(page.url()).not.toContain("TEST_PASSWORD");
 });

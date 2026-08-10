@@ -13,5 +13,5 @@ public record CreateInternalUserRequest(
         @NotBlank @Size(max = 255) @NoControlCharacters String displayName,
         @Size(max = 50) @NoControlCharacters String phone,
         @NotNull UserType userType,
-        @NotBlank @Size(min = 12, max = 1024) String temporaryPassword) {
+        @NotBlank @Size(min = 8, max = 1024) String temporaryPassword) {
 }

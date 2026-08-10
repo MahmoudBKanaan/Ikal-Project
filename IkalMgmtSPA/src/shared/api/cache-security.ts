@@ -2,13 +2,22 @@ import { queryClient } from "./server-state";
 import { isSensitiveDomain, type CacheDomain } from "./cache-policy";
 
 export type CacheSecurityEvent =
-  "logout" | "account-disabled" | "permission-refresh" | "scope-change";
+  | "logout"
+  | "account-disabled"
+  | "permission-refresh"
+  | "scope-change"
+  | "route-exit";
 
 export async function evictForSecurityEvent(
   event: CacheSecurityEvent,
 ): Promise<void> {
   await queryClient.cancelQueries();
-  if (event === "logout" || event === "scope-change") {
+  if (
+    event === "logout" ||
+    event === "scope-change" ||
+    event === "permission-refresh" ||
+    event === "route-exit"
+  ) {
     queryClient.clear();
     return;
   }

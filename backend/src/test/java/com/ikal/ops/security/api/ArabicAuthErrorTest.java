@@ -22,6 +22,7 @@ import com.ikal.ops.common.exception.ValidationErrorLocalizer;
 import com.ikal.ops.common.i18n.MessageService;
 import com.ikal.ops.security.SafeAuthenticationEntryPoint;
 import com.ikal.ops.security.service.AuthService;
+import com.ikal.ops.security.service.BrowserSessionService;
 import com.ikal.ops.security.service.LoginEndpointRateLimits;
 import java.util.Locale;
 import org.junit.jupiter.api.AfterEach;
@@ -57,8 +58,10 @@ class ArabicAuthErrorTest {
         ClientIpResolver clientIpResolver = Mockito.mock(ClientIpResolver.class);
         when(clientIpResolver.resolve(any())).thenReturn("127.0.0.1");
         LoginEndpointRateLimits rateLimits = Mockito.mock(LoginEndpointRateLimits.class);
+        BrowserSessionService browserSessionService = Mockito.mock(BrowserSessionService.class);
         mockMvc = MockMvcBuilders.standaloneSetup(
-                        new AuthController(authService, clientIpResolver, rateLimits))
+                        new AuthController(
+                                authService, clientIpResolver, rateLimits, browserSessionService))
                 .addFilters(new RequestContextFilter())
                 .setControllerAdvice(new GlobalExceptionHandler(
                         new ValidationErrorLocalizer(messageService),

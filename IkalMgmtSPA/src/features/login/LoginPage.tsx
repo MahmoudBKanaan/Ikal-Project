@@ -4,6 +4,7 @@ import { HttpTransportError } from "@shared/api/client/transport-state";
 import { translate, type MessageKey } from "@shared/localization/messages";
 import { PageMeta } from "@shared/ui/PageMeta";
 import { consumePasswordResetNotice } from "@shared/auth/auth-navigation-notice";
+import { SpaLink } from "@shared/ui/SpaLink";
 
 import { parseLoginIdentifier, type LoginViewModel } from "./model";
 
@@ -156,9 +157,9 @@ export function LoginPage({
         </label>
         <p>{translate(locale, "auth.login.rememberDeviceUnavailable")}</p>
         <p>{translate(locale, "auth.login.mfaNotice")}</p>
-        <a href="/auth/password-reset">
+        <SpaLink href="/auth/password-reset">
           {translate(locale, "auth.login.forgotPassword")}
-        </a>
+        </SpaLink>
         <button disabled={submitting} type="submit">
           {submitting
             ? translate(locale, "auth.login.submitting")
