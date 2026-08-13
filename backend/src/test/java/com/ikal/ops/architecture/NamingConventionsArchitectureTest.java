@@ -15,6 +15,7 @@ class NamingConventionsArchitectureTest {
 
     private static final Path MAIN_JAVA_DIR = Path.of("src/main/java");
     private static final Path TEST_JAVA_DIR = Path.of("src/test/java");
+    private static final Path TEST_SUPPORT_JAVA_DIR = TEST_JAVA_DIR.resolve("com/ikal/ops/support");
     private static final Path MIGRATION_DIR = Path.of("src/main/resources/db/migration");
     private static final Pattern JAVA_TYPE_NAME = Pattern.compile("[A-Z][A-Za-z0-9]*\\.java");
     private static final Pattern TEST_TYPE_NAME = Pattern.compile("[A-Z][A-Za-z0-9]*(Test|IT|IntegrationTest)\\.java");
@@ -42,7 +43,7 @@ class NamingConventionsArchitectureTest {
 
         assertThat(javaFiles).isNotEmpty();
         for (Path javaFile : javaFiles) {
-            if (javaFile.toString().contains("\\support\\")) {
+            if (javaFile.startsWith(TEST_SUPPORT_JAVA_DIR)) {
                 assertThat(javaFile.getFileName().toString())
                         .as("Test support Java type file names must use PascalCase: %s", javaFile)
                         .matches(JAVA_TYPE_NAME);
