@@ -75,7 +75,7 @@ export function AuthField({ icon, iconScale = 1, locale, error, action, persiste
       style,
     ]}
   />;
-  return <View testID={fieldTestID} style={[styles.field, error && styles.fieldError]}>
+  return <View testID={fieldTestID} accessibilityLabel={error ? 'invalid' : undefined} style={[styles.field, error && styles.fieldError]}>
     <Image testID={iconTestID} source={icon} resizeMode="contain" style={[styles.fieldIcon, iconScale !== 1 && { transform: [{ scale: iconScale }] }]} />
     {action}
     {persistentPlaceholder ? <View style={styles.inputSlot}>{showPersistentPlaceholder ? <Text testID={placeholderTestID} pointerEvents="none" style={[styles.persistentPlaceholder, locale === 'ar' ? styles.inputArabic : styles.inputEnglish]}>{inputProps.placeholder}</Text> : null}{input}</View> : input}
@@ -127,9 +127,9 @@ export function SecurityNotice({ icon, label }: { icon: ImageSourcePropType; lab
   return <View style={styles.security}><Image source={icon} resizeMode="contain" style={styles.securityIcon} /><Text style={styles.securityText}>{label}</Text></View>;
 }
 
-export function StatusMessage({ children, error = false }: PropsWithChildren<{ error?: boolean }>) {
+export function StatusMessage({ children, error = false, testID }: PropsWithChildren<{ error?: boolean; testID?: string }>) {
   if (!children) return null;
-  return <Text accessibilityRole={error ? 'alert' : 'text'} style={[styles.status, error && styles.statusError]}>{children}</Text>;
+  return <Text accessibilityRole={error ? 'alert' : 'text'} testID={testID} style={[styles.status, error && styles.statusError]}>{children}</Text>;
 }
 
 const styles = StyleSheet.create({

@@ -52,6 +52,16 @@ ikal:
   security:
     cookie-sessions-enabled: true
   auth:
+    registration:
+      require-email-verification: false
+    local-mobile-sessions:
+      enabled: true
+      secret: ${LOCAL_MOBILE_SESSION_SECRET:ikal-local-mobile-session-secret-change-before-shared-use}
+      access-token-ttl: PT15M
+    password-reset:
+      disclose-token-locally: true
+    local-otp:
+      disclose-code-locally: true
     mfa:
       # Local-only escape hatch for the seeded administrator. Never configure this
       # exemption in shared development, staging, or production environments.

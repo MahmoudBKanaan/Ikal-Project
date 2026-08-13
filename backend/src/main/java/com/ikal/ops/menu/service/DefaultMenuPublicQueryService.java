@@ -24,6 +24,7 @@ import com.ikal.ops.menu.dto.PublicMenuCategoryResponse;
 import com.ikal.ops.menu.dto.PublicMenuResponse;
 import com.ikal.ops.menu.dto.PublicModifierGroupResponse;
 import com.ikal.ops.menu.dto.PublicModifierResponse;
+import com.ikal.ops.menu.dto.PublicOutletResponse;
 import com.ikal.ops.menu.mapper.BranchAvailabilityMapper;
 import com.ikal.ops.menu.mapper.ItemSpecificationMapper;
 import com.ikal.ops.menu.mapper.ItemSpecificationOptionMapper;
@@ -42,6 +43,8 @@ import com.ikal.ops.menu.repository.MenuItemRepository;
 import com.ikal.ops.menu.repository.MenuRepository;
 import com.ikal.ops.menu.repository.ModifierGroupRepository;
 import com.ikal.ops.menu.repository.ModifierRepository;
+import com.ikal.ops.outlet.repository.OutletRepository;
+import com.ikal.ops.outlet.domain.OutletStatus;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -62,6 +65,7 @@ public class DefaultMenuPublicQueryService implements MenuPublicQueryService {
     private final ItemSpecificationRepository specifications;
     private final ItemSpecificationOptionRepository options;
     private final BranchAvailabilityRepository availability;
+    private final OutletRepository outlets;
     private final MenuMapper menuMapper;
     private final MenuCategoryMapper categoryMapper;
     private final MenuItemPriceMapper priceMapper;
@@ -77,6 +81,7 @@ public class DefaultMenuPublicQueryService implements MenuPublicQueryService {
             MenuItemModifierGroupRepository itemGroups, ModifierGroupRepository groups,
             ModifierRepository modifiers, ItemSpecificationRepository specifications,
             ItemSpecificationOptionRepository options, BranchAvailabilityRepository availability,
+            OutletRepository outlets,
             MenuMapper menuMapper, MenuCategoryMapper categoryMapper,
             MenuItemPriceMapper priceMapper, ModifierGroupMapper groupMapper,
             ModifierMapper modifierMapper, ItemSpecificationMapper specificationMapper,
@@ -93,6 +98,7 @@ public class DefaultMenuPublicQueryService implements MenuPublicQueryService {
         this.specifications = Objects.requireNonNull(specifications);
         this.options = Objects.requireNonNull(options);
         this.availability = Objects.requireNonNull(availability);
+        this.outlets = Objects.requireNonNull(outlets);
         this.menuMapper = Objects.requireNonNull(menuMapper);
         this.categoryMapper = Objects.requireNonNull(categoryMapper);
         this.priceMapper = Objects.requireNonNull(priceMapper);
@@ -120,6 +126,38 @@ public class DefaultMenuPublicQueryService implements MenuPublicQueryService {
 
     @Override
     @Transactional(readOnly = true)
+    public List<PublicOutletResponse> getBrandOutlets(String brandCode, String locale) {
+        Brand brand = loadBrand(brandCode);
+        List<com.ikal.ops.outlet.domain.Outlet> activeOutlets = outlets
+                .findAllByBrandIdAndStatusAndDeletedAtIsNullOrderByNameEnAsc(
+                        brand.getId(), OutletStatus.ACTIVE).stream()
+                .filter(outlet -> outlet.getIkalCompanyId().equals(brand.getIkalCompanyId()))
+                .toList();
+        if (activeOutlets.isEmpty()) {
+            return List.of();
+        }
+        UUID defaultOutletId = activeOutlets.stream()
+                .filter(com.ikal.ops.outlet.domain.Outlet::isDefaultOutlet)
+                .map(com.ikal.ops.outlet.domain.Outlet::getId)
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException(
+                        "Active brand outlets must include a backend-designated default outlet"));
+        return activeOutlets.stream()
+                .sorted(java.util.Comparator
+                        .comparing((com.ikal.ops.outlet.domain.Outlet outlet) ->
+                                outlet.getId().equals(defaultOutletId)).reversed()
+                        .thenComparing(com.ikal.ops.outlet.domain.Outlet::getNameEn))
+                .map(outlet -> new PublicOutletResponse(
+                        outlet.getId(), outlet.getNameEn(), outlet.getNameAr(),
+                        display(outlet.getNameAr(), outlet.getNameEn(), locale),
+                        outlet.getOutletType(), outlet.getCity(), outlet.getAddressEn(),
+                        outlet.getAddressAr(), outlet.getLatitude(), outlet.getLongitude(),
+                        outlet.getId().equals(defaultOutletId)))
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public PublicMenuCatalogResponse getBrandMenu(String brandCode, String locale) {
         Brand brand = loadBrand(brandCode);
         List<Menu> activeMenus = menus.searchAccessible(brand.getId(), MenuStatus.ACTIVE, null);
@@ -138,7 +176,8 @@ public class DefaultMenuPublicQueryService implements MenuPublicQueryService {
                 publicBrand(brand, locale),
                 activeMenus.stream().map(menu -> publicMenu(menu, locale)).toList(),
                 activeCategories.stream().map(category -> publicCategory(category, locale)).toList(),
-                activeItems.stream().map(item -> publicItem(item, locale)).toList());
+                activeItems.stream().map(item -> publicItem(item, locale)).toList(),
+                activeItems.stream().map(item -> publicItemDetail(item, brand, locale)).toList());
     }
 
     @Override
@@ -162,6 +201,10 @@ public class DefaultMenuPublicQueryService implements MenuPublicQueryService {
                 .filter(category -> category.getMenuId().equals(item.getMenuId()))
                 .filter(category -> category.getStatus() == MenuCategoryStatus.ACTIVE)
                 .orElseThrow(() -> new IllegalArgumentException("Menu item not found"));
+        return publicItemDetail(item, brand, locale);
+    }
+
+    private PublicMenuItemDetailResponse publicItemDetail(MenuItem item, Brand brand, String locale) {
         List<com.ikal.ops.menu.domain.MenuItemPrice> activePrices = prices
                 .findAccessibleByMenuItemId(item.getId()).stream()
                 .filter(price -> price.getStatus() == PriceStatus.ACTIVE)
@@ -234,6 +277,7 @@ public class DefaultMenuPublicQueryService implements MenuPublicQueryService {
                 display(item.getDisplayNameAr(), item.getDisplayNameEn(), locale),
                 item.getDescriptionEn(), item.getDescriptionAr(),
                 display(item.getDescriptionAr(), item.getDescriptionEn(), locale), item.getImageFileId(),
+                item.getCaloriesKcal(),
                 item.getEstimatedPrepMinutes(), item.getPreparationStation());
     }
 

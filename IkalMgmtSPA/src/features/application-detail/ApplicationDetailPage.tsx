@@ -122,7 +122,9 @@ export function ApplicationDetailPage({
                 {ar ? "تغيير الحالة" : "Change status"}
                 <select
                   defaultValue={state.application.status}
-                  disabled={!state.canChangeStatus || onChangeStatus === undefined}
+                  disabled={
+                    !state.canChangeStatus || onChangeStatus === undefined
+                  }
                   onChange={(event) => {
                     const status = applicationStatuses.find(
                       (candidate) => candidate === event.currentTarget.value,

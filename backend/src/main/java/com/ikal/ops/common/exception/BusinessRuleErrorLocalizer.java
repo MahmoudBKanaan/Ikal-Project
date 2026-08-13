@@ -2,6 +2,7 @@ package com.ikal.ops.common.exception;
 
 import com.ikal.ops.common.api.ApiError;
 import com.ikal.ops.common.api.ErrorCodes;
+import com.ikal.ops.common.api.FieldErrorDetail;
 import com.ikal.ops.common.i18n.MessageService;
 import java.util.List;
 import java.util.Locale;
@@ -70,11 +71,16 @@ public class BusinessRuleErrorLocalizer {
     public ApiError toApiError(BusinessRuleException exception, Locale locale) {
         Objects.requireNonNull(exception, "exception is required");
         String key = exception.resolvedMessageKey();
+        String message = resolveMessage(key, locale);
+        List<FieldErrorDetail> fieldErrors = exception.field()
+                .map(field -> List.of(FieldErrorDetail.of(field, "AlreadyUsed", message)))
+                .orElseGet(List::of);
         return new ApiError(
                 ErrorCodes.BUSINESS_RULE_VIOLATION,
-                resolveMessage(key, locale),
+                message,
                 resolveMessage(key, ARABIC),
-                List.of());
+                List.of(),
+                fieldErrors);
     }
 
     /**

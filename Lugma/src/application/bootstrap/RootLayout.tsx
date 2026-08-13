@@ -6,6 +6,8 @@ import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { AppProviders } from '@/application/providers/AppProviders';
 import { setAuthenticationLostHandler } from '@/shared/api/http';
+import { clearPrivateQueries } from '@/shared/api/query';
+import { setPrivateStateCleanup } from '@/shared/auth/private-state-cleanup';
 import { useBootstrap } from './use-bootstrap';
 
 export function RootLayout() {
@@ -15,7 +17,11 @@ export function RootLayout() {
     SadaRegular: require('../../../Assests/Fonts/Sada-Regular.otf'),
   });
 
-  useEffect(() => { setAuthenticationLostHandler(() => router.replace('/auth')); }, []);
+  useEffect(() => {
+    setPrivateStateCleanup(clearPrivateQueries);
+    setAuthenticationLostHandler(() => router.replace('/auth'));
+    return () => setPrivateStateCleanup(undefined);
+  }, []);
   useEffect(() => {
     if (fontsLoaded || fontError) void NativeSplashScreen.hideAsync();
     const fallback = setTimeout(() => void NativeSplashScreen.hideAsync(), 1_500);

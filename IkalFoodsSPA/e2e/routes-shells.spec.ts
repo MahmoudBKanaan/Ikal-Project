@@ -61,8 +61,15 @@ test('new routes start at the top and browser back restores the previous scroll 
   page,
 }) => {
   await page.goto('/');
+  const homeHeading = page.getByRole('heading', { level: 1 });
+  await expect(homeHeading).toBeVisible({ timeout: 15_000 });
+  // RouteFocusManager focuses the initial h1 on the next animation frame. Wait for that
+  // initialization before creating the synthetic scroll position, otherwise its focus pass can
+  // race this test and restore the document to the top.
+  await expect(homeHeading).toBeFocused();
   await page.evaluate(() => {
-    document.body.style.minHeight = '3000px';
+    document.documentElement.style.minHeight = '3000px';
+    document.body.style.height = '3000px';
     window.scrollTo(0, 900);
   });
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(800);
@@ -102,6 +109,8 @@ test('public bottom navigation exposes five destinations and maps descendant rou
 
 test('More opens an accessible sheet, traps Escape, and returns focus', async ({ page }) => {
   await page.goto('/');
+  // Let the one-time route-focus frame settle before testing the sheet's own focus restoration.
+  await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
   const moreButton = page
     .getByRole('navigation', { name: 'التنقل الرئيسي' })
     .getByRole('button', { name: 'المزيد' });

@@ -39,6 +39,12 @@ desktop.ini
 /agent-tools/
 /terminals/
 /OutDatedFiles/
+/.codex-cloudmenu-work/
+/backend/.run/
+/Lugma/tmp/
+/Lugma/luqma-chase-before.mp4
+/create_cover_letter.py
+/Mahmoud_Kanaan_Cover_Letter.docx
 
 # Supplied transfer archives are not source-of-truth repository content
 /*.zip

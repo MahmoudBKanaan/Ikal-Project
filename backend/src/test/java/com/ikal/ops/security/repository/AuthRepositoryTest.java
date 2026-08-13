@@ -11,6 +11,7 @@ import com.ikal.ops.security.domain.PasswordResetToken;
 import com.ikal.ops.security.domain.PasswordResetTokenStatus;
 import com.ikal.ops.security.domain.RefreshToken;
 import com.ikal.ops.security.domain.UserIdentity;
+import com.ikal.ops.security.domain.UserType;
 import com.ikal.ops.support.BaseIntegrationTest;
 import java.time.Instant;
 import java.util.UUID;
@@ -95,6 +96,49 @@ class AuthRepositoryTest extends BaseIntegrationTest {
     }
 
     @Test
+    void findsCustomerPasswordLoginCandidateByEmailPhoneOrNormalizedArabicName() {
+        UUID companyId = createCompany();
+        AppUser customer = new AppUser(
+                companyId, "customer-login@example.com", "عَمِيل لُقْمَة", UserType.CUSTOMER);
+        customer.changePhone("+966551234567");
+        customer = appUserRepository.save(customer);
+        identityRepository.save(new UserIdentity(
+                customer.getId(), LoginProvider.LOCAL_PASSWORD, customer.getEmail(),
+                customer.getEmail(), customer.getPhone(), true, NOW));
+        entityManager.flush();
+        entityManager.clear();
+
+        assertThat(appUserRepository.findCustomerLoginCandidates(
+                        "CUSTOMER-LOGIN@EXAMPLE.COM", null, "customer-login@example.com"))
+                .extracting(AppUser::getId).containsExactly(customer.getId());
+        assertThat(appUserRepository.findCustomerLoginCandidates(
+                        "+966551234567", "+966551234567", "+966551234567"))
+                .extracting(AppUser::getId).containsExactly(customer.getId());
+        assertThat(appUserRepository.findCustomerLoginCandidates(
+                        "عميل لقمة", null, "عميل لقمه"))
+                .extracting(AppUser::getId).containsExactly(customer.getId());
+        assertThat(identityRepository.existsByUserIdAndProviderAndVerifiedTrue(
+                customer.getId(), LoginProvider.LOCAL_PASSWORD)).isTrue();
+    }
+
+    @Test
+    void findsUnverifiedLocalIdentityForPasswordResetDelivery() {
+        AppUser user = createUser("pending-reset@example.com");
+        UserIdentity identity = identityRepository.save(new UserIdentity(
+                user.getId(), LoginProvider.LOCAL_PASSWORD, user.getEmail(),
+                user.getEmail(), user.getPhone(), false, NOW));
+        entityManager.flush();
+        entityManager.clear();
+
+        assertThat(identityRepository.findByProviderAndEmailIgnoreCase(
+                        LoginProvider.LOCAL_PASSWORD, "PENDING-RESET@EXAMPLE.COM"))
+                .map(UserIdentity::getId)
+                .contains(identity.getId());
+        assertThat(identityRepository.findByProviderAndEmailIgnoreCaseAndVerifiedTrue(
+                LoginProvider.LOCAL_PASSWORD, "pending-reset@example.com")).isEmpty();
+    }
+
+    @Test
     void refreshRepositoryFindsHashesFamiliesActiveSessionsAndLockedToken() {
         AppUser user = createUser("repo-refresh@example.com");
         UUID familyId = UUID.randomUUID();
@@ -162,7 +206,11 @@ class AuthRepositoryTest extends BaseIntegrationTest {
     }
 
     private AppUser createUser(String email) {
-        UUID companyId = jdbcTemplate.queryForObject(
+        return appUserRepository.save(new AppUser(createCompany(), email, "Repository User"));
+    }
+
+    private UUID createCompany() {
+        return jdbcTemplate.queryForObject(
                 """
                 INSERT INTO ikal_companies (
                     name_en, name_ar, code, country_code, timezone, default_currency, status
@@ -173,7 +221,6 @@ class AuthRepositoryTest extends BaseIntegrationTest {
                 "Auth Repository Company",
                 "Auth Repository Company AR",
                 "AUTH-REPO-" + UUID.randomUUID());
-        return appUserRepository.save(new AppUser(companyId, email, "Repository User"));
     }
 
     @SpringBootConfiguration

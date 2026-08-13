@@ -2,10 +2,7 @@ import type { CurrentUserSession } from "@shared/auth/auth-contracts";
 import type { CurrentScope } from "@shared/scope/current-scope";
 import { useState } from "react";
 import { useBackendResource } from "@shared/api/use-backend-resource";
-import {
-  changeApplicationStatusRequest,
-  loadApplicationDetail,
-} from "./api";
+import { changeApplicationStatusRequest, loadApplicationDetail } from "./api";
 import { ApplicationDetailPage } from "./ApplicationDetailPage";
 import type { ApplicationDetailState } from "./model";
 
@@ -18,7 +15,12 @@ export function ApplicationDetailRuntimePage(props: {
   const [generation, setGeneration] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const result = useBackendResource(
-    JSON.stringify([props.locale, props.scope, props.applicationId, generation]),
+    JSON.stringify([
+      props.locale,
+      props.scope,
+      props.applicationId,
+      generation,
+    ]),
     (signal) =>
       loadApplicationDetail(props.locale, props.applicationId, signal),
   );

@@ -76,7 +76,11 @@ describe("apiRequest", () => {
           {
             success: false,
             data: null,
-            error: { code: "SERVER_ERROR", message: "Unavailable", details: {} },
+            error: {
+              code: "SERVER_ERROR",
+              message: "Unavailable",
+              details: {},
+            },
             meta: {
               requestId: "00000000-0000-4000-8000-000000000001",
               timestamp: "2026-01-01T00:00:00Z",

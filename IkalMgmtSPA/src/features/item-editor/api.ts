@@ -36,7 +36,8 @@ async function itemMutation(
       method: operation === "update" ? "PATCH" : "POST",
       headers: jsonHeaders,
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-      parseData: operation === "availability" ? (data) => data : adaptItemEditor,
+      parseData:
+        operation === "availability" ? (data) => data : adaptItemEditor,
       retryMode: "none",
     })
   ).data;
@@ -50,14 +51,23 @@ export function activateItem(locale: ApiLocale, itemId: string) {
   return itemMutation(locale, itemId, "activate");
 }
 
-export function deactivateItem(locale: ApiLocale, itemId: string, reason: string) {
+export function deactivateItem(
+  locale: ApiLocale,
+  itemId: string,
+  reason: string,
+) {
   return itemMutation(locale, itemId, "deactivate", { reason });
 }
 
 export function setItemAvailability(
   locale: ApiLocale,
   itemId: string,
-  body: { readonly outletId: string; readonly available: boolean; readonly unavailableReasonEn: string | null; readonly unavailableReasonAr: string | null },
+  body: {
+    readonly outletId: string;
+    readonly available: boolean;
+    readonly unavailableReasonEn: string | null;
+    readonly unavailableReasonAr: string | null;
+  },
 ) {
   return itemMutation(locale, itemId, "availability", body);
 }

@@ -118,7 +118,12 @@ export function App() {
   );
   const [session, setSession] = useState<CurrentUserSession | null>(null);
   const [sessionResolution, setSessionResolution] = useState<SessionResolution>(
-    () => (environment.authMode === "local-cookie" ? "loading" : "anonymous"),
+    () =>
+      environment.authMode === "local-cookie"
+        ? "loading"
+        : isPublicRoute(resolveRoute(window.location.pathname))
+          ? "anonymous"
+          : "authenticated",
   );
   const permissionSignature = useRef<string | null>(null);
   const developmentProfile = ["local", "development"].includes(
@@ -175,7 +180,13 @@ export function App() {
   ]);
   useEffect(() => {
     const updateRoute = () => {
-      setRoute(resolveRoute(window.location.pathname));
+      const nextRoute = resolveRoute(window.location.pathname);
+      setRoute(nextRoute);
+      if (environment.authMode === "disabled") {
+        setSessionResolution(
+          isPublicRoute(nextRoute) ? "anonymous" : "authenticated",
+        );
+      }
     };
     window.addEventListener("popstate", updateRoute);
     return () => {

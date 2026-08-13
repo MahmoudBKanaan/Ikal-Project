@@ -1,7 +1,7 @@
 # Public SPA development dataset
 
 The Public SPA local baseline is fake, deterministic, resettable, and restricted to
-the `ikal_ops_dev` database. Production data, provider credentials, applicant files,
+the isolated `ikal_ops_dev` database or the Docker local-compose default `ikal_ops` database. Production data, provider credentials, applicant files,
 messages, and secrets are prohibited.
 
 ## Creation mechanism and IFM boundary
@@ -15,7 +15,7 @@ authenticate and operate. Clean setup therefore uses guarded backend fixtures:
 - `scripts/dev/seed-dev-complete-dataset.sql`
 - `scripts/dev/Seed-DevDataset.ps1`
 
-Both SQL files abort unless the database name is `ikal_ops_dev`. They use deterministic
+Both SQL files abort unless the database name is `ikal_ops_dev` or `ikal_ops`, the two names reserved by this repository's development configurations. They use deterministic
 UUIDs and upserts and must never be added to production Flyway migrations.
 
 After bootstrap, exercise content, brand, and recruitment lifecycle changes through

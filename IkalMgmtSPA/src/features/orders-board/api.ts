@@ -1,11 +1,20 @@
 import { apiRequest } from "@shared/api/client/request";
 import type { ApiLocale } from "@shared/api/contracts/api-response";
 import type { CurrentScope } from "@shared/scope/current-scope";
-import { adaptOrdersBoardPage, type OrderBoardAction, type OrdersBoardFilters } from "./model";
+import {
+  adaptOrdersBoardPage,
+  type OrderBoardAction,
+  type OrdersBoardFilters,
+} from "./model";
 
-const transitionPath: Readonly<Record<OrderBoardAction, string>> = Object.freeze({
-  ACCEPT: "accept", SEND_TO_KITCHEN: "send-to-kitchen", MARK_READY: "ready", COMPLETE: "complete", CANCEL: "cancel",
-});
+const transitionPath: Readonly<Record<OrderBoardAction, string>> =
+  Object.freeze({
+    ACCEPT: "accept",
+    SEND_TO_KITCHEN: "send-to-kitchen",
+    MARK_READY: "ready",
+    COMPLETE: "complete",
+    CANCEL: "cancel",
+  });
 
 export async function loadOrdersBoard(
   locale: ApiLocale,
@@ -37,6 +46,19 @@ export async function loadOrdersBoard(
   ).data;
 }
 
-export async function transitionOrder(locale: ApiLocale, orderId: string, action: OrderBoardAction) {
-  return (await apiRequest({ operationKey: `orders.${action.toLowerCase()}`, path: `/api/v1/orders/${encodeURIComponent(orderId)}/${transitionPath[action]}`, locale, method: "POST", parseData: (data) => data, retryMode: "none" })).data;
+export async function transitionOrder(
+  locale: ApiLocale,
+  orderId: string,
+  action: OrderBoardAction,
+) {
+  return (
+    await apiRequest({
+      operationKey: `orders.${action.toLowerCase()}`,
+      path: `/api/v1/orders/${encodeURIComponent(orderId)}/${transitionPath[action]}`,
+      locale,
+      method: "POST",
+      parseData: (data) => data,
+      retryMode: "none",
+    })
+  ).data;
 }

@@ -88,7 +88,10 @@ async function writeHiringPost(
 ) {
   return (
     await apiRequest({
-      operationKey: method === "POST" ? "recruitment.jobs.create" : "recruitment.jobs.update",
+      operationKey:
+        method === "POST"
+          ? "recruitment.jobs.create"
+          : "recruitment.jobs.update",
       path,
       locale,
       method,
@@ -104,6 +107,15 @@ export function createHiringPost(locale: ApiLocale, input: HiringPostInput) {
   return writeHiringPost(locale, "/api/v1/recruitment/jobs", "POST", input);
 }
 
-export function updateHiringPost(locale: ApiLocale, jobId: string, input: HiringPostInput) {
-  return writeHiringPost(locale, `/api/v1/recruitment/jobs/${encodeURIComponent(jobId)}`, "PATCH", input);
+export function updateHiringPost(
+  locale: ApiLocale,
+  jobId: string,
+  input: HiringPostInput,
+) {
+  return writeHiringPost(
+    locale,
+    `/api/v1/recruitment/jobs/${encodeURIComponent(jobId)}`,
+    "PATCH",
+    input,
+  );
 }

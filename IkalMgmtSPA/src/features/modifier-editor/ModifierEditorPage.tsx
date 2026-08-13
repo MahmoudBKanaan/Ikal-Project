@@ -57,7 +57,11 @@ export function ModifierEditorPage({
                 ? "بيانات الإضافات معتمدة من الخادم."
                 : "Modifier data is server-authoritative."}
             </p>
-            {state.canManage ? <button onClick={onCreateGroup} type="button">{ar ? "إنشاء مجموعة" : "Create group"}</button> : null}
+            {state.canManage ? (
+              <button onClick={onCreateGroup} type="button">
+                {ar ? "إنشاء مجموعة" : "Create group"}
+              </button>
+            ) : null}
           </header>
           <form aria-hidden="true" className="modifier-editor-form" hidden>
             <fieldset>
@@ -168,15 +172,68 @@ export function ModifierEditorPage({
                     {group.minimumSelections ?? "—"}–
                     {group.maximumSelections ?? "—"}
                   </span>
-                  {state.canManage ? <div>
-                    <button onClick={() => onEditGroup?.(group)} type="button">{ar ? "تعديل" : "Edit"}</button>
-                    <button onClick={() => onToggleGroup?.(group)} type="button">{group.status === "ACTIVE" ? (ar ? "إلغاء التفعيل" : "Deactivate") : (ar ? "تفعيل" : "Activate")}</button>
-                    <button onClick={() => onCreateOption?.(group)} type="button">{ar ? "إضافة خيار" : "Add option"}</button>
-                  </div> : null}
-                  <ul>{state.modifiers.filter((option) => option.groupId === group.id).map((option) => <li key={option.id}>
-                    <span>{option.name[locale]} ({option.priceDelta}) — {option.status}</span>
-                    {state.canManage ? <span><button onClick={() => onEditOption?.(option)} type="button">{ar ? "تعديل" : "Edit"}</button><button onClick={() => onToggleOption?.(option)} type="button">{option.status === "ACTIVE" ? (ar ? "إلغاء التفعيل" : "Deactivate") : (ar ? "تفعيل" : "Activate")}</button></span> : null}
-                  </li>)}</ul>
+                  {state.canManage ? (
+                    <div>
+                      <button
+                        onClick={() => onEditGroup?.(group)}
+                        type="button"
+                      >
+                        {ar ? "تعديل" : "Edit"}
+                      </button>
+                      <button
+                        onClick={() => onToggleGroup?.(group)}
+                        type="button"
+                      >
+                        {group.status === "ACTIVE"
+                          ? ar
+                            ? "إلغاء التفعيل"
+                            : "Deactivate"
+                          : ar
+                            ? "تفعيل"
+                            : "Activate"}
+                      </button>
+                      <button
+                        onClick={() => onCreateOption?.(group)}
+                        type="button"
+                      >
+                        {ar ? "إضافة خيار" : "Add option"}
+                      </button>
+                    </div>
+                  ) : null}
+                  <ul>
+                    {state.modifiers
+                      .filter((option) => option.groupId === group.id)
+                      .map((option) => (
+                        <li key={option.id}>
+                          <span>
+                            {option.name[locale]} ({option.priceDelta}) —{" "}
+                            {option.status}
+                          </span>
+                          {state.canManage ? (
+                            <span>
+                              <button
+                                onClick={() => onEditOption?.(option)}
+                                type="button"
+                              >
+                                {ar ? "تعديل" : "Edit"}
+                              </button>
+                              <button
+                                onClick={() => onToggleOption?.(option)}
+                                type="button"
+                              >
+                                {option.status === "ACTIVE"
+                                  ? ar
+                                    ? "إلغاء التفعيل"
+                                    : "Deactivate"
+                                  : ar
+                                    ? "تفعيل"
+                                    : "Activate"}
+                              </button>
+                            </span>
+                          ) : null}
+                        </li>
+                      ))}
+                  </ul>
                 </article>
               </li>
             ))}

@@ -38,11 +38,11 @@ public class LoginEndpointRateLimits {
     }
 
     public void internalLogin(String email, String clientIp) {
-        consumePasswordLogin("login.internal", email, clientIp, internalPolicy);
+        consumePasswordLogin("login.internal", "email", email, clientIp, internalPolicy);
     }
 
-    public void customerLogin(String email, String clientIp) {
-        consumePasswordLogin("login.customer", email, clientIp, customerPolicy);
+    public void customerLogin(String identifier, String clientIp) {
+        consumePasswordLogin("login.customer", "identifier", identifier, clientIp, customerPolicy);
     }
 
     public void googleLogin(String clientIp) {
@@ -54,10 +54,14 @@ public class LoginEndpointRateLimits {
     }
 
     private void consumePasswordLogin(
-            String namespace, String email, String clientIp, RateLimitPolicy policy) {
-        String normalizedEmail = required(email, "email").toLowerCase(Locale.ROOT);
+            String namespace,
+            String identifierDimension,
+            String identifier,
+            String clientIp,
+            RateLimitPolicy policy) {
+        String normalizedIdentifier = required(identifier, "identifier").toLowerCase(Locale.ROOT);
         String resolvedIp = required(clientIp, "clientIp");
-        rateLimiter.consume(namespace + ".email", normalizedEmail, policy);
+        rateLimiter.consume(namespace + "." + identifierDimension, normalizedIdentifier, policy);
         rateLimiter.consume(namespace + ".ip", resolvedIp, policy);
     }
 

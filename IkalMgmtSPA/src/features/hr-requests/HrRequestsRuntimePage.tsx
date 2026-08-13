@@ -25,10 +25,7 @@ export function HrRequestsRuntimePage(props: {
       : result.kind === "not-found"
         ? { kind: "integration-error" }
         : result;
-  const decide = async (
-    requestId: string,
-    decision: "approve" | "reject",
-  ) => {
+  const decide = async (requestId: string, decision: "approve" | "reject") => {
     if (submitting) return;
     setSubmitting(true);
     try {

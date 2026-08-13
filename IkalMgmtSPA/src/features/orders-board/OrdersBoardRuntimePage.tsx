@@ -3,7 +3,11 @@ import type { CurrentScope } from "@shared/scope/current-scope";
 import { useBackendResource } from "@shared/api/use-backend-resource";
 import { loadOrdersBoard, transitionOrder } from "./api";
 import { OrdersBoardPage } from "./OrdersBoardPage";
-import { defaultOrdersBoardFilters, type OrdersBoardFilters, type OrdersBoardState } from "./model";
+import {
+  defaultOrdersBoardFilters,
+  type OrdersBoardFilters,
+  type OrdersBoardState,
+} from "./model";
 import { useState } from "react";
 
 export function OrdersBoardRuntimePage(props: {
@@ -11,17 +15,13 @@ export function OrdersBoardRuntimePage(props: {
   readonly scope: CurrentScope;
   readonly session: CurrentUserSession | null;
 }) {
-  const [filters, setFilters] = useState<OrdersBoardFilters>(defaultOrdersBoardFilters);
+  const [filters, setFilters] = useState<OrdersBoardFilters>(
+    defaultOrdersBoardFilters,
+  );
   const [refreshGeneration, setRefreshGeneration] = useState(0);
   const result = useBackendResource(
     JSON.stringify([props.locale, props.scope, filters, refreshGeneration]),
-    (signal) =>
-      loadOrdersBoard(
-        props.locale,
-        props.scope,
-        filters,
-        signal,
-      ),
+    (signal) => loadOrdersBoard(props.locale, props.scope, filters, signal),
   );
   const state: OrdersBoardState =
     result.kind === "success"

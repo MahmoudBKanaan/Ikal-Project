@@ -23,9 +23,13 @@ class SecurityAdminEndpointPermissionTest {
                 Map.entry("assignRole", "hasAuthority('security.user.manage')"),
                 Map.entry("assignScope", "hasAuthority('security.scope.manage')"),
                 Map.entry("getRoles", "hasAuthority('security.role.read')"),
+                Map.entry("getRole", "hasAuthority('security.role.read')"),
                 Map.entry("getPermissions", "hasAuthority('security.permission.read')"),
                 Map.entry("createRole", "hasAuthority('security.role.manage')"),
-                Map.entry("updateRole", "hasAuthority('security.role.manage')"));
+                Map.entry("updateRole", "hasAuthority('security.role.manage')"),
+                Map.entry("assignRolePermission", "hasAuthority('security.role.manage')"),
+                Map.entry("effectiveAccess", "hasAuthority('security.user.read')"),
+                Map.entry("revokeSessions", "hasAuthority('security.user.manage')"));
 
         assertThat(SecurityController.class.getDeclaredMethods())
                 .filteredOn(SecurityAdminEndpointPermissionTest::isRequestHandler)

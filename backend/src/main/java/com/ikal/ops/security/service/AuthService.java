@@ -1,6 +1,7 @@
 package com.ikal.ops.security.service;
 
 import com.ikal.ops.security.dto.CustomerLoginResponse;
+import com.ikal.ops.security.dto.CustomerPasswordLoginRequest;
 import com.ikal.ops.security.dto.EmailPasswordLoginRequest;
 import com.ikal.ops.security.dto.EmailPasswordLoginResponse;
 import com.ikal.ops.security.dto.EmailPasswordRegistrationRequest;
@@ -29,7 +30,7 @@ public class AuthService {
         return internalLoginService.login(Objects.requireNonNull(request, "request is required"));
     }
 
-    public CustomerLoginResponse customerLogin(EmailPasswordLoginRequest request) {
+    public CustomerLoginResponse customerLogin(CustomerPasswordLoginRequest request) {
         return customerLoginService.login(Objects.requireNonNull(request, "request is required"));
     }
 

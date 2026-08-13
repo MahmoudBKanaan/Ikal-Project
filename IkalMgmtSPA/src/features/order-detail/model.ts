@@ -3,7 +3,10 @@ import {
   type UtcInstant,
 } from "@shared/api/adapters/date-time";
 import { parseMoney, type Money } from "@shared/api/adapters/money";
-import { extendedScopeQueryDimensions, type CurrentScope } from "@shared/scope/current-scope";
+import {
+  extendedScopeQueryDimensions,
+  type CurrentScope,
+} from "@shared/scope/current-scope";
 
 export const orderDetailPermissions = Object.freeze({
   read: "orders.order.read",

@@ -1,14 +1,22 @@
 package com.ikal.ops.security.service;
 
+import com.ikal.ops.customer.domain.Customer;
+import com.ikal.ops.customer.domain.CustomerStatus;
+import com.ikal.ops.customer.repository.CustomerRepository;
+import com.ikal.ops.security.domain.LoginProvider;
 import com.ikal.ops.security.domain.PasswordResetToken;
 import com.ikal.ops.security.domain.RefreshToken;
+import com.ikal.ops.security.domain.UserIdentity;
 import com.ikal.ops.security.domain.UserStatus;
 import com.ikal.ops.security.dto.PasswordResetConfirmResponse;
+import com.ikal.ops.security.exception.CustomerLoginException;
 import com.ikal.ops.security.repository.AppUserRepository;
 import com.ikal.ops.security.repository.RefreshTokenRepository;
+import com.ikal.ops.security.repository.UserIdentityRepository;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.stereotype.Service;
@@ -23,6 +31,8 @@ public class PasswordResetConfirmService {
     private final PasswordResetTokenService tokenService;
     private final PasswordCredentialService credentialService;
     private final AppUserRepository appUserRepository;
+    private final UserIdentityRepository identityRepository;
+    private final CustomerRepository customerRepository;
     private final RefreshTokenRepository refreshTokenRepository;
     private final Clock clock;
 
@@ -31,30 +41,45 @@ public class PasswordResetConfirmService {
             PasswordResetTokenService tokenService,
             PasswordCredentialService credentialService,
             AppUserRepository appUserRepository,
+            UserIdentityRepository identityRepository,
+            CustomerRepository customerRepository,
             RefreshTokenRepository refreshTokenRepository) {
-        this(tokenService, credentialService, appUserRepository, refreshTokenRepository, Clock.systemUTC());
+        this(tokenService, credentialService, appUserRepository, identityRepository,
+                customerRepository, refreshTokenRepository, Clock.systemUTC());
     }
 
     PasswordResetConfirmService(
             PasswordResetTokenService tokenService,
             PasswordCredentialService credentialService,
             AppUserRepository appUserRepository,
+            UserIdentityRepository identityRepository,
+            CustomerRepository customerRepository,
             RefreshTokenRepository refreshTokenRepository,
             Clock clock) {
         this.tokenService = Objects.requireNonNull(tokenService, "tokenService is required");
         this.credentialService = Objects.requireNonNull(credentialService, "credentialService is required");
         this.appUserRepository = Objects.requireNonNull(appUserRepository, "appUserRepository is required");
+        this.identityRepository = Objects.requireNonNull(identityRepository, "identityRepository is required");
+        this.customerRepository = Objects.requireNonNull(customerRepository, "customerRepository is required");
         this.refreshTokenRepository = Objects.requireNonNull(refreshTokenRepository, "refreshTokenRepository is required");
         this.clock = Objects.requireNonNull(clock, "clock is required");
     }
 
     @Transactional
-    public PasswordResetConfirmResponse confirm(String rawToken, String newPassword) {
+    public PasswordResetConfirmResponse confirm(String email, String rawToken, String newPassword) {
+        String normalizedEmail = email.trim().toLowerCase(Locale.ROOT);
+        UserIdentity resetIdentity = identityRepository
+                .findByProviderAndEmailIgnoreCase(LoginProvider.LOCAL_PASSWORD, normalizedEmail)
+                .orElseThrow(CustomerLoginException::emailNotRegistered);
         Instant confirmedAt = Instant.now(clock);
         PasswordResetToken consumed;
         try {
             consumed = tokenService.consume(rawToken, confirmedAt);
         } catch (IllegalArgumentException | IllegalStateException exception) {
+            throw new BadCredentialsException(AUTHENTICATION_FAILED);
+        }
+
+        if (!consumed.getUserId().equals(resetIdentity.getUserId())) {
             throw new BadCredentialsException(AUTHENTICATION_FAILED);
         }
 
@@ -66,6 +91,18 @@ public class PasswordResetConfirmService {
         }
 
         credentialService.setPassword(consumed.getUserId(), newPassword, confirmedAt, false);
+        List<UserIdentity> identities = identityRepository.findByUserId(consumed.getUserId());
+        identities.stream()
+                .filter(identity -> identity.getProvider() == LoginProvider.LOCAL_PASSWORD)
+                .filter(identity -> !identity.isVerified())
+                .forEach(UserIdentity::markVerified);
+        identityRepository.saveAll(identities);
+        customerRepository.findByAppUserIdAndDeletedAtIsNull(consumed.getUserId())
+                .filter(customer -> customer.getStatus() == CustomerStatus.PENDING_VERIFICATION)
+                .ifPresent(customer -> {
+                    customer.activate();
+                    customerRepository.save(customer);
+                });
         List<RefreshToken> activeSessions =
                 refreshTokenRepository.findByUserIdAndRevokedAtIsNull(consumed.getUserId());
         activeSessions.forEach(token -> token.revoke(confirmedAt, REFRESH_REVOCATION_REASON));

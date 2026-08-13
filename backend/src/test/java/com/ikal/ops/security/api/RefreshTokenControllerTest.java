@@ -39,7 +39,7 @@ class RefreshTokenControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.refreshToken").value("new-refresh-token"))
                 .andExpect(jsonPath("$.data.tokenType").value("Bearer"))
-                .andExpect(jsonPath("$.data.expiresAt").value("2026-08-12T18:00:00Z"))
+                .andExpect(jsonPath("$.data.refreshTokenExpiresAt").value("2026-08-12T18:00:00Z"))
                 .andExpect(jsonPath("$.data.accessToken").doesNotExist());
         verify(service).rotate("old-refresh-token");
     }

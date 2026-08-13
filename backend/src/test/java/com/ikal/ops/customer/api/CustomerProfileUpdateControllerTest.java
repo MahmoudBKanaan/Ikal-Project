@@ -14,6 +14,7 @@ import com.ikal.ops.customer.domain.CustomerStatus;
 import com.ikal.ops.customer.dto.CustomerProfileResponse;
 import com.ikal.ops.customer.dto.UpdateCustomerProfileRequest;
 import com.ikal.ops.customer.service.CustomerProfileService;
+import com.ikal.ops.customer.service.CustomerProfileImageService;
 import com.ikal.ops.security.CurrentUser;
 import com.ikal.ops.security.CurrentUserMethodArgumentResolver;
 import com.ikal.ops.security.CurrentUserResolver;
@@ -35,6 +36,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 @ExtendWith(MockitoExtension.class)
 class CustomerProfileUpdateControllerTest {
     @Mock private CustomerProfileService profileService;
+    @Mock private CustomerProfileImageService profileImageService;
     @Mock private CurrentUserResolver currentUserResolver;
 
     private CurrentUser currentUser;
@@ -46,7 +48,8 @@ class CustomerProfileUpdateControllerTest {
                 UUID.randomUUID(), UUID.randomUUID(), "customer", Set.of(), Set.of());
         org.mockito.Mockito.lenient().when(currentUserResolver.currentUser())
                 .thenReturn(currentUser);
-        mockMvc = MockMvcBuilders.standaloneSetup(new CustomerProfileController(profileService))
+        mockMvc = MockMvcBuilders.standaloneSetup(
+                        new CustomerProfileController(profileService, profileImageService))
                 .setCustomArgumentResolvers(
                         new CurrentUserMethodArgumentResolver(currentUserResolver))
                 .build();
@@ -57,7 +60,8 @@ class CustomerProfileUpdateControllerTest {
         when(profileService.update(any(UpdateCustomerProfileRequest.class), same(currentUser)))
                 .thenReturn(new CustomerProfileResponse(
                         UUID.randomUUID(), "سارة العتيبي", "+966511111111",
-                        "sara@example.com", CustomerStatus.ACTIVE, null));
+                        "sara@example.com", CustomerStatus.ACTIVE, null,
+                        null, null, null));
 
         mockMvc.perform(patch("/api/v1/customer/profile")
                         .contentType(MediaType.APPLICATION_JSON)

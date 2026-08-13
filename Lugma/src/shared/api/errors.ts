@@ -1,7 +1,36 @@
-export type ApiErrorCode = 'OFFLINE' | 'TIMEOUT' | 'UNAUTHORIZED' | 'FORBIDDEN' | 'NOT_FOUND' | 'CONFLICT' | 'VALIDATION' | 'RATE_LIMITED' | 'SERVER' | 'UNKNOWN';
+export type ApiErrorCode =
+  | 'OFFLINE'
+  | 'TIMEOUT'
+  | 'BACKEND_UNAVAILABLE'
+  | 'UNAUTHORIZED'
+  | 'FORBIDDEN'
+  | 'NOT_FOUND'
+  | 'CONFLICT'
+  | 'VALIDATION'
+  | 'RATE_LIMITED'
+  | 'SERVER'
+  | 'UNKNOWN'
+  | 'security.customer_login.email_not_registered'
+  | 'security.customer_login.username_not_registered'
+  | 'security.customer_login.mobile_not_registered'
+  | 'security.customer_login.wrong_password';
+
+export interface ApiFieldError {
+  field: string;
+  code: string;
+  message: string;
+}
 
 export class ApiError extends Error {
-  constructor(public readonly code: ApiErrorCode, message: string, public readonly status?: number, public readonly requestId?: string, public readonly retryAfterSeconds?: number) { super(message); this.name = 'ApiError'; }
+  constructor(
+    public readonly code: ApiErrorCode,
+    message: string,
+    public readonly status?: number,
+    public readonly requestId?: string,
+    public readonly retryAfterSeconds?: number,
+    public readonly serverCode?: string,
+    public readonly fieldErrors: ApiFieldError[] = [],
+  ) { super(message); this.name = 'ApiError'; }
 }
 
 export function mapStatus(status: number): ApiErrorCode {

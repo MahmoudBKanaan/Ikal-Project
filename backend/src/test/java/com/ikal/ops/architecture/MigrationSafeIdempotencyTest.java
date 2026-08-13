@@ -32,7 +32,8 @@ class MigrationSafeIdempotencyTest {
             "V44__seed_security_default_system_admin_role.sql",
             "V46__seed_platform_public_sales_channels.sql",
             "V47__seed_platform_optional_sales_channels.sql",
-            "V114__seed_restricted_raw_payload_read_permission.sql");
+            "V114__seed_restricted_raw_payload_read_permission.sql",
+            "V147__align_audit_read_permission.sql");
     private static final Set<String> IMMUTABLE_PRE_POLICY_BACKFILLS = Set.of(
             "V84__add_menu_item_normalized_search_text.sql",
             "V133__add_employee_normalized_search.sql",
@@ -96,7 +97,8 @@ class MigrationSafeIdempotencyTest {
             if (sql.toUpperCase().contains("ON CONFLICT")) {
                 assertThat(migration.getFileName().toString())
                         .as("ON CONFLICT is reserved for reviewed catalog seeds")
-                        .contains("__seed_");
+                        .satisfies(name -> assertThat(
+                                name.contains("__seed_") || APPROVED_UPSERT_MIGRATIONS.contains(name)).isTrue());
             }
         }
 

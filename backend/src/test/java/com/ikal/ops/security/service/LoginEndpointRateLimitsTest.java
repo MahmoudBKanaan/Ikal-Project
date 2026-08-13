@@ -42,7 +42,7 @@ class LoginEndpointRateLimitsTest {
         verify(rateLimiter).consume(
                 eq("login.internal.ip"), eq("203.0.113.10"), any(RateLimitPolicy.class));
         verify(rateLimiter).consume(
-                eq("login.customer.email"), eq("customer@example.com"), any(RateLimitPolicy.class));
+                eq("login.customer.identifier"), eq("customer@example.com"), any(RateLimitPolicy.class));
         verify(rateLimiter).consume(
                 eq("login.customer.ip"), eq("203.0.113.10"), any(RateLimitPolicy.class));
     }

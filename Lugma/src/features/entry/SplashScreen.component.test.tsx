@@ -3,18 +3,24 @@ import { fireEvent, render, waitFor } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import { router } from 'expo-router';
 import { setLocale } from '@/shared/i18n';
+import { authApi } from '@/features/auth/auth-api';
+import { loadPersistedOutletId } from '@/features/catalog/store';
 import { SplashScreen } from './SplashScreen';
 import { readEntryPreferences } from './preferences';
 import { loadStartupContent } from './startup-service';
 
 jest.mock('expo-router', () => ({ router: { replace: jest.fn() } }));
 jest.mock('@/shared/i18n', () => ({ setLocale: jest.fn(async () => false) }));
+jest.mock('@/features/auth/auth-api', () => ({ authApi: { restoreSession: jest.fn(() => new Promise(() => undefined)) } }));
+jest.mock('@/features/catalog/store', () => ({ loadPersistedOutletId: jest.fn() }));
 jest.mock('./preferences', () => ({ readEntryPreferences: jest.fn(() => new Promise(() => undefined)) }));
 jest.mock('./startup-service', () => ({ loadStartupContent: jest.fn(() => new Promise(() => undefined)) }));
 const mockReplace = router.replace as jest.Mock;
 const mockSetLocale = setLocale as jest.Mock;
 const mockReadEntryPreferences = readEntryPreferences as jest.MockedFunction<typeof readEntryPreferences>;
 const mockLoadStartupContent = loadStartupContent as jest.MockedFunction<typeof loadStartupContent>;
+const mockRestoreSession = authApi.restoreSession as jest.MockedFunction<typeof authApi.restoreSession>;
+const mockLoadPersistedOutletId = loadPersistedOutletId as jest.MockedFunction<typeof loadPersistedOutletId>;
 
 describe('SplashScreen', () => {
   beforeEach(() => { jest.clearAllMocks(); });
@@ -27,11 +33,57 @@ describe('SplashScreen', () => {
     expect(mockReplace).not.toHaveBeenCalled();
   });
 
-  it('navigates to language after backend startup succeeds even when onboarding was completed', async () => {
+  it('skips completed entry screens and opens login when no session exists', async () => {
     mockReadEntryPreferences.mockResolvedValueOnce({ locale: 'en', onboardingCompleted: true });
     mockLoadStartupContent.mockResolvedValueOnce({ brandAvailable: true, mobileConfigAvailable: true, onboardingAvailable: true, degraded: false });
+    mockRestoreSession.mockResolvedValueOnce(false);
     render(<SplashScreen />);
-    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith({ pathname: '/language', params: { selected: 'en' } }), { timeout: 2_500 });
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/auth'), { timeout: 2_500 });
+  });
+
+  it('runs language then onboarding only for an unauthenticated first installation', async () => {
+    mockReadEntryPreferences.mockResolvedValueOnce({ locale: null, onboardingCompleted: false });
+    mockLoadStartupContent.mockResolvedValueOnce({ brandAvailable: true, mobileConfigAvailable: true, onboardingAvailable: true, degraded: false });
+    mockRestoreSession.mockResolvedValueOnce(false);
+    render(<SplashScreen />);
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith({ pathname: '/language', params: { selected: 'ar' } }), { timeout: 2_500 });
+  });
+
+  it('opens onboarding when language exists but onboarding is incomplete', async () => {
+    mockReadEntryPreferences.mockResolvedValueOnce({ locale: 'en', onboardingCompleted: false });
+    mockLoadStartupContent.mockResolvedValueOnce({ brandAvailable: true, mobileConfigAvailable: true, onboardingAvailable: true, degraded: false });
+    mockRestoreSession.mockResolvedValueOnce(false);
+    render(<SplashScreen />);
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/onboarding'), { timeout: 2_500 });
+  });
+
+  it('restores a backend-validated session and opens the persisted outlet home', async () => {
+    mockReadEntryPreferences.mockResolvedValueOnce({ locale: 'ar', onboardingCompleted: true });
+    mockLoadStartupContent.mockResolvedValueOnce({ brandAvailable: true, mobileConfigAvailable: true, onboardingAvailable: true, degraded: false });
+    mockRestoreSession.mockResolvedValueOnce(true);
+    mockLoadPersistedOutletId.mockResolvedValueOnce('outlet-1');
+    render(<SplashScreen />);
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/home'), { timeout: 2_500 });
+  });
+
+  it('never replays entry screens when a backend-validated session survives preference loss', async () => {
+    mockReadEntryPreferences.mockResolvedValueOnce({ locale: null, onboardingCompleted: false });
+    mockLoadStartupContent.mockResolvedValueOnce({ brandAvailable: true, mobileConfigAvailable: true, onboardingAvailable: true, degraded: false });
+    mockRestoreSession.mockResolvedValueOnce(true);
+    mockLoadPersistedOutletId.mockResolvedValueOnce('outlet-1');
+    render(<SplashScreen />);
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/home'), { timeout: 2_500 });
+    expect(mockReplace).not.toHaveBeenCalledWith(expect.objectContaining({ pathname: '/language' }));
+    expect(mockReplace).not.toHaveBeenCalledWith('/onboarding');
+  });
+
+  it('opens the location selector when the restored session has no outlet', async () => {
+    mockReadEntryPreferences.mockResolvedValueOnce({ locale: 'ar', onboardingCompleted: true });
+    mockLoadStartupContent.mockResolvedValueOnce({ brandAvailable: true, mobileConfigAvailable: true, onboardingAvailable: true, degraded: false });
+    mockRestoreSession.mockResolvedValueOnce(true);
+    mockLoadPersistedOutletId.mockResolvedValueOnce(undefined);
+    render(<SplashScreen />);
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/location'), { timeout: 2_500 });
   });
 
   it('uses the enlarged cloud and centered loading-icon shadows', () => {

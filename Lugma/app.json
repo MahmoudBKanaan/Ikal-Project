@@ -9,9 +9,34 @@
     "newArchEnabled": true,
     "icon": "./Assests/LauncherIconEnglish.webp",
     "ios": { "supportsTablet": false, "bundleIdentifier": "com.ikal.luqma" },
-    "android": { "package": "com.ikal.luqma", "icon": "./Assests/LauncherIconEnglish.webp" },
+    "android": {
+      "package": "com.ikal.luqma",
+      "icon": "./Assests/LauncherIconEnglish.webp"
+    },
     "web": { "bundler": "metro" },
-    "plugins": ["expo-router", ["expo-splash-screen", { "backgroundColor": "#F8F3E8" }], "./plugins/with-android-webp-splash", "./plugins/with-localized-app-name", "./plugins/with-local-android-http", "./plugins/with-animation-lock", "expo-localization", "expo-secure-store", ["expo-location", { "locationWhenInUsePermission": "Allow Luqma to find nearby outlets and check delivery availability." }]],
+    "plugins": [
+      "expo-router",
+      ["expo-splash-screen", { "backgroundColor": "#F8F3E8" }],
+      "./plugins/with-android-webp-splash",
+      "./plugins/with-localized-app-name",
+      "./plugins/with-local-android-http",
+      "./plugins/with-animation-lock",
+      "expo-localization",
+      "expo-secure-store",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Allow Luqma to find nearby outlets and check delivery availability."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow Luqma to choose a profile photo from your gallery.",
+          "cameraPermission": "Allow Luqma to take a new profile photo."
+        }
+      ]
+    ],
     "experiments": { "typedRoutes": true },
     "extra": { "apiUrl": "http://127.0.0.1:8080", "brandCode": "LUQMA" }
   }

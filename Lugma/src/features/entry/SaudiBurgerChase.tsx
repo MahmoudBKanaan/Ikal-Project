@@ -4,6 +4,11 @@ import Svg, { Circle, Defs, Ellipse, G, Line, Path, Pattern, Rect } from 'react-
 
 const BASE_WIDTH = 190;
 const BASE_HEIGHT = 112;
+const MIN_SCALE = 0.7;
+const OFFSCREEN_BUFFER = 16;
+const OFFSCREEN_LEFT = -(BASE_WIDTH + OFFSCREEN_BUFFER);
+const INITIAL_OFFSCREEN_LEFT = OFFSCREEN_LEFT / MIN_SCALE;
+const TRAJECTORY_ANGLE_RADIANS = Math.PI / 12;
 const INK = '#050505';
 const RED = '#EF2C2C';
 
@@ -142,12 +147,12 @@ function BurgerRunner({ stride }: { stride: Animated.Value }) {
 
 export function SaudiBurgerChase() {
   const { width, height } = useWindowDimensions();
-  const [position] = useState(() => new Animated.ValueXY({ x: 0, y: 0 }));
-  const [stride] = useState(() => new Animated.Value(0));
-  const [facing, setFacing] = useState<1 | -1>(1);
-  const scale = Math.min(1, Math.max(0.7, (width * 0.43) / BASE_WIDTH));
+  const scale = Math.min(1, Math.max(MIN_SCALE, (width * 0.43) / BASE_WIDTH));
   const chaseWidth = BASE_WIDTH * scale;
   const chaseHeight = BASE_HEIGHT * scale;
+  const [position] = useState(() => new Animated.ValueXY({ x: INITIAL_OFFSCREEN_LEFT, y: 0 }));
+  const [stride] = useState(() => new Animated.Value(0));
+  const [facing, setFacing] = useState<1 | -1>(1);
 
   useEffect(() => {
     let active = true;
@@ -158,14 +163,24 @@ export function SaudiBurgerChase() {
       if (!active) return;
       const movingRight = Math.random() >= 0.5;
       const movingDown = Math.random() >= 0.5;
-      const verticalDrift = Math.min(height * 0.15, maxY);
+      // The translations share the same scaled vector canvas. Compensating the
+      // endpoints for that scale guarantees that every pixel of both runners is
+      // beyond the physical screen edge before a new crossing begins.
+      const offscreenLeft = OFFSCREEN_LEFT / scale;
+      const offscreenRight = (width + OFFSCREEN_BUFFER) / scale;
+      const horizontalDistance = offscreenRight - offscreenLeft;
+      const verticalDrift = Math.min(
+        horizontalDistance * Math.tan(TRAJECTORY_ANGLE_RADIANS),
+        maxY,
+      );
       const availableY = Math.max(0, maxY - verticalDrift);
       const lowY = Math.random() * availableY;
       const startY = movingDown ? lowY : lowY + verticalDrift;
       const targetY = movingDown ? startY + verticalDrift : startY - verticalDrift;
-      const startX = movingRight ? -chaseWidth : width;
-      const targetX = movingRight ? width : -chaseWidth;
-      const duration = 4200 + Math.random() * 1400;
+      const startX = movingRight ? offscreenLeft : offscreenRight;
+      const targetX = movingRight ? offscreenRight : offscreenLeft;
+      const originalDistance = width + chaseWidth;
+      const duration = (4200 + Math.random() * 1400) * (horizontalDistance / originalDistance);
 
       setFacing(movingRight ? 1 : -1);
       position.setValue({ x: startX, y: startY });
@@ -183,7 +198,7 @@ export function SaudiBurgerChase() {
     legs.start();
     crossCanvas();
     return () => { active = false; travel?.stop(); legs.stop(); };
-  }, [chaseHeight, chaseWidth, height, position, stride, width]);
+  }, [chaseHeight, chaseWidth, height, position, scale, stride, width]);
 
   const bob = stride.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, -3, 0] });
   return <Animated.View

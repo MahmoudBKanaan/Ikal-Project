@@ -10,5 +10,8 @@ public record CustomerProfileResponse(
         String phone,
         String email,
         CustomerStatus status,
-        Instant createdAt) {
+        Instant createdAt,
+        UUID profileImageFileId,
+        String profileImageUrl,
+        Instant profileImageUrlExpiresAt) {
 }

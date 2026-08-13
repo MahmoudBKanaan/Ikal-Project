@@ -14,5 +14,9 @@ public interface UserIdentityRepository extends JpaRepository<UserIdentity, UUID
     Optional<UserIdentity> findByProviderAndEmailIgnoreCaseAndVerifiedTrue(
             LoginProvider provider, String email);
 
+    Optional<UserIdentity> findByProviderAndEmailIgnoreCase(LoginProvider provider, String email);
+
+    boolean existsByUserIdAndProviderAndVerifiedTrue(UUID userId, LoginProvider provider);
+
     List<UserIdentity> findByUserId(UUID userId);
 }

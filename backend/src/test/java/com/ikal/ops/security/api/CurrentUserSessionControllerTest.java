@@ -2,6 +2,7 @@ package com.ikal.ops.security.api;
 
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.lenient;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -43,7 +44,7 @@ class CurrentUserSessionControllerTest {
                 "ifm-user",
                 Set.of("inventory.read"),
                 Set.of(ResolvedScope.of(ScopeType.OUTLET, UUID.randomUUID())));
-        when(currentUserResolver.currentUser()).thenReturn(actor);
+        lenient().when(currentUserResolver.currentUser()).thenReturn(actor);
         mvc = MockMvcBuilders.standaloneSetup(new CurrentUserSessionController(sessionService))
                 .setCustomArgumentResolvers(new CurrentUserMethodArgumentResolver(currentUserResolver))
                 .build();

@@ -30,6 +30,8 @@ class SecurityConfigTest {
             .withUserConfiguration(SecurityConfig.class)
             .withBean(SafeAuthenticationEntryPoint.class,
                     () -> org.mockito.Mockito.mock(SafeAuthenticationEntryPoint.class))
+            .withBean(LocalMobileAuthenticationFilter.class,
+                    () -> org.mockito.Mockito.mock(LocalMobileAuthenticationFilter.class))
             .withBean(MfaEnforcementFilter.class, () -> org.mockito.Mockito.mock(MfaEnforcementFilter.class))
             .withBean(AuditingAccessDeniedHandler.class,
                     () -> org.mockito.Mockito.mock(AuditingAccessDeniedHandler.class))
@@ -80,7 +82,8 @@ class SecurityConfigTest {
             assertThat(configuration.getAllowedHeaders())
                     .contains("Authorization", "Content-Type", "X-Request-Id");
             assertThat(configuration.getAllowedHeaders()).doesNotContain("*");
-            assertThat(configuration.getExposedHeaders()).containsExactly("X-Request-Id");
+            assertThat(configuration.getExposedHeaders())
+                    .containsExactly("X-Request-Id", "X-Correlation-Id");
             assertThat(configuration.getAllowCredentials()).isFalse();
             assertThat(configuration.getMaxAge()).isEqualTo(3600L);
         });

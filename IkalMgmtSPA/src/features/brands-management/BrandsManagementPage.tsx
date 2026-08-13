@@ -94,8 +94,14 @@ export function BrandsManagementPage({
                       <button
                         disabled={onUpdate === undefined}
                         onClick={() => {
-                          const nameEn = window.prompt("English name", brand.name.en);
-                          const nameAr = window.prompt("الاسم العربي", brand.name.ar);
+                          const nameEn = window.prompt(
+                            "English name",
+                            brand.name.en,
+                          );
+                          const nameAr = window.prompt(
+                            "الاسم العربي",
+                            brand.name.ar,
+                          );
                           if (nameEn?.trim() && nameAr?.trim()) {
                             void onUpdate?.(brand.id, {
                               nameEn: nameEn.trim(),
@@ -110,18 +116,44 @@ export function BrandsManagementPage({
                           }
                         }}
                         type="button"
-                      >{ar ? "تعديل" : "Edit"}</button>
+                      >
+                        {ar ? "تعديل" : "Edit"}
+                      </button>
                       {brand.status === "ACTIVE" ? (
-                        <button disabled={onDeactivate === undefined} onClick={() => {
-                          const reason = window.prompt(ar ? "سبب التعطيل" : "Deactivation reason");
-                          if (reason?.trim() && window.confirm(ar ? "تأكيد التعطيل؟" : "Confirm deactivation?")) {
-                            void onDeactivate?.(brand.id, reason.trim());
-                          }
-                        }} type="button">{ar ? "تعطيل" : "Deactivate"}</button>
+                        <button
+                          disabled={onDeactivate === undefined}
+                          onClick={() => {
+                            const reason = window.prompt(
+                              ar ? "سبب التعطيل" : "Deactivation reason",
+                            );
+                            if (
+                              reason?.trim() &&
+                              window.confirm(
+                                ar ? "تأكيد التعطيل؟" : "Confirm deactivation?",
+                              )
+                            ) {
+                              void onDeactivate?.(brand.id, reason.trim());
+                            }
+                          }}
+                          type="button"
+                        >
+                          {ar ? "تعطيل" : "Deactivate"}
+                        </button>
                       ) : (
-                        <button disabled={onActivate === undefined} onClick={() => {
-                          if (window.confirm(ar ? "تأكيد التفعيل؟" : "Confirm activation?")) void onActivate?.(brand.id);
-                        }} type="button">{ar ? "تفعيل" : "Activate"}</button>
+                        <button
+                          disabled={onActivate === undefined}
+                          onClick={() => {
+                            if (
+                              window.confirm(
+                                ar ? "تأكيد التفعيل؟" : "Confirm activation?",
+                              )
+                            )
+                              void onActivate?.(brand.id);
+                          }}
+                          type="button"
+                        >
+                          {ar ? "تفعيل" : "Activate"}
+                        </button>
                       )}
                     </div>
                   ) : null}

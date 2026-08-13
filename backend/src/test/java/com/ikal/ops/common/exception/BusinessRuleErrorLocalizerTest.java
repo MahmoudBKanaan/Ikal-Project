@@ -95,6 +95,26 @@ class BusinessRuleErrorLocalizerTest {
     }
 
     @Test
+    void duplicateIdentifierIncludesItsSpecificField() {
+        StaticMessageSource source = new StaticMessageSource();
+        source.addMessage("error.business.rule_violation", Locale.ENGLISH, "Business rule failed.");
+        source.addMessage("business.duplicate.email", Locale.ENGLISH, "Email already used.");
+        source.addMessage(
+                "business.duplicate.email", Locale.forLanguageTag("ar"), "البريد الإلكتروني مستخدم.");
+        BusinessRuleErrorLocalizer duplicateLocalizer =
+                new BusinessRuleErrorLocalizer(new MessageService(source));
+
+        ApiError error = duplicateLocalizer.toApiError(BusinessRuleException.duplicateEmail(), Locale.ENGLISH);
+
+        assertThat(error.message()).isEqualTo("Email already used.");
+        assertThat(error.fieldErrors()).singleElement().satisfies(field -> {
+            assertThat(field.field()).isEqualTo("email");
+            assertThat(field.code()).isEqualTo("AlreadyUsed");
+            assertThat(field.message()).isEqualTo("Email already used.");
+        });
+    }
+
+    @Test
     void toApiErrorFromExplicitMessageKey() {
         ApiError error = localizer.toApiError(
                 BusinessRuleException.forMessageKey(MessageCatalog.BUSINESS_PRICING_CLIENT_TOTAL_REJECTED),

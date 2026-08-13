@@ -27,7 +27,10 @@ export function MenuDetailPage({
   readonly onCreateCategory?: () => void;
   readonly onUpdateCategory?: (category: MenuCategoryViewModel) => void;
   readonly onToggleCategory?: (category: MenuCategoryViewModel) => void;
-  readonly onMoveCategory?: (category: MenuCategoryViewModel, direction: -1 | 1) => void;
+  readonly onMoveCategory?: (
+    category: MenuCategoryViewModel,
+    direction: -1 | 1,
+  ) => void;
   readonly onCreateItem?: () => void;
 }) {
   const ar = locale === "ar";
@@ -58,23 +61,86 @@ export function MenuDetailPage({
           <section aria-labelledby="menu-categories-title">
             <header>
               <h2 id="menu-categories-title">{ar ? "الفئات" : "Categories"}</h2>
-              {canManage ? <button onClick={onCreateCategory} type="button">{ar ? "إنشاء فئة" : "Create category"}</button> : null}
+              {canManage ? (
+                <button onClick={onCreateCategory} type="button">
+                  {ar ? "إنشاء فئة" : "Create category"}
+                </button>
+              ) : null}
             </header>
-            {categories.length === 0 ? <p>{ar ? "لا توجد فئات" : "No categories"}</p> : (
-              <ul>{categories.map((category) => <li key={category.id}>
-                <strong>{locale === "ar" ? category.nameAr : category.nameEn}</strong>{" "}<span>{category.status}</span>
-                {canManage ? <span>
-                  <button onClick={() => onUpdateCategory?.(category)} type="button">{ar ? "تعديل" : "Edit"}</button>
-                  <button onClick={() => onMoveCategory?.(category, -1)} type="button">↑</button>
-                  <button onClick={() => onMoveCategory?.(category, 1)} type="button">↓</button>
-                  <button onClick={() => onToggleCategory?.(category)} type="button">{category.status === "ACTIVE" ? (ar ? "إلغاء التفعيل" : "Deactivate") : (ar ? "تفعيل" : "Activate")}</button>
-                </span> : null}
-              </li>)}</ul>
+            {categories.length === 0 ? (
+              <p>{ar ? "لا توجد فئات" : "No categories"}</p>
+            ) : (
+              <ul>
+                {categories.map((category) => (
+                  <li key={category.id}>
+                    <strong>
+                      {locale === "ar" ? category.nameAr : category.nameEn}
+                    </strong>{" "}
+                    <span>{category.status}</span>
+                    {canManage ? (
+                      <span>
+                        <button
+                          onClick={() => onUpdateCategory?.(category)}
+                          type="button"
+                        >
+                          {ar ? "تعديل" : "Edit"}
+                        </button>
+                        <button
+                          onClick={() => onMoveCategory?.(category, -1)}
+                          type="button"
+                        >
+                          ↑
+                        </button>
+                        <button
+                          onClick={() => onMoveCategory?.(category, 1)}
+                          type="button"
+                        >
+                          ↓
+                        </button>
+                        <button
+                          onClick={() => onToggleCategory?.(category)}
+                          type="button"
+                        >
+                          {category.status === "ACTIVE"
+                            ? ar
+                              ? "إلغاء التفعيل"
+                              : "Deactivate"
+                            : ar
+                              ? "تفعيل"
+                              : "Activate"}
+                        </button>
+                      </span>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
             )}
           </section>
           <section aria-labelledby="menu-items-title">
-            <header><h2 id="menu-items-title">{ar ? "العناصر" : "Items"}</h2>{canManage ? <button onClick={onCreateItem} type="button">{ar ? "إنشاء عنصر" : "Create item"}</button> : null}</header>
-            {items.length === 0 ? <p>{ar ? "لا توجد عناصر" : "No items"}</p> : <ul>{items.map((item) => <li key={item.id}><SpaLink href={`/menu/items/${item.id}/edit`}>{locale === "ar" ? item.displayNameAr : item.displayNameEn}</SpaLink>{" "}<span>{item.status}</span></li>)}</ul>}
+            <header>
+              <h2 id="menu-items-title">{ar ? "العناصر" : "Items"}</h2>
+              {canManage ? (
+                <button onClick={onCreateItem} type="button">
+                  {ar ? "إنشاء عنصر" : "Create item"}
+                </button>
+              ) : null}
+            </header>
+            {items.length === 0 ? (
+              <p>{ar ? "لا توجد عناصر" : "No items"}</p>
+            ) : (
+              <ul>
+                {items.map((item) => (
+                  <li key={item.id}>
+                    <SpaLink href={`/menu/items/${item.id}/edit`}>
+                      {locale === "ar"
+                        ? item.displayNameAr
+                        : item.displayNameEn}
+                    </SpaLink>{" "}
+                    <span>{item.status}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
         </article>
       ) : (

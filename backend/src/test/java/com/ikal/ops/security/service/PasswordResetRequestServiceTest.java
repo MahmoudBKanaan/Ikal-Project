@@ -45,9 +45,9 @@ class PasswordResetRequestServiceTest {
     }
 
     @Test
-    void issuesAndEmailsShortLivedTokenForEligibleVerifiedLocalAccount() {
+    void issuesAndDeliversShortLivedTokenForRegisteredLocalAccountEvenBeforeEmailVerification() {
         UUID userId = UUID.randomUUID();
-        when(identityRepository.findByProviderAndEmailIgnoreCaseAndVerifiedTrue(
+        when(identityRepository.findByProviderAndEmailIgnoreCase(
                 LoginProvider.LOCAL_PASSWORD, "user@example.com")).thenReturn(Optional.of(identity));
         when(identity.getUserId()).thenReturn(userId);
         when(userRepository.findById(userId)).thenReturn(Optional.of(user));
@@ -66,7 +66,7 @@ class PasswordResetRequestServiceTest {
 
     @Test
     void unknownEmailReceivesSameAcceptedResponseWithoutCreatingToken() {
-        when(identityRepository.findByProviderAndEmailIgnoreCaseAndVerifiedTrue(
+        when(identityRepository.findByProviderAndEmailIgnoreCase(
                 LoginProvider.LOCAL_PASSWORD, "missing@example.com")).thenReturn(Optional.empty());
 
         assertThat(service.request("missing@example.com", null).accepted()).isTrue();
@@ -86,7 +86,7 @@ class PasswordResetRequestServiceTest {
                 identityRepository, userRepository, credentialRepository, tokenService,
                 tokenGenerator, Optional.empty(), Clock.fixed(NOW, ZoneOffset.UTC));
         UUID userId = UUID.randomUUID();
-        when(identityRepository.findByProviderAndEmailIgnoreCaseAndVerifiedTrue(
+        when(identityRepository.findByProviderAndEmailIgnoreCase(
                 LoginProvider.LOCAL_PASSWORD, "user@example.com")).thenReturn(Optional.of(identity));
         when(identity.getUserId()).thenReturn(userId);
         when(userRepository.findById(userId)).thenReturn(Optional.of(user));
@@ -129,7 +129,7 @@ class PasswordResetRequestServiceTest {
 
     private UUID arrangeUser(UserStatus status, boolean deleted, boolean hasCredential) {
         UUID userId = UUID.randomUUID();
-        org.mockito.Mockito.lenient().when(identityRepository.findByProviderAndEmailIgnoreCaseAndVerifiedTrue(
+        org.mockito.Mockito.lenient().when(identityRepository.findByProviderAndEmailIgnoreCase(
                 LoginProvider.LOCAL_PASSWORD, "user@example.com")).thenReturn(Optional.of(identity));
         org.mockito.Mockito.lenient().when(identity.getUserId()).thenReturn(userId);
         org.mockito.Mockito.lenient().when(userRepository.findById(userId)).thenReturn(Optional.of(user));

@@ -52,12 +52,12 @@ logout, terminal session failure, permission loss, and scope change.
 
 ## Panel ownership
 
-| Panel              | Owning API                            | Read permission            | Manage permission     | Status                  |
-| ------------------ | ------------------------------------- | -------------------------- | --------------------- | ----------------------- |
-| Profile            | `GET /api/v1/auth/session`            | Authenticated current user | None defined          | Available read-only     |
-| Notifications      | `GET /api/v1/notifications/templates` | `notification.read`        | `notification.manage` | Available by permission |
-| Sessions           | `POST /api/v1/auth/session/revoke-all` | Authenticated current user | Self-service action   | Available               |
-| Company settings   | None                                  | None                       | None                  | Explicitly unavailable  |
+| Panel            | Owning API                             | Read permission            | Manage permission     | Status                  |
+| ---------------- | -------------------------------------- | -------------------------- | --------------------- | ----------------------- |
+| Profile          | `GET /api/v1/auth/session`             | Authenticated current user | None defined          | Available read-only     |
+| Notifications    | `GET /api/v1/notifications/templates`  | `notification.read`        | `notification.manage` | Available by permission |
+| Sessions         | `POST /api/v1/auth/session/revoke-all` | Authenticated current user | Self-service action   | Available               |
+| Company settings | None                                   | None                       | None                  | Explicitly unavailable  |
 
 There is deliberately no monolithic `/settings` operation or umbrella permission.
 Every future panel must retain its owning domain API, permission, scope, cache,

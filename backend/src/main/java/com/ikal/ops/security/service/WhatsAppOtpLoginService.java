@@ -26,6 +26,7 @@ import java.util.UUID;
 import java.util.regex.Pattern;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.transaction.annotation.Transactional;
 
 /** WhatsApp OTP login for verified, active customer identities. */
@@ -44,6 +45,8 @@ public class WhatsAppOtpLoginService {
     private final CustomerRepository customerRepository;
     private final SecureRandom secureRandom;
     private final Clock clock;
+    private final Optional<LocalMobileSessionService> localMobileSessionService;
+    private final boolean discloseOtpLocally;
 
     @org.springframework.beans.factory.annotation.Autowired
     public WhatsAppOtpLoginService(
@@ -52,9 +55,12 @@ public class WhatsAppOtpLoginService {
             Optional<WhatsAppOtpSender> sender,
             UserIdentityRepository identityRepository,
             AppUserRepository userRepository,
-            CustomerRepository customerRepository) {
+            CustomerRepository customerRepository,
+            Optional<LocalMobileSessionService> localMobileSessionService,
+            @Value("${ikal.auth.local-otp.disclose-code-locally:false}") boolean discloseOtpLocally) {
         this(phoneNormalizer, otpService, sender, identityRepository, userRepository,
-                customerRepository, new SecureRandom(), Clock.systemUTC());
+                customerRepository, localMobileSessionService, discloseOtpLocally,
+                new SecureRandom(), Clock.systemUTC());
     }
 
     WhatsAppOtpLoginService(
@@ -66,12 +72,30 @@ public class WhatsAppOtpLoginService {
             CustomerRepository customerRepository,
             SecureRandom secureRandom,
             Clock clock) {
+        this(phoneNormalizer, otpService, sender, identityRepository, userRepository,
+                customerRepository, Optional.empty(), false, secureRandom, clock);
+    }
+
+    WhatsAppOtpLoginService(
+            PhoneOrderNumberNormalizationService phoneNormalizer,
+            OtpVerificationService otpService,
+            Optional<WhatsAppOtpSender> sender,
+            UserIdentityRepository identityRepository,
+            AppUserRepository userRepository,
+            CustomerRepository customerRepository,
+            Optional<LocalMobileSessionService> localMobileSessionService,
+            boolean discloseOtpLocally,
+            SecureRandom secureRandom,
+            Clock clock) {
         this.phoneNormalizer = Objects.requireNonNull(phoneNormalizer, "phoneNormalizer is required");
         this.otpService = Objects.requireNonNull(otpService, "otpService is required");
         this.sender = Objects.requireNonNull(sender, "sender is required");
         this.identityRepository = Objects.requireNonNull(identityRepository, "identityRepository is required");
         this.userRepository = Objects.requireNonNull(userRepository, "userRepository is required");
         this.customerRepository = Objects.requireNonNull(customerRepository, "customerRepository is required");
+        this.localMobileSessionService = Objects.requireNonNull(
+                localMobileSessionService, "localMobileSessionService is required");
+        this.discloseOtpLocally = discloseOtpLocally;
         this.secureRandom = Objects.requireNonNull(secureRandom, "secureRandom is required");
         this.clock = Objects.requireNonNull(clock, "clock is required");
     }
@@ -79,12 +103,16 @@ public class WhatsAppOtpLoginService {
     @Transactional
     public SaudiMobileLoginChallengeResponse request(String rawPhone, String ipAddress) {
         String phone = requireSaudiMobile(rawPhone);
-        WhatsAppOtpSender delivery = sender.orElseThrow(IntegrationException::providerUnavailable);
+        if (sender.isEmpty() && !discloseOtpLocally) throw IntegrationException.providerUnavailable();
         String rawOtp = "%06d".formatted(secureRandom.nextInt(1_000_000));
         Instant expiresAt = Instant.now(clock).plus(OTP_TTL);
         OtpVerification challenge = otpService.issue(phone, PURPOSE, rawOtp, expiresAt, ipAddress);
-        delivery.sendLoginOtp(phone, rawOtp);
-        return AuthMapper.INSTANCE.toOtpChallengeResponse(challenge);
+        sender.ifPresent(delivery -> delivery.sendLoginOtp(phone, rawOtp));
+        SaudiMobileLoginChallengeResponse response = AuthMapper.INSTANCE.toOtpChallengeResponse(challenge);
+        return discloseOtpLocally
+                ? new SaudiMobileLoginChallengeResponse(
+                        response.verificationId(), response.expiresAt(), rawOtp)
+                : response;
     }
 
     @Transactional
@@ -114,7 +142,14 @@ public class WhatsAppOtpLoginService {
         AppUser authenticated = user.get();
         authenticated.recordLogin(Instant.now(clock));
         userRepository.save(authenticated);
-        return AuthMapper.INSTANCE.toCustomerLoginResponse(authenticated, customer.get(), false);
+        CustomerLoginResponse login = AuthMapper.INSTANCE.toCustomerLoginResponse(
+                authenticated, customer.get(), false);
+        return localMobileSessionService.flatMap(service -> service.issue(authenticated.getId()))
+                .map(session -> new CustomerLoginResponse(
+                        login.userId(), login.customerId(), login.ikalCompanyId(), false,
+                        session.accessToken(), session.refreshToken(), session.tokenType(),
+                        session.accessTokenExpiresAt(), session.refreshTokenExpiresAt()))
+                .orElse(login);
     }
 
     private String requireSaudiMobile(String rawPhone) {

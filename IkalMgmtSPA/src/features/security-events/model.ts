@@ -1,6 +1,9 @@
 import type { UtcInstant } from "@shared/api/adapters/date-time";
 import { parseUtcInstant } from "@shared/api/adapters/date-time";
-import { extendedScopeQueryDimensions, type CurrentScope } from "@shared/scope/current-scope";
+import {
+  extendedScopeQueryDimensions,
+  type CurrentScope,
+} from "@shared/scope/current-scope";
 
 export const securityEventPermissions = Object.freeze({
   read: "audit.security.read",

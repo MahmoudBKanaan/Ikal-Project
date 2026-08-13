@@ -12,6 +12,27 @@ public interface AppUserRepository extends JpaRepository<AppUser, UUID> {
 
     boolean existsByEmailIgnoreCaseAndDeletedAtIsNull(String email);
 
+    boolean existsByDisplayNameIgnoreCaseAndUserTypeAndDeletedAtIsNull(
+            String displayName, com.ikal.ops.security.domain.UserType userType);
+
+    boolean existsByPhoneAndUserTypeAndDeletedAtIsNull(
+            String phone, com.ikal.ops.security.domain.UserType userType);
+
+    @Query("""
+            select appUser
+            from AppUser appUser
+            where appUser.userType = com.ikal.ops.security.domain.UserType.CUSTOMER
+              and appUser.deletedAt is null
+              and (lower(appUser.email) = lower(:identifier)
+                   or (:canonicalPhone is not null
+                       and appUser.phone = :canonicalPhone)
+                   or appUser.normalizedSearchText = :normalizedName)
+            """)
+    List<AppUser> findCustomerLoginCandidates(
+            @Param("identifier") String identifier,
+            @Param("canonicalPhone") String canonicalPhone,
+            @Param("normalizedName") String normalizedName);
+
     @Query("""
             select appUser
             from AppUser appUser

@@ -15,6 +15,11 @@ import org.springframework.data.repository.query.Param;
 
 public interface OutletRepository extends JpaRepository<Outlet, UUID>, JpaSpecificationExecutor<Outlet> {
 
+    List<Outlet> findAllByBrandIdAndStatusAndDeletedAtIsNullOrderByNameEnAsc(
+            UUID brandId, OutletStatus status);
+
+    boolean existsByBrandIdAndDefaultOutletTrueAndDeletedAtIsNull(UUID brandId);
+
     @Query("""
             select outlet
             from Outlet outlet

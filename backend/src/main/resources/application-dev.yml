@@ -59,6 +59,16 @@ ikal:
     base-path: /api/v1
     audience: ${OIDC_AUDIENCE:ikal-ops-api-dev}
   auth:
+    registration:
+      require-email-verification: false
+    local-mobile-sessions:
+      enabled: true
+      secret: ${LOCAL_MOBILE_SESSION_SECRET:ikal-dev-mobile-session-secret-change-before-shared-use}
+      access-token-ttl: PT15M
+    password-reset:
+      disclose-token-locally: true
+    local-otp:
+      disclose-code-locally: true
     mfa:
       # Development-only exemption for the seeded local administrator.
       # Staging and production retain the privileged-user MFA requirement.

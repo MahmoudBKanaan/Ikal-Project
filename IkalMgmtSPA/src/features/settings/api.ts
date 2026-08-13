@@ -73,7 +73,9 @@ export async function revokeAllCurrentUserSessions(
   ).data;
 }
 
-function adaptNotificationTemplate(value: unknown): NotificationTemplateViewModel {
+function adaptNotificationTemplate(
+  value: unknown,
+): NotificationTemplateViewModel {
   const item = record(value, "notification template");
   return Object.freeze({
     id: text(item["id"], "template.id"),

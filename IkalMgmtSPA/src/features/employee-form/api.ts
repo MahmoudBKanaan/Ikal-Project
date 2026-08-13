@@ -32,7 +32,8 @@ async function writeEmployee(
 ) {
   return (
     await apiRequest({
-      operationKey: method === "POST" ? "hr.employees.create" : "hr.employees.update",
+      operationKey:
+        method === "POST" ? "hr.employees.create" : "hr.employees.update",
       path,
       locale,
       method,
@@ -76,17 +77,43 @@ export async function loadEmployeeRelationshipOptions(
     return Array.from(list as readonly unknown[]);
   };
   const [legalEntities, brands] = await Promise.all([
-    apiRequest({ operationKey: "hr.employee-options.legal-entities", path: `/api/v1/legal-entities?${suffix}`, locale, parseData: parse, retryMode: "safe-read", ...(signal === undefined ? {} : { signal }) }),
-    apiRequest({ operationKey: "hr.employee-options.brands", path: `/api/v1/brands?${suffix}`, locale, parseData: parse, retryMode: "safe-read", ...(signal === undefined ? {} : { signal }) }),
+    apiRequest({
+      operationKey: "hr.employee-options.legal-entities",
+      path: `/api/v1/legal-entities?${suffix}`,
+      locale,
+      parseData: parse,
+      retryMode: "safe-read",
+      ...(signal === undefined ? {} : { signal }),
+    }),
+    apiRequest({
+      operationKey: "hr.employee-options.brands",
+      path: `/api/v1/brands?${suffix}`,
+      locale,
+      parseData: parse,
+      retryMode: "safe-read",
+      ...(signal === undefined ? {} : { signal }),
+    }),
   ]);
   const option = (value: unknown, kind: "legal" | "brand") => {
-    if (typeof value !== "object" || value === null) throw new Error("Invalid relationship option");
+    if (typeof value !== "object" || value === null)
+      throw new Error("Invalid relationship option");
     const source = value as Record<string, unknown>;
     const id = source["id"];
     const labelAr = kind === "legal" ? source["legalNameAr"] : source["nameAr"];
     const labelEn = kind === "legal" ? source["legalNameEn"] : source["nameEn"];
-    if (typeof id !== "string" || typeof labelAr !== "string" || typeof labelEn !== "string") throw new Error("Invalid relationship option");
-    return { id, labelAr, labelEn, active: source["status"] === "ACTIVE", parentId: null };
+    if (
+      typeof id !== "string" ||
+      typeof labelAr !== "string" ||
+      typeof labelEn !== "string"
+    )
+      throw new Error("Invalid relationship option");
+    return {
+      id,
+      labelAr,
+      labelEn,
+      active: source["status"] === "ACTIVE",
+      parentId: null,
+    };
   };
   return {
     legalEntities: legalEntities.data.map((value) => option(value, "legal")),

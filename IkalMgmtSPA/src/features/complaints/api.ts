@@ -130,10 +130,17 @@ export async function loadComplaintDetail(
 }
 
 export type ComplaintMutation =
-  | { readonly action: "reply"; readonly body: string; readonly customerVisible: boolean }
+  | {
+      readonly action: "reply";
+      readonly body: string;
+      readonly customerVisible: boolean;
+    }
   | { readonly action: "assign"; readonly assigneeUserId: string }
   | { readonly action: "unassign" }
-  | { readonly action: "resolve" | "reject" | "close"; readonly reason: string };
+  | {
+      readonly action: "resolve" | "reject" | "close";
+      readonly reason: string;
+    };
 
 export async function mutateComplaint(
   locale: ApiLocale,
@@ -159,10 +166,10 @@ export async function mutateComplaint(
   }
   const body =
     mutation.action === "assign"
-        ? { assigneeUserId: mutation.assigneeUserId }
-        : mutation.action === "unassign"
-          ? undefined
-          : { reason: mutation.reason };
+      ? { assigneeUserId: mutation.assigneeUserId }
+      : mutation.action === "unassign"
+        ? undefined
+        : { reason: mutation.reason };
   return (
     await apiRequest({
       operationKey: `complaints.${mutation.action}`,

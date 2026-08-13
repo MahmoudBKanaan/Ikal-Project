@@ -325,7 +325,7 @@ class RepositoryHygieneTest {
         String fileName = path.substring(path.lastIndexOf('/') + 1);
         String lowerName = fileName.toLowerCase(Locale.ROOT);
 
-        if (fileName.equals(".env.example") || path.endsWith("/.env.example")) {
+        if (fileName.endsWith(".example") && fileName.startsWith(".env")) {
             return false;
         }
 

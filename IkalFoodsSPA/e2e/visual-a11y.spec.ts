@@ -15,16 +15,19 @@ async function assertNoHorizontalOverflow(page: Page, maxWidth: number): Promise
 }
 
 async function isPublicShellReady(page: Page): Promise<boolean> {
-  return page.locator('[data-shell="public"]').isVisible().catch(() => false);
+  return page
+    .locator('[data-shell="public"]')
+    .isVisible()
+    .catch(() => false);
 }
 
 /** Design-system gallery only — not the generic route error boundary h1. */
 async function gotoDesignSystem(page: Page): Promise<void> {
   await page.goto('/__design-system');
   // Gallery also embeds a sample legal h1; match the page title explicitly.
-  await expect(
-    page.getByRole('heading', { name: /Ikal Heritage Premium/i }),
-  ).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole('heading', { name: /Ikal Heritage Premium/i })).toBeVisible({
+    timeout: 15_000,
+  });
   await expect(page.getByRole('heading', { name: /Live token inventory/i })).toBeVisible();
 }
 
@@ -32,9 +35,9 @@ async function gotoDesignSystem(page: Page): Promise<void> {
  * Measures visible interactive targets. Skips zero-size, aria-hidden, and
  * visually hidden file inputs that are operated via a labelled control.
  */
-async function collectUndersizedTargets(page: Page): Promise<
-  readonly { label: string; width: number; height: number }[]
-> {
+async function collectUndersizedTargets(
+  page: Page,
+): Promise<readonly { label: string; width: number; height: number }[]> {
   return page.evaluate((minSize) => {
     const selector = [
       'a[href]',
@@ -177,8 +180,12 @@ test.describe('W-004 visible keyboard focus without decorative borders', () => {
     expect(fieldFocus.outlineStyle).not.toBe('none');
     expect(Number.parseFloat(fieldFocus.outlineWidth)).toBeGreaterThan(0);
 
-    const borderWidth = await filledButton.evaluate((element) => getComputedStyle(element).borderWidth);
-    const borderStyle = await filledButton.evaluate((element) => getComputedStyle(element).borderStyle);
+    const borderWidth = await filledButton.evaluate(
+      (element) => getComputedStyle(element).borderWidth,
+    );
+    const borderStyle = await filledButton.evaluate(
+      (element) => getComputedStyle(element).borderStyle,
+    );
     expect(
       borderStyle === 'none' || borderWidth === '0px' || Number.parseFloat(borderWidth) <= 1,
     ).toBe(true);
@@ -196,29 +203,29 @@ test.describe('W-005 focus order RTL and LTR', () => {
     await navigation.scrollIntoViewIfNeeded();
     await expect(navigation).toBeVisible();
 
-    const labels = await navigation.locator('.m3-navigation-destination').evaluateAll((elements) =>
-      elements.map((element) => element.textContent?.trim() ?? ''),
-    );
+    const labels = await navigation
+      .locator('.m3-navigation-destination')
+      .evaluateAll((elements) => elements.map((element) => element.textContent?.trim() ?? ''));
     expect(labels.length).toBeGreaterThanOrEqual(3);
     const rtlDomOrder = [...labels];
 
-    const rtlXs = await navigation.locator('.m3-navigation-destination').evaluateAll((elements) =>
-      elements.map((element) => element.getBoundingClientRect().x),
-    );
+    const rtlXs = await navigation
+      .locator('.m3-navigation-destination')
+      .evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect().x));
     expect(rtlXs[0]).toBeGreaterThan(rtlXs[rtlXs.length - 1] ?? Number.NEGATIVE_INFINITY);
 
     await page.evaluate(() => {
       document.documentElement.dir = 'ltr';
     });
 
-    const ltrLabels = await navigation.locator('.m3-navigation-destination').evaluateAll((elements) =>
-      elements.map((element) => element.textContent?.trim() ?? ''),
-    );
+    const ltrLabels = await navigation
+      .locator('.m3-navigation-destination')
+      .evaluateAll((elements) => elements.map((element) => element.textContent?.trim() ?? ''));
     expect(ltrLabels).toEqual(rtlDomOrder);
 
-    const ltrXs = await navigation.locator('.m3-navigation-destination').evaluateAll((elements) =>
-      elements.map((element) => element.getBoundingClientRect().x),
-    );
+    const ltrXs = await navigation
+      .locator('.m3-navigation-destination')
+      .evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect().x));
     expect(ltrXs[0]).toBeLessThan(ltrXs[ltrXs.length - 1] ?? Number.POSITIVE_INFINITY);
   });
 });
@@ -242,7 +249,9 @@ test.describe('W-006 no keyboard traps on overlays and disclosures', () => {
       focusedInside.push(
         await page.evaluate(() => {
           const dialog = document.querySelector('[role="dialog"]');
-          return Boolean(dialog && document.activeElement && dialog.contains(document.activeElement));
+          return Boolean(
+            dialog && document.activeElement && dialog.contains(document.activeElement),
+          );
         }),
       );
     }
@@ -321,7 +330,10 @@ test.describe('W-007 intentional focus and announcements', () => {
   }) => {
     await page.goto('/');
     if (!(await isPublicShellReady(page))) {
-      test.skip(true, 'Public shell not available — RouteFocusManager covered by routes-shells when API is up.');
+      test.skip(
+        true,
+        'Public shell not available — RouteFocusManager covered by routes-shells when API is up.',
+      );
       return;
     }
 
@@ -373,7 +385,9 @@ test.describe('W-008 landmarks, headings, links and buttons', () => {
     await expect(
       page.getByRole('navigation', { name: /التنقل الرئيسي|Main navigation/i }),
     ).toBeVisible();
-    expect(await page.locator('h1').count()).toBe(1);
+    const pageHeading = page.locator('h1');
+    await expect(pageHeading).toHaveCount(1);
+    await expect(pageHeading).toBeVisible();
   });
 });
 
@@ -422,14 +436,18 @@ test.describe('W-010 status uses text and icons beyond color', () => {
     for (const state of ['success', 'information', 'warning', 'error'] as const) {
       const message = page.locator(`.state-message[data-state="${state}"]`).first();
       await message.scrollIntoViewIfNeeded();
-      await expect(message.locator('.material-symbols-rounded, .ikal-icon, [class*="icon"]').first()).toBeVisible();
+      await expect(
+        message.locator('.material-symbols-rounded, .ikal-icon, [class*="icon"]').first(),
+      ).toBeVisible();
       const text = (await message.innerText()).trim();
       expect(text.length).toBeGreaterThan(0);
       expect(text.toLowerCase()).toContain(state);
     }
 
     // Non-neutral badges pair default tone icons with labels.
-    const badges = page.locator('.m3-badge[data-tone="success"], .m3-status-label[data-tone="success"]');
+    const badges = page.locator(
+      '.m3-badge[data-tone="success"], .m3-status-label[data-tone="success"]',
+    );
     if ((await badges.count()) > 0) {
       const badge = badges.first();
       await expect(badge.locator('.m3-badge__label, .m3-status-label')).toBeVisible();
@@ -466,7 +484,14 @@ test.describe('W-011 tonal surfaces and elevation without persistent borders', (
         styles.borderStyle === 'none' || styles.borderTopWidth === '0px',
         `surface ${kind} must not use a persistent decorative border`,
       ).toBe(true);
-      if (kind === 'card' || kind === 'sheet' || kind === 'dialog' || kind === 'menu' || kind === 'sticky' || kind === 'navigation') {
+      if (
+        kind === 'card' ||
+        kind === 'sheet' ||
+        kind === 'dialog' ||
+        kind === 'menu' ||
+        kind === 'sticky' ||
+        kind === 'navigation'
+      ) {
         expect(styles.boxShadow === 'none' ? '' : styles.boxShadow).not.toBe('');
       }
     }

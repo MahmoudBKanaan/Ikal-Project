@@ -113,6 +113,7 @@ export function HomeRoute() {
       {/* N-003 / N-011: single h1 from hero or page title */}
       {pageOk && projection?.hero ? (
         <HeroSection
+          className="home-route__hero"
           headingLevel={1}
           mediaAlt={projection.hero.mediaAlt}
           mediaSrc={projection.hero.mediaSrc}

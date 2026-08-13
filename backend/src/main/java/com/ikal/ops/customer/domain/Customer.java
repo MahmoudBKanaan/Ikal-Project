@@ -40,6 +40,9 @@ public class Customer extends IkalScopedEntity {
     @Column(name = "email", length = 255)
     private String email;
 
+    @Column(name = "profile_image_file_id")
+    private UUID profileImageFileId;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 50)
     private CustomerStatus status;
@@ -65,6 +68,10 @@ public class Customer extends IkalScopedEntity {
         refreshNormalizedSearchText();
         this.phone = updatedPhone;
         this.email = updatedEmail;
+    }
+
+    public void replaceProfileImage(UUID fileId) {
+        this.profileImageFileId = Objects.requireNonNull(fileId, "fileId is required");
     }
 
     public void attachAppUser(UUID appUserId) {
@@ -105,6 +112,7 @@ public class Customer extends IkalScopedEntity {
     public String getPhone() { return phone; }
     public String getNormalizedPhoneSearchText() { return normalizedPhoneSearchText; }
     public String getEmail() { return email; }
+    public UUID getProfileImageFileId() { return profileImageFileId; }
     public CustomerStatus getStatus() { return status; }
     public boolean isActive() { return status == CustomerStatus.ACTIVE; }
     public boolean isBlocked() { return status == CustomerStatus.BLOCKED; }

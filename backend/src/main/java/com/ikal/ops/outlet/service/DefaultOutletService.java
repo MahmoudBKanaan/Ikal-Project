@@ -85,6 +85,9 @@ public class DefaultOutletService implements OutletService {
                 command.addressAr(),
                 command.latitude(),
                 command.longitude());
+        if (!outletRepository.existsByBrandIdAndDefaultOutletTrueAndDeletedAtIsNull(brand.getId())) {
+            outlet.makeDefault();
+        }
 
         Outlet saved = outletRepository.save(outlet);
         audit(saved, user, "outlet.created");
@@ -116,6 +119,9 @@ public class DefaultOutletService implements OutletService {
                 command.latitude(),
                 command.longitude());
         if (command.status() != null) {
+            if (outlet.isDefaultOutlet() && command.status() == OutletStatus.INACTIVE) {
+                throw new IllegalStateException("The default outlet must remain active");
+            }
             outlet.changeStatus(command.status(), command.statusReason());
         }
 

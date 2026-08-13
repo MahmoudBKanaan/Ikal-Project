@@ -46,7 +46,13 @@ export function MenuListRuntimePage(props: {
     return () => {
       controller.abort();
     };
-  }, [props.locale, props.scope.brand?.id, props.session, refreshGeneration, mutationGeneration]);
+  }, [
+    props.locale,
+    props.scope.brand?.id,
+    props.session,
+    refreshGeneration,
+    mutationGeneration,
+  ]);
   const mutate = async (action: () => Promise<unknown>) => {
     setState({ kind: "submitting" });
     try {
@@ -57,7 +63,10 @@ export function MenuListRuntimePage(props: {
     }
   };
   const promptNames = (menuId?: string) => {
-    const current = state.kind === "success" ? state.menus.find((menu) => menu.id === menuId) : undefined;
+    const current =
+      state.kind === "success"
+        ? state.menus.find((menu) => menu.id === menuId)
+        : undefined;
     const nameEn = window.prompt("English name", current?.name.en ?? "");
     if (nameEn === null || nameEn.trim() === "") return null;
     const nameAr = window.prompt("الاسم بالعربية", current?.name.ar ?? "");
@@ -72,22 +81,30 @@ export function MenuListRuntimePage(props: {
       onCreate={() => {
         const names = promptNames();
         const brandId = props.scope.brand?.id;
-        if (names && brandId) void mutate(() => createMenu(props.locale, { brandId, ...names }));
+        if (names && brandId)
+          void mutate(() => createMenu(props.locale, { brandId, ...names }));
       }}
       onUpdate={(menuId) => {
         const names = promptNames(menuId);
         if (names) void mutate(() => updateMenu(props.locale, menuId, names));
       }}
-      onActivate={(menuId) => void mutate(() => changeMenuStatus(props.locale, menuId, true))}
+      onActivate={(menuId) =>
+        void mutate(() => changeMenuStatus(props.locale, menuId, true))
+      }
       onDeactivate={(menuId) => {
         const reason = window.prompt("Deactivation reason");
-        if (reason?.trim()) void mutate(() => changeMenuStatus(props.locale, menuId, false, reason.trim()));
+        if (reason?.trim())
+          void mutate(() =>
+            changeMenuStatus(props.locale, menuId, false, reason.trim()),
+          );
       }}
     />
   );
 }
 
-function mutationFailure(error: unknown): Exclude<MenuListState["kind"], "success"> {
+function mutationFailure(
+  error: unknown,
+): Exclude<MenuListState["kind"], "success"> {
   const kind = runtimeFailureKind(error);
   return kind === "not-found" ? "integration-error" : kind;
 }

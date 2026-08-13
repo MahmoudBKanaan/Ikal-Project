@@ -21,9 +21,16 @@ export function ContentRuntimePage(props: {
   const [generation, setGeneration] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const canReadContactMessages =
-    props.session?.effectivePermissions.includes("content.contact_message.read") ?? false;
+    props.session?.effectivePermissions.includes(
+      "content.contact_message.read",
+    ) ?? false;
   const result = useBackendResource(
-    JSON.stringify([props.locale, props.scope, canReadContactMessages, generation]),
+    JSON.stringify([
+      props.locale,
+      props.scope,
+      canReadContactMessages,
+      generation,
+    ]),
     async (signal) => {
       const [pages, contactMessages] = await Promise.all([
         loadContentPages(props.locale, signal),
@@ -53,11 +60,21 @@ export function ContentRuntimePage(props: {
   return (
     <PublicContentPage
       {...props}
-      canManage={props.session?.effectivePermissions.includes("content.manage") ?? false}
-      contactMessages={result.kind === "success" ? result.value.contactMessages : []}
-      onCreate={(body: ContentPageWriteRequest) => mutate(() => createContentPage(props.locale, body))}
-      onPublish={(pageId) => mutate(() => publishContentPage(props.locale, pageId))}
-      onUpdate={(pageId, body) => mutate(() => updateContentPage(props.locale, pageId, body))}
+      canManage={
+        props.session?.effectivePermissions.includes("content.manage") ?? false
+      }
+      contactMessages={
+        result.kind === "success" ? result.value.contactMessages : []
+      }
+      onCreate={(body: ContentPageWriteRequest) =>
+        mutate(() => createContentPage(props.locale, body))
+      }
+      onPublish={(pageId) =>
+        mutate(() => publishContentPage(props.locale, pageId))
+      }
+      onUpdate={(pageId, body) =>
+        mutate(() => updateContentPage(props.locale, pageId, body))
+      }
       submitting={submitting}
       state={state}
     />

@@ -6,7 +6,7 @@ export const catalogAssets = {
   checkoutBackground: require('../../../Assests/Background/Background02.png'),
   paymentBackground: require('../../../Assests/Background/Background04.png'),
   orderBackground: require('../../../Assests/Background/Background05.png'),
-  profileBackground: require('../../../Assests/Background/Background08.png'),
+  profileBackground: require('../../../Assests/Background/Background05.png'),
   settingsBackground: require('../../../Assests/Background/Background08.png'),
   historyBackground: require('../../../Assests/Background/Background04.png'),
   rewardsBackground: require('../../../Assests/Background/Background08.png'),
@@ -20,7 +20,7 @@ export const catalogAssets = {
   locationGuest: require('../../../Assests/07 LocatinoScreen/Icons-06.webp'),
   logo: require('../../../Assests/08 HomeScreen/Logo-01.webp'),
   search: require('../../../Assests/08 HomeScreen/Icons-01.webp'),
-  cart: require('../../../Assests/08 HomeScreen/Icons-03.webp'),
+  cart: require('../../../Assests/CartIcon.webp'),
   categories: [
     require('../../../Assests/08 HomeScreen/Icons-02.webp'),
     require('../../../Assests/08 HomeScreen/Icons-04.webp'),
@@ -68,7 +68,8 @@ export const catalogAssets = {
   receipt: require('../../../Assests/ReceiptIcon-01.webp'),
   support: require('../../../Assests/SupportIcon-01.webp'),
   mada: require('../../../Assests/MadaIcon-01.webp'),
-  profileAvatar: require('../../../Assests/04 NewAccountScreen/Icons-05.webp'),
+  profileAvatar: require('../../../Assests/18 ProfileScreen/ProfileAvatar3D.png'),
+  profileOrderImage: require('../../../Assests/08 HomeScreen/ItemImage-03.webp'),
   paymentResultDelivery: require('../../../Assests/DeliverIcon-01.webp'),
   orderStatus: [
     require('../../../Assests/17 OrderDetailsScreen/Icons-01.webp'),

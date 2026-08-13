@@ -1,0 +1,74 @@
+source_id,category_en,category_ar,name_ar,name_en,price_sar,calories_kcal,image_path
+1,Drinks,المشروبات,قهوة اليوم,Hot Coffee,11,5,/catalog/luqma/images/01.webp
+2,Drinks,المشروبات,V60 حار,Hot V60,19,5,/catalog/luqma/images/02.webp
+3,Drinks,المشروبات,V60 بارد,Cold V60,20,5,/catalog/luqma/images/03.webp
+4,Drinks,المشروبات,اسبرسو,Espresso,11,5,/catalog/luqma/images/04.webp
+5,Drinks,المشروبات,فريدو اسبرسو,Fredo Espresso,16,60,/catalog/luqma/images/05.webp
+6,Drinks,المشروبات,امريكانو,Americano,15,10,/catalog/luqma/images/06.webp
+7,Drinks,المشروبات,امريكانو أيس,Iced Americano,16,10,/catalog/luqma/images/07.webp
+8,Drinks,المشروبات,ميكاتو,Macchiato,12,25,/catalog/luqma/images/08.webp
+9,Drinks,المشروبات,فلات وايت,Flat White,16,140,/catalog/luqma/images/09.webp
+10,Drinks,المشروبات,كورتادو,Cortado,15,70,/catalog/luqma/images/10.webp
+11,Drinks,المشروبات,كابتشينو,Cappuccino,16,120,/catalog/luqma/images/11.webp
+12,Drinks,المشروبات,لاتيه,Latte,17,190,/catalog/luqma/images/12.webp
+13,Drinks,المشروبات,اسبانيش لاتيه,Spanish Latte,18,280,/catalog/luqma/images/13.webp
+14,Drinks,المشروبات,شوكولاته ساخنة,Hot Chocolate,20,300,/catalog/luqma/images/14.webp
+15,Drinks,المشروبات,الماتشا,Matcha,18,220,/catalog/luqma/images/15.webp
+16,Drinks,المشروبات,قهوة تركي,Turkish Coffee,12,40,/catalog/luqma/images/16.webp
+17,Drinks,المشروبات,شاي أحمر,Red Tea,7,5,/catalog/luqma/images/17.webp
+18,Drinks,المشروبات,براد شاي أحمر,Red Tea Pot,28,15,/catalog/luqma/images/18.webp
+19,Drinks,المشروبات,شاي أخضر,Green Tea,7,5,/catalog/luqma/images/19.webp
+20,Drinks,المشروبات,براد شاي أخضر,Green Tea Pot,28,15,/catalog/luqma/images/20.webp
+21,Drinks,المشروبات,قهوة سعودية,Saudi Coffee,8,10,/catalog/luqma/images/21.webp
+22,Drinks,المشروبات,دلة قهوة سعودية,Saudi Coffee Pot,28,80,/catalog/luqma/images/22.webp
+23,Meals & Sandwiches,الوجبات والساندويتشات,كلوب ساندوتش,Club Sandwich,26,650,/catalog/luqma/images/23.webp
+24,Meals & Sandwiches,الوجبات والساندويتشات,كاساديا,Quesadilla,27,700,/catalog/luqma/images/24.webp
+25,Meals & Sandwiches,الوجبات والساندويتشات,برجر لحم,Meat Burger,29,650,/catalog/luqma/images/25.webp
+26,Meals & Sandwiches,الوجبات والساندويتشات,برجر دجاج,Chicken Burger,27,550,/catalog/luqma/images/26.webp
+27,Meals & Sandwiches,الوجبات والساندويتشات,كباب لحم,Meat Kebab,24,500,/catalog/luqma/images/27.webp
+28,Meals & Sandwiches,الوجبات والساندويتشات,كباب دجاج,Chicken Kebab,23,450,/catalog/luqma/images/28.webp
+29,Meals & Sandwiches,الوجبات والساندويتشات,أوصال دجاج,Chicken Awsal,24,480,/catalog/luqma/images/29.webp
+30,Meals & Sandwiches,الوجبات والساندويتشات,فاهيتا,Fajita,24,550,/catalog/luqma/images/30.webp
+31,Meals & Sandwiches,الوجبات والساندويتشات,ساندوتش بحري,Seafood Sandw.,29,520,/catalog/luqma/images/31.webp
+32,Meals & Sandwiches,الوجبات والساندويتشات,فرنش فرايز,French Fries,16,450,/catalog/luqma/images/32.webp
+33,Desserts,الحلى,تيراميسو,Tiramisu,27,450,/catalog/luqma/images/33.webp
+34,Desserts,الحلى,تشيزكيك,Cheesecake,28,500,/catalog/luqma/images/34.webp
+35,Desserts,الحلى,أوريو كيك,Oreo Cake,26,550,/catalog/luqma/images/35.webp
+36,Desserts,الحلى,أم علي,Umm Ali,20,500,/catalog/luqma/images/36.webp
+37,Desserts,الحلى,سبرنج رول,Spring Roll,15,360,/catalog/luqma/images/37.webp
+38,Juice,العصائر,برتقال,Orange Juice,18,160,/catalog/luqma/images/38.webp
+39,Juice,العصائر,مانجو,Mango Juice,18,220,/catalog/luqma/images/39.webp
+40,Juice,العصائر,فراولة,Strawberry Juice,18,180,/catalog/luqma/images/40.webp
+41,Juice,العصائر,ليمون نعناع,Lemon Mint,14,180,/catalog/luqma/images/41.webp
+42,Juice,العصائر,موهيتو,Mojito,15,170,/catalog/luqma/images/42.webp
+43,Juice,العصائر,باشن فروت ماهيتو,Passion Fruit Mojito,17,140,/catalog/luqma/images/43.webp
+44,Juice,العصائر,كوكتيل,Cocktail,22,220,/catalog/luqma/images/44.webp
+45,Appetizers,مقبلات,سلطة سيزر,Caesar Salad,25,450,/catalog/luqma/images/45.webp
+46,Appetizers,مقبلات,حمص,Hummus,21,350,/catalog/luqma/images/46.webp
+47,Appetizers,مقبلات,فتوش,Fatoosh,20,180,/catalog/luqma/images/47.webp
+48,Appetizers,مقبلات,متبل,Mutabbal,18,250,/catalog/luqma/images/48.webp
+49,Appetizers,مقبلات,سلطة خضراء,Green Salad,18,120,/catalog/luqma/images/49.webp
+50,Appetizers,مقبلات,مقبلات متنوعة,Appetizers Mix,28,650,/catalog/luqma/images/50.webp
+51,Appetizers,مقبلات,سمبوسة جبن,Sambosa Cheese,15,140,/catalog/luqma/images/51.webp
+52,Appetizers,مقبلات,سمبوسة دجاج,Sambosa Chicken,20,130,/catalog/luqma/images/52.webp
+53,Stews,الإيدامات,مصقعة,Moussaka,30,250,/catalog/luqma/images/53.webp
+54,Stews,الإيدامات,إيدام بامية,Okra Stew,38,180,/catalog/luqma/images/54.webp
+55,Soup & Rice,الشوربة والأرز,شوربة الكريمة بالدجاج,Chicken Cream Soup,25,300,/catalog/luqma/images/55.webp
+56,Soup & Rice,الشوربة والأرز,ريزيتو,Risotto,34,650,/catalog/luqma/images/56.webp
+57,Soup & Rice,الشوربة والأرز,رز أبيض,White Rice,12,260,/catalog/luqma/images/57.webp
+58,Grilled,مشوي,مشاوي مشكل,Mixed Grill,82,950,/catalog/luqma/images/58.webp
+59,Grilled,مشوي,ريش,Lamb Chops,55,350,/catalog/luqma/images/59.webp
+60,Grilled,مشوي,كباب لحم,Beef Kebab,38,500,/catalog/luqma/images/60.webp
+61,Grilled,مشوي,كباب دجاج,Chicken Kebab,35,450,/catalog/luqma/images/61.webp
+62,Grilled,مشوي,أوصال دجاج,Chicken Awsal,38,480,/catalog/luqma/images/62.webp
+63,Grilled,مشوي,برياني دجاج,Chicken Biryani,37,600,/catalog/luqma/images/63.webp
+64,Grilled,مشوي,سمك فيليه,Fish Fillet,45,450,/catalog/luqma/images/64.webp
+65,Grilled,مشوي,سلمون,Salmon,60,200,/catalog/luqma/images/65.webp
+66,Pasta & Pizza,باستا وبيتزا,لازانيا لحم,Beef Lasagna,38,850,/catalog/luqma/images/66.webp
+67,Pasta & Pizza,باستا وبيتزا,فتوتشيني دجاج,Chicken Fettuccine,36,900,/catalog/luqma/images/67.webp
+68,Pasta & Pizza,باستا وبيتزا,سباغيتي بولونيز,Spaghetti Bolognese,36,800,/catalog/luqma/images/68.webp
+69,Pasta & Pizza,باستا وبيتزا,باستا بحري,Sea Pasta,42,750,/catalog/luqma/images/69.webp
+70,Pasta & Pizza,باستا وبيتزا,بيتزا مارغاريتا,Margherita Pizza,28,700,/catalog/luqma/images/70.webp
+71,Pasta & Pizza,باستا وبيتزا,بيتزا بيبروني,Pepperoni Pizza,32,850,/catalog/luqma/images/71.webp
+72,Pasta & Pizza,باستا وبيتزا,بيتزا خضروات,Vegetable Pizza,29,650,/catalog/luqma/images/72.webp
+73,Pasta & Pizza,باستا وبيتزا,بيتزا سوبريم دجاج,Chicken Supreme Pizza,34,900,/catalog/luqma/images/73.webp

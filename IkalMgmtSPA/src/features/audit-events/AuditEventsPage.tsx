@@ -27,7 +27,7 @@ export function AuditEventsPage({
   readonly onCloseDetail?: () => void;
   readonly onSearch?: (filters: AuditViewerSearchInput) => void;
   readonly onSupportReference?: (requestId: string) => void;
-  readonly onSelect?: (eventId:string)=>void;
+  readonly onSelect?: (eventId: string) => void;
 }) {
   const ar = locale === "ar";
   void scope;
@@ -127,14 +127,24 @@ export function AuditEventsPage({
               </thead>
               <tbody>
                 {state.events.map((event) => (
-                  <AuditEventRow event={event} key={event.id} locale={locale} {...(onSelect ? { onSelect } : {})} />
+                  <AuditEventRow
+                    event={event}
+                    key={event.id}
+                    locale={locale}
+                    {...(onSelect ? { onSelect } : {})}
+                  />
                 ))}
               </tbody>
             </table>
           </div>
           <div className="audit-events-cards">
             {state.events.map((event) => (
-              <AuditEventCard event={event} key={event.id} locale={locale} {...(onSelect ? { onSelect } : {})} />
+              <AuditEventCard
+                event={event}
+                key={event.id}
+                locale={locale}
+                {...(onSelect ? { onSelect } : {})}
+              />
             ))}
           </div>
         </>
@@ -208,7 +218,7 @@ function AuditEventRow({
 }: {
   readonly event: AuditEventViewModel;
   readonly locale: "ar" | "en";
-  readonly onSelect?:(id:string)=>void;
+  readonly onSelect?: (id: string) => void;
 }) {
   return (
     <tr>
@@ -223,7 +233,11 @@ function AuditEventRow({
       <td>
         <bdi>{event.requestId ?? "—"}</bdi>
       </td>
-      <td><button type="button" onClick={()=>onSelect?.(event.id)}>{locale==="ar"?"التفاصيل":"Details"}</button></td>
+      <td>
+        <button type="button" onClick={() => onSelect?.(event.id)}>
+          {locale === "ar" ? "التفاصيل" : "Details"}
+        </button>
+      </td>
     </tr>
   );
 }
@@ -235,7 +249,7 @@ function AuditEventCard({
 }: {
   readonly event: AuditEventViewModel;
   readonly locale: "ar" | "en";
-  readonly onSelect?:(id:string)=>void;
+  readonly onSelect?: (id: string) => void;
 }) {
   const ar = locale === "ar";
   return (
@@ -256,7 +270,9 @@ function AuditEventCard({
           <bdi>{event.requestId ?? "—"}</bdi>
         </dd>
       </dl>
-      <button type="button" onClick={()=>onSelect?.(event.id)}>{ar?"التفاصيل":"Details"}</button>
+      <button type="button" onClick={() => onSelect?.(event.id)}>
+        {ar ? "التفاصيل" : "Details"}
+      </button>
     </article>
   );
 }

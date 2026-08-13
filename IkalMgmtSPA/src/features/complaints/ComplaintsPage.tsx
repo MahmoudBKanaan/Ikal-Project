@@ -101,27 +101,76 @@ export function ComplaintsPage({
               <h3>{selected.subject}</h3>
               <p>{selected.description}</p>
               <dl>
-                <div><dt>{ar ? "الفئة" : "Category"}</dt><dd>{selected.category}</dd></div>
-                <div><dt>{ar ? "المسؤول" : "Assignee"}</dt><dd><bdi>{selected.assignedTo ?? "—"}</bdi></dd></div>
+                <div>
+                  <dt>{ar ? "الفئة" : "Category"}</dt>
+                  <dd>{selected.category}</dd>
+                </div>
+                <div>
+                  <dt>{ar ? "المسؤول" : "Assignee"}</dt>
+                  <dd>
+                    <bdi>{selected.assignedTo ?? "—"}</bdi>
+                  </dd>
+                </div>
               </dl>
               {canManage && onMutate !== undefined ? (
                 <div className="complaint-actions">
-                  <button disabled={submitting} onClick={() => {
-                    const body = window.prompt(ar ? "نص الرد" : "Reply text");
-                    if (body?.trim()) void onMutate({ action: "reply", body: body.trim(), customerVisible: true });
-                  }} type="button">{ar ? "رد" : "Reply"}</button>
-                  <button disabled={submitting} onClick={() => {
-                    const assigneeUserId = window.prompt(ar ? "معرّف المستخدم المسؤول" : "Assignee user ID");
-                    if (assigneeUserId?.trim()) void onMutate({ action: "assign", assigneeUserId: assigneeUserId.trim() });
-                  }} type="button">{ar ? "تعيين" : "Assign"}</button>
-                  <button disabled={submitting || selected.assignedTo === null} onClick={() => void onMutate({ action: "unassign" })} type="button">{ar ? "إلغاء التعيين" : "Unassign"}</button>
+                  <button
+                    disabled={submitting}
+                    onClick={() => {
+                      const body = window.prompt(ar ? "نص الرد" : "Reply text");
+                      if (body?.trim())
+                        void onMutate({
+                          action: "reply",
+                          body: body.trim(),
+                          customerVisible: true,
+                        });
+                    }}
+                    type="button"
+                  >
+                    {ar ? "رد" : "Reply"}
+                  </button>
+                  <button
+                    disabled={submitting}
+                    onClick={() => {
+                      const assigneeUserId = window.prompt(
+                        ar ? "معرّف المستخدم المسؤول" : "Assignee user ID",
+                      );
+                      if (assigneeUserId?.trim())
+                        void onMutate({
+                          action: "assign",
+                          assigneeUserId: assigneeUserId.trim(),
+                        });
+                    }}
+                    type="button"
+                  >
+                    {ar ? "تعيين" : "Assign"}
+                  </button>
+                  <button
+                    disabled={submitting || selected.assignedTo === null}
+                    onClick={() => void onMutate({ action: "unassign" })}
+                    type="button"
+                  >
+                    {ar ? "إلغاء التعيين" : "Unassign"}
+                  </button>
                   {(["resolve", "reject", "close"] as const).map((action) => (
-                    <button disabled={submitting} key={action} onClick={() => {
-                      const reason = window.prompt(ar ? "السبب" : "Reason");
-                      if (reason?.trim() && window.confirm(ar ? "تأكيد الإجراء؟" : "Confirm action?")) {
-                        void onMutate({ action, reason: reason.trim() });
-                      }
-                    }} type="button">{action}</button>
+                    <button
+                      disabled={submitting}
+                      key={action}
+                      onClick={() => {
+                        const reason = window.prompt(ar ? "السبب" : "Reason");
+                        if (
+                          reason?.trim() &&
+                          window.confirm(
+                            ar ? "تأكيد الإجراء؟" : "Confirm action?",
+                          )
+                        ) {
+                          void onMutate({ action, reason: reason.trim() });
+                        }
+                      }}
+                      type="button"
+                    >
+                      {action}
+                    </button>
                   ))}
                 </div>
               ) : null}

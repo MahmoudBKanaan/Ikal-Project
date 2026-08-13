@@ -115,6 +115,9 @@ class DefaultOutletServiceTest {
         assertThat(response.outletType()).isEqualTo(OutletType.PHYSICAL_BRANCH);
         assertThat(response.city()).isEqualTo("Abha");
         assertThat(response.status()).isEqualTo(OutletStatus.ACTIVE);
+        ArgumentCaptor<Outlet> savedOutlet = ArgumentCaptor.forClass(Outlet.class);
+        verify(outletRepository).save(savedOutlet.capture());
+        assertThat(savedOutlet.getValue().isDefaultOutlet()).isTrue();
         verify(permissionService).require(user, "outlet.manage", RequiredScope.ikalCompany(companyId));
         verify(legalEntityRepository, never()).findAccessibleById(any());
         assertAudit("outlet.created", companyId, null, brandId, user.userId(), outletId);
@@ -247,6 +250,28 @@ class DefaultOutletServiceTest {
                 .hasMessage("reason is required");
         verify(outletRepository, never()).save(any());
         verify(auditService, never()).record(any(AuditCommand.class));
+    }
+
+    @Test
+    void updateRejectsDeactivationOfTheDefaultOutlet() throws Exception {
+        UUID companyId = UUID.randomUUID();
+        UUID brandId = UUID.randomUUID();
+        UUID outletId = UUID.randomUUID();
+        CurrentUser user = user(companyId, Set.of("outlet.manage"), Set.of());
+        Outlet outlet = new Outlet(companyId, brandId, "Default Branch", "الفرع الافتراضي", OutletType.PHYSICAL_BRANCH);
+        outlet.makeDefault();
+        setId(outlet, outletId);
+        when(outletRepository.findAccessibleById(outletId)).thenReturn(Optional.of(outlet));
+        when(permissionService.hasPermission(user, "outlet.manage", RequiredScope.ikalCompany(companyId)))
+                .thenReturn(true);
+        UpdateOutletCommand command = new UpdateOutletCommand(
+                outlet.getNameEn(), outlet.getNameAr(), outlet.getOutletType(), null, false,
+                null, null, null, null, null, OutletStatus.INACTIVE, "renovation");
+
+        assertThatThrownBy(() -> service.updateOutlet(outletId, command, user))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("The default outlet must remain active");
+        verify(outletRepository, never()).save(any());
     }
 
     @Test

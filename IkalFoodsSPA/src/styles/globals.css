@@ -2626,6 +2626,10 @@ body:has(.public-bottom-nav) .api-diagnostics {
   border-radius: var(--ikal-shape-card);
 }
 
+.home-route__hero {
+  transform: translateY(10%);
+}
+
 .home-route__stale {
   margin: 0;
   padding: var(--ikal-space-3) var(--ikal-space-4);

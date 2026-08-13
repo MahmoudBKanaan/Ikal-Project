@@ -11,6 +11,8 @@ import com.ikal.ops.customer.domain.CustomerStatus;
 import com.ikal.ops.customer.dto.CustomerProfileResponse;
 import com.ikal.ops.customer.dto.UpdateCustomerProfileRequest;
 import com.ikal.ops.customer.repository.CustomerRepository;
+import com.ikal.ops.file.repository.FileAssetRepository;
+import com.ikal.ops.file.service.SignedDownloadService;
 import com.ikal.ops.security.CurrentUser;
 import java.util.Optional;
 import java.util.Set;
@@ -25,6 +27,13 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class DefaultCustomerProfileServiceTest {
     @Mock private CustomerRepository customerRepository;
+    @Mock private FileAssetRepository fileAssetRepository;
+    @Mock private SignedDownloadService signedDownloadService;
+
+    private DefaultCustomerProfileService service() {
+        return new DefaultCustomerProfileService(
+                customerRepository, fileAssetRepository, signedDownloadService);
+    }
 
     @Test
     void returnsSelfProfileWithoutIdentityOrSearchInternals() {
@@ -37,7 +46,7 @@ class DefaultCustomerProfileServiceTest {
                 .thenReturn(Optional.of(customer));
 
         CustomerProfileResponse response =
-                new DefaultCustomerProfileService(customerRepository).get(user);
+                service().get(user);
 
         assertThat(response.fullName()).isEqualTo("سارة العتيبي");
         assertThat(response.phone()).isEqualTo("+966500000040");
@@ -59,7 +68,7 @@ class DefaultCustomerProfileServiceTest {
         when(customerRepository.findByAppUserIdAndDeletedAtIsNull(userId))
                 .thenReturn(Optional.of(otherCompany));
 
-        assertThatThrownBy(() -> new DefaultCustomerProfileService(customerRepository).get(user))
+        assertThatThrownBy(() -> service().get(user))
                 .isInstanceOf(NotFoundOrAccessDeniedException.class);
     }
 
@@ -74,7 +83,7 @@ class DefaultCustomerProfileServiceTest {
                 .thenReturn(Optional.of(customer));
         when(customerRepository.save(customer)).thenReturn(customer);
 
-        CustomerProfileResponse response = new DefaultCustomerProfileService(customerRepository)
+        CustomerProfileResponse response = service()
                 .update(new UpdateCustomerProfileRequest(
                         "  سارة العتيبي  ", " +966511111111 ", " NEW@EXAMPLE.COM "), user);
 
@@ -95,7 +104,7 @@ class DefaultCustomerProfileServiceTest {
         when(customerRepository.findForUpdateByAppUserId(userId))
                 .thenReturn(Optional.of(otherCompany));
 
-        assertThatThrownBy(() -> new DefaultCustomerProfileService(customerRepository).update(
+        assertThatThrownBy(() -> service().update(
                         new UpdateCustomerProfileRequest(
                                 "Customer", "+966500000044", null), user))
                 .isInstanceOf(NotFoundOrAccessDeniedException.class);

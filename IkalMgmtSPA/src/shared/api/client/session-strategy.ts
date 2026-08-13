@@ -35,10 +35,11 @@ export const anonymousSessionStrategy: SessionTransportStrategy = Object.freeze(
 export const cookieSessionStrategy: SessionTransportStrategy = Object.freeze({
   credentials: "include",
   canRefresh: false,
-  authorize: async (headers: Headers, method: string) => {
-    if (!csrfProtectedMethods.has(method)) return;
+  authorize: (headers: Headers, method: string) => {
+    if (!csrfProtectedMethods.has(method)) return Promise.resolve();
     const token = readCookie("XSRF-TOKEN");
-    if (token !== null) headers.set("X-XSRF-TOKEN", token);
+    if (token) headers.set("X-XSRF-TOKEN", token);
+    return Promise.resolve();
   },
   refresh: async () => Promise.resolve(false),
 });

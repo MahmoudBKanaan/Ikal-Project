@@ -169,7 +169,7 @@ public class DefaultMenuItemPricingService implements MenuItemPricingService {
                         existing.getValidFrom(), existing.getValidTo(),
                         candidate.getValidFrom(), candidate.getValidTo()));
         if (overlaps) {
-            throw new OptimisticLockException("Active menu item price date range overlaps");
+            throw new IllegalArgumentException("Active menu item price date range overlaps");
         }
     }
 
