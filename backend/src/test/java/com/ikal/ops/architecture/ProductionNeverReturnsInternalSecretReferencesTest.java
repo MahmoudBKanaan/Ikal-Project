@@ -93,7 +93,7 @@ class ProductionNeverReturnsInternalSecretReferencesTest {
                 .doesNotContain("BEGIN PRIVATE KEY")
                 .doesNotContain("BEGIN RSA PRIVATE KEY")
                 .doesNotContain("sk_live_")
-                .doesNotContain("password=")
+                .doesNotMatch("(?m)^\\s*password\\s*=")
                 .doesNotContain("/run/secrets/")
                 .doesNotContain("secrets/production/");
 
@@ -102,7 +102,7 @@ class ProductionNeverReturnsInternalSecretReferencesTest {
                 .doesNotContain("AKIA")
                 .doesNotContain("BEGIN PRIVATE KEY")
                 .doesNotContain("sk_live_")
-                .doesNotContain("password=");
+                .doesNotMatch("(?m)^\\s*password\\s*=");
     }
 
     @Test

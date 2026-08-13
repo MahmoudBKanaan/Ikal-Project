@@ -3,7 +3,7 @@ package com.ikal.ops.security.exception;
 import com.ikal.ops.common.api.ErrorCodes;
 import org.springframework.security.core.AuthenticationException;
 
-/** Stable, client-safe customer login failures that the Luqma sign-in UI can distinguish. */
+/** Stable, client-safe customer login failures that customer sign-in clients can distinguish. */
 public final class CustomerLoginException extends AuthenticationException {
 
     private final String errorCode;
