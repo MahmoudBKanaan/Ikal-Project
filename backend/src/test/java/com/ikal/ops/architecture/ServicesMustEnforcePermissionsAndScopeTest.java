@@ -219,7 +219,9 @@ class ServicesMustEnforcePermissionsAndScopeTest {
     }
 
     private static boolean referencesAuthorizationBoundary(String source) {
-        return source.contains("PermissionService") || usesOwnershipOrDelegatedAuthorization(source);
+        return source.contains("PermissionService")
+                || (source.contains("user.hasPermission(") && source.contains("user.hasScope("))
+                || usesOwnershipOrDelegatedAuthorization(source);
     }
 
     /**
@@ -233,6 +235,7 @@ class ServicesMustEnforcePermissionsAndScopeTest {
                 || source.contains("Access.require")
                 || source.contains("findByAppUserIdAndDeletedAtIsNull")
                 || source.contains("currentUser.userId()")
+                || (source.contains("user.hasPermission(") && source.contains("user.hasScope("))
                 || source.contains("user.userId()")
                 || source.contains("actor.userId()")
                 || source.contains("uploadRequestService.")

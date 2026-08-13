@@ -44,7 +44,8 @@ export async function loadContactMessages(
       path: "/api/v1/content/contact-messages",
       locale,
       parseData: (value) => {
-        if (!Array.isArray(value)) throw new Error("Invalid contact-message list");
+        if (!Array.isArray(value))
+          throw new Error("Invalid contact-message list");
         return Object.freeze(value.map(adaptContactMessageForTriage));
       },
       retryMode: "safe-read",
@@ -78,14 +79,38 @@ async function writeContentPage(
   ).data;
 }
 
-export function createContentPage(locale: ApiLocale, body: ContentPageWriteRequest) {
-  return writeContentPage(locale, "content.pages.create", "/api/v1/content/pages", "POST", body);
+export function createContentPage(
+  locale: ApiLocale,
+  body: ContentPageWriteRequest,
+) {
+  return writeContentPage(
+    locale,
+    "content.pages.create",
+    "/api/v1/content/pages",
+    "POST",
+    body,
+  );
 }
 
-export function updateContentPage(locale: ApiLocale, pageId: string, body: ContentPageWriteRequest) {
-  return writeContentPage(locale, "content.pages.update", `/api/v1/content/pages/${encodeURIComponent(pageId)}`, "PATCH", body);
+export function updateContentPage(
+  locale: ApiLocale,
+  pageId: string,
+  body: ContentPageWriteRequest,
+) {
+  return writeContentPage(
+    locale,
+    "content.pages.update",
+    `/api/v1/content/pages/${encodeURIComponent(pageId)}`,
+    "PATCH",
+    body,
+  );
 }
 
 export function publishContentPage(locale: ApiLocale, pageId: string) {
-  return writeContentPage(locale, "content.pages.publish", `/api/v1/content/pages/${encodeURIComponent(pageId)}/publish`, "POST");
+  return writeContentPage(
+    locale,
+    "content.pages.publish",
+    `/api/v1/content/pages/${encodeURIComponent(pageId)}/publish`,
+    "POST",
+  );
 }

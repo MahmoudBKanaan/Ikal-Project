@@ -22,9 +22,13 @@ const PUBLIC_ROUTES = [
 ] as const;
 
 async function applyDocumentDirection(page: Page, locale: 'ar' | 'en'): Promise<void> {
-  await page.evaluate((next) => {
+  await page.evaluate(async (next) => {
     document.documentElement.lang = next;
     document.documentElement.dir = next === 'ar' ? 'rtl' : 'ltr';
+    await document.fonts.ready;
+    await new Promise<void>((resolve) => {
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+    });
   }, locale);
 }
 

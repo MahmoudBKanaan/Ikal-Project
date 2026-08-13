@@ -96,7 +96,7 @@ class SecurityMigrationTest extends BaseIntegrationTest {
                             "id", "ikal_company_id", "app_user_id", "full_name", "phone", "email",
                             "status", "created_at", "created_by", "updated_at", "updated_by",
                             "deleted_at", "deleted_by", "version", "normalized_phone_search_text",
-                            "normalized_search_text");
+                            "normalized_search_text", "profile_image_file_id");
             assertThat(columns(statement, "mfa_enrollments"))
                     .containsExactlyInAnyOrder(
                             "id", "user_id", "method", "credential_secret_ref", "status",
@@ -264,7 +264,7 @@ class SecurityMigrationTest extends BaseIntegrationTest {
                 Statement statement = connection.createStatement()) {
             try (ResultSet count = statement.executeQuery("SELECT count(*) FROM permissions")) {
                 assertThat(count.next()).isTrue();
-                assertThat(count.getInt(1)).isEqualTo(207);
+                assertThat(count.getInt(1)).isEqualTo(208);
             }
 
             try (ResultSet permissions = statement.executeQuery(
@@ -347,6 +347,7 @@ class SecurityMigrationTest extends BaseIntegrationTest {
                                 "system.admin|attendance.device.read",
                                 "system.admin|attendance.raw_event.read",
                                 "system.admin|audit.event.read",
+                                "system.admin|audit.read",
                                 "system.admin|audit.security.read",
                                 "system.admin|audit.security_event.read",
                                 "system.admin|audit.security_event.resolve",

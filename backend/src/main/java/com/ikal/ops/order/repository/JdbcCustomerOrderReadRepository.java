@@ -49,14 +49,14 @@ public class JdbcCustomerOrderReadRepository implements CustomerOrderReadReposit
         List<Object> pageParameters = new ArrayList<>(parameters);
         pageParameters.add(pagination.size());
         pageParameters.add(pagination.offset());
-        List<CustomerOrderSummary> orders = jdbcTemplate.query("""
+        String pageSql = """
                 SELECT id, brand_id, outlet_id, order_type, status,
                        grand_total, currency, placed_at
                 FROM orders
-                """ + where + """
-                ORDER BY placed_at DESC NULLS LAST, created_at DESC, id DESC
+                """ + where + "\nORDER BY placed_at DESC NULLS LAST, created_at DESC, id DESC\n" + """
                 LIMIT ? OFFSET ?
-                """, (result, row) -> new CustomerOrderSummary(
+                """;
+        List<CustomerOrderSummary> orders = jdbcTemplate.query(pageSql, (result, row) -> new CustomerOrderSummary(
                         result.getObject("id", UUID.class),
                         result.getObject("brand_id", UUID.class),
                         result.getObject("outlet_id", UUID.class),

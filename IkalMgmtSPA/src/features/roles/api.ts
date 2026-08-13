@@ -1,7 +1,11 @@
 import type { ApiLocale } from "@shared/api/contracts/api-response";
 import type { HttpTransport } from "@shared/api/client/transport";
 import { apiRequest } from "@shared/api/client/request";
-import { adaptPermissionCatalogueItem, adaptRoleDetail, adaptRoleListItem } from "./model";
+import {
+  adaptPermissionCatalogueItem,
+  adaptRoleDetail,
+  adaptRoleListItem,
+} from "./model";
 
 export interface CreateRoleRequest {
   readonly ikalCompanyId: string;
@@ -75,7 +79,59 @@ export async function loadRoles(locale: ApiLocale, signal?: AbortSignal) {
     })
   ).data;
 }
-export async function loadPermissions(locale:ApiLocale,signal?:AbortSignal){return(await apiRequest({operationKey:"security.permissions.list",path:"/api/v1/security/permissions",locale,parseData:v=>{if(!Array.isArray(v))throw new Error("Invalid permissions");return v.map(adaptPermissionCatalogueItem)},retryMode:"safe-read",...(signal?{signal}:{})})).data}
-export async function loadRoleDetail(locale:ApiLocale,id:string){return(await apiRequest({operationKey:"security.roles.detail",path:`/api/v1/security/roles/${encodeURIComponent(id)}`,locale,parseData:adaptRoleDetail,retryMode:"safe-read"})).data}
-async function permissionWrite(locale:ApiLocale,roleId:string,permissionId:string,method:"POST"|"DELETE"){return(await apiRequest({operationKey:`security.roles.permissions.${method.toLowerCase()}`,path:method==="POST"?`/api/v1/security/roles/${encodeURIComponent(roleId)}/permissions`:`/api/v1/security/roles/${encodeURIComponent(roleId)}/permissions/${encodeURIComponent(permissionId)}`,locale,method,...(method==="POST"?{headers:{"Content-Type":"application/json"},body:JSON.stringify({permissionId})}:{}),parseData:adaptRoleDetail,retryMode:"none"})).data}
-export const assignRolePermission=(l:ApiLocale,r:string,p:string)=>permissionWrite(l,r,p,"POST");export const removeRolePermission=(l:ApiLocale,r:string,p:string)=>permissionWrite(l,r,p,"DELETE");
+export async function loadPermissions(locale: ApiLocale, signal?: AbortSignal) {
+  return (
+    await apiRequest({
+      operationKey: "security.permissions.list",
+      path: "/api/v1/security/permissions",
+      locale,
+      parseData: (v) => {
+        if (!Array.isArray(v)) throw new Error("Invalid permissions");
+        return v.map(adaptPermissionCatalogueItem);
+      },
+      retryMode: "safe-read",
+      ...(signal ? { signal } : {}),
+    })
+  ).data;
+}
+export async function loadRoleDetail(locale: ApiLocale, id: string) {
+  return (
+    await apiRequest({
+      operationKey: "security.roles.detail",
+      path: `/api/v1/security/roles/${encodeURIComponent(id)}`,
+      locale,
+      parseData: adaptRoleDetail,
+      retryMode: "safe-read",
+    })
+  ).data;
+}
+async function permissionWrite(
+  locale: ApiLocale,
+  roleId: string,
+  permissionId: string,
+  method: "POST" | "DELETE",
+) {
+  return (
+    await apiRequest({
+      operationKey: `security.roles.permissions.${method.toLowerCase()}`,
+      path:
+        method === "POST"
+          ? `/api/v1/security/roles/${encodeURIComponent(roleId)}/permissions`
+          : `/api/v1/security/roles/${encodeURIComponent(roleId)}/permissions/${encodeURIComponent(permissionId)}`,
+      locale,
+      method,
+      ...(method === "POST"
+        ? {
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ permissionId }),
+          }
+        : {}),
+      parseData: adaptRoleDetail,
+      retryMode: "none",
+    })
+  ).data;
+}
+export const assignRolePermission = (l: ApiLocale, r: string, p: string) =>
+  permissionWrite(l, r, p, "POST");
+export const removeRolePermission = (l: ApiLocale, r: string, p: string) =>
+  permissionWrite(l, r, p, "DELETE");

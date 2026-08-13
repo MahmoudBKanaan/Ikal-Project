@@ -1,10 +1,10 @@
-import { extendedScopeQueryDimensions, type CurrentScope } from "@shared/scope/current-scope";
+import {
+  extendedScopeQueryDimensions,
+  type CurrentScope,
+} from "@shared/scope/current-scope";
 
 export type SettingsSectionCode =
-  | "profile"
-  | "notifications"
-  | "sessions"
-  | "company";
+  "profile" | "notifications" | "sessions" | "company";
 
 export interface SettingsSectionViewModel {
   readonly code: SettingsSectionCode;

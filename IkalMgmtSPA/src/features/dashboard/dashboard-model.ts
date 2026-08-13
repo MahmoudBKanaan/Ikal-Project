@@ -1,4 +1,7 @@
-import { extendedScopeQueryDimensions, type CurrentScope } from "@shared/scope/current-scope";
+import {
+  extendedScopeQueryDimensions,
+  type CurrentScope,
+} from "@shared/scope/current-scope";
 import type { Money } from "@shared/api/adapters/money";
 import type { UtcInstant } from "@shared/api/adapters/date-time";
 
@@ -57,9 +60,7 @@ export function createDashboardUnavailableViewModel(): DashboardUnavailableViewM
   });
 }
 
-export function dashboardProjectionQueryKey(
-  scope: CurrentScope,
-) {
+export function dashboardProjectionQueryKey(scope: CurrentScope) {
   return [
     "dashboard",
     "projection",

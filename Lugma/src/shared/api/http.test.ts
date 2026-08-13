@@ -12,5 +12,7 @@ describe('requiresAuthorization', () => {
 
   it('requires a session for customer endpoints', () => {
     expect(requiresAuthorization('/api/v1/customer/profile')).toBe(true);
+    expect(requiresAuthorization('/api/v1/auth/session')).toBe(true);
+    expect(requiresAuthorization('/api/v1/auth/oauth/google')).toBe(true);
   });
 });

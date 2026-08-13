@@ -146,7 +146,10 @@ async function writeManagedBrand(
   ).data;
 }
 
-export function createManagedBrand(locale: ApiLocale, request: BrandWriteRequest) {
+export function createManagedBrand(
+  locale: ApiLocale,
+  request: BrandWriteRequest,
+) {
   return writeManagedBrand(locale, "brands.create", "/api/v1/brands", "POST", {
     ikalCompanyId: request.ikalCompanyId,
     legalEntityId: request.legalEntityId,
@@ -160,25 +163,50 @@ export function createManagedBrand(locale: ApiLocale, request: BrandWriteRequest
   });
 }
 
-export function updateManagedBrand(locale: ApiLocale, id: string, request: BrandWriteRequest) {
-  return writeManagedBrand(locale, "brands.update", `/api/v1/brands/${encodeURIComponent(id)}`, "PATCH", {
-    legalEntityId: request.legalEntityId,
-    clearLegalEntity: request.clearLegalEntity ?? false,
-    nameEn: request.nameEn,
-    nameAr: request.nameAr,
-    brandType: request.brandType,
-    positioning: request.positioning,
-    descriptionEn: request.descriptionEn,
-    descriptionAr: request.descriptionAr,
-    status: request.status,
-    statusReason: request.statusReason,
-  });
+export function updateManagedBrand(
+  locale: ApiLocale,
+  id: string,
+  request: BrandWriteRequest,
+) {
+  return writeManagedBrand(
+    locale,
+    "brands.update",
+    `/api/v1/brands/${encodeURIComponent(id)}`,
+    "PATCH",
+    {
+      legalEntityId: request.legalEntityId,
+      clearLegalEntity: request.clearLegalEntity ?? false,
+      nameEn: request.nameEn,
+      nameAr: request.nameAr,
+      brandType: request.brandType,
+      positioning: request.positioning,
+      descriptionEn: request.descriptionEn,
+      descriptionAr: request.descriptionAr,
+      status: request.status,
+      statusReason: request.statusReason,
+    },
+  );
 }
 
 export function activateManagedBrand(locale: ApiLocale, id: string) {
-  return writeManagedBrand(locale, "brands.activate", `/api/v1/brands/${encodeURIComponent(id)}/activate`, "POST");
+  return writeManagedBrand(
+    locale,
+    "brands.activate",
+    `/api/v1/brands/${encodeURIComponent(id)}/activate`,
+    "POST",
+  );
 }
 
-export function deactivateManagedBrand(locale: ApiLocale, id: string, reason: string) {
-  return writeManagedBrand(locale, "brands.deactivate", `/api/v1/brands/${encodeURIComponent(id)}/deactivate`, "POST", { reason });
+export function deactivateManagedBrand(
+  locale: ApiLocale,
+  id: string,
+  reason: string,
+) {
+  return writeManagedBrand(
+    locale,
+    "brands.deactivate",
+    `/api/v1/brands/${encodeURIComponent(id)}/deactivate`,
+    "POST",
+    { reason },
+  );
 }

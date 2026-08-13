@@ -77,4 +77,13 @@ describe('LanguageScreen', () => {
     screen.unmount();
     random.mockRestore();
   });
+
+  it('starts a rightward run with the complete chase group outside the left edge', () => {
+    const random = jest.spyOn(Math, 'random').mockReturnValue(0.9);
+    const screen = render(<LanguageScreen />);
+    const transform = StyleSheet.flatten(screen.getByTestId('saudi-burger-chase').props.style).transform;
+    expect(transform[0].translateX).toBeLessThanOrEqual(-206);
+    screen.unmount();
+    random.mockRestore();
+  });
 });

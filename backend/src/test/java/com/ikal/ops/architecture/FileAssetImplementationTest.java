@@ -22,7 +22,7 @@ class FileAssetImplementationTest {
     void definesExactSkbFilePurposesAndControlledLifecycleValues() {
         assertThat(FilePurpose.values()).extracting(Enum::name).containsExactly(
                 "MENU_IMAGE", "BRAND_IMAGE", "BANNER_IMAGE", "CV", "EMPLOYEE_DOCUMENT",
-                "LEGAL_ENTITY_CERTIFICATE", "CONTENT_IMAGE", "OTHER");
+                "LEGAL_ENTITY_CERTIFICATE", "CONTENT_IMAGE", "PROFILE_IMAGE", "OTHER");
         assertThat(FileScanStatus.values()).extracting(Enum::name)
                 .containsExactly("PENDING", "CLEAN", "INFECTED", "FAILED");
         assertThat(FileStatus.values()).extracting(Enum::name)

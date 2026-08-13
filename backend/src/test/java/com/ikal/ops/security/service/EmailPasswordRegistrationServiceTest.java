@@ -12,6 +12,8 @@ import com.ikal.ops.common.exception.BusinessRuleException;
 import com.ikal.ops.customer.domain.Customer;
 import com.ikal.ops.customer.domain.CustomerStatus;
 import com.ikal.ops.customer.repository.CustomerRepository;
+import com.ikal.ops.customer.repository.CustomerConsentRepository;
+import com.ikal.ops.customer.repository.CustomerConsentHistoryRepository;
 import com.ikal.ops.organization.domain.CompanyStatus;
 import com.ikal.ops.organization.domain.IkalCompany;
 import com.ikal.ops.organization.repository.IkalCompanyRepository;
@@ -45,6 +47,8 @@ class EmailPasswordRegistrationServiceTest {
     @Mock private UserIdentityRepository identityRepository;
     @Mock private PasswordCredentialService credentialService;
     @Mock private CustomerRepository customerRepository;
+    @Mock private CustomerConsentRepository consentRepository;
+    @Mock private CustomerConsentHistoryRepository consentHistoryRepository;
     @Mock private IkalCompany company;
     @Mock private AppUser savedUser;
     @Mock private Customer savedCustomer;
@@ -60,7 +64,10 @@ class EmailPasswordRegistrationServiceTest {
                 identityRepository,
                 credentialService,
                 customerRepository,
+                consentRepository,
+                consentHistoryRepository,
                 auditService,
+                true,
                 Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
@@ -80,6 +87,7 @@ class EmailPasswordRegistrationServiceTest {
         when(customerRepository.save(any(Customer.class))).thenReturn(savedCustomer);
         when(savedCustomer.getId()).thenReturn(customerId);
         when(savedCustomer.getStatus()).thenReturn(CustomerStatus.PENDING_VERIFICATION);
+        when(consentRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
         EmailPasswordRegistrationResponse response = service.register(
                 new EmailPasswordRegistrationRequest(
@@ -125,6 +133,36 @@ class EmailPasswordRegistrationServiceTest {
         verify(identityRepository, never()).save(any());
         verify(customerRepository, never()).save(any());
         verify(credentialService, never()).setPassword(any(), any(), any(), any(Boolean.class));
+    }
+
+    @Test
+    void rejectsDuplicateUsernameWithFieldSpecificViolation() {
+        when(userRepository.existsByDisplayNameIgnoreCaseAndUserTypeAndDeletedAtIsNull(
+                "Customer", UserType.CUSTOMER)).thenReturn(true);
+
+        assertThatThrownBy(() -> service.register(new EmailPasswordRegistrationRequest(
+                        "user@example.com", "long password 123", " Customer ", "+966500000000")))
+                .isInstanceOfSatisfying(BusinessRuleException.class, exception -> {
+                    assertThat(exception.resolvedMessageKey()).isEqualTo("business.duplicate.username");
+                    assertThat(exception.field()).contains("displayName");
+                });
+
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void rejectsDuplicatePhoneWithFieldSpecificViolation() {
+        when(userRepository.existsByPhoneAndUserTypeAndDeletedAtIsNull(
+                "+966500000000", UserType.CUSTOMER)).thenReturn(true);
+
+        assertThatThrownBy(() -> service.register(new EmailPasswordRegistrationRequest(
+                        "user@example.com", "long password 123", "Customer", "+966500000000")))
+                .isInstanceOfSatisfying(BusinessRuleException.class, exception -> {
+                    assertThat(exception.resolvedMessageKey()).isEqualTo("business.duplicate.phone");
+                    assertThat(exception.field()).contains("phone");
+                });
+
+        verify(userRepository, never()).save(any());
     }
 
     @Test

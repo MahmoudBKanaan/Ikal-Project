@@ -56,10 +56,15 @@ class BusinessRuleExceptionTest {
                 .isEqualTo("business.state.already_inactive");
         assertThat(BusinessRuleException.duplicateCode().resolvedMessageKey())
                 .isEqualTo("business.duplicate.code");
+        assertThat(BusinessRuleException.duplicateUsername().resolvedMessageKey())
+                .isEqualTo("business.duplicate.username");
+        assertThat(BusinessRuleException.duplicateUsername().field()).contains("displayName");
         assertThat(BusinessRuleException.duplicateEmail().resolvedMessageKey())
                 .isEqualTo("business.duplicate.email");
+        assertThat(BusinessRuleException.duplicateEmail().field()).contains("email");
         assertThat(BusinessRuleException.duplicatePhone().resolvedMessageKey())
                 .isEqualTo("business.duplicate.phone");
+        assertThat(BusinessRuleException.duplicatePhone().field()).contains("phone");
         assertThat(BusinessRuleException.clientTotalRejected().resolvedMessageKey())
                 .isEqualTo(MessageCatalog.BUSINESS_PRICING_CLIENT_TOTAL_REJECTED);
         assertThat(BusinessRuleException.orderItemUnavailable().resolvedMessageKey())

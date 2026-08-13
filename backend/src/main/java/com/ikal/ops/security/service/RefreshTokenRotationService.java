@@ -25,6 +25,7 @@ public class RefreshTokenRotationService {
     private final AppUserRepository appUserRepository;
     private final RefreshTokenHashService hashService;
     private final RefreshTokenGenerator generator;
+    private final LocalMobileAccessTokenService accessTokenService;
     private final Clock clock;
 
     @org.springframework.beans.factory.annotation.Autowired
@@ -32,8 +33,9 @@ public class RefreshTokenRotationService {
             RefreshTokenRepository repository,
             AppUserRepository appUserRepository,
             RefreshTokenHashService hashService,
-            RefreshTokenGenerator generator) {
-        this(repository, appUserRepository, hashService, generator, Clock.systemUTC());
+            RefreshTokenGenerator generator,
+            LocalMobileAccessTokenService accessTokenService) {
+        this(repository, appUserRepository, hashService, generator, accessTokenService, Clock.systemUTC());
     }
 
     RefreshTokenRotationService(
@@ -42,10 +44,22 @@ public class RefreshTokenRotationService {
             RefreshTokenHashService hashService,
             RefreshTokenGenerator generator,
             Clock clock) {
+        this(repository, appUserRepository, hashService, generator,
+                new LocalMobileAccessTokenService(false, "", Duration.ofMinutes(15), clock), clock);
+    }
+
+    RefreshTokenRotationService(
+            RefreshTokenRepository repository,
+            AppUserRepository appUserRepository,
+            RefreshTokenHashService hashService,
+            RefreshTokenGenerator generator,
+            LocalMobileAccessTokenService accessTokenService,
+            Clock clock) {
         this.repository = Objects.requireNonNull(repository, "repository is required");
         this.appUserRepository = Objects.requireNonNull(appUserRepository, "appUserRepository is required");
         this.hashService = Objects.requireNonNull(hashService, "hashService is required");
         this.generator = Objects.requireNonNull(generator, "generator is required");
+        this.accessTokenService = Objects.requireNonNull(accessTokenService, "accessTokenService is required");
         this.clock = Objects.requireNonNull(clock, "clock is required");
     }
 
@@ -80,6 +94,12 @@ public class RefreshTokenRotationService {
                 expiresAt));
         current.rotate(replacement.getId(), now);
         repository.save(current);
+        if (accessTokenService.isEnabled()) {
+            LocalMobileAccessTokenService.AccessCredential access =
+                    accessTokenService.issue(current.getUserId());
+            return new RefreshTokenRotationResponse(
+                    access.token(), rawReplacement, access.tokenType(), access.expiresAt(), expiresAt);
+        }
         return new RefreshTokenRotationResponse(rawReplacement, "Bearer", expiresAt);
     }
 

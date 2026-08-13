@@ -14,3 +14,8 @@ export const useCatalogContext = create<CatalogContextState>()(persist(set => ({
   selectOutlet: outletId => set({ outletId }),
   toggleFavorite: itemId => set(state => ({ favorites: state.favorites.includes(itemId) ? state.favorites.filter(id => id !== itemId) : [...state.favorites, itemId] })),
 }), { name: 'luqma.catalog-context.v1', storage: createJSONStorage(() => AsyncStorage) }));
+
+export async function loadPersistedOutletId(): Promise<string | undefined> {
+  await useCatalogContext.persist.rehydrate();
+  return useCatalogContext.getState().outletId;
+}

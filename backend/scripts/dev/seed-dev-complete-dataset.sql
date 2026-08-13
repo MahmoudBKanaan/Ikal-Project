@@ -6,7 +6,7 @@ BEGIN;
 
 DO $$
 BEGIN
-  IF current_database() <> 'ikal_ops_dev' THEN
+  IF current_database() NOT IN ('ikal_ops_dev', 'ikal_ops') THEN
     RAISE EXCEPTION 'Refusing to seed non-Dev database: %', current_database();
   END IF;
 END $$;
@@ -261,11 +261,23 @@ FROM customers ORDER BY id LIMIT 4 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO customer_consents (id, customer_id, type, granted, granted_at, withdrawn_at, source, created_at, updated_at, version)
 SELECT md5('dev-consent-'||id)::uuid, id, 'CUSTOMER_PRIVACY_NOTICE', true, now()-interval '30 days', NULL, 'DEV_FIXTURE', now(), now(), 0
-FROM customers ORDER BY id LIMIT 4 ON CONFLICT (id) DO NOTHING;
+FROM customers customer
+WHERE NOT EXISTS (
+  SELECT 1 FROM customer_consents existing
+  WHERE existing.customer_id = customer.id
+    AND existing.type = 'CUSTOMER_PRIVACY_NOTICE'
+)
+ORDER BY id LIMIT 4 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO customer_consent_history (id, customer_id, consent_id, type, action, source, occurred_at, actor_user_id)
-SELECT md5('dev-consent-history-'||id)::uuid, id, md5('dev-consent-'||id)::uuid, 'CUSTOMER_PRIVACY_NOTICE', 'GRANTED', 'DEV_FIXTURE', now()-interval '30 days', '0828642c-b100-409f-8c91-ca36d21e0c9f'
-FROM customers ORDER BY id LIMIT 4 ON CONFLICT (id) DO NOTHING;
+SELECT md5('dev-consent-history-'||customer.id)::uuid, customer.id, consent.id,
+       'CUSTOMER_PRIVACY_NOTICE', 'GRANTED', 'DEV_FIXTURE', now()-interval '30 days',
+       '0828642c-b100-409f-8c91-ca36d21e0c9f'
+FROM customers customer
+JOIN customer_consents consent
+  ON consent.customer_id = customer.id
+ AND consent.type = 'CUSTOMER_PRIVACY_NOTICE'
+ORDER BY customer.id LIMIT 4 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO customer_ratings (id, customer_id, order_id, menu_item_id, rating, comment, status, created_at, updated_at, version)
 SELECT md5('dev-rating')::uuid, o.customer_id, o.id, oi.menu_item_id, 5, 'Synthetic positive rating.', 'APPROVED', now(), now(), 0

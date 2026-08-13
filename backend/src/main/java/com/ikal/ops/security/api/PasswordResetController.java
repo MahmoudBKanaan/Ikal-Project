@@ -44,6 +44,6 @@ public class PasswordResetController {
     public ResponseEntity<ApiResponse<PasswordResetConfirmResponse>> confirm(
             @Valid @RequestBody PasswordResetConfirmRequest body) {
         return ResponseEntity.ok(ApiResponse.success(
-                confirmService.confirm(body.token(), body.newPassword())));
+                confirmService.confirm(body.email(), body.token(), body.newPassword())));
     }
 }

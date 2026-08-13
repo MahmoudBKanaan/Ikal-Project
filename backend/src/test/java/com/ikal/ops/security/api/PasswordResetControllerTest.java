@@ -70,25 +70,25 @@ class PasswordResetControllerTest {
 
     @Test
     void confirmsResetWithoutReturningTokenOrPassword() throws Exception {
-        when(confirmService.confirm("raw-reset-token", "new secure password"))
+        when(confirmService.confirm("user@example.com", "raw-reset-token", "new secure password"))
                 .thenReturn(new PasswordResetConfirmResponse(true));
 
         mockMvc.perform(post("/api/v1/auth/password-reset/confirm")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"token\":\"raw-reset-token\",\"newPassword\":\"new secure password\"}"))
+                        .content("{\"email\":\"user@example.com\",\"token\":\"raw-reset-token\",\"newPassword\":\"new secure password\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.confirmed").value(true))
                 .andExpect(jsonPath("$.data.token").doesNotExist())
                 .andExpect(jsonPath("$.data.newPassword").doesNotExist())
                 .andExpect(jsonPath("$.data.passwordHash").doesNotExist());
-        verify(confirmService).confirm("raw-reset-token", "new secure password");
+        verify(confirmService).confirm("user@example.com", "raw-reset-token", "new secure password");
     }
 
     @Test
     void rejectsWeakReplacementPassword() throws Exception {
         mockMvc.perform(post("/api/v1/auth/password-reset/confirm")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"token\":\"raw-reset-token\",\"newPassword\":\"short\"}"))
+                        .content("{\"email\":\"user@example.com\",\"token\":\"raw-reset-token\",\"newPassword\":\"short\"}"))
                 .andExpect(status().isBadRequest());
     }
 
@@ -96,7 +96,7 @@ class PasswordResetControllerTest {
     void rejectsOversizedResetTokenWithoutCallingConfirmService() throws Exception {
         mockMvc.perform(post("/api/v1/auth/password-reset/confirm")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"token\":\"" + "x".repeat(513)
+                        .content("{\"email\":\"user@example.com\",\"token\":\"" + "x".repeat(513)
                                 + "\",\"newPassword\":\"new secure password\"}"))
                 .andExpect(status().isBadRequest());
 

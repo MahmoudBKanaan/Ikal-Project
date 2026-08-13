@@ -9,6 +9,7 @@ import static org.mockito.Mockito.when;
 import com.ikal.ops.customer.domain.CustomerStatus;
 import com.ikal.ops.security.domain.UserType;
 import com.ikal.ops.security.dto.CustomerLoginResponse;
+import com.ikal.ops.security.dto.CustomerPasswordLoginRequest;
 import com.ikal.ops.security.dto.EmailPasswordLoginRequest;
 import com.ikal.ops.security.dto.EmailPasswordLoginResponse;
 import com.ikal.ops.security.dto.EmailPasswordRegistrationRequest;
@@ -48,8 +49,8 @@ class AuthServiceTest {
 
     @Test
     void delegatesCustomerLoginToCustomerOnlyFlow() {
-        EmailPasswordLoginRequest request =
-                new EmailPasswordLoginRequest("customer@example.com", "secure password");
+        CustomerPasswordLoginRequest request =
+                new CustomerPasswordLoginRequest("customer@example.com", "secure password");
         CustomerLoginResponse expected = new CustomerLoginResponse(
                 UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), false);
         when(customerLoginService.login(request)).thenReturn(expected);
@@ -96,8 +97,8 @@ class AuthServiceTest {
 
     @Test
     void propagatesCustomerLoginFailureWithoutFallingBackToInternalLogin() {
-        EmailPasswordLoginRequest request =
-                new EmailPasswordLoginRequest("customer@example.com", "wrong password");
+        CustomerPasswordLoginRequest request =
+                new CustomerPasswordLoginRequest("customer@example.com", "wrong password");
         BadCredentialsException failure = new BadCredentialsException("Authentication failed");
         when(customerLoginService.login(request)).thenThrow(failure);
 

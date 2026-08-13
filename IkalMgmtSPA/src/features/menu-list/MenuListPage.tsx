@@ -47,7 +47,9 @@ export function MenuListPage({
       <header>
         <h1 id="menu-list-title">{ar ? "القوائم" : "Menus"}</h1>
         {state.kind === "success" && state.canManage ? (
-          <button onClick={onCreate} type="button">{ar ? "إنشاء قائمة" : "Create menu"}</button>
+          <button onClick={onCreate} type="button">
+            {ar ? "إنشاء قائمة" : "Create menu"}
+          </button>
         ) : null}
       </header>
       {state.kind === "success" ? (
@@ -103,12 +105,26 @@ export function MenuListPage({
                     </SpaLink>
                     {state.canManage ? (
                       <div>
-                        <button onClick={() => onUpdate?.(menu.id)} type="button">{ar ? "تعديل" : "Edit"}</button>
-                        <button disabled={menu.status === "ACTIVE" || onActivate === undefined} onClick={() => onActivate?.(menu.id)} type="button">
+                        <button
+                          onClick={() => onUpdate?.(menu.id)}
+                          type="button"
+                        >
+                          {ar ? "تعديل" : "Edit"}
+                        </button>
+                        <button
+                          disabled={
+                            menu.status === "ACTIVE" || onActivate === undefined
+                          }
+                          onClick={() => onActivate?.(menu.id)}
+                          type="button"
+                        >
                           {ar ? "تفعيل" : "Activate"}
                         </button>
                         <button
-                          disabled={menu.status !== "ACTIVE" || onDeactivate === undefined}
+                          disabled={
+                            menu.status !== "ACTIVE" ||
+                            onDeactivate === undefined
+                          }
                           onClick={() => onDeactivate?.(menu.id)}
                           type="button"
                         >

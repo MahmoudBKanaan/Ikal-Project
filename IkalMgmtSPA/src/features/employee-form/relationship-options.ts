@@ -1,4 +1,7 @@
-import { extendedScopeQueryDimensions, type CurrentScope } from "@shared/scope/current-scope";
+import {
+  extendedScopeQueryDimensions,
+  type CurrentScope,
+} from "@shared/scope/current-scope";
 
 export interface EmployeeRelationshipOption {
   readonly id: string;

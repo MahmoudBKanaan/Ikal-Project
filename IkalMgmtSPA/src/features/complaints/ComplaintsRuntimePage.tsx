@@ -73,7 +73,8 @@ export function ComplaintsRuntimePage(props: {
     <ComplaintsPage
       {...props}
       canManage={
-        props.session?.effectivePermissions.includes("complaint.manage") ?? false
+        props.session?.effectivePermissions.includes("complaint.manage") ??
+        false
       }
       onMutate={runMutation}
       onSelect={selectComplaint}

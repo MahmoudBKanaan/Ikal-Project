@@ -26,18 +26,21 @@ public class BusinessRuleException extends RuntimeException {
 
     private final String messageKey;
     private final BusinessRuleViolation violation;
+    private final String field;
 
-    private BusinessRuleException(BusinessRuleViolation violation, String messageKey, String detail) {
+    private BusinessRuleException(
+            BusinessRuleViolation violation, String messageKey, String detail, String field) {
         super(detail == null || detail.isBlank() ? defaultDetail(violation, messageKey) : detail);
         this.violation = violation;
         this.messageKey = normalizeMessageKey(messageKey);
+        this.field = field;
     }
 
     /**
      * Generic business-rule violation (catalog key {@code error.business.rule_violation}).
      */
     public static BusinessRuleException generic() {
-        return new BusinessRuleException(BusinessRuleViolation.RULE_VIOLATION, null, null);
+        return new BusinessRuleException(BusinessRuleViolation.RULE_VIOLATION, null, null, null);
     }
 
     /**
@@ -45,7 +48,7 @@ public class BusinessRuleException extends RuntimeException {
      */
     public static BusinessRuleException of(BusinessRuleViolation violation) {
         Objects.requireNonNull(violation, "violation is required");
-        return new BusinessRuleException(violation, null, null);
+        return new BusinessRuleException(violation, null, null, null);
     }
 
     /**
@@ -53,7 +56,7 @@ public class BusinessRuleException extends RuntimeException {
      */
     public static BusinessRuleException forMessageKey(String messageKey) {
         Objects.requireNonNull(messageKey, "messageKey is required");
-        return new BusinessRuleException(null, messageKey, null);
+        return new BusinessRuleException(null, messageKey, null, null);
     }
 
     public static BusinessRuleException invalidTransition() {
@@ -73,11 +76,15 @@ public class BusinessRuleException extends RuntimeException {
     }
 
     public static BusinessRuleException duplicateEmail() {
-        return of(BusinessRuleViolation.DUPLICATE_EMAIL);
+        return duplicate(BusinessRuleViolation.DUPLICATE_EMAIL, "email");
     }
 
     public static BusinessRuleException duplicatePhone() {
-        return of(BusinessRuleViolation.DUPLICATE_PHONE);
+        return duplicate(BusinessRuleViolation.DUPLICATE_PHONE, "phone");
+    }
+
+    public static BusinessRuleException duplicateUsername() {
+        return duplicate(BusinessRuleViolation.DUPLICATE_USERNAME, "displayName");
     }
 
     public static BusinessRuleException clientTotalRejected() {
@@ -110,6 +117,14 @@ public class BusinessRuleException extends RuntimeException {
 
     public Optional<String> messageKey() {
         return Optional.ofNullable(messageKey);
+    }
+
+    public Optional<String> field() {
+        return Optional.ofNullable(field);
+    }
+
+    private static BusinessRuleException duplicate(BusinessRuleViolation violation, String field) {
+        return new BusinessRuleException(violation, null, null, field);
     }
 
     /**
@@ -162,6 +177,7 @@ public class BusinessRuleException extends RuntimeException {
         ALREADY_ACTIVE("business.state.already_active"),
         ALREADY_INACTIVE("business.state.already_inactive"),
         DUPLICATE_CODE("business.duplicate.code"),
+        DUPLICATE_USERNAME("business.duplicate.username"),
         DUPLICATE_EMAIL("business.duplicate.email"),
         DUPLICATE_PHONE("business.duplicate.phone"),
         CLIENT_TOTAL_REJECTED(MessageCatalog.BUSINESS_PRICING_CLIENT_TOTAL_REJECTED),

@@ -2,10 +2,7 @@ import type { CurrentScope } from "@shared/scope/current-scope";
 import { formatRiyadhInstant } from "@shared/api/adapters/date-time";
 import type { UtcInstant } from "@shared/api/adapters/date-time";
 import { PageMeta } from "@shared/ui/PageMeta";
-import type {
-  HiringPostEditorState,
-  HiringPostEditorViewModel,
-} from "./model";
+import type { HiringPostEditorState, HiringPostEditorViewModel } from "./model";
 import type { HiringJobType, HiringPostInput } from "./validation";
 import { SpaLink } from "@shared/ui/SpaLink";
 
@@ -133,10 +130,26 @@ export function HiringPostEditorPage({
                   />
                 </div>
               </fieldset>
-              <label htmlFor="job-type">{ar ? "نوع الوظيفة" : "Job type"}</label>
-              <select defaultValue={state.job.jobType} id="job-type" name="jobType">
-                {(["FULL_TIME", "PART_TIME", "CONTRACT", "INTERNSHIP", "TEMPORARY"] as const).map((jobType) => (
-                  <option key={jobType} value={jobType}>{jobType}</option>
+              <label htmlFor="job-type">
+                {ar ? "نوع الوظيفة" : "Job type"}
+              </label>
+              <select
+                defaultValue={state.job.jobType}
+                id="job-type"
+                name="jobType"
+              >
+                {(
+                  [
+                    "FULL_TIME",
+                    "PART_TIME",
+                    "CONTRACT",
+                    "INTERNSHIP",
+                    "TEMPORARY",
+                  ] as const
+                ).map((jobType) => (
+                  <option key={jobType} value={jobType}>
+                    {jobType}
+                  </option>
                 ))}
               </select>
               <dl className="hiring-post-lifecycle">
@@ -161,7 +174,10 @@ export function HiringPostEditorPage({
                   <dd>{displayInstant(state.job.closedAt, locale)}</dd>
                 </div>
               </dl>
-              <button disabled={!state.canSave || onSave === undefined} type="submit">
+              <button
+                disabled={!state.canSave || onSave === undefined}
+                type="submit"
+              >
                 {ar ? "حفظ المحتوى" : "Save content"}
               </button>
             </form>
@@ -272,7 +288,9 @@ function formText(data: FormData, key: string): string {
 function formJobType(data: FormData, fallback: HiringJobType): HiringJobType {
   const value = data.get("jobType");
   return typeof value === "string" &&
-    ["FULL_TIME", "PART_TIME", "CONTRACT", "INTERNSHIP", "TEMPORARY"].includes(value)
+    ["FULL_TIME", "PART_TIME", "CONTRACT", "INTERNSHIP", "TEMPORARY"].includes(
+      value,
+    )
     ? (value as HiringJobType)
     : fallback;
 }

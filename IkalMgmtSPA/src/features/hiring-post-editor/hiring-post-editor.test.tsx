@@ -115,7 +115,9 @@ describe("Hiring Post Editor foundation", () => {
       "rtl",
     );
     expect(
-      screen.getAllByText("FULL_TIME").some((element) => element.tagName === "BDI"),
+      screen
+        .getAllByText("FULL_TIME")
+        .some((element) => element.tagName === "BDI"),
     ).toBe(true);
     expect(screen.getByText(id).tagName).toBe("BDI");
     expect(

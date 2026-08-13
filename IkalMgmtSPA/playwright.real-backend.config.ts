@@ -25,7 +25,8 @@ export default defineConfig({
     reuseExistingServer: true,
     timeout: 120_000,
     env: {
-      VITE_API_BASE_URL: process.env.IKAL_BACKEND_BASE_URL ?? "http://localhost:8080",
+      VITE_API_BASE_URL:
+        process.env.IKAL_BACKEND_BASE_URL ?? "http://localhost:8080",
     },
   },
 });

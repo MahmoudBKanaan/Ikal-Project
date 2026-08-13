@@ -18,7 +18,8 @@ export async function loadCustomers(
     page: String(parameters.page),
     size: String(parameters.size),
   });
-  if (parameters.query.trim() !== "") query.set("query", parameters.query.trim());
+  if (parameters.query.trim() !== "")
+    query.set("query", parameters.query.trim());
   if (parameters.status !== null) query.set("status", parameters.status);
   return (
     await apiRequest({

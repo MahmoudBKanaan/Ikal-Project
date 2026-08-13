@@ -1,8 +1,9 @@
 package com.ikal.ops.security.api;
 
 import com.ikal.ops.common.api.ApiResponse;
-import com.ikal.ops.security.dto.EmailPasswordLoginRequest;
 import com.ikal.ops.security.dto.CustomerLoginResponse;
+import com.ikal.ops.security.dto.CustomerPasswordLoginRequest;
+import com.ikal.ops.security.dto.EmailPasswordLoginRequest;
 import com.ikal.ops.security.dto.EmailPasswordLoginResponse;
 import com.ikal.ops.security.dto.EmailPasswordRegistrationRequest;
 import com.ikal.ops.security.dto.EmailPasswordRegistrationResponse;
@@ -42,8 +43,8 @@ public class AuthController {
 
     @PostMapping("/customer/login")
     public ResponseEntity<ApiResponse<CustomerLoginResponse>> customerLogin(
-            @Valid @RequestBody EmailPasswordLoginRequest request, HttpServletRequest servletRequest) {
-        rateLimits.customerLogin(request.email(), clientIpResolver.resolve(servletRequest));
+            @Valid @RequestBody CustomerPasswordLoginRequest request, HttpServletRequest servletRequest) {
+        rateLimits.customerLogin(request.identifier(), clientIpResolver.resolve(servletRequest));
         CustomerLoginResponse login = authService.customerLogin(request);
         browserSessionService.establishAfterCustomerLogin(login, servletRequest);
         return ResponseEntity.ok(ApiResponse.success(login));

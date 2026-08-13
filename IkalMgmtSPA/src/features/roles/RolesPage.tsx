@@ -6,12 +6,22 @@ export function RolesPage({
   locale,
   scope,
   state = { kind: "disabled" },
-  detail=null,permissions=[],mayManage=false,onSelect,onAssign,onRemove,
+  detail = null,
+  permissions = [],
+  mayManage = false,
+  onSelect,
+  onAssign,
+  onRemove,
 }: {
   readonly locale: "ar" | "en";
   readonly scope: CurrentScope;
   readonly state?: RolesState;
-  readonly detail?:RoleDetail|null;readonly permissions?:readonly PermissionCatalogueItem[];readonly mayManage?:boolean;readonly onSelect?:(id:string)=>void;readonly onAssign?:(r:string,p:string)=>void;readonly onRemove?:(r:string,p:string)=>void;
+  readonly detail?: RoleDetail | null;
+  readonly permissions?: readonly PermissionCatalogueItem[];
+  readonly mayManage?: boolean;
+  readonly onSelect?: (id: string) => void;
+  readonly onAssign?: (r: string, p: string) => void;
+  readonly onRemove?: (r: string, p: string) => void;
 }) {
   const ar = locale === "ar";
   void scope;
@@ -54,7 +64,16 @@ export function RolesPage({
                       </dd>
                     </div>
                   </dl>
-                  {onSelect ? <button type="button" onClick={()=>{ onSelect(role.id); }}>{ar?"التفاصيل":"Details"}</button> : null}
+                  {onSelect ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onSelect(role.id);
+                      }}
+                    >
+                      {ar ? "التفاصيل" : "Details"}
+                    </button>
+                  ) : null}
                 </li>
               ))}
             </ul>
@@ -74,7 +93,51 @@ export function RolesPage({
           <p>{ar ? "موقوفة بأمان" : "Safely disabled"}</p>
         </aside>
       </div>
-      {detail?<aside><h2>{ar?"تفاصيل الدور":"Role detail"}</h2><bdi>{detail.code}</bdi><ul>{detail.permissions.map(p=><li key={p.id}>{p.code}{mayManage?<button type="button" onClick={()=>window.confirm("Remove permission?")&&onRemove?.(detail.id,p.id)}>Remove</button>:null}</li>)}</ul>{mayManage?<label>Permission<select defaultValue="" onChange={e=>{if(e.currentTarget.value)onAssign?.(detail.id,e.currentTarget.value)}}><option value="">Select</option>{permissions.filter(p=>!detail.permissions.some(x=>x.id===p.id)).map(p=><option key={p.id} value={p.id}>{p.code}</option>)}</select></label>:null}</aside>:null}
+      {detail ? (
+        <aside>
+          <h2>{ar ? "تفاصيل الدور" : "Role detail"}</h2>
+          <bdi>{detail.code}</bdi>
+          <ul>
+            {detail.permissions.map((p) => (
+              <li key={p.id}>
+                {p.code}
+                {mayManage ? (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      window.confirm("Remove permission?") &&
+                      onRemove?.(detail.id, p.id)
+                    }
+                  >
+                    Remove
+                  </button>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+          {mayManage ? (
+            <label>
+              Permission
+              <select
+                defaultValue=""
+                onChange={(e) => {
+                  if (e.currentTarget.value)
+                    onAssign?.(detail.id, e.currentTarget.value);
+                }}
+              >
+                <option value="">Select</option>
+                {permissions
+                  .filter((p) => !detail.permissions.some((x) => x.id === p.id))
+                  .map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.code}
+                    </option>
+                  ))}
+              </select>
+            </label>
+          ) : null}
+        </aside>
+      ) : null}
     </section>
   );
 }

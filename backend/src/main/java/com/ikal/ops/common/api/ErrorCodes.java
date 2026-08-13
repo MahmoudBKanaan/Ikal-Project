@@ -51,6 +51,14 @@ public final class ErrorCodes {
 
     /** Caller is not authenticated (missing/invalid/expired credentials). */
     public static final String AUTHENTICATION_FAILED = "security.authentication_failed";
+    public static final String CUSTOMER_LOGIN_EMAIL_NOT_REGISTERED =
+            "security.customer_login.email_not_registered";
+    public static final String CUSTOMER_LOGIN_USERNAME_NOT_REGISTERED =
+            "security.customer_login.username_not_registered";
+    public static final String CUSTOMER_LOGIN_MOBILE_NOT_REGISTERED =
+            "security.customer_login.mobile_not_registered";
+    public static final String CUSTOMER_LOGIN_WRONG_PASSWORD =
+            "security.customer_login.wrong_password";
 
     /** Authenticated caller lacks permission or scope. */
     public static final String SECURITY_ACCESS_DENIED = "security.access_denied";
@@ -207,6 +215,14 @@ public final class ErrorCodes {
                 "error.security.authentication_failed",
                 Category.AUTHENTICATION,
                 401);
+        register(map, CUSTOMER_LOGIN_EMAIL_NOT_REGISTERED,
+                "error.security.customer_login.email_not_registered", Category.AUTHENTICATION, 401);
+        register(map, CUSTOMER_LOGIN_USERNAME_NOT_REGISTERED,
+                "error.security.customer_login.username_not_registered", Category.AUTHENTICATION, 401);
+        register(map, CUSTOMER_LOGIN_MOBILE_NOT_REGISTERED,
+                "error.security.customer_login.mobile_not_registered", Category.AUTHENTICATION, 401);
+        register(map, CUSTOMER_LOGIN_WRONG_PASSWORD,
+                "error.security.customer_login.wrong_password", Category.AUTHENTICATION, 401);
         register(map, SECURITY_ACCESS_DENIED, "error.access.denied", Category.AUTHORIZATION, 403);
         register(map, RESOURCE_NOT_FOUND, "error.resource.not_found", Category.NOT_FOUND, 404);
         register(

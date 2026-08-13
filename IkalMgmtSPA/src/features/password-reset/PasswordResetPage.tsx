@@ -69,7 +69,12 @@ export function PasswordResetPage({
       } else if (view.stage === "new-password") {
         const password = inputValue(form, "newPassword");
         const confirmation = inputValue(form, "confirmPassword");
-        if (password.length < 8 || password.length > 1024 || !password.trim() || !confirmation) {
+        if (
+          password.length < 8 ||
+          password.length > 1024 ||
+          !password.trim() ||
+          !confirmation
+        ) {
           setFailure("validation");
           return;
         }

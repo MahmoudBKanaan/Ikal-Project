@@ -1,0 +1,12 @@
+{
+  "name": "@ikal/catalog-tools",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.15.0",
+  "scripts": {
+    "normalize:luqma-images": "node normalize-luqma-images.mjs"
+  },
+  "dependencies": {
+    "sharp": "0.35.3"
+  }
+}

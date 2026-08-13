@@ -1,4 +1,7 @@
-import { extendedScopeQueryDimensions, type CurrentScope } from "@shared/scope/current-scope";
+import {
+  extendedScopeQueryDimensions,
+  type CurrentScope,
+} from "@shared/scope/current-scope";
 import {
   parseUtcInstant,
   type UtcInstant,
@@ -144,7 +147,9 @@ export const applicationStatusChangePolicy = Object.freeze({
 export function createApplicationStatusChangeRequest(
   status: unknown,
 ): ApplicationStatusChangeRequest {
-  return Object.freeze({ status: enumValue(status, applicationStatuses, "status") });
+  return Object.freeze({
+    status: enumValue(status, applicationStatuses, "status"),
+  });
 }
 
 export function adaptApplicationStatusChangeResult(

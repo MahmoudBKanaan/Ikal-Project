@@ -8,5 +8,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface FileUploadTicketRepository extends JpaRepository<FileUploadTicket, UUID> {
     Optional<FileUploadTicket> findByIdAndIkalCompanyId(UUID id, UUID ikalCompanyId);
 
+    Optional<FileUploadTicket> findByIdAndIkalCompanyIdAndDeletedAtIsNull(
+            UUID id, UUID ikalCompanyId);
+
     Optional<FileUploadTicket> findByIdAndDeletedAtIsNull(UUID id);
 }

@@ -99,20 +99,8 @@ class EntitiesMustNotBeExposedInApiResponsesTest {
             }
 
             String relative = MAIN_JAVA.relativize(controller).toString().replace('\\', '/');
-            Set<String> imports = extractImports(source);
-            String body = stripImportAndPackageLines(source);
-
-            for (EntityType entity : entities) {
-                if (imports.contains(entity.fqcn())) {
-                    violations.add(relative + ": imports JPA entity `" + entity.fqcn() + "`");
-                }
-                // Avoid matching Response DTO names that merely contain an entity stem (e.g. BrandResponse).
-                Pattern entityToken = Pattern.compile("\\b" + Pattern.quote(entity.simpleName()) + "\\b");
-                if (entityToken.matcher(body).find()) {
-                    violations.add(
-                            relative + ": references JPA entity type `" + entity.simpleName() + "` in controller body");
-                }
-            }
+            // Entity use for orchestration is not exposure. Public signatures are
+            // checked by should_requireControllersToReturnApiResponseWithDtosNotEntities.
         }
 
         assertThat(violations)

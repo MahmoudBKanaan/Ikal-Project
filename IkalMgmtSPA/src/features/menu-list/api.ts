@@ -135,9 +135,15 @@ export async function loadMenu(
 
 export async function createMenu(
   locale: ApiLocale,
-  input: { readonly brandId: string; readonly nameEn: string; readonly nameAr: string },
+  input: {
+    readonly brandId: string;
+    readonly nameEn: string;
+    readonly nameAr: string;
+  },
 ) {
-  return (await menuMutation(locale, "menu.create", "/api/v1/menu", "POST", input)).data;
+  return (
+    await menuMutation(locale, "menu.create", "/api/v1/menu", "POST", input)
+  ).data;
 }
 
 export async function updateMenu(
@@ -173,13 +179,18 @@ export async function changeMenuStatus(
   ).data;
 }
 
-export async function loadMenuCategories(locale: ApiLocale, menuId: string, signal?: AbortSignal) {
+export async function loadMenuCategories(
+  locale: ApiLocale,
+  menuId: string,
+  signal?: AbortSignal,
+) {
   return (
     await apiRequest({
       operationKey: "menu.categories.list",
       path: `/api/v1/menu/categories?menuId=${encodeURIComponent(menuId)}`,
       locale,
-      parseData: (data) => Object.freeze(arrayData(data, "Menu categories").map(adaptCategory)),
+      parseData: (data) =>
+        Object.freeze(arrayData(data, "Menu categories").map(adaptCategory)),
       retryMode: "safe-read",
       ...(signal === undefined ? {} : { signal }),
     })
@@ -215,7 +226,8 @@ export async function loadMenuItems(
       operationKey: "menu.items.list",
       path: `/api/v1/menu/items?${query.toString()}`,
       locale,
-      parseData: (data) => Object.freeze(arrayData(data, "Menu items").map(adaptItemSummary)),
+      parseData: (data) =>
+        Object.freeze(arrayData(data, "Menu items").map(adaptItemSummary)),
       retryMode: "safe-read",
       ...(signal === undefined ? {} : { signal }),
     })
@@ -225,14 +237,21 @@ export async function loadMenuItems(
 export async function categoryMutation(
   locale: ApiLocale,
   operation: "create" | "update" | "activate" | "deactivate" | "reorder",
-  input: { readonly categoryId?: string; readonly menuId?: string; readonly body?: unknown },
+  input: {
+    readonly categoryId?: string;
+    readonly menuId?: string;
+    readonly body?: unknown;
+  },
 ) {
   const path =
     operation === "create"
       ? "/api/v1/menu/categories"
       : operation === "reorder"
         ? (`/api/v1/menu/categories/reorder?menuId=${encodeURIComponent(input.menuId ?? "")}` as const)
-        : (`/api/v1/menu/categories/${encodeURIComponent(input.categoryId ?? "")}/${operation === "update" ? "" : operation}`.replace(/\/$/u, "") as `/${string}`);
+        : (`/api/v1/menu/categories/${encodeURIComponent(input.categoryId ?? "")}/${operation === "update" ? "" : operation}`.replace(
+            /\/$/u,
+            "",
+          ) as `/${string}`);
   const response = await apiRequest({
     operationKey: `menu.categories.${operation}`,
     path,

@@ -6,7 +6,7 @@ import com.ikal.ops.security.domain.UserType;
 import java.util.Set;
 import java.util.UUID;
 
-/** Server-authoritative IFM session projection; contains no credential material. */
+/** Server-authoritative current-user session projection; contains no credential material. */
 public record CurrentUserSessionResponse(
         UUID userId,
         UUID ikalCompanyId,
@@ -21,4 +21,3 @@ public record CurrentUserSessionResponse(
         resolvedScopes = Set.copyOf(resolvedScopes);
     }
 }
-

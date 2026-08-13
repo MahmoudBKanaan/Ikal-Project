@@ -1,4 +1,7 @@
-import { extendedScopeQueryDimensions, type CurrentScope } from "@shared/scope/current-scope";
+import {
+  extendedScopeQueryDimensions,
+  type CurrentScope,
+} from "@shared/scope/current-scope";
 import { highRiskActions } from "@shared/permissions/high-risk-actions";
 
 export const rolesPermissions = Object.freeze({
@@ -35,8 +38,20 @@ export interface PermissionCatalogueItem {
   readonly action: string;
   readonly description: Readonly<{ en: string; ar: string | null }>;
 }
-export interface RoleDetail extends RoleListItem { readonly permissions: readonly PermissionCatalogueItem[] }
-export function adaptRoleDetail(value:unknown):RoleDetail { const role=adaptRoleListItem(value); if(!record(value)||!Array.isArray(value["permissions"]))throw new Error("Invalid role detail"); return Object.freeze({...role,permissions:Object.freeze(value["permissions"].map(adaptPermissionCatalogueItem))}); }
+export interface RoleDetail extends RoleListItem {
+  readonly permissions: readonly PermissionCatalogueItem[];
+}
+export function adaptRoleDetail(value: unknown): RoleDetail {
+  const role = adaptRoleListItem(value);
+  if (!record(value) || !Array.isArray(value["permissions"]))
+    throw new Error("Invalid role detail");
+  return Object.freeze({
+    ...role,
+    permissions: Object.freeze(
+      value["permissions"].map(adaptPermissionCatalogueItem),
+    ),
+  });
+}
 
 export function adaptRoleListItem(value: unknown): RoleListItem {
   if (!record(value)) throw new Error("Invalid role");

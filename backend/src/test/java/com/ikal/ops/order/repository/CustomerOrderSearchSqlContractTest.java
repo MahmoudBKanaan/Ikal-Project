@@ -24,6 +24,7 @@ class CustomerOrderSearchSqlContractTest {
         assertThat(source).contains("placed_at >= ?", "placed_at <= ?");
         assertThat(source).contains(
                 "ORDER BY placed_at DESC NULLS LAST, created_at DESC, id DESC");
+        assertThat(source).contains("where + \"\\nORDER BY");
         assertThat(source).contains("LIMIT ? OFFSET ?");
         assertThat(source).doesNotContain("guest_full_name", "guest_phone", "guest_email");
     }

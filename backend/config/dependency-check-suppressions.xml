@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<suppressions xmlns="https://jeremylong.github.io/DependencyCheck/dependency-suppression.1.3.xsd">
+    <suppress>
+        <notes><![CDATA[
+            CVE-2026-53914 concerns unsafe deserialization in Kotlin compiler build-cache
+            metadata. This application packages kotlin-stdlib only as a MinIO/OkHttp
+            runtime dependency and does not package the Kotlin compiler or build cache.
+        ]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.jetbrains\.kotlin/kotlin-stdlib(?:-[^@]+)?@.*$</packageUrl>
+        <cve>CVE-2026-53914</cve>
+    </suppress>
+    <suppress>
+        <notes><![CDATA[
+            CVE-2026-66299 is confined to Tomcat's optional WebSocket chat example
+            application. tomcat-embed-core does not contain or deploy the examples
+            web application, so the vulnerable component is absent from this image.
+        ]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.apache\.tomcat\.embed/tomcat-embed-(?:core|websocket)@.*$</packageUrl>
+        <cve>CVE-2026-66299</cve>
+    </suppress>
+</suppressions>

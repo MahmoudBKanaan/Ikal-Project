@@ -116,9 +116,7 @@ function RouteLoadingBoundary() {
 function LocalMvpUnavailable({ locale }: { readonly locale: "ar" | "en" }) {
   return (
     <p role="alert">
-      {locale === "ar"
-        ? "هذه الوحدة خارج نطاق النسخة المحلية الحالية."
-        : "This module is outside the current local MVP."}
+      {locale === "ar" ? "هذه الصفحة غير متاحة." : "This page is unavailable."}
     </p>
   );
 }
@@ -358,7 +356,11 @@ export function AppRoutes({
           )
         ) : route === "modifier-editor" ? (
           modifierEditorEnabled ? (
-            <ModifierEditorPage locale={locale} scope={currentScope} session={session} />
+            <ModifierEditorPage
+              locale={locale}
+              scope={currentScope}
+              session={session}
+            />
           ) : (
             <p role="alert">
               {locale === "ar"
@@ -524,7 +526,11 @@ export function AppRoutes({
           )
         ) : route === "employee-list" ? (
           employeeListEnabled ? (
-            <EmployeeListPage locale={locale} scope={currentScope} session={session} />
+            <EmployeeListPage
+              locale={locale}
+              scope={currentScope}
+              session={session}
+            />
           ) : (
             <p role="alert">
               {locale === "ar"
@@ -576,7 +582,11 @@ export function AppRoutes({
           )
         ) : route === "scopes" ? (
           scopesEnabled ? (
-            <ScopesPage locale={locale} scope={currentScope} session={session} />
+            <ScopesPage
+              locale={locale}
+              scope={currentScope}
+              session={session}
+            />
           ) : (
             <p role="alert">
               {locale === "ar"
@@ -608,7 +618,11 @@ export function AppRoutes({
           <LocalMvpUnavailable locale={locale} />
         ) : route === "brands-management" ? (
           brandsManagementEnabled ? (
-            <BrandsManagementPage locale={locale} scope={currentScope} session={session} />
+            <BrandsManagementPage
+              locale={locale}
+              scope={currentScope}
+              session={session}
+            />
           ) : (
             <p role="alert">
               {locale === "ar"
@@ -618,7 +632,11 @@ export function AppRoutes({
           )
         ) : route === "public-content" ? (
           publicContentEnabled ? (
-            <PublicContentPage locale={locale} scope={currentScope} session={session} />
+            <PublicContentPage
+              locale={locale}
+              scope={currentScope}
+              session={session}
+            />
           ) : (
             <p role="alert">
               {locale === "ar"
@@ -628,7 +646,11 @@ export function AppRoutes({
           )
         ) : route === "complaints" ? (
           complaintsEnabled ? (
-            <ComplaintsPage locale={locale} scope={currentScope} session={session} />
+            <ComplaintsPage
+              locale={locale}
+              scope={currentScope}
+              session={session}
+            />
           ) : (
             <p role="alert">
               {locale === "ar"

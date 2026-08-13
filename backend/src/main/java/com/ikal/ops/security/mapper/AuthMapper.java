@@ -30,6 +30,11 @@ public interface AuthMapper {
     @Mapping(target = "userId", source = "user.id")
     @Mapping(target = "customerId", source = "customer.id")
     @Mapping(target = "ikalCompanyId", source = "user.ikalCompanyId")
+    @Mapping(target = "accessToken", ignore = true)
+    @Mapping(target = "refreshToken", ignore = true)
+    @Mapping(target = "tokenType", ignore = true)
+    @Mapping(target = "accessTokenExpiresAt", ignore = true)
+    @Mapping(target = "refreshTokenExpiresAt", ignore = true)
     CustomerLoginResponse toCustomerLoginResponse(
             AppUser user, Customer customer, boolean passwordResetRequired);
 
@@ -47,5 +52,6 @@ public interface AuthMapper {
     AppleOAuthAttachmentResponse toAppleAttachmentResponse(UserIdentity identity);
 
     @Mapping(target = "verificationId", source = "id")
+    @Mapping(target = "developmentOtp", ignore = true)
     SaudiMobileLoginChallengeResponse toOtpChallengeResponse(OtpVerification verification);
 }

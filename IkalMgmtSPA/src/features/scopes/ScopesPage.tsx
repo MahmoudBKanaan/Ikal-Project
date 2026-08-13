@@ -7,12 +7,20 @@ export function ScopesPage({
   locale,
   scope,
   state = { kind: "disabled" },
-  mayManage=false, access=null, onAssign,onRemove,onPreview,
+  mayManage = false,
+  access = null,
+  onAssign,
+  onRemove,
+  onPreview,
 }: {
   readonly locale: "ar" | "en";
   readonly scope: CurrentScope;
   readonly state?: ScopesState;
-  readonly mayManage?:boolean;readonly access?:EffectiveAccess|null;readonly onAssign?:(u:string,s:string)=>void;readonly onRemove?:(u:string,s:string)=>void;readonly onPreview?:(u:string)=>void;
+  readonly mayManage?: boolean;
+  readonly access?: EffectiveAccess | null;
+  readonly onAssign?: (u: string, s: string) => void;
+  readonly onRemove?: (u: string, s: string) => void;
+  readonly onPreview?: (u: string) => void;
 }) {
   const ar = locale === "ar";
   void scope;
@@ -61,7 +69,30 @@ export function ScopesPage({
                       </dd>
                     </div>
                   </dl>
-                  {mayManage?<div><button type="button" onClick={()=>{const u=window.prompt("User ID");if(u&&window.confirm("Assign scope?"))onAssign?.(u,item.accessScopeId)}}>Assign to user</button><button type="button" onClick={()=>{const u=window.prompt("User ID");if(u&&window.confirm("Remove scope?"))onRemove?.(u,item.accessScopeId)}}>Remove from user</button></div>:null}
+                  {mayManage ? (
+                    <div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const u = window.prompt("User ID");
+                          if (u && window.confirm("Assign scope?"))
+                            onAssign?.(u, item.accessScopeId);
+                        }}
+                      >
+                        Assign to user
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const u = window.prompt("User ID");
+                          if (u && window.confirm("Remove scope?"))
+                            onRemove?.(u, item.accessScopeId);
+                        }}
+                      >
+                        Remove from user
+                      </button>
+                    </div>
+                  ) : null}
                 </li>
               ))}
             </ul>
@@ -85,8 +116,34 @@ export function ScopesPage({
           <p>{ar ? "موقوفة بأمان" : "Safely disabled"}</p>
         </aside>
       </div>
-      {onPreview ? <button type="button" onClick={()=>{const u=window.prompt("User ID");if(u)onPreview(u)}}>{ar?"معاينة الوصول الفعلي":"Preview effective access"}</button> : null}
-      {access?<aside><h2>Effective access</h2><ul>{access.effectivePermissions.map(p=><li key={p}>{p}</li>)}</ul><ul>{access.resolvedScopes.map(s=><li key={`${s.type}:${s.resourceId}`}>{s.type} · <bdi>{s.resourceId}</bdi></li>)}</ul></aside>:null}
+      {onPreview ? (
+        <button
+          type="button"
+          onClick={() => {
+            const u = window.prompt("User ID");
+            if (u) onPreview(u);
+          }}
+        >
+          {ar ? "معاينة الوصول الفعلي" : "Preview effective access"}
+        </button>
+      ) : null}
+      {access ? (
+        <aside>
+          <h2>Effective access</h2>
+          <ul>
+            {access.effectivePermissions.map((p) => (
+              <li key={p}>{p}</li>
+            ))}
+          </ul>
+          <ul>
+            {access.resolvedScopes.map((s) => (
+              <li key={`${s.type}:${s.resourceId}`}>
+                {s.type} · <bdi>{s.resourceId}</bdi>
+              </li>
+            ))}
+          </ul>
+        </aside>
+      ) : null}
     </section>
   );
 }

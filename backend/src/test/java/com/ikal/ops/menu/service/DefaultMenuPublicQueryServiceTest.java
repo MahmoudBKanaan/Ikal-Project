@@ -38,6 +38,10 @@ import com.ikal.ops.menu.repository.MenuItemRepository;
 import com.ikal.ops.menu.repository.MenuRepository;
 import com.ikal.ops.menu.repository.ModifierGroupRepository;
 import com.ikal.ops.menu.repository.ModifierRepository;
+import com.ikal.ops.outlet.domain.Outlet;
+import com.ikal.ops.outlet.domain.OutletType;
+import com.ikal.ops.outlet.domain.OutletStatus;
+import com.ikal.ops.outlet.repository.OutletRepository;
 import java.lang.reflect.Field;
 import java.util.List;
 import java.util.Optional;
@@ -61,6 +65,7 @@ class DefaultMenuPublicQueryServiceTest {
     @Mock private ItemSpecificationRepository specifications;
     @Mock private ItemSpecificationOptionRepository options;
     @Mock private BranchAvailabilityRepository availability;
+    @Mock private OutletRepository outlets;
     @Mock private MenuMapper menuMapper;
     @Mock private MenuCategoryMapper categoryMapper;
     @Mock private MenuItemPriceMapper priceMapper;
@@ -76,9 +81,48 @@ class DefaultMenuPublicQueryServiceTest {
     void setUp() {
         service = new DefaultMenuPublicQueryService(
                 brands, menus, categories, items, prices, itemGroups, groups, modifiers,
-                specifications, options, availability, menuMapper, categoryMapper,
+                specifications, options, availability, outlets, menuMapper, categoryMapper,
                 priceMapper, groupMapper, modifierMapper, specificationMapper,
                 optionMapper, availabilityMapper);
+    }
+
+    @Test
+    void listsOnlyActivePublicOutletsForResolvedBrandWithLocalizedName() throws Exception {
+        Brand luqma = brand("LUQMA", "Luqma", "لقمة");
+        Outlet outlet = new Outlet(
+                luqma.getIkalCompanyId(), luqma.getId(), "Abha Branch", "فرع أبها",
+                OutletType.PHYSICAL_BRANCH);
+        setId(outlet, UUID.randomUUID());
+        outlet.makeDefault();
+        outlet.updateLocation("Abha", "King Fahd Road", "طريق الملك فهد", null, null);
+        when(brands.findPublicActiveByBrandCode("LUQMA")).thenReturn(Optional.of(luqma));
+        when(outlets.findAllByBrandIdAndStatusAndDeletedAtIsNullOrderByNameEnAsc(
+                luqma.getId(), OutletStatus.ACTIVE)).thenReturn(List.of(outlet));
+
+        assertThat(service.getBrandOutlets("LUQMA", "ar"))
+                .singleElement()
+                .satisfies(response -> {
+                    assertThat(response.displayName()).isEqualTo("فرع أبها");
+                    assertThat(response.city()).isEqualTo("Abha");
+                    assertThat(response.addressAr()).isEqualTo("طريق الملك فهد");
+                    assertThat(response.isDefault()).isTrue();
+                });
+    }
+
+    @Test
+    void rejectsActiveOutletDataWithoutBackendDesignatedDefault() throws Exception {
+        Brand luqma = brand("LUQMA", "Luqma", "لقمة");
+        Outlet outlet = new Outlet(
+                luqma.getIkalCompanyId(), luqma.getId(), "Abha Branch", "فرع أبها",
+                OutletType.PHYSICAL_BRANCH);
+        setId(outlet, UUID.randomUUID());
+        when(brands.findPublicActiveByBrandCode("LUQMA")).thenReturn(Optional.of(luqma));
+        when(outlets.findAllByBrandIdAndStatusAndDeletedAtIsNullOrderByNameEnAsc(
+                luqma.getId(), OutletStatus.ACTIVE)).thenReturn(List.of(outlet));
+
+        assertThatThrownBy(() -> service.getBrandOutlets("LUQMA", "ar"))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("Active brand outlets must include a backend-designated default outlet");
     }
 
     @Test
@@ -265,6 +309,8 @@ class DefaultMenuPublicQueryServiceTest {
             assertThat(publicItem.displayDescription())
                     .isEqualTo("\u062d\u0634\u0648\u0629 \u062c\u0628\u0646\u0629 \u0641\u0627\u062e\u0631\u0629");
         });
+        assertThat(response.itemDetails()).singleElement().satisfies(detail ->
+                assertThat(detail.item().id()).isEqualTo(item.getId()));
     }
 
     private static Brand brand(String code, String nameEn, String nameAr) throws Exception {

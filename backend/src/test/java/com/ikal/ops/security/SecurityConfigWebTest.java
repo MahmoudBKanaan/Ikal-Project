@@ -138,6 +138,7 @@ class SecurityConfigWebTest {
                 "/api/v1/public/brands/LUQMA",
                 "/api/v1/public/brands/LUQMA/menu",
                 "/api/v1/public/menu-items/00000000-0000-0000-0000-000000000001",
+                "/catalog/luqma/images/01.webp",
                 "/api/v1/public/pages/about",
                 "/api/v1/public/legal-documents/PRIVACY_POLICY",
                 "/api/v1/public/jobs",
@@ -605,7 +606,12 @@ class SecurityConfigWebTest {
                         .header("Origin", "http://localhost:6002"))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:6002"))
-                .andExpect(header().string("Access-Control-Expose-Headers", "X-Request-Id"))
+                .andExpect(header().string(
+                        "Access-Control-Expose-Headers",
+                        org.hamcrest.Matchers.containsString("X-Request-Id")))
+                .andExpect(header().string(
+                        "Access-Control-Expose-Headers",
+                        org.hamcrest.Matchers.containsString("X-Correlation-Id")))
                 .andExpect(header().string("Vary", org.hamcrest.Matchers.containsString("Origin")))
                 .andExpect(header().doesNotExist("Access-Control-Allow-Credentials"));
     }

@@ -24,7 +24,10 @@ function object(value: unknown, label: string): JsonObject {
 }
 
 async function data(response: APIResponse, label: string): Promise<unknown> {
-  expect(response.ok(), `${label}: ${response.status()} ${await response.text()}`).toBe(true);
+  expect(
+    response.ok(),
+    `${label}: ${String(response.status())} ${await response.text()}`,
+  ).toBe(true);
   const envelope = object(await response.json(), `${label} envelope`);
   expect(envelope.success, label).toBe(true);
   return envelope.data;
@@ -38,7 +41,9 @@ function content(value: unknown): unknown[] {
 
 async function xsrfHeader(): Promise<Record<string, string>> {
   const state = await api.storageState();
-  const token = state.cookies.find((cookie) => cookie.name === "XSRF-TOKEN")?.value;
+  const token = state.cookies.find(
+    (cookie) => cookie.name === "XSRF-TOKEN",
+  )?.value;
   expect(token, "XSRF-TOKEN cookie").toBeTruthy();
   return { "X-XSRF-TOKEN": decodeURIComponent(token ?? "") };
 }
@@ -50,7 +55,10 @@ async function get(path: string, label: string): Promise<unknown> {
 test.describe.configure({ mode: "serial" });
 
 test.beforeAll(async () => {
-  expect(adminPassword, "Set IKAL_DEV_ADMIN_PASSWORD for the seeded dev administrator").toBeTruthy();
+  expect(
+    adminPassword,
+    "Set IKAL_DEV_ADMIN_PASSWORD for the seeded dev administrator",
+  ).toBeTruthy();
   api = await request.newContext({
     baseURL: apiBaseUrl,
     extraHTTPHeaders: { Origin: browserOrigin, "Accept-Language": "en" },
@@ -61,11 +69,14 @@ test.beforeAll(async () => {
     }),
     "local login",
   );
-  session = object(await get("/api/v1/auth/session", "session bootstrap"), "session");
+  session = object(
+    await get("/api/v1/auth/session", "session bootstrap"),
+    "session",
+  );
 });
 
 test.afterAll(async () => {
-  await api?.dispose();
+  await api.dispose();
 });
 
 test("authentication cookie restores the server session", async () => {
@@ -76,7 +87,10 @@ test("authentication cookie restores the server session", async () => {
   });
   try {
     const restoredSession = object(
-      await data(await restored.get("/api/v1/auth/session"), "restored session"),
+      await data(
+        await restored.get("/api/v1/auth/session"),
+        "restored session",
+      ),
       "restored session",
     );
     expect(restoredSession.userId).toBe(session.userId);
@@ -86,25 +100,41 @@ test("authentication cookie restores the server session", async () => {
   }
 });
 
-test("scope selectors use real scoped backend data and the browser can switch brand", async ({ browser }) => {
+test("scope selectors use real scoped backend data and the browser can switch brand", async ({
+  browser,
+}) => {
   const companyId = String(session.ikalCompanyId);
-  const brands = content(await get(`/api/v1/brands?ikalCompanyId=${companyId}`, "brands"));
+  const brands = content(
+    await get(`/api/v1/brands?ikalCompanyId=${companyId}`, "brands"),
+  );
   expect(brands.length).toBeGreaterThan(1);
-  await get(`/api/v1/legal-entities?ikalCompanyId=${companyId}`, "legal entities");
+  await get(
+    `/api/v1/legal-entities?ikalCompanyId=${companyId}`,
+    "legal entities",
+  );
   await get(`/api/v1/outlets?ikalCompanyId=${companyId}`, "outlets");
   await get(`/api/v1/kitchens?ikalCompanyId=${companyId}`, "kitchens");
 
-  const context = await browser.newContext({ storageState: await api.storageState() });
+  const context = await browser.newContext({
+    storageState: await api.storageState(),
+  });
   try {
     const page = await context.newPage();
     await page.goto("/scope/brands");
-    await expect(page.getByRole("heading", { name: /Brand selector|اختيار العلامة/u })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: /Brand selector|اختيار العلامة/u }),
+    ).toBeVisible();
     const choices = page.locator(".brand-card:not([disabled])");
     await expect(choices.first()).toBeVisible();
-    const selectedName = (await choices.first().locator("strong").textContent())?.trim();
+    const selectedName = (
+      await choices.first().locator("strong").textContent()
+    )?.trim();
     await choices.first().click();
     await expect(page).toHaveURL(/\/dashboard$/u);
-    if (selectedName) await expect(page.getByText(selectedName, { exact: false }).first()).toBeVisible();
+    if (selectedName)
+      await expect(
+        page.getByText(selectedName, { exact: false }).first(),
+      ).toBeVisible();
   } finally {
     await context.close();
   }
@@ -112,21 +142,29 @@ test("scope selectors use real scoped backend data and the browser can switch br
 
 test("menus, items, and prices load from the real backend", async () => {
   const companyId = String(session.ikalCompanyId);
-  const brands = content(await get(`/api/v1/brands?ikalCompanyId=${companyId}`, "brands for menu"));
+  const brands = content(
+    await get(`/api/v1/brands?ikalCompanyId=${companyId}`, "brands for menu"),
+  );
   let selected: { brandId: string; menu: JsonObject } | null = null;
   for (const candidate of brands) {
     const brandId = String(object(candidate, "brand").id);
-    const menus = content(await get(`/api/v1/menu?brandId=${brandId}`, `menus for ${brandId}`));
+    const menus = content(
+      await get(`/api/v1/menu?brandId=${brandId}`, `menus for ${brandId}`),
+    );
     if (menus.length > 0) {
       selected = { brandId, menu: object(menus[0], "menu") };
       break;
     }
   }
   expect(selected, "at least one seeded brand must have a menu").not.toBeNull();
-  const menuId = String(selected?.menu.id);
+  if (selected === null) throw new Error("Seeded brand menu is required");
+  const menuId = String(selected.menu.id);
   await get(`/api/v1/menu/${menuId}`, "menu detail");
   const items = content(
-    await get(`/api/v1/menu/items?brandId=${selected?.brandId}&menuId=${menuId}`, "menu items"),
+    await get(
+      `/api/v1/menu/items?brandId=${selected.brandId}&menuId=${menuId}`,
+      "menu items",
+    ),
   );
   expect(items.length).toBeGreaterThan(0);
   const itemId = String(object(items[0], "item").id);
@@ -145,14 +183,18 @@ for (const check of [
 ] as const) {
   test(`${check[0]} retained contract returns real backend data`, async () => {
     const result = await get(check[1], check[0]);
-    expect(content(result).length, `${check[0]} seeded rows`).toBeGreaterThan(0);
+    expect(content(result).length, `${check[0]} seeded rows`).toBeGreaterThan(
+      0,
+    );
   });
 }
 
 test("IFM content mutation is visible through the anonymous public projection and after refresh", async () => {
   const pages = content(await get("/api/v1/content/pages", "content pages"));
-  const existing = pages.find((value) => object(value, "content page").slug === "ifm-e2e-projection");
-  const marker = `IFM projection ${Date.now()}`;
+  const existing = pages.find(
+    (value) => object(value, "content page").slug === "ifm-e2e-projection",
+  );
+  const marker = `IFM projection ${String(Date.now())}`;
   const body = {
     slug: "ifm-e2e-projection",
     titleEn: marker,
@@ -162,15 +204,24 @@ test("IFM content mutation is visible through the anonymous public projection an
   const headers = await xsrfHeader();
   const managed = existing
     ? await data(
-        await api.patch(`/api/v1/content/pages/${String(object(existing, "page").id)}`, {
-          data: body,
-          headers,
-        }),
+        await api.patch(
+          `/api/v1/content/pages/${String(object(existing, "page").id)}`,
+          {
+            data: body,
+            headers,
+          },
+        ),
         "update content page",
       )
-    : await data(await api.post("/api/v1/content/pages", { data: body, headers }), "create content page");
+    : await data(
+        await api.post("/api/v1/content/pages", { data: body, headers }),
+        "create content page",
+      );
   const pageId = String(object(managed, "managed page").id);
-  await data(await api.post(`/api/v1/content/pages/${pageId}/publish`, { headers }), "publish content page");
+  await data(
+    await api.post(`/api/v1/content/pages/${pageId}/publish`, { headers }),
+    "publish content page",
+  );
 
   const publicPage = object(
     await data(
@@ -183,8 +234,12 @@ test("IFM content mutation is visible through the anonymous public projection an
   );
   expect(JSON.stringify(publicPage)).toContain(marker);
 
-  const refreshed = content(await get("/api/v1/content/pages", "content pages after refresh"));
+  const refreshed = content(
+    await get("/api/v1/content/pages", "content pages after refresh"),
+  );
   expect(
-    refreshed.some((value) => object(value, "refreshed page").titleEn === marker),
+    refreshed.some(
+      (value) => object(value, "refreshed page").titleEn === marker,
+    ),
   ).toBe(true);
 });

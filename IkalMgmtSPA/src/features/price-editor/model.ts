@@ -1,4 +1,7 @@
-import { extendedScopeQueryDimensions, type CurrentScope } from "@shared/scope/current-scope";
+import {
+  extendedScopeQueryDimensions,
+  type CurrentScope,
+} from "@shared/scope/current-scope";
 import { parseDateOnly } from "@shared/api/adapters/date-time";
 
 export const priceEditorPermissions = Object.freeze({

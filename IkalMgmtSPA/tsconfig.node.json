@@ -21,7 +21,9 @@
     "vite.config.ts",
     "vitest.config.ts",
     "playwright.config.ts",
+    "playwright.real-backend.config.ts",
     ".storybook/**/*.ts",
-    "e2e/**/*.ts"
+    "e2e/**/*.ts",
+    "e2e-real/**/*.ts"
   ]
 }

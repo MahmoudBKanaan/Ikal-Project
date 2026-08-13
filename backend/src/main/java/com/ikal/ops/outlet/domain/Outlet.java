@@ -65,6 +65,9 @@ public class Outlet extends IkalScopedEntity {
     @Column(name = "status", nullable = false, length = 50)
     private OutletStatus status;
 
+    @Column(name = "is_default", nullable = false)
+    private boolean defaultOutlet;
+
     protected Outlet() {
     }
 
@@ -87,6 +90,7 @@ public class Outlet extends IkalScopedEntity {
         this.nameAr = requireText(nameAr, "nameAr is required");
         this.outletType = Objects.requireNonNull(outletType, "outletType is required");
         this.status = OutletStatus.ACTIVE;
+        this.defaultOutlet = false;
         // Ensure an outlet can exist without legal entity data — no LE assigned at construction.
         this.legalEntityId = null;
     }
@@ -154,6 +158,14 @@ public class Outlet extends IkalScopedEntity {
 
     public boolean belongsToLegalEntity(UUID legalEntityId) {
         return this.legalEntityId != null && this.legalEntityId.equals(legalEntityId);
+    }
+
+    public void makeDefault() {
+        this.defaultOutlet = true;
+    }
+
+    public boolean isDefaultOutlet() {
+        return defaultOutlet;
     }
 
     /**

@@ -12,12 +12,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.ikal.ops.customer.domain.CustomerStatus;
 import com.ikal.ops.security.domain.UserType;
 import com.ikal.ops.security.dto.CustomerLoginResponse;
+import com.ikal.ops.security.dto.CustomerPasswordLoginRequest;
 import com.ikal.ops.security.dto.EmailPasswordLoginRequest;
 import com.ikal.ops.security.dto.EmailPasswordLoginResponse;
 import com.ikal.ops.security.dto.EmailPasswordRegistrationRequest;
 import com.ikal.ops.security.dto.EmailPasswordRegistrationResponse;
 import com.ikal.ops.security.service.AuthService;
 import com.ikal.ops.security.service.LoginEndpointRateLimits;
+import com.ikal.ops.security.service.BrowserSessionService;
 import com.ikal.ops.common.context.ClientIpResolver;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -48,6 +50,7 @@ class AuthControllerIT {
     @MockitoBean private AuthService authService;
     @MockitoBean private ClientIpResolver clientIpResolver;
     @MockitoBean private LoginEndpointRateLimits rateLimits;
+    @MockitoBean private BrowserSessionService browserSessionService;
 
     @org.junit.jupiter.api.BeforeEach
     void resolveClientIp() {
@@ -66,7 +69,8 @@ class AuthControllerIT {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"email":"customer@example.com","password":"secure password 123",
-                                 "displayName":"Customer","phone":"+966500000000"}
+                                 "displayName":"Customer","phone":"+966500000000",
+                                 "consentAccepted":true}
                                 """))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.success").value(true))
@@ -118,14 +122,14 @@ class AuthControllerIT {
 
         mockMvc.perform(post("/api/v1/auth/customer/login")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"email\":\"customer@example.com\",\"password\":\"secure password\"}"))
+                        .content("{\"identifier\":\"customer@example.com\",\"password\":\"secure password\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.userId").value(userId.toString()))
                 .andExpect(jsonPath("$.data.customerId").value(customerId.toString()))
                 .andExpect(jsonPath("$.data.ikalCompanyId").value(companyId.toString()));
 
         verify(authService).customerLogin(
-                new EmailPasswordLoginRequest("customer@example.com", "secure password"));
+                new CustomerPasswordLoginRequest("customer@example.com", "secure password"));
     }
 
     @Test

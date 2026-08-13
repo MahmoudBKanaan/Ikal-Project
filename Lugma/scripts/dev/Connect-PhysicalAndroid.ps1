@@ -83,7 +83,7 @@ if (-not (Test-TcpPort 8081) -or $metroStatus -notmatch 'packager-status:running
   New-Item -ItemType Directory -Force -Path $expoDirectory | Out-Null
   $metroOutput = Join-Path $expoDirectory 'metro-usb.stdout.log'
   $metroError = Join-Path $expoDirectory 'metro-usb.stderr.log'
-  Write-Host 'Metro is offline. Starting it now; a cold initialization can take up to three minutes...'
+  Write-Host 'Metro is offline. Starting it now; a cold initialization can take up to five minutes...'
   $metroProcess = Start-Process `
     -FilePath $npmCommand.Source `
     -ArgumentList @('run', 'start:debug') `
@@ -93,7 +93,9 @@ if (-not (Test-TcpPort 8081) -or $metroStatus -notmatch 'packager-status:running
     -RedirectStandardError $metroError `
     -PassThru
 
-  $metroDeadline = [DateTime]::UtcNow.AddMinutes(3)
+  # Expo SDK 57 can spend more than three minutes initializing its dependency graph on a cold
+  # Windows start. Keep the launcher alive long enough to finish USB routing and app verification.
+  $metroDeadline = [DateTime]::UtcNow.AddMinutes(5)
   while ((Get-MetroStatus) -notmatch 'packager-status:running' -and [DateTime]::UtcNow -lt $metroDeadline) {
     if ($metroProcess.HasExited) {
       $details = @(
@@ -105,7 +107,7 @@ if (-not (Test-TcpPort 8081) -or $metroStatus -notmatch 'packager-status:running
     Start-Sleep -Seconds 3
   }
   if ((Get-MetroStatus) -notmatch 'packager-status:running') {
-    throw "Metro did not expose its IPv4 status endpoint within three minutes. Check $metroOutput and $metroError."
+    throw "Metro did not expose its IPv4 status endpoint within five minutes. Check $metroOutput and $metroError."
   }
   Write-Host "Metro is ready (process $($metroProcess.Id))."
 }

@@ -62,7 +62,13 @@ export function PriceEditorPage({
             {state.effectivePrice ? (
               <p>
                 {ar ? "السعر الفعّال اليوم: " : "Effective price today: "}
-                {formatMoney(parseMoney({ amount: state.effectivePrice.amount, currency: state.effectivePrice.currency }), locale)}
+                {formatMoney(
+                  parseMoney({
+                    amount: state.effectivePrice.amount,
+                    currency: state.effectivePrice.currency,
+                  }),
+                  locale,
+                )}
               </p>
             ) : null}
           </header>
@@ -202,8 +208,12 @@ export function PriceEditorPage({
                     canManage={state.canManage}
                     locale={locale}
                     price={price}
-                    {...(onUpdatePrice === undefined ? {} : { onUpdate: onUpdatePrice })}
-                    {...(onDeactivatePrice === undefined ? {} : { onDeactivate: onDeactivatePrice })}
+                    {...(onUpdatePrice === undefined
+                      ? {}
+                      : { onUpdate: onUpdatePrice })}
+                    {...(onDeactivatePrice === undefined
+                      ? {}
+                      : { onDeactivate: onDeactivatePrice })}
                   />
                 </li>
               ))}
@@ -277,8 +287,20 @@ function PriceCard({
       </dl>
       {canManage ? (
         <div className="price-actions">
-          <button disabled={onUpdate === undefined} onClick={() => onUpdate?.(price)} type="button">{ar ? "تعديل" : "Edit"}</button>
-          <button disabled={onDeactivate === undefined || price.status !== "ACTIVE"} onClick={() => onDeactivate?.(price)} type="button">{ar ? "إلغاء التفعيل" : "Deactivate"}</button>
+          <button
+            disabled={onUpdate === undefined}
+            onClick={() => onUpdate?.(price)}
+            type="button"
+          >
+            {ar ? "تعديل" : "Edit"}
+          </button>
+          <button
+            disabled={onDeactivate === undefined || price.status !== "ACTIVE"}
+            onClick={() => onDeactivate?.(price)}
+            type="button"
+          >
+            {ar ? "إلغاء التفعيل" : "Deactivate"}
+          </button>
         </div>
       ) : null}
     </article>

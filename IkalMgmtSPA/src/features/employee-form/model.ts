@@ -1,5 +1,8 @@
 import { parseDateOnly, type DateOnly } from "@shared/api/adapters/date-time";
-import { extendedScopeQueryDimensions, type CurrentScope } from "@shared/scope/current-scope";
+import {
+  extendedScopeQueryDimensions,
+  type CurrentScope,
+} from "@shared/scope/current-scope";
 
 export const employeeFormPermissions = Object.freeze({
   create: "hr.employee.manage",

@@ -46,6 +46,9 @@ public class MenuItem extends IkalScopedEntity {
     @Column(name = "image_file_id", length = 255)
     private String imageFileId;
 
+    @Column(name = "calories_kcal")
+    private Integer caloriesKcal;
+
     @Column(name = "estimated_prep_minutes", nullable = false)
     private Integer estimatedPrepMinutes;
 
@@ -180,6 +183,10 @@ public class MenuItem extends IkalScopedEntity {
 
     public String getImageFileId() {
         return imageFileId;
+    }
+
+    public Integer getCaloriesKcal() {
+        return caloriesKcal;
     }
 
     public Integer getEstimatedPrepMinutes() {

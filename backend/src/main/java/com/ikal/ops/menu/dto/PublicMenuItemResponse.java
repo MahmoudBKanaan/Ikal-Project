@@ -15,6 +15,26 @@ public record PublicMenuItemResponse(
         String descriptionAr,
         String displayDescription,
         String imageFileId,
+        Integer caloriesKcal,
         Integer estimatedPrepMinutes,
         KitchenStationType preparationStation) {
+
+    public PublicMenuItemResponse(
+            UUID id,
+            UUID brandId,
+            UUID menuId,
+            UUID menuCategoryId,
+            String displayNameEn,
+            String displayNameAr,
+            String displayName,
+            String descriptionEn,
+            String descriptionAr,
+            String displayDescription,
+            String imageFileId,
+            Integer estimatedPrepMinutes,
+            KitchenStationType preparationStation) {
+        this(id, brandId, menuId, menuCategoryId, displayNameEn, displayNameAr,
+                displayName, descriptionEn, descriptionAr, displayDescription,
+                imageFileId, null, estimatedPrepMinutes, preparationStation);
+    }
 }

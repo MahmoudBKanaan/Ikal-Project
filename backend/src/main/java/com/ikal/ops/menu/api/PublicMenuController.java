@@ -6,6 +6,7 @@ import com.ikal.ops.common.context.RequestContextHolder;
 import com.ikal.ops.menu.dto.PublicBrandResponse;
 import com.ikal.ops.menu.dto.PublicMenuCatalogResponse;
 import com.ikal.ops.menu.dto.PublicMenuItemDetailResponse;
+import com.ikal.ops.menu.dto.PublicOutletResponse;
 import com.ikal.ops.menu.service.MenuPublicQueryService;
 import java.util.List;
 import java.util.Objects;
@@ -32,6 +33,11 @@ public class PublicMenuController {
     @GetMapping("/brands/{brandCode}")
     public ApiResponse<PublicBrandResponse> getBrand(@PathVariable String brandCode) {
         return ApiResponse.success(queries.getBrand(brandCode, locale()));
+    }
+
+    @GetMapping("/brands/{brandCode}/outlets")
+    public ApiResponse<List<PublicOutletResponse>> getBrandOutlets(@PathVariable String brandCode) {
+        return ApiResponse.success(queries.getBrandOutlets(brandCode, locale()));
     }
 
     @GetMapping("/brands/{brandCode}/menu")

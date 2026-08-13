@@ -29,9 +29,9 @@ class ManagementOrderSearchRepositoryContractTest {
         assertThat(query).contains(":kitchenId is null");
         assertThat(query).contains(":customerId is null");
         assertThat(query).contains(":salesChannelId is null");
-        assertThat(query).contains(":status is null");
-        assertThat(query).contains(":orderType is null");
-        assertThat(query).contains(":placedFrom is null", ":placedTo is null");
+        assertThat(query).contains("coalesce(:status, o.status)");
+        assertThat(query).contains("coalesce(:orderType, o.orderType)");
+        assertThat(query).contains("coalesce(:placedFrom, o.placedAt)", "coalesce(:placedTo, o.placedAt)");
         assertThat(query).contains(":broadAccess = true");
         assertThat(query).contains("o.legalEntityId in :allowedLegalEntityIds");
         assertThat(query).contains("o.brandId in :allowedBrandIds");

@@ -15,7 +15,9 @@ import com.ikal.ops.menu.dto.PublicMenuCategoryResponse;
 import com.ikal.ops.menu.dto.PublicMenuItemDetailResponse;
 import com.ikal.ops.menu.dto.PublicMenuItemResponse;
 import com.ikal.ops.menu.dto.PublicMenuResponse;
+import com.ikal.ops.menu.dto.PublicOutletResponse;
 import com.ikal.ops.menu.service.MenuPublicQueryService;
+import com.ikal.ops.outlet.domain.OutletType;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
@@ -89,6 +91,24 @@ class PublicMenuControllerTest {
                 .andExpect(jsonPath("$.data.categories").isArray())
                 .andExpect(jsonPath("$.data.items").isArray());
         verify(queries).getBrandMenu("LUQMA", "en");
+    }
+
+    @Test
+    void exposesAnonymousBrandOutletsWithoutInternalOwnershipFields() throws Exception {
+        UUID outletId = UUID.randomUUID();
+        when(queries.getBrandOutlets("LUQMA", "en")).thenReturn(List.of(new PublicOutletResponse(
+                outletId, "Abha Branch", "فرع أبها", "Abha Branch",
+                OutletType.PHYSICAL_BRANCH, "Abha", "King Fahd Road", "طريق الملك فهد",
+                null, null, true)));
+
+        mockMvc.perform(get("/api/v1/public/brands/{brandCode}/outlets", "LUQMA"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].id").value(outletId.toString()))
+                .andExpect(jsonPath("$.data[0].displayName").value("Abha Branch"))
+                .andExpect(jsonPath("$.data[0].isDefault").value(true))
+                .andExpect(jsonPath("$.data[0].ikalCompanyId").doesNotExist())
+                .andExpect(jsonPath("$.data[0].brandId").doesNotExist());
+        verify(queries).getBrandOutlets("LUQMA", "en");
     }
 
     @Test

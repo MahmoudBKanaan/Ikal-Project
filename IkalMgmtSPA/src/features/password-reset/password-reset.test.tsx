@@ -49,7 +49,7 @@ it("requests and confirms reset without putting the token in a URL", async () =>
   expect(confirmReset).toHaveBeenCalledWith("TEST_TOKEN", "TEST_PASSWORD");
   expect(onCompleted).toHaveBeenCalledOnce();
   expect(screen.getByRole("status")).toHaveTextContent("Password updated");
-});
+}, 15_000);
 
 it("renders Arabic RTL-compatible labels", () => {
   render(

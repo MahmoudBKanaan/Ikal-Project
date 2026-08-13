@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react';
-import { loadSession } from '@/shared/auth/session-store';
 import { initializeI18n } from '@/shared/i18n';
 
 export type BootstrapState = 'loading' | 'ready' | 'failed';
 export function useBootstrap(): BootstrapState {
   const [state, setState] = useState<BootstrapState>('loading');
-  useEffect(() => { Promise.all([initializeI18n(), loadSession()]).then(() => setState('ready')).catch(() => setState('failed')); }, []);
+  useEffect(() => {
+    // SplashScreen owns session restoration because it validates the stored
+    // credential with the backend before choosing a protected destination.
+    void initializeI18n().then(() => setState('ready')).catch(() => setState('failed'));
+  }, []);
   return state;
 }

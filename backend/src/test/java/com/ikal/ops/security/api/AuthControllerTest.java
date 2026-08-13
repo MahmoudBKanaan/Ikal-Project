@@ -82,7 +82,7 @@ class AuthControllerTest {
 
         mockMvc.perform(post("/api/v1/auth/customer/login")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"email\":\"customer@example.com\",\"password\":\"correct password\"}"))
+                        .content("{\"identifier\":\"customer@example.com\",\"password\":\"correct password\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.userId").value(userId.toString()))
                 .andExpect(jsonPath("$.data.customerId").value(customerId.toString()))
@@ -120,7 +120,7 @@ class AuthControllerTest {
                         .content("""
                                 {"email":"new@example.com","password":"long password 123",
                                  "displayName":"New Customer","phone":"+966500000000",
-                                 "userType":"SYSTEM","role":"CEO"}
+                                 "consentAccepted":true,"userType":"SYSTEM","role":"CEO"}
                                 """))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.data.userId").value(userId.toString()))

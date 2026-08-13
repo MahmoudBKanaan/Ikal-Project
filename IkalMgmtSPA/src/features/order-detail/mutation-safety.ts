@@ -1,5 +1,8 @@
 import type { QueryClient } from "@tanstack/react-query";
-import { extendedScopeQueryDimensions, type CurrentScope } from "@shared/scope/current-scope";
+import {
+  extendedScopeQueryDimensions,
+  type CurrentScope,
+} from "@shared/scope/current-scope";
 import { orderDetailQueryKey, type OrderDetailAction } from "./model";
 
 export interface OrderActionConfirmation {

@@ -7,7 +7,10 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.util.List;
 import java.util.function.Supplier;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -24,6 +27,7 @@ import org.springframework.security.web.csrf.XorCsrfTokenRequestAttributeHandler
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
 import org.springframework.security.web.header.writers.StaticHeadersWriter;
+import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.util.StringUtils;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
@@ -34,8 +38,26 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 public class SecurityConfig {
 
     @Bean
+    @ConditionalOnBean(LocalMobileAuthenticationFilter.class)
+    FilterRegistrationBean<LocalMobileAuthenticationFilter> localMobileAuthenticationFilterRegistration(
+            LocalMobileAuthenticationFilter filter) {
+        var registration = new FilterRegistrationBean<>(filter);
+        registration.setEnabled(false);
+        return registration;
+    }
+
+    @Bean
+    FilterRegistrationBean<MfaEnforcementFilter> mfaEnforcementFilterRegistration(
+            MfaEnforcementFilter filter) {
+        var registration = new FilterRegistrationBean<>(filter);
+        registration.setEnabled(false);
+        return registration;
+    }
+
+    @Bean
     SecurityFilterChain securityFilterChain(
             HttpSecurity http,
+            ObjectProvider<LocalMobileAuthenticationFilter> localMobileAuthenticationFilter,
             MfaEnforcementFilter mfaEnforcementFilter,
             SafeAuthenticationEntryPoint authenticationEntryPoint,
             AuditingAccessDeniedHandler accessDeniedHandler,
@@ -60,6 +82,8 @@ public class SecurityConfig {
                             antMatcher(HttpMethod.POST, "/api/v1/auth/customer/login"),
                             antMatcher(HttpMethod.POST, "/api/v1/auth/otp/**"),
                             antMatcher(HttpMethod.POST, "/api/v1/auth/password-reset/**"),
+                            antMatcher(HttpMethod.POST, "/api/v1/auth/refresh"),
+                            antMatcher(HttpMethod.POST, "/api/v1/auth/logout"),
                             antMatcher(HttpMethod.POST, "/api/v1/auth/register"),
                             antMatcher(HttpMethod.POST, "/api/v1/public/contact-messages"),
                             antMatcher(HttpMethod.POST, "/api/v1/public/job-applications"),
@@ -76,6 +100,11 @@ public class SecurityConfig {
             http.csrf(AbstractHttpConfigurer::disable);
             http.sessionManagement(session -> session.sessionCreationPolicy(STATELESS));
         }
+        LocalMobileAuthenticationFilter mobileFilter = localMobileAuthenticationFilter.getIfAvailable();
+        if (mobileFilter != null) {
+            http.addFilterBefore(mobileFilter, BearerTokenAuthenticationFilter.class);
+        }
+
         return http
                 .cors(Customizer.withDefaults())
                 .httpBasic(AbstractHttpConfigurer::disable)
@@ -129,6 +158,8 @@ public class SecurityConfig {
                                 antMatcher(HttpMethod.POST, "/api/v1/auth/register"))
                         .permitAll()
                         .requestMatchers(antMatcher(HttpMethod.GET, "/api/v1/public/**"))
+                        .permitAll()
+                        .requestMatchers(antMatcher(HttpMethod.GET, "/catalog/**"))
                         .permitAll()
                         .requestMatchers(antMatcher(
                                 HttpMethod.POST, "/api/v1/public/job-applications"))

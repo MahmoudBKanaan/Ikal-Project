@@ -5,7 +5,7 @@ import path from 'node:path';
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const animationPath = path.join(projectRoot, 'src', 'features', 'entry', 'SaudiBurgerChase.tsx');
-const expectedHash = '7189f9f391d722c19ebca0d3dbfbdd31cd89faeb8a051154221b3f67147fb5ea';
+const expectedHash = '7d993c6afb2d415eb8de33db6b6f676f4cdb5529452150a6f3649cd2abe782be';
 const actualHash = createHash('sha256').update(await readFile(animationPath)).digest('hex');
 
 if (actualHash !== expectedHash) {

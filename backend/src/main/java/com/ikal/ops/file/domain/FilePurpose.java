@@ -8,6 +8,7 @@ public enum FilePurpose {
     EMPLOYEE_DOCUMENT,
     LEGAL_ENTITY_CERTIFICATE,
     CONTENT_IMAGE,
+    PROFILE_IMAGE,
     OTHER;
 
     public boolean requiresSensitiveDownloadAudit() {

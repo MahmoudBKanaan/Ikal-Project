@@ -38,7 +38,14 @@ export class ScopesClient {
   }
 
   removeFromUser(userId: string, accessScopeId: string) {
-    return this.transport.request({ operationKey:"security.scopes.remove-user", path:`/api/v1/security/users/${encodeURIComponent(userId)}/scopes/${encodeURIComponent(accessScopeId)}`, locale:this.locale(), method:"DELETE", parseData:adaptScopeAssignmentResult, retryMode:"none" });
+    return this.transport.request({
+      operationKey: "security.scopes.remove-user",
+      path: `/api/v1/security/users/${encodeURIComponent(userId)}/scopes/${encodeURIComponent(accessScopeId)}`,
+      locale: this.locale(),
+      method: "DELETE",
+      parseData: adaptScopeAssignmentResult,
+      retryMode: "none",
+    });
   }
 }
 
@@ -60,6 +67,39 @@ export async function loadScopes(locale: ApiLocale, signal?: AbortSignal) {
   ).data;
 }
 
-async function scopeWrite(locale:ApiLocale,userId:string,scopeId:string,method:"POST"|"DELETE") { return (await apiRequest({operationKey:`security.scopes.${method.toLowerCase()}`,path:method==="POST"?`/api/v1/security/users/${encodeURIComponent(userId)}/scopes`:`/api/v1/security/users/${encodeURIComponent(userId)}/scopes/${encodeURIComponent(scopeId)}`,locale,method,...(method==="POST"?{headers:{"Content-Type":"application/json"},body:JSON.stringify({accessScopeId:scopeId})}:{}),parseData:adaptScopeAssignmentResult,retryMode:"none"})).data; }
-export const assignScopeToUser=(locale:ApiLocale,userId:string,scopeId:string)=>scopeWrite(locale,userId,scopeId,"POST");
-export const removeScopeFromUser=(locale:ApiLocale,userId:string,scopeId:string)=>scopeWrite(locale,userId,scopeId,"DELETE");
+async function scopeWrite(
+  locale: ApiLocale,
+  userId: string,
+  scopeId: string,
+  method: "POST" | "DELETE",
+) {
+  return (
+    await apiRequest({
+      operationKey: `security.scopes.${method.toLowerCase()}`,
+      path:
+        method === "POST"
+          ? `/api/v1/security/users/${encodeURIComponent(userId)}/scopes`
+          : `/api/v1/security/users/${encodeURIComponent(userId)}/scopes/${encodeURIComponent(scopeId)}`,
+      locale,
+      method,
+      ...(method === "POST"
+        ? {
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ accessScopeId: scopeId }),
+          }
+        : {}),
+      parseData: adaptScopeAssignmentResult,
+      retryMode: "none",
+    })
+  ).data;
+}
+export const assignScopeToUser = (
+  locale: ApiLocale,
+  userId: string,
+  scopeId: string,
+) => scopeWrite(locale, userId, scopeId, "POST");
+export const removeScopeFromUser = (
+  locale: ApiLocale,
+  userId: string,
+  scopeId: string,
+) => scopeWrite(locale, userId, scopeId, "DELETE");

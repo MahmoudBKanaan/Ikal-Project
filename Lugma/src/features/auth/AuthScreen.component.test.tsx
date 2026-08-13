@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
-import { StyleSheet } from 'react-native';
+import { Alert, StyleSheet } from 'react-native';
 import { router } from 'expo-router';
+import { ApiError, type ApiErrorCode } from '@/shared/api/errors';
 import { authApi } from './auth-api';
+import { passwordManager } from '@/shared/auth/password-manager';
 import { AuthScreen } from './AuthScreen';
 
 jest.mock('expo-router', () => ({ router: { replace: jest.fn(), push: jest.fn() } }));
@@ -10,15 +12,36 @@ jest.mock('@/shared/i18n', () => ({ getLocale: () => 'ar' }));
 jest.mock('./auth-api', () => ({ authApi: {
   register: jest.fn(), login: jest.fn(), requestWhatsAppOtp: jest.fn(), verifyWhatsAppOtp: jest.fn(),
 } }));
+jest.mock('@/shared/auth/password-manager', () => ({ passwordManager: {
+  isNativePickerAvailable: true,
+  save: jest.fn(),
+  get: jest.fn(),
+} }));
 
 const mockedApi = authApi as jest.Mocked<typeof authApi>;
+const mockedPasswordManager = passwordManager as jest.Mocked<typeof passwordManager>;
 const mockReplace = router.replace as jest.Mock;
 
-describe('AuthScreen', () => {
-  beforeEach(() => { jest.clearAllMocks(); });
+function renderedTestIds(node: unknown): string[] {
+  if (!node || typeof node !== 'object') return [];
+  const rendered = node as { props?: { testID?: string }; children?: unknown[] };
+  return [
+    ...(rendered.props?.testID ? [rendered.props.testID] : []),
+    ...(rendered.children ?? []).flatMap(renderedTestIds),
+  ];
+}
 
-  it('validates consent and submits a backend registration', async () => {
-    mockedApi.register.mockResolvedValue({ userId: 'u', customerId: 'c', userType: 'CUSTOMER', customerStatus: 'ACTIVE', emailVerificationRequired: true });
+describe('AuthScreen', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    mockedPasswordManager.save.mockResolvedValue('saved');
+    mockedPasswordManager.get.mockResolvedValue(null);
+  });
+
+  it('validates consent, registers, signs in automatically, and continues to location', async () => {
+    mockedApi.register.mockResolvedValue({ userId: 'u', customerId: 'c', userType: 'CUSTOMER', customerStatus: 'ACTIVE', emailVerificationRequired: false });
+    mockedApi.login.mockResolvedValue({ userId: 'u', customerId: 'c', ikalCompanyId: 'i', passwordResetRequired: false });
     const screen = render(<AuthScreen />);
     expect(screen.getByTestId('register-name-placeholder').props.children).toBe('أكتب إسمك الكريم');
     fireEvent(screen.getByTestId('register-name'), 'focus');
@@ -45,11 +68,56 @@ describe('AuthScreen', () => {
     fireEvent.changeText(screen.getByTestId('register-email'), 'customer@example.test');
     fireEvent.changeText(screen.getByTestId('register-password'), 'safe-password-123');
     fireEvent.press(screen.getByTestId('register-submit'));
-    expect(screen.getByText('يجب الموافقة على الشروط وسياسة الخصوصية.')).toBeTruthy();
+    const registrationStatus = screen.getByTestId('register-status');
+    expect(registrationStatus.props.children).toBe('يجب الموافقة على الشروط وسياسة الخصوصية.');
+    expect(registrationStatus.props.accessibilityRole).toBe('alert');
+    const registrationOrder = renderedTestIds(screen.toJSON());
+    expect(registrationOrder.indexOf('register-status')).toBe(registrationOrder.indexOf('register-submit') + 1);
     fireEvent.press(screen.getByTestId('register-consent'));
     fireEvent.press(screen.getByTestId('register-submit'));
-    await waitFor(() => expect(mockedApi.register).toHaveBeenCalledWith({ displayName: 'عميل لقمة', phone: '+966551234567', email: 'customer@example.test', password: 'safe-password-123' }));
-    expect(screen.getByTestId('auth-tab-login').props.accessibilityState).toEqual({ selected: true });
+    await waitFor(() => expect(mockedApi.register).toHaveBeenCalledWith({ displayName: 'عميل لقمة', phone: '+966551234567', email: 'customer@example.test', password: 'safe-password-123', consentAccepted: true }));
+    await waitFor(() => expect(mockedApi.login).toHaveBeenCalledWith('customer@example.test', 'safe-password-123'));
+    expect(mockedPasswordManager.save).toHaveBeenCalledWith('customer@example.test', 'safe-password-123');
+    expect(router.replace).toHaveBeenCalledWith('/location');
+    expect(screen.getByTestId('auth-tab-register').props.accessibilityState).toEqual({ selected: true });
+  });
+
+  it('does not attempt automatic login while backend email verification is required', async () => {
+    mockedApi.register.mockResolvedValue({ userId: 'u', customerId: 'c', userType: 'CUSTOMER', customerStatus: 'PENDING', emailVerificationRequired: true });
+    const screen = render(<AuthScreen />);
+    fireEvent.changeText(screen.getByTestId('register-name'), 'عميل لقمة');
+    fireEvent.changeText(screen.getByTestId('register-phone'), '0551234567');
+    fireEvent.changeText(screen.getByTestId('register-email'), 'customer@example.test');
+    fireEvent.changeText(screen.getByTestId('register-password'), 'safe-password-123');
+    fireEvent.press(screen.getByTestId('register-consent'));
+    fireEvent.press(screen.getByTestId('register-submit'));
+
+    await waitFor(() => expect(mockedApi.register).toHaveBeenCalled());
+    expect(mockedApi.login).not.toHaveBeenCalled();
+    expect(router.replace).not.toHaveBeenCalled();
+    expect(screen.getByTestId('register-status').props.children).toBe('تم إنشاء الحساب. تحقق من بريدك الإلكتروني قبل تسجيل الدخول.');
+  });
+
+  it.each([
+    ['displayName', 'register-name', 'اسم المستخدم مستخدم في حساب آخر. اختر اسم مستخدم آخر.'],
+    ['email', 'register-email', 'البريد الإلكتروني مستخدم في حساب آخر. اختر بريداً إلكترونياً آخر.'],
+    ['phone', 'register-phone', 'رقم الجوال مستخدم في حساب آخر. اختر رقم جوال آخر.'],
+  ])('shows and marks the specific duplicate %s field', async (field, testId, message) => {
+    mockedApi.register.mockRejectedValue(new ApiError(
+      'VALIDATION', message, 422, undefined, undefined, 'business.rule_violation',
+      [{ field, code: 'AlreadyUsed', message }],
+    ));
+    const screen = render(<AuthScreen />);
+    fireEvent.changeText(screen.getByTestId('register-name'), 'عميل لقمة');
+    fireEvent.changeText(screen.getByTestId('register-phone'), '0551234567');
+    fireEvent.changeText(screen.getByTestId('register-email'), 'customer@example.test');
+    fireEvent.changeText(screen.getByTestId('register-password'), 'safe-password-123');
+    fireEvent.press(screen.getByTestId('register-consent'));
+    fireEvent.press(screen.getByTestId('register-submit'));
+
+    await waitFor(() => expect(screen.getByTestId('register-status').props.children).toBe(message));
+    expect(screen.getByTestId(`${testId}-field`).props.accessibilityLabel).toBe('invalid');
+    expect(mockedApi.login).not.toHaveBeenCalled();
   });
 
   it('submits email/password login and opens home only after backend success', async () => {
@@ -64,20 +132,92 @@ describe('AuthScreen', () => {
     fireEvent.press(screen.getByTestId('login-submit'));
     expect(mockReplace).not.toHaveBeenCalled();
     await waitFor(() => expect(mockedApi.login).toHaveBeenCalledWith('customer@example.test', 'safe-password-123'));
+    expect(mockedPasswordManager.save).toHaveBeenCalledWith('customer@example.test', 'safe-password-123');
     expect(mockReplace).toHaveBeenCalledWith('/location');
   });
 
-  it('requests and verifies a WhatsApp OTP for a Saudi mobile login', async () => {
-    mockedApi.requestWhatsAppOtp.mockResolvedValue({ verificationId: 'verification', expiresAt: '2026-01-01T00:00:00Z' });
-    mockedApi.verifyWhatsAppOtp.mockResolvedValue({ userId: 'u', customerId: 'c', ikalCompanyId: 'i', passwordResetRequired: false });
+  it('places a login error immediately beneath the primary sign-in button', () => {
     const screen = render(<AuthScreen />);
     fireEvent.press(screen.getByTestId('auth-tab-login'));
-    fireEvent.changeText(screen.getByTestId('login-identifier'), '0551234567');
-    fireEvent.press(screen.getByTestId('login-send-otp'));
-    await waitFor(() => expect(mockedApi.requestWhatsAppOtp).toHaveBeenCalledWith('+966551234567'));
-    fireEvent.changeText(screen.getByTestId('login-otp'), '123456');
     fireEvent.press(screen.getByTestId('login-submit'));
-    await waitFor(() => expect(mockedApi.verifyWhatsAppOtp).toHaveBeenCalledWith('verification', '123456'));
+
+    const status = screen.getByTestId('login-status');
+    const order = renderedTestIds(screen.toJSON());
+    expect(status.props.accessibilityRole).toBe('alert');
+    expect(order.indexOf('login-status')).toBe(order.indexOf('login-submit') + 1);
+  });
+
+  it.each([
+    ['security.customer_login.email_not_registered', 'لا يوجد حساب مسجل بهذا البريد الإلكتروني.'],
+    ['security.customer_login.username_not_registered', 'لا يوجد حساب مسجل باسم المستخدم هذا.'],
+    ['security.customer_login.mobile_not_registered', 'لا يوجد حساب مسجل برقم الجوال هذا.'],
+    ['security.customer_login.wrong_password', 'كلمة المرور غير صحيحة.'],
+    ['BACKEND_UNAVAILABLE', 'تعذر الاتصال بالخادم. تحقق من تشغيل الخادم واتصالك ثم حاول مرة أخرى.'],
+  ])('shows the specific login error for %s', async (code, expectedMessage) => {
+    mockedApi.login.mockRejectedValueOnce(new ApiError(code as ApiErrorCode, 'backend message'));
+    const screen = render(<AuthScreen />);
+    fireEvent.press(screen.getByTestId('auth-tab-login'));
+    fireEvent.changeText(screen.getByTestId('login-identifier'), 'missing@example.test');
+    fireEvent.changeText(screen.getByTestId('login-password'), 'wrong-password');
+    fireEvent.press(screen.getByTestId('login-submit'));
+
+    await waitFor(() => expect(screen.getByTestId('login-status').props.children).toBe(expectedMessage));
+    expect(mockReplace).not.toHaveBeenCalled();
+  });
+
+  it('marks login fields for system autofill and can load a saved credential', async () => {
+    mockedPasswordManager.get.mockResolvedValue({ identifier: 'saved@example.test', password: 'saved-password' });
+    mockedApi.login.mockResolvedValue({ userId: 'u', customerId: 'c', ikalCompanyId: 'i', passwordResetRequired: false });
+    const screen = render(<AuthScreen />);
+    fireEvent.press(screen.getByTestId('auth-tab-login'));
+
+    expect(screen.getByTestId('login-identifier').props).toMatchObject({
+      autoComplete: 'username', textContentType: 'username', importantForAutofill: 'yes',
+    });
+    expect(screen.getByTestId('login-password').props).toMatchObject({
+      autoComplete: 'current-password', textContentType: 'password', importantForAutofill: 'yes',
+    });
+    expect(screen.getByTestId('login-otp').props).toMatchObject({
+      autoComplete: 'off', textContentType: 'none', importantForAutofill: 'no',
+    });
+
+    fireEvent.press(screen.getByTestId('login-saved-account'));
+    await waitFor(() => expect(mockedPasswordManager.get).toHaveBeenCalled());
+    expect(screen.getByTestId('login-identifier').props.value).toBe('saved@example.test');
+    expect(screen.getByTestId('login-password').props.value).toBe('saved-password');
+    fireEvent.press(screen.getByTestId('login-submit'));
+    await waitFor(() => expect(mockedApi.login).toHaveBeenCalledWith('saved@example.test', 'saved-password'));
+  });
+
+  it.each([
+    ['display name', 'عميل لقمة', 'عميل لقمة'],
+    ['Saudi mobile', '0551234567', '+966551234567'],
+  ])('submits %s and password through customer login', async (_label, entered, expected) => {
+    mockedApi.login.mockResolvedValue({ userId: 'u', customerId: 'c', ikalCompanyId: 'i', passwordResetRequired: false });
+    const screen = render(<AuthScreen />);
+    fireEvent.press(screen.getByTestId('auth-tab-login'));
+    fireEvent.changeText(screen.getByTestId('login-identifier'), entered);
+    fireEvent.changeText(screen.getByTestId('login-password'), 'safe-password-123');
+    fireEvent.press(screen.getByTestId('login-submit'));
+
+    await waitFor(() => expect(mockedApi.login).toHaveBeenCalledWith(expected, 'safe-password-123'));
     expect(mockReplace).toHaveBeenCalledWith('/location');
+  });
+
+  it('shows a coming-soon window for WhatsApp, Google, and Apple login', () => {
+    const screen = render(<AuthScreen />);
+    fireEvent.press(screen.getByTestId('auth-tab-login'));
+
+    fireEvent.press(screen.getByTestId('login-send-otp'));
+    fireEvent.press(screen.getByTestId('social-google'));
+    fireEvent.press(screen.getByTestId('social-apple'));
+
+    expect(Alert.alert).toHaveBeenCalledTimes(3);
+    expect(Alert.alert).toHaveBeenCalledWith(
+      'قريباً',
+      'هذه الخاصية غير مطبقة حالياً. ستكون متاحة قريباً.',
+    );
+    expect(mockedApi.requestWhatsAppOtp).not.toHaveBeenCalled();
+    expect(mockedApi.verifyWhatsAppOtp).not.toHaveBeenCalled();
   });
 });

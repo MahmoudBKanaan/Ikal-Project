@@ -10,6 +10,7 @@ import com.ikal.ops.common.context.RequestContextFilter;
 import com.ikal.ops.common.context.RequestContextHolder;
 import com.ikal.ops.common.i18n.MessageService;
 import com.ikal.ops.common.logging.SensitiveLogSanitizer;
+import com.ikal.ops.security.exception.CustomerLoginException;
 import jakarta.persistence.PersistenceException;
 import jakarta.persistence.OptimisticLockException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -22,6 +23,7 @@ import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataAccessException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
@@ -182,6 +184,13 @@ public class GlobalExceptionHandler {
         return safeAuthenticationFailed(request);
     }
 
+    @ExceptionHandler(CustomerLoginException.class)
+    ResponseEntity<ApiResponse<Void>> handleCustomerLogin(
+            CustomerLoginException exception, HttpServletRequest request) {
+        Locale locale = resolveLocaleObject(request);
+        return failure(HttpStatus.UNAUTHORIZED, catalogApiError(exception.errorCode(), locale), request);
+    }
+
     /**
      * JWT parsing/validation failures that are not wrapped as {@link AuthenticationException}.
      *
@@ -229,6 +238,37 @@ public class GlobalExceptionHandler {
                 HttpStatus.UNPROCESSABLE_ENTITY,
                 businessRuleErrorLocalizer.toApiError(exception, locale),
                 request);
+    }
+
+    /** Maps only known public-registration uniqueness constraints; no SQL detail is exposed. */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    ResponseEntity<ApiResponse<Void>> handleDataIntegrity(
+            DataIntegrityViolationException exception, HttpServletRequest request) {
+        BusinessRuleException conflict = registrationConflict(exception);
+        if (conflict == null) {
+            return safeInternalError("Data integrity error", exception, request);
+        }
+        return failure(
+                HttpStatus.UNPROCESSABLE_ENTITY,
+                businessRuleErrorLocalizer.toApiError(conflict, resolveLocaleObject(request)),
+                request);
+    }
+
+    private static BusinessRuleException registrationConflict(Throwable exception) {
+        for (Throwable cause = exception; cause != null; cause = cause.getCause()) {
+            String message = cause.getMessage();
+            if (message == null) continue;
+            if (message.contains("uq_app_users_active_customer_display_name_ci")) {
+                return BusinessRuleException.duplicateUsername();
+            }
+            if (message.contains("uq_app_users_active_customer_phone")) {
+                return BusinessRuleException.duplicatePhone();
+            }
+            if (message.contains("uq_app_users_active_email_ci")) {
+                return BusinessRuleException.duplicateEmail();
+            }
+        }
+        return null;
     }
 
     /**

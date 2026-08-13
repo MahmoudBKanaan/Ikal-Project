@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.ikal.ops.common.api.ApiResponse;
 import com.ikal.ops.common.i18n.MessageCatalog;
 import com.ikal.ops.common.i18n.MessageService;
+import com.ikal.ops.security.exception.CustomerLoginException;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import java.util.List;
@@ -300,6 +301,19 @@ class GlobalExceptionHandlerTest {
                 .andExpect(jsonPath("$.error.code").value("security.authentication_failed"))
                 .andExpect(jsonPath("$.error.message").value("Authentication failed."))
                 .andExpect(jsonPath("$.error.messageAr").value("فشل المصادقة."));
+    }
+
+    @Test
+    void customerLoginFailuresPreserveTheirSpecificLocalizedCode() throws Exception {
+        mockMvc.perform(get("/test/customer-login/email-not-registered")
+                        .header("Accept-Language", "ar"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.error.code")
+                        .value("security.customer_login.email_not_registered"))
+                .andExpect(jsonPath("$.error.message")
+                        .value("لا يوجد حساب مسجل بهذا البريد الإلكتروني."))
+                .andExpect(jsonPath("$.error.messageAr")
+                        .value("لا يوجد حساب مسجل بهذا البريد الإلكتروني."));
     }
 
     @Test
@@ -640,6 +654,10 @@ class GlobalExceptionHandlerTest {
                 "error.security.authentication_failed", Locale.ENGLISH, "Authentication failed.");
         source.addMessage(
                 "error.security.authentication_failed", Locale.forLanguageTag("ar"), "فشل المصادقة.");
+        source.addMessage("error.security.customer_login.email_not_registered", Locale.ENGLISH,
+                "No account is registered with this email address.");
+        source.addMessage("error.security.customer_login.email_not_registered", Locale.forLanguageTag("ar"),
+                "لا يوجد حساب مسجل بهذا البريد الإلكتروني.");
         source.addMessage("error.request.invalid", Locale.ENGLISH, "Invalid request.");
         source.addMessage("error.request.invalid", Locale.forLanguageTag("ar"), "طلب غير صالح.");
         source.addMessage("error.internal", Locale.ENGLISH, "Unexpected server error.");
@@ -749,6 +767,11 @@ class GlobalExceptionHandlerTest {
         void authenticationFailedWithToken() {
             throw new BadCredentialsException(
                     "Bad credentials for user secret@example.com with Bearer " + SAMPLE_JWT);
+        }
+
+        @GetMapping("/test/customer-login/email-not-registered")
+        void customerLoginEmailNotRegistered() {
+            throw CustomerLoginException.emailNotRegistered();
         }
 
         @GetMapping("/test/invalid-bearer-token")

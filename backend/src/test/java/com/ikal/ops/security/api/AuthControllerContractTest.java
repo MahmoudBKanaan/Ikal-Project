@@ -4,11 +4,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ikal.ops.common.api.ApiResponse;
 import com.ikal.ops.security.dto.CustomerLoginResponse;
+import com.ikal.ops.security.dto.CustomerPasswordLoginRequest;
 import com.ikal.ops.security.dto.EmailPasswordLoginRequest;
 import com.ikal.ops.security.dto.EmailPasswordLoginResponse;
 import com.ikal.ops.security.dto.EmailPasswordRegistrationRequest;
 import com.ikal.ops.security.dto.EmailPasswordRegistrationResponse;
 import com.ikal.ops.security.service.AuthService;
+import com.ikal.ops.security.service.BrowserSessionService;
 import com.ikal.ops.security.service.LoginEndpointRateLimits;
 import com.ikal.ops.common.context.ClientIpResolver;
 import jakarta.servlet.http.HttpServletRequest;
@@ -44,7 +46,7 @@ class AuthControllerContractTest {
         assertThat(methods.keySet()).containsExactlyInAnyOrder("/register", "/login", "/customer/login");
         assertRequestContract(methods.get("/register"), EmailPasswordRegistrationRequest.class, false);
         assertRequestContract(methods.get("/login"), EmailPasswordLoginRequest.class, true);
-        assertRequestContract(methods.get("/customer/login"), EmailPasswordLoginRequest.class, true);
+        assertRequestContract(methods.get("/customer/login"), CustomerPasswordLoginRequest.class, true);
     }
 
     @Test
@@ -52,13 +54,15 @@ class AuthControllerContractTest {
         assertThat(AuthController.class.getDeclaredConstructors()).hasSize(1);
         assertThat(AuthController.class.getDeclaredConstructors()[0].getParameterTypes())
                 .isEqualTo(new Class<?>[] {
-                        AuthService.class, ClientIpResolver.class, LoginEndpointRateLimits.class
+                        AuthService.class, ClientIpResolver.class, LoginEndpointRateLimits.class,
+                        BrowserSessionService.class
                 });
         assertThat(Arrays.stream(AuthController.class.getDeclaredFields())
                         .map(field -> field.getType())
                         .toArray(Class<?>[]::new))
                 .isEqualTo(new Class<?>[] {
-                        AuthService.class, ClientIpResolver.class, LoginEndpointRateLimits.class
+                        AuthService.class, ClientIpResolver.class, LoginEndpointRateLimits.class,
+                        BrowserSessionService.class
                 });
     }
 
@@ -70,7 +74,7 @@ class AuthControllerContractTest {
                 "login", EmailPasswordLoginRequest.class, HttpServletRequest.class),
                 EmailPasswordLoginResponse.class);
         assertResponseContract(AuthController.class.getDeclaredMethod(
-                "customerLogin", EmailPasswordLoginRequest.class, HttpServletRequest.class),
+                "customerLogin", CustomerPasswordLoginRequest.class, HttpServletRequest.class),
                 CustomerLoginResponse.class);
     }
 

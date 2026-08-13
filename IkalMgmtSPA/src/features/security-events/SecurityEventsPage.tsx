@@ -25,7 +25,7 @@ export function SecurityEventsPage({
   readonly selectedRisk?: string | null;
   readonly onRiskChange?: (risk: string | null) => void;
   readonly onCloseDetail?: () => void;
-  readonly onSelect?:(event:SecurityEventViewModel)=>void;
+  readonly onSelect?: (event: SecurityEventViewModel) => void;
 }) {
   const ar = locale === "ar";
   const [pendingResolutionId, setPendingResolutionId] = useState<string | null>(
@@ -280,7 +280,7 @@ interface EventPresentationProps {
   readonly locale: "ar" | "en";
   readonly mayResolve: boolean;
   readonly onResolve?: (eventId: string) => void;
-  readonly onSelect?:(event:SecurityEventViewModel)=>void;
+  readonly onSelect?: (event: SecurityEventViewModel) => void;
 }
 
 function ResolveButton({

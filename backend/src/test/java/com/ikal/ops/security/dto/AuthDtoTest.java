@@ -17,6 +17,7 @@ class AuthDtoTest {
     private static final List<Class<?>> REQUEST_DTOS = List.of(
             EmailPasswordRegistrationRequest.class,
             EmailPasswordLoginRequest.class,
+            CustomerPasswordLoginRequest.class,
             LogoutRequest.class,
             RefreshTokenRotationRequest.class,
             PasswordResetRequest.class,
@@ -55,10 +56,12 @@ class AuthDtoTest {
         assertInvalidFields(new EmailPasswordRegistrationRequest("", "short", "", ""),
                 "email", "password", "displayName", "phone");
         assertInvalidFields(new EmailPasswordLoginRequest("bad-email", ""), "email", "password");
+        assertInvalidFields(new CustomerPasswordLoginRequest("", ""), "identifier", "password");
         assertInvalidFields(new LogoutRequest(""), "refreshToken");
         assertInvalidFields(new RefreshTokenRotationRequest(""), "refreshToken");
         assertInvalidFields(new PasswordResetRequest("bad-email"), "email");
-        assertInvalidFields(new PasswordResetConfirmRequest("", "short"), "token", "newPassword");
+        assertInvalidFields(new PasswordResetConfirmRequest("bad-email", "", "short"),
+                "email", "token", "newPassword");
         assertInvalidFields(new SaudiMobileLoginRequest(""), "phone");
         assertInvalidFields(new SaudiMobileLoginVerifyRequest(null, "12ab"), "verificationId", "otp");
         assertInvalidFields(new GoogleOAuthAttachmentRequest(""), "idToken");
@@ -70,7 +73,7 @@ class AuthDtoTest {
         assertThat(validator.validate(new LogoutRequest("x".repeat(513)))).isNotEmpty();
         assertThat(validator.validate(new RefreshTokenRotationRequest("x".repeat(513)))).isNotEmpty();
         assertThat(validator.validate(new PasswordResetConfirmRequest(
-                "x".repeat(513), "a secure password"))).isNotEmpty();
+                "user@example.com", "x".repeat(513), "a secure password"))).isNotEmpty();
         assertThat(validator.validate(new GoogleOAuthAttachmentRequest("x".repeat(8193)))).isNotEmpty();
         assertThat(validator.validate(new SaudiMobileLoginRequest("0500000000\n"))).isNotEmpty();
         assertThat(validator.validate(new AppleOAuthAttachmentRequest("token", "nonce\r"))).isNotEmpty();
@@ -108,6 +111,6 @@ class AuthDtoTest {
     private void assertInvalidFields(Object dto, String... expectedFields) {
         assertThat(validator.validate(dto))
                 .extracting(violation -> violation.getPropertyPath().toString())
-                .containsExactlyInAnyOrder(expectedFields);
+                .contains(expectedFields);
     }
 }

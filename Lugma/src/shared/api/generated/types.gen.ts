@@ -204,6 +204,7 @@ export type PublicMenuItemResponse = {
     descriptionAr?: string;
     displayDescription?: string;
     imageFileId?: string;
+    caloriesKcal?: number;
     estimatedPrepMinutes?: number;
     preparationStation?: 'GRILL' | 'FRYER' | 'PREP' | 'BEVERAGE' | 'DESSERT' | 'PACKING';
 };
@@ -304,6 +305,7 @@ export type PublicMenuCatalogResponse = {
     menus?: Array<PublicMenuResponse>;
     categories?: Array<PublicMenuCategoryResponse>;
     items?: Array<PublicMenuItemResponse>;
+    itemDetails?: Array<PublicMenuItemDetailResponse>;
 };
 
 export type PublicMenuCategoryResponse = {

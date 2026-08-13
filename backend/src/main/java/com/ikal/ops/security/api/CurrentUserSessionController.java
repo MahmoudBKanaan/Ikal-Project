@@ -37,10 +37,11 @@ public class CurrentUserSessionController {
 
     @GetMapping
     public ApiResponse<CurrentUserSessionResponse> current(
-            CurrentUser currentUser, CsrfToken csrfToken) {
+            CurrentUser currentUser, HttpServletRequest request) {
         // Resolve the deferred token so CookieCsrfTokenRepository writes XSRF-TOKEN.
         // The SPA returns it as X-XSRF-TOKEN for every state-changing request.
-        csrfToken.getToken();
+        Object csrfAttribute = request.getAttribute(CsrfToken.class.getName());
+        if (csrfAttribute instanceof CsrfToken csrfToken) csrfToken.getToken();
         return ApiResponse.success(sessionService.load(currentUser));
     }
 

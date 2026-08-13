@@ -72,7 +72,9 @@ export function ApplicationsListPage({
                         </dd>
                       </div>
                     </dl>
-                    <SpaLink href={`/recruitment/applications/${application.id}`}>
+                    <SpaLink
+                      href={`/recruitment/applications/${application.id}`}
+                    >
                       {ar ? "عرض التفاصيل" : "View detail"}
                     </SpaLink>
                   </article>

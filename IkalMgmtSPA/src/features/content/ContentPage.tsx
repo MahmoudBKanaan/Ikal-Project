@@ -26,7 +26,10 @@ export function PublicContentPage({
   readonly canManage?: boolean;
   readonly submitting?: boolean;
   readonly onCreate?: (request: ContentPageWriteRequest) => Promise<void>;
-  readonly onUpdate?: (pageId: string, request: ContentPageWriteRequest) => Promise<void>;
+  readonly onUpdate?: (
+    pageId: string,
+    request: ContentPageWriteRequest,
+  ) => Promise<void>;
   readonly onPublish?: (pageId: string) => Promise<void>;
 }) {
   const ar = locale === "ar";
@@ -43,19 +46,37 @@ export function PublicContentPage({
         {ar ? "محرر المحتوى العام" : "Public Content Editor"}
       </h1>
       {canManage && onCreate !== undefined ? (
-        <button disabled={submitting} onClick={() => {
-          const slug = window.prompt(ar ? "المعرّف النصي" : "Slug");
-          const titleEn = window.prompt("English title");
-          const titleAr = window.prompt("العنوان العربي");
-          const requestedType = window.prompt(
-            ar ? "نوع الصفحة" : "Page type",
-            pageTypes[0],
-          );
-          const pageType = pageTypes.find((candidate) => candidate === requestedType);
-          if (slug?.trim() && titleEn?.trim() && titleAr?.trim() && pageType !== undefined) {
-            void onCreate({ slug: slug.trim(), titleEn: titleEn.trim(), titleAr: titleAr.trim(), pageType });
-          }
-        }} type="button">{ar ? "إنشاء صفحة" : "Create page"}</button>
+        <button
+          disabled={submitting}
+          onClick={() => {
+            const slug = window.prompt(ar ? "المعرّف النصي" : "Slug");
+            const titleEn = window.prompt("English title");
+            const titleAr = window.prompt("العنوان العربي");
+            const requestedType = window.prompt(
+              ar ? "نوع الصفحة" : "Page type",
+              pageTypes[0],
+            );
+            const pageType = pageTypes.find(
+              (candidate) => candidate === requestedType,
+            );
+            if (
+              slug?.trim() &&
+              titleEn?.trim() &&
+              titleAr?.trim() &&
+              pageType !== undefined
+            ) {
+              void onCreate({
+                slug: slug.trim(),
+                titleEn: titleEn.trim(),
+                titleAr: titleAr.trim(),
+                pageType,
+              });
+            }
+          }}
+          type="button"
+        >
+          {ar ? "إنشاء صفحة" : "Create page"}
+        </button>
       ) : null}
       <div className="public-content-layout">
         <section
@@ -92,17 +113,45 @@ export function PublicContentPage({
                   </dl>
                   {canManage ? (
                     <div className="content-page-actions">
-                      <button disabled={submitting || onUpdate === undefined} onClick={() => {
-                        const titleEn = window.prompt("English title", page.titleEn);
-                        const titleAr = window.prompt("العنوان العربي", page.titleAr);
-                        if (titleEn?.trim() && titleAr?.trim()) {
-                          void onUpdate?.(page.id, { slug: page.slug, titleEn: titleEn.trim(), titleAr: titleAr.trim(), pageType: page.pageType });
-                        }
-                      }} type="button">{ar ? "تعديل" : "Edit"}</button>
+                      <button
+                        disabled={submitting || onUpdate === undefined}
+                        onClick={() => {
+                          const titleEn = window.prompt(
+                            "English title",
+                            page.titleEn,
+                          );
+                          const titleAr = window.prompt(
+                            "العنوان العربي",
+                            page.titleAr,
+                          );
+                          if (titleEn?.trim() && titleAr?.trim()) {
+                            void onUpdate?.(page.id, {
+                              slug: page.slug,
+                              titleEn: titleEn.trim(),
+                              titleAr: titleAr.trim(),
+                              pageType: page.pageType,
+                            });
+                          }
+                        }}
+                        type="button"
+                      >
+                        {ar ? "تعديل" : "Edit"}
+                      </button>
                       {page.status === "PUBLISHED" ? null : (
-                        <button disabled={submitting || onPublish === undefined} onClick={() => {
-                          if (window.confirm(ar ? "نشر الصفحة؟" : "Publish this page?")) void onPublish?.(page.id);
-                        }} type="button">{ar ? "نشر" : "Publish"}</button>
+                        <button
+                          disabled={submitting || onPublish === undefined}
+                          onClick={() => {
+                            if (
+                              window.confirm(
+                                ar ? "نشر الصفحة؟" : "Publish this page?",
+                              )
+                            )
+                              void onPublish?.(page.id);
+                          }}
+                          type="button"
+                        >
+                          {ar ? "نشر" : "Publish"}
+                        </button>
                       )}
                     </div>
                   ) : null}
@@ -121,14 +170,19 @@ export function PublicContentPage({
           <h2>{ar ? "حالة الوحدة" : "Module status"}</h2>
           <p>{ar ? "موقوفة بأمان" : "Safely disabled"}</p>
           <section aria-labelledby="contact-message-queue-title">
-            <h3 id="contact-message-queue-title">{ar ? "رسائل التواصل" : "Contact messages"}</h3>
+            <h3 id="contact-message-queue-title">
+              {ar ? "رسائل التواصل" : "Contact messages"}
+            </h3>
             {contactMessages.length === 0 ? (
-              <p>{ar ? "لا توجد رسائل متاحة" : "No contact messages available"}</p>
+              <p>
+                {ar ? "لا توجد رسائل متاحة" : "No contact messages available"}
+              </p>
             ) : (
               <ul>
                 {contactMessages.map((message) => (
                   <li key={message.id}>
-                    <bdi>{message.id}</bdi> — {message.status} — {formatRiyadhInstant(message.submittedAt, locale)}
+                    <bdi>{message.id}</bdi> — {message.status} —{" "}
+                    {formatRiyadhInstant(message.submittedAt, locale)}
                   </li>
                 ))}
               </ul>

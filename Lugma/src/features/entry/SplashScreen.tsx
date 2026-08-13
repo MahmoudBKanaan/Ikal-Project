@@ -3,6 +3,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Image, Pressable, StyleSheet, View } from 'react-native';
 import { ApiError } from '@/shared/api/errors';
 import { runtime } from '@/shared/config/runtime';
+import { authApi } from '@/features/auth/auth-api';
+import { loadPersistedOutletId } from '@/features/catalog/store';
 import { setLocale, type AppLocale } from '@/shared/i18n';
 import { AppText as Text } from '@/shared/ui/AppText';
 import { entryAssets } from './assets';
@@ -10,6 +12,7 @@ import { readEntryPreferences } from './preferences';
 import { ScreenBackground } from './ScreenBackground';
 import { SaudiBurgerChase } from './SaudiBurgerChase';
 import { loadStartupContent } from './startup-service';
+import { resolveStartupDestination } from './startup-routing';
 
 const MINIMUM_SPLASH_MS = 900;
 const copy = {
@@ -45,13 +48,21 @@ export function SplashScreen() {
     setBackendHint(null);
     setStatus('loading');
     try {
-      const [preferences] = await Promise.all([readEntryPreferences(), loadStartupContent()]);
+      const [preferences, , authenticated] = await Promise.all([
+        readEntryPreferences(),
+        loadStartupContent(),
+        authApi.restoreSession(),
+      ]);
+      const outletId = authenticated ? await loadPersistedOutletId() : undefined;
       await new Promise(resolve => setTimeout(resolve, Math.max(0, MINIMUM_SPLASH_MS - (Date.now() - started))));
       if (!mounted.current) return;
       if (localeSave.current) await localeSave.current;
       if (!mounted.current) return;
       const selected = requestedLocale.current ?? preferences.locale ?? displayLocale;
-      router.replace({ pathname: '/language', params: { selected } });
+      const destination = resolveStartupDestination(preferences, authenticated, outletId);
+      router.replace(destination === '/language'
+        ? { pathname: '/language', params: { selected } }
+        : destination);
     } catch (error) {
       if (!mounted.current) return;
       const offline = error instanceof ApiError && error.code === 'OFFLINE';

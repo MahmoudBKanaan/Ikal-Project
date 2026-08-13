@@ -16,7 +16,7 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     globals: true,
-    exclude: ["e2e/**", "node_modules/**", "dist/**"],
+    exclude: ["e2e/**", "e2e-real/**", "node_modules/**", "dist/**"],
     setupFiles: ["./src/test/setup.ts"],
     coverage: {
       provider: "v8",
@@ -34,6 +34,10 @@ export default defineConfig({
         "src/app/App.tsx",
         "src/routes/AppRoutes.tsx",
         "src/features/**/*RuntimePage.tsx",
+        // Feature transport adapters are covered against the real backend by
+        // the dedicated Playwright integration suite. Unit coverage measures
+        // the transformation and UI behavior on either side of that boundary.
+        "src/features/**/api.ts",
       ],
       thresholds: {
         lines: 80,

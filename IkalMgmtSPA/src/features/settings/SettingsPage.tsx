@@ -78,25 +78,45 @@ export function SettingsPage({
                   {item.code === "profile" && visible && session !== null ? (
                     <dl>
                       <dt>{ar ? "معرّف المستخدم" : "User ID"}</dt>
-                      <dd><bdi>{session.userId}</bdi></dd>
+                      <dd>
+                        <bdi>{session.userId}</bdi>
+                      </dd>
                       <dt>{ar ? "معرّف الشركة" : "Company ID"}</dt>
-                      <dd><bdi>{session.ikalCompanyId}</bdi></dd>
+                      <dd>
+                        <bdi>{session.ikalCompanyId}</bdi>
+                      </dd>
                       <dt>{ar ? "حالة الحساب" : "Account status"}</dt>
                       <dd>{session.status}</dd>
                       <dt>{ar ? "التحقق متعدد العوامل" : "MFA"}</dt>
-                      <dd>{session.mfaEnabled ? (ar ? "مفعّل" : "Enabled") : (ar ? "غير مفعّل" : "Disabled")}</dd>
+                      <dd>
+                        {session.mfaEnabled
+                          ? ar
+                            ? "مفعّل"
+                            : "Enabled"
+                          : ar
+                            ? "غير مفعّل"
+                            : "Disabled"}
+                      </dd>
                     </dl>
                   ) : null}
                   {item.code === "notifications" && visible ? (
                     notifications.length === 0 ? (
-                      <p>{ar ? "لا توجد قوالب إشعارات." : "No notification templates."}</p>
+                      <p>
+                        {ar
+                          ? "لا توجد قوالب إشعارات."
+                          : "No notification templates."}
+                      </p>
                     ) : (
                       <ul>
                         {notifications.map((template) => (
                           <li key={template.id}>
-                            <bdi>{template.code}</bdi>{" — "}
-                            {ar ? template.titleAr : template.titleEn}{" — "}
-                            {template.channel}{" — "}{template.status}
+                            <bdi>{template.code}</bdi>
+                            {" — "}
+                            {ar ? template.titleAr : template.titleEn}
+                            {" — "}
+                            {template.channel}
+                            {" — "}
+                            {template.status}
                           </li>
                         ))}
                       </ul>
@@ -106,7 +126,12 @@ export function SettingsPage({
                     <button
                       disabled={onRevokeAll === undefined}
                       onClick={() => {
-                        if (window.confirm(ar ? "إنهاء جميع الجلسات؟" : "Revoke all sessions?")) onRevokeAll?.();
+                        if (
+                          window.confirm(
+                            ar ? "إنهاء جميع الجلسات؟" : "Revoke all sessions?",
+                          )
+                        )
+                          onRevokeAll?.();
                       }}
                       type="button"
                     >

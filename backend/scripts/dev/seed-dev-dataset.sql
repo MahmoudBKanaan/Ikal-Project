@@ -61,7 +61,7 @@ ON CONFLICT (user_id) DO UPDATE SET
 
 DO $$
 BEGIN
-  IF current_database() <> 'ikal_ops_dev' THEN
+  IF current_database() NOT IN ('ikal_ops_dev', 'ikal_ops') THEN
     RAISE EXCEPTION 'Refusing to seed unexpected database: %', current_database();
   END IF;
   IF NOT EXISTS (
@@ -242,7 +242,7 @@ WHERE le.brand_id = b.id
 
 INSERT INTO outlets (
   id, ikal_company_id, legal_entity_id, brand_id, name_en, name_ar,
-  outlet_type, address_en, address_ar, city, latitude, longitude, status
+  outlet_type, address_en, address_ar, city, latitude, longitude, status, is_default
 )
 SELECT
   md5('dev-outlet-' || b.brand_code)::uuid,
@@ -251,19 +251,22 @@ SELECT
   b.id,
   b.name_en || ' Riyadh Flagship',
   b.name_ar || ' فرع الرياض',
-  'RESTAURANT',
+  'PHYSICAL_BRANCH',
   'Development District, Riyadh',
   'حي التطوير، الرياض',
   'Riyadh',
   24.7136 + row_number() OVER (ORDER BY b.brand_code) * 0.001,
   46.6753 + row_number() OVER (ORDER BY b.brand_code) * 0.001,
-  'ACTIVE'
+  'ACTIVE',
+  true
 FROM brands b
 WHERE b.brand_code IN ('SHHALA', 'SHABAB', 'CHEESYPAL', 'LUQMA')
 ON CONFLICT (id) DO UPDATE SET
   name_en = EXCLUDED.name_en,
   name_ar = EXCLUDED.name_ar,
+  outlet_type = EXCLUDED.outlet_type,
   status = EXCLUDED.status,
+  is_default = EXCLUDED.is_default,
   updated_at = now();
 
 INSERT INTO kitchens (
@@ -298,7 +301,7 @@ FROM brands b
 WHERE b.brand_code IN ('SHHALA', 'SHABAB', 'CHEESYPAL', 'LUQMA')
 ON CONFLICT (id) DO UPDATE SET status = EXCLUDED.status, updated_at = now();
 
--- Menus, two categories, and three bilingual items per brand.
+-- Menus, five categories, and four bilingual items per brand.
 INSERT INTO menus (id, brand_id, name_en, name_ar, status)
 SELECT md5('dev-menu-' || brand_code)::uuid, id,
        name_en || ' Development Menu', name_ar || ' قائمة التطوير', 'ACTIVE'
@@ -313,13 +316,31 @@ INSERT INTO menu_categories (
 )
 SELECT md5('dev-category-main-' || b.brand_code)::uuid,
        md5('dev-menu-' || b.brand_code)::uuid,
-       'Main dishes', 'الأطباق الرئيسية', 10, 'ACTIVE'
+       'Main dishes', 'الأطباق الرئيسية', 40, 'ACTIVE'
 FROM brands b
 WHERE b.brand_code IN ('SHHALA', 'SHABAB', 'CHEESYPAL', 'LUQMA')
 UNION ALL
 SELECT md5('dev-category-drinks-' || b.brand_code)::uuid,
        md5('dev-menu-' || b.brand_code)::uuid,
-       'Drinks', 'المشروبات', 20, 'ACTIVE'
+       'Drinks', 'المشروبات', 30, 'ACTIVE'
+FROM brands b
+WHERE b.brand_code IN ('SHHALA', 'SHABAB', 'CHEESYPAL', 'LUQMA')
+UNION ALL
+SELECT md5('dev-category-salads-' || b.brand_code)::uuid,
+       md5('dev-menu-' || b.brand_code)::uuid,
+       'Salads', 'سلطات', 10, 'ACTIVE'
+FROM brands b
+WHERE b.brand_code IN ('SHHALA', 'SHABAB', 'CHEESYPAL', 'LUQMA')
+UNION ALL
+SELECT md5('dev-category-sandwiches-' || b.brand_code)::uuid,
+       md5('dev-menu-' || b.brand_code)::uuid,
+       'Sandwiches', 'ساندوتش', 20, 'ACTIVE'
+FROM brands b
+WHERE b.brand_code IN ('SHHALA', 'SHABAB', 'CHEESYPAL', 'LUQMA')
+UNION ALL
+SELECT md5('dev-category-desserts-' || b.brand_code)::uuid,
+       md5('dev-menu-' || b.brand_code)::uuid,
+       'Desserts', 'حلويات', 50, 'ACTIVE'
 FROM brands b
 WHERE b.brand_code IN ('SHHALA', 'SHABAB', 'CHEESYPAL', 'LUQMA')
 ON CONFLICT (id) DO UPDATE SET
@@ -338,16 +359,16 @@ SELECT
   CASE WHEN item.n = 3
     THEN md5('dev-category-drinks-' || b.brand_code)::uuid
     ELSE md5('dev-category-main-' || b.brand_code)::uuid END,
-  b.name_en || ' ' || CASE item.n WHEN 1 THEN 'Signature Meal' WHEN 2 THEN 'Classic Meal' ELSE 'Fresh Drink' END,
-  b.name_ar || ' ' || CASE item.n WHEN 1 THEN 'وجبة مميزة' WHEN 2 THEN 'وجبة كلاسيكية' ELSE 'مشروب طازج' END,
+  b.name_en || ' ' || CASE item.n WHEN 1 THEN 'Signature Meal' WHEN 2 THEN 'Classic Meal' WHEN 3 THEN 'Fresh Drink' ELSE 'Creamy Pasta' END,
+  b.name_ar || ' ' || CASE item.n WHEN 1 THEN 'وجبة مميزة' WHEN 2 THEN 'وجبة كلاسيكية' WHEN 3 THEN 'مشروب طازج' ELSE 'باستا كريمية' END,
   'Synthetic menu item for development demonstrations',
   'عنصر قائمة تجريبي لبيئة التطوير',
-  CASE item.n WHEN 1 THEN 15 WHEN 2 THEN 12 ELSE 3 END,
-  CASE item.n WHEN 1 THEN 'GRILL' WHEN 2 THEN 'PREP' ELSE 'BEVERAGE' END,
+  CASE item.n WHEN 1 THEN 15 WHEN 2 THEN 12 WHEN 3 THEN 3 ELSE 8 END,
+  CASE item.n WHEN 1 THEN 'GRILL' WHEN 2 THEN 'PREP' WHEN 3 THEN 'BEVERAGE' ELSE 'PREP' END,
   'ACTIVE',
   lower(b.name_en || ' dev item ' || item.n)
 FROM brands b
-CROSS JOIN generate_series(1, 3) AS item(n)
+CROSS JOIN generate_series(1, 4) AS item(n)
 WHERE b.brand_code IN ('SHHALA', 'SHABAB', 'CHEESYPAL', 'LUQMA')
 ON CONFLICT (id) DO UPDATE SET
   display_name_en = EXCLUDED.display_name_en,
@@ -367,10 +388,10 @@ SELECT
   md5('dev-item-' || b.brand_code || '-' || item.n)::uuid,
   md5('dev-outlet-' || b.brand_code)::uuid,
   (SELECT id FROM sales_channels WHERE code = 'IKAL_APP'),
-  CASE item.n WHEN 1 THEN 34.00 WHEN 2 THEN 26.00 ELSE 8.00 END,
+  CASE item.n WHEN 1 THEN 34.00 WHEN 2 THEN 26.00 WHEN 3 THEN 8.00 ELSE 32.00 END,
   'SAR', true, DATE '2026-01-01', NULL, 'ACTIVE'
 FROM brands b
-CROSS JOIN generate_series(1, 3) AS item(n)
+CROSS JOIN generate_series(1, 4) AS item(n)
 WHERE b.brand_code IN ('SHHALA', 'SHABAB', 'CHEESYPAL', 'LUQMA')
 ON CONFLICT (id) DO UPDATE SET
   price = EXCLUDED.price, tax_included = EXCLUDED.tax_included,
@@ -703,7 +724,7 @@ UNION ALL SELECT 'kitchens', count(*) FROM kitchens WHERE id IN (SELECT md5('dev
 UNION ALL SELECT 'menus', count(*) FROM menus WHERE id IN (SELECT md5('dev-menu-' || brand_code)::uuid FROM brands)
 UNION ALL SELECT 'menu_items', count(*) FROM menu_items WHERE id IN (
   SELECT md5('dev-item-' || brand_code || '-' || n)::uuid
-  FROM brands CROSS JOIN generate_series(1,3) g(n)
+  FROM brands CROSS JOIN generate_series(1,4) g(n)
 )
 UNION ALL SELECT 'customers', count(*) FROM customers WHERE email LIKE '%@dev.ikal.test'
 UNION ALL SELECT 'blacklist_records', count(*) FROM customer_blacklist_records WHERE reason LIKE 'Synthetic development%'

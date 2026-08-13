@@ -24,32 +24,91 @@ export async function loadPrices(
   ).data;
 }
 
-async function priceMutation(locale: ApiLocale, operation: string, path: `/${string}`, method: "POST" | "PATCH", body: unknown) {
+async function priceMutation(
+  locale: ApiLocale,
+  operation: string,
+  path: `/${string}`,
+  method: "POST" | "PATCH",
+  body: unknown,
+) {
   return (
-    await apiRequest({ operationKey: `menu.items.prices.${operation}`, path, locale, method,
-      headers: jsonHeaders, body: JSON.stringify(body), parseData: adaptPrice, retryMode: "none" })
+    await apiRequest({
+      operationKey: `menu.items.prices.${operation}`,
+      path,
+      locale,
+      method,
+      headers: jsonHeaders,
+      body: JSON.stringify(body),
+      parseData: adaptPrice,
+      retryMode: "none",
+    })
   ).data;
 }
 
 export function createPrice(locale: ApiLocale, itemId: string, body: unknown) {
-  return priceMutation(locale, "create", `/api/v1/menu/items/${encodeURIComponent(itemId)}/prices`, "POST", body);
+  return priceMutation(
+    locale,
+    "create",
+    `/api/v1/menu/items/${encodeURIComponent(itemId)}/prices`,
+    "POST",
+    body,
+  );
 }
 
 export function updatePrice(locale: ApiLocale, priceId: string, body: unknown) {
-  return priceMutation(locale, "update", `/api/v1/menu/items/prices/${encodeURIComponent(priceId)}`, "PATCH", body);
+  return priceMutation(
+    locale,
+    "update",
+    `/api/v1/menu/items/prices/${encodeURIComponent(priceId)}`,
+    "PATCH",
+    body,
+  );
 }
 
-export function deactivatePrice(locale: ApiLocale, priceId: string, version: number, reason: string) {
-  return priceMutation(locale, "deactivate", `/api/v1/menu/items/prices/${encodeURIComponent(priceId)}/deactivate`, "POST", { version, reason });
+export function deactivatePrice(
+  locale: ApiLocale,
+  priceId: string,
+  version: number,
+  reason: string,
+) {
+  return priceMutation(
+    locale,
+    "deactivate",
+    `/api/v1/menu/items/prices/${encodeURIComponent(priceId)}/deactivate`,
+    "POST",
+    { version, reason },
+  );
 }
 
 export async function loadPrice(locale: ApiLocale, priceId: string) {
-  return (await apiRequest({ operationKey: "menu.items.prices.detail", path: `/api/v1/menu/items/prices/${encodeURIComponent(priceId)}`, locale, parseData: adaptPrice, retryMode: "safe-read" })).data;
+  return (
+    await apiRequest({
+      operationKey: "menu.items.prices.detail",
+      path: `/api/v1/menu/items/prices/${encodeURIComponent(priceId)}`,
+      locale,
+      parseData: adaptPrice,
+      retryMode: "safe-read",
+    })
+  ).data;
 }
 
-export async function loadEffectivePrice(locale: ApiLocale, itemId: string, effectiveDate: string, outletId?: string, salesChannelId?: string) {
+export async function loadEffectivePrice(
+  locale: ApiLocale,
+  itemId: string,
+  effectiveDate: string,
+  outletId?: string,
+  salesChannelId?: string,
+) {
   const query = new URLSearchParams({ effectiveDate });
   if (outletId) query.set("outletId", outletId);
   if (salesChannelId) query.set("salesChannelId", salesChannelId);
-  return (await apiRequest({ operationKey: "menu.items.prices.effective", path: `/api/v1/menu/items/${encodeURIComponent(itemId)}/prices/effective?${query.toString()}`, locale, parseData: adaptPrice, retryMode: "safe-read" })).data;
+  return (
+    await apiRequest({
+      operationKey: "menu.items.prices.effective",
+      path: `/api/v1/menu/items/${encodeURIComponent(itemId)}/prices/effective?${query.toString()}`,
+      locale,
+      parseData: adaptPrice,
+      retryMode: "safe-read",
+    })
+  ).data;
 }

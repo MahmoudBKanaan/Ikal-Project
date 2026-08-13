@@ -52,7 +52,10 @@ export function BrandsManagementRuntimePage(props: {
       onActivate={(id) => mutate(() => activateManagedBrand(props.locale, id))}
       onCreate={(request: BrandWriteRequest) =>
         mutate(() =>
-          createManagedBrand(props.locale, { ...request, ikalCompanyId: companyId }),
+          createManagedBrand(props.locale, {
+            ...request,
+            ikalCompanyId: companyId,
+          }),
         )
       }
       onDeactivate={(id, reason) =>

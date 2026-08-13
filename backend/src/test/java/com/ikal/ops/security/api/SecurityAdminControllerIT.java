@@ -29,6 +29,7 @@ import com.ikal.ops.security.dto.UpdateRoleRequest;
 import com.ikal.ops.security.dto.UserResponse;
 import com.ikal.ops.security.service.InternalUserCreationService;
 import com.ikal.ops.security.service.RoleService;
+import com.ikal.ops.security.service.SessionRevocationService;
 import com.ikal.ops.security.service.UserAdminService;
 import java.util.List;
 import java.util.Set;
@@ -66,6 +67,7 @@ class SecurityAdminControllerIT {
     @MockitoBean private AuditService auditService;
     @MockitoBean private InternalUserCreationService internalUserCreationService;
     @MockitoBean private PermissionService permissionService;
+    @MockitoBean private SessionRevocationService sessionRevocationService;
     @MockitoBean private CurrentUserResolver currentUserResolver;
 
     private CurrentUser admin;
