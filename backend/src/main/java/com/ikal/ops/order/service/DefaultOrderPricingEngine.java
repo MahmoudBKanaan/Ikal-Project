@@ -32,6 +32,33 @@ public class DefaultOrderPricingEngine implements OrderPricingEngine {
     private final OrderDeliveryFeeCalculator deliveryFeeCalculator;
     private final OrderTaxTotalCalculator taxCalculator;
     private final OrderGrandTotalCalculator grandTotalCalculator;
+    private final OfferPricingService offerPricingService;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public DefaultOrderPricingEngine(
+            OrderItemAvailabilityValidator itemAvailabilityValidator,
+            OrderOutletAvailabilityValidator outletAvailabilityValidator,
+            OrderModifierSelectionValidator modifierValidator,
+            OrderItemSpecificationValidator specificationValidator,
+            MenuItemPricingService menuItemPricingService,
+            OrderSubtotalCalculator subtotalCalculator,
+            OrderDiscountTotalCalculator discountCalculator,
+            OrderDeliveryFeeCalculator deliveryFeeCalculator,
+            OrderTaxTotalCalculator taxCalculator,
+            OrderGrandTotalCalculator grandTotalCalculator,
+            OfferPricingService offerPricingService) {
+        this.itemAvailabilityValidator = Objects.requireNonNull(itemAvailabilityValidator);
+        this.outletAvailabilityValidator = Objects.requireNonNull(outletAvailabilityValidator);
+        this.modifierValidator = Objects.requireNonNull(modifierValidator);
+        this.specificationValidator = Objects.requireNonNull(specificationValidator);
+        this.menuItemPricingService = Objects.requireNonNull(menuItemPricingService);
+        this.subtotalCalculator = Objects.requireNonNull(subtotalCalculator);
+        this.discountCalculator = Objects.requireNonNull(discountCalculator);
+        this.deliveryFeeCalculator = Objects.requireNonNull(deliveryFeeCalculator);
+        this.taxCalculator = Objects.requireNonNull(taxCalculator);
+        this.grandTotalCalculator = Objects.requireNonNull(grandTotalCalculator);
+        this.offerPricingService = Objects.requireNonNull(offerPricingService);
+    }
 
     public DefaultOrderPricingEngine(
             OrderItemAvailabilityValidator itemAvailabilityValidator,
@@ -44,16 +71,10 @@ public class DefaultOrderPricingEngine implements OrderPricingEngine {
             OrderDeliveryFeeCalculator deliveryFeeCalculator,
             OrderTaxTotalCalculator taxCalculator,
             OrderGrandTotalCalculator grandTotalCalculator) {
-        this.itemAvailabilityValidator = Objects.requireNonNull(itemAvailabilityValidator);
-        this.outletAvailabilityValidator = Objects.requireNonNull(outletAvailabilityValidator);
-        this.modifierValidator = Objects.requireNonNull(modifierValidator);
-        this.specificationValidator = Objects.requireNonNull(specificationValidator);
-        this.menuItemPricingService = Objects.requireNonNull(menuItemPricingService);
-        this.subtotalCalculator = Objects.requireNonNull(subtotalCalculator);
-        this.discountCalculator = Objects.requireNonNull(discountCalculator);
-        this.deliveryFeeCalculator = Objects.requireNonNull(deliveryFeeCalculator);
-        this.taxCalculator = Objects.requireNonNull(taxCalculator);
-        this.grandTotalCalculator = Objects.requireNonNull(grandTotalCalculator);
+        this(itemAvailabilityValidator, outletAvailabilityValidator, modifierValidator,
+                specificationValidator, menuItemPricingService, subtotalCalculator,
+                discountCalculator, deliveryFeeCalculator, taxCalculator, grandTotalCalculator,
+                OfferPricingService.NONE);
     }
 
     @Override
@@ -111,7 +132,13 @@ public class DefaultOrderPricingEngine implements OrderPricingEngine {
         }
 
         BigDecimal subtotal = subtotalCalculator.calculate(pricedItems);
-        BigDecimal discountTotal = discountCalculator.calculate(subtotal, request.discounts());
+        List<com.ikal.ops.order.dto.AppliedOffer> appliedOffers =
+                offerPricingService.evaluate(request, pricedItems, subtotal);
+        List<com.ikal.ops.order.dto.ServerValidatedDiscount> discounts = new ArrayList<>(request.discounts());
+        discounts.addAll(appliedOffers.stream()
+                .map(value -> new com.ikal.ops.order.dto.ServerValidatedDiscount(value.discountAmount()))
+                .toList());
+        BigDecimal discountTotal = discountCalculator.calculate(subtotal, discounts);
         BigDecimal deliveryFee = deliveryFeeCalculator.calculate(
                 request.command().orderType(), request.deliveryFee());
         BigDecimal taxTotal = taxCalculator.calculate(
@@ -119,7 +146,7 @@ public class DefaultOrderPricingEngine implements OrderPricingEngine {
         BigDecimal grandTotal = grandTotalCalculator.calculate(
                 subtotal, discountTotal, deliveryFee, taxTotal);
         return new OrderPricingResult(pricedItems, modifiers, specifications, subtotal,
-                discountTotal, deliveryFee, taxTotal, grandTotal, currency);
+                discountTotal, deliveryFee, taxTotal, grandTotal, currency, appliedOffers);
     }
 
     private static boolean isValidEffectivePrice(

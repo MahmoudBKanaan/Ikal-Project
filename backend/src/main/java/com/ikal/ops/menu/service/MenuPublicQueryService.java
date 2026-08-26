@@ -17,4 +17,7 @@ public interface MenuPublicQueryService {
     PublicMenuCatalogResponse getBrandMenu(String brandCode, String locale);
 
     PublicMenuItemDetailResponse getMenuItem(UUID menuItemId, String locale);
+
+    /** Builds the customer-facing shape without applying anonymous publication eligibility. */
+    PublicMenuItemDetailResponse previewMenuItem(UUID menuItemId, String locale);
 }

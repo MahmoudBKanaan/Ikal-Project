@@ -60,6 +60,7 @@ test('detail and application back controls use safe direct-entry fallbacks', asy
 test('new routes start at the top and browser back restores the previous scroll position', async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
   const homeHeading = page.getByRole('heading', { level: 1 });
   await expect(homeHeading).toBeVisible({ timeout: 15_000 });
@@ -85,21 +86,22 @@ test('new routes start at the top and browser back restores the previous scroll 
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(800);
 });
 
-test('public bottom navigation exposes five destinations and maps descendant routes', async ({
+test('public header exposes every destination directly and maps descendant routes', async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
   const cases = [
     ['/brands/SHABAB', 'brands'],
     ['/careers/55931763-22d3-28ff-7388-f7893b99a244', 'careers'],
-    ['/privacy', 'more'],
-    ['/terms', 'more'],
-    ['/faq', 'more'],
+    ['/privacy', 'faq'],
+    ['/terms', 'faq'],
+    ['/faq', 'faq'],
   ] as const;
 
   for (const [path, destination] of cases) {
     await page.goto(path);
     const navigation = page.getByRole('navigation', { name: 'التنقل الرئيسي' });
-    await expect(navigation.locator('.m3-navigation-destination')).toHaveCount(5);
+    await expect(navigation.locator('.m3-navigation-destination')).toHaveCount(7);
     await expect(navigation.locator(`[data-destination="${destination}"]`)).toHaveAttribute(
       'aria-current',
       'page',
@@ -107,35 +109,86 @@ test('public bottom navigation exposes five destinations and maps descendant rou
   }
 });
 
-test('More opens an accessible sheet, traps Escape, and returns focus', async ({ page }) => {
-  await page.goto('/');
-  // Let the one-time route-focus frame settle before testing the sheet's own focus restoration.
-  await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
-  const moreButton = page
-    .getByRole('navigation', { name: 'التنقل الرئيسي' })
-    .getByRole('button', { name: 'المزيد' });
-
-  await moreButton.click();
-  const sheet = page.getByRole('dialog', { name: 'روابط المزيد' });
-  await expect(sheet).toBeVisible();
-  await expect(sheet.getByRole('link', { name: 'عن إكال' })).toBeVisible();
-  await expect(moreButton).toHaveAttribute('aria-expanded', 'true');
-
-  await page.keyboard.press('Escape');
-  await expect(sheet).toHaveCount(0);
-  await expect(moreButton).toBeFocused();
-
-  await moreButton.click();
-  await page
-    .getByRole('dialog', { name: 'روابط المزيد' })
-    .getByRole('link', { name: 'عن إكال' })
-    .click();
-  await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
-});
-
-test('route navigation focuses the destination heading and clears fixed navigation', async ({
+test('one public bar contains the new logo, every category, and language switcher', async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+
+  const header = page.locator('.public-header');
+  const navigation = page.getByRole('navigation', { name: 'التنقل الرئيسي' });
+  await expect(header).toHaveCount(1);
+  await expect(header.locator('.public-bottom-nav')).toHaveCount(1);
+  await expect(header.locator('.language-switch')).toBeVisible();
+  await expect(header.locator('.public-header__brand img')).toHaveAttribute(
+    'src',
+    /IkalLogo-01[^/]*\.webp/u,
+  );
+  for (const label of [
+    'الرئيسية',
+    'العلامات التجارية',
+    'الخدمات',
+    'الوظائف',
+    'تواصل معنا',
+    'عن إكال',
+    'الأسئلة الشائعة',
+  ]) {
+    await expect(navigation.getByRole('link', { name: label, exact: true })).toBeVisible();
+  }
+  await expect(navigation.getByRole('link', { name: 'سياسة الخصوصية', exact: true })).toHaveCount(0);
+  await expect(navigation.getByRole('link', { name: 'الشروط والأحكام', exact: true })).toHaveCount(0);
+
+  await expect(navigation.getByRole('button', { name: 'المزيد' })).toHaveCount(0);
+  await expect(page.getByRole('dialog', { name: 'روابط المزيد' })).toHaveCount(0);
+});
+
+for (const viewport of [
+  { name: 'mobile', width: 390, height: 844 },
+  { name: 'tablet', width: 1024, height: 768 },
+] as const) {
+  test(`${viewport.name} header uses a full-screen vertical navigation menu`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await page.goto('/brands');
+
+    const header = page.locator('.public-header');
+    await expect(header.locator('.public-header__brand')).toBeVisible();
+    await expect(header.getByRole('button', { name: 'فتح قائمة التنقل' })).toBeVisible();
+    await expect(header.locator('.public-bottom-nav')).not.toBeVisible();
+    await expect(header.locator('.language-switch')).not.toBeVisible();
+
+    await header.getByRole('button', { name: 'فتح قائمة التنقل' }).click();
+    const dialog = page.getByRole('dialog', { name: 'قائمة التنقل' });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.locator('.language-switch')).toBeVisible();
+
+    const metrics = await dialog.evaluate((element) => {
+      const links = [...element.querySelectorAll<HTMLElement>('.m3-navigation-destination')];
+      const rect = element.getBoundingClientRect();
+      return {
+        width: rect.width,
+        height: rect.height,
+        viewportWidth: document.documentElement.clientWidth,
+        viewportHeight: window.innerHeight,
+        linkLefts: links.map((link) => Math.round(link.getBoundingClientRect().left)),
+        linkTops: links.map((link) => Math.round(link.getBoundingClientRect().top)),
+      };
+    });
+
+    expect(metrics.width).toBeGreaterThanOrEqual(metrics.viewportWidth - 1);
+    expect(metrics.height).toBeGreaterThanOrEqual(metrics.viewportHeight - 1);
+    expect(new Set(metrics.linkLefts).size).toBe(1);
+    expect(metrics.linkTops).toEqual([...metrics.linkTops].sort((a, b) => a - b));
+
+    await dialog.getByRole('link', { name: 'الرئيسية', exact: true }).click();
+    await expect(dialog).not.toBeVisible();
+    await expect(page).toHaveURL(/\/$/u);
+  });
+}
+
+test('route navigation focuses the destination heading below sticky top navigation', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
   await page
     .getByRole('navigation', { name: 'التنقل الرئيسي' })
@@ -145,14 +198,15 @@ test('route navigation focuses the destination heading and clears fixed navigati
   await expect(page.getByRole('heading', { level: 1, name: 'العلامات التجارية' })).toBeFocused();
 
   const clearance = await page.evaluate(() => {
-    const shell = document.querySelector<HTMLElement>('.public-shell');
+    const header = document.querySelector<HTMLElement>('.public-header');
     const navigation = document.querySelector<HTMLElement>('.public-bottom-nav');
     return {
-      navigationHeight: navigation?.getBoundingClientRect().height ?? 0,
-      paddingBottom: shell ? Number.parseFloat(getComputedStyle(shell).paddingBottom) : 0,
+      headerPosition: header ? getComputedStyle(header).position : '',
+      navigationInsideHeader: Boolean(header && navigation && header.contains(navigation)),
     };
   });
-  expect(clearance.paddingBottom).toBeGreaterThanOrEqual(clearance.navigationHeight);
+  expect(clearance.headerPosition).toBe('sticky');
+  expect(clearance.navigationInsideHeader).toBe(true);
 });
 
 test('conditional Cookies and prohibited account URLs use generic unavailable behavior', async ({

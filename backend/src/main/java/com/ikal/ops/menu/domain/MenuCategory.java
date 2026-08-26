@@ -30,6 +30,9 @@ public class MenuCategory extends BaseEntity {
     @Column(name = "sort_order", nullable = false)
     private Integer sortOrder;
 
+    @Column(name = "icon_file_id", length = 255)
+    private String iconFileId;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 50)
     private MenuCategoryStatus status;
@@ -43,11 +46,22 @@ public class MenuCategory extends BaseEntity {
             String nameEn,
             String nameAr,
             Integer sortOrder) {
+        this(menuId, parentCategoryId, nameEn, nameAr, sortOrder, null);
+    }
+
+    public MenuCategory(
+            UUID menuId,
+            UUID parentCategoryId,
+            String nameEn,
+            String nameAr,
+            Integer sortOrder,
+            String iconFileId) {
         this.menuId = Objects.requireNonNull(menuId, "menuId is required");
         this.parentCategoryId = parentCategoryId;
         this.nameEn = requireText(nameEn, "nameEn is required");
         this.nameAr = requireText(nameAr, "nameAr is required");
         this.sortOrder = requireSortOrder(sortOrder);
+        this.iconFileId = optionalText(iconFileId);
         status = MenuCategoryStatus.ACTIVE;
     }
 
@@ -65,6 +79,10 @@ public class MenuCategory extends BaseEntity {
 
     public void changeSortOrder(Integer sortOrder) {
         this.sortOrder = requireSortOrder(sortOrder);
+    }
+
+    public void changeIcon(String iconFileId) {
+        this.iconFileId = optionalText(iconFileId);
     }
 
     public void activate() {
@@ -110,6 +128,10 @@ public class MenuCategory extends BaseEntity {
         return sortOrder;
     }
 
+    public String getIconFileId() {
+        return iconFileId;
+    }
+
     public MenuCategoryStatus getStatus() {
         return status;
     }
@@ -129,5 +151,9 @@ public class MenuCategory extends BaseEntity {
             throw new IllegalArgumentException(message);
         }
         return value.trim();
+    }
+
+    private static String optionalText(String value) {
+        return StringUtils.hasText(value) ? value.trim() : null;
     }
 }

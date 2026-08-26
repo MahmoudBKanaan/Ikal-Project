@@ -1,11 +1,12 @@
+import { Permission } from "@shared/permissions/permission-catalogue";
 import {
   extendedScopeQueryDimensions,
   type CurrentScope,
 } from "@shared/scope/current-scope";
 
 export const modifierEditorPermissions = Object.freeze({
-  read: "menu.read",
-  manage: "menu.manage",
+  read: Permission.MenuRead,
+  manage: Permission.MenuModifierManage,
 });
 
 export type SignedDecimalString = string & {
@@ -40,6 +41,28 @@ export interface SpecificationViewModel {
   readonly required: boolean;
 }
 
+export interface SpecificationGroupViewModel {
+  readonly id: string;
+  readonly brandId: string;
+  readonly name: Readonly<{ ar: string; en: string }>;
+  readonly required: boolean;
+  readonly minimumSelections: number;
+  readonly maximumSelections: number;
+  readonly status: string;
+  readonly version: number;
+}
+
+export interface SpecificationGroupOptionViewModel {
+  readonly id: string;
+  readonly groupId: string;
+  readonly name: Readonly<{ ar: string; en: string }>;
+  readonly priceDelta: SignedDecimalString;
+  readonly sortOrder: number;
+  readonly defaultOption: boolean;
+  readonly status: string;
+  readonly version: number;
+}
+
 export interface SpecificationOptionViewModel {
   readonly id: string;
   readonly specificationId: string;
@@ -54,6 +77,18 @@ export interface ItemModifierAssignmentViewModel {
   readonly itemId: string;
   readonly groupId: string;
   readonly sortOrder: number | null;
+}
+
+export interface ItemSpecificationAssignmentViewModel {
+  readonly id: string;
+  readonly itemId: string;
+  readonly groupId: string;
+  readonly sortOrder: number | null;
+}
+
+export interface MenuItemChoiceViewModel {
+  readonly id: string;
+  readonly name: Readonly<{ ar: string; en: string }>;
 }
 
 export type ModifierEditorState =
@@ -78,6 +113,10 @@ export type ModifierEditorState =
       readonly specifications: readonly SpecificationViewModel[];
       readonly specificationOptions: readonly SpecificationOptionViewModel[];
       readonly assignments: readonly ItemModifierAssignmentViewModel[];
+      readonly specificationAssignments: readonly ItemSpecificationAssignmentViewModel[];
+      readonly specificationGroups?: readonly SpecificationGroupViewModel[];
+      readonly specificationGroupOptions?: readonly SpecificationGroupOptionViewModel[];
+      readonly itemChoices?: readonly MenuItemChoiceViewModel[];
       readonly canManage: boolean;
     };
 
@@ -132,10 +171,14 @@ function nullableInteger(
 }
 
 function parseSignedDecimal(value: unknown): SignedDecimalString {
-  if (typeof value !== "string" || value.length === 0) {
+  const decimal =
+    typeof value === "number" && Number.isFinite(value)
+      ? value.toFixed(4)
+      : value;
+  if (typeof decimal !== "string" || decimal.length === 0) {
     throw new TypeError("Modifier price delta must be an exact decimal string");
   }
-  const unsigned = value.startsWith("-") ? value.slice(1) : value;
+  const unsigned = decimal.startsWith("-") ? decimal.slice(1) : decimal;
   const parts = unsigned.split(".");
   const integer = parts[0];
   const fraction = parts[1];
@@ -156,7 +199,7 @@ function parseSignedDecimal(value: unknown): SignedDecimalString {
   ) {
     throw new TypeError("Modifier price delta must be an exact decimal string");
   }
-  return value as SignedDecimalString;
+  return decimal as SignedDecimalString;
 }
 
 export function adaptModifierGroup(data: unknown): ModifierGroupViewModel {
@@ -222,6 +265,61 @@ export function adaptSpecification(data: unknown): SpecificationViewModel {
   });
 }
 
+export function adaptSpecificationGroup(
+  data: unknown,
+): SpecificationGroupViewModel {
+  const record = recordOf(data, "Specification group");
+  if (typeof record["required"] !== "boolean") {
+    throw new TypeError("Specification group required must be boolean");
+  }
+  const minimumSelections = nullableInteger(record, "minSelections");
+  const maximumSelections = nullableInteger(record, "maxSelections");
+  if (minimumSelections === null || maximumSelections === null) {
+    throw new TypeError("Specification selection bounds are required");
+  }
+  if (minimumSelections > maximumSelections) {
+    throw new TypeError("Specification minimum cannot exceed maximum");
+  }
+  return Object.freeze({
+    id: requiredString(record, "id"),
+    brandId: requiredString(record, "brandId"),
+    name: Object.freeze({
+      ar: requiredString(record, "nameAr"),
+      en: requiredString(record, "nameEn"),
+    }),
+    required: record["required"],
+    minimumSelections,
+    maximumSelections,
+    status: requiredString(record, "status"),
+    version: typeof record["version"] === "number" ? record["version"] : 0,
+  });
+}
+
+export function adaptSpecificationGroupOption(
+  data: unknown,
+): SpecificationGroupOptionViewModel {
+  const record = recordOf(data, "Specification group option");
+  if (typeof record["defaultOption"] !== "boolean") {
+    throw new TypeError("Specification option defaultOption must be boolean");
+  }
+  const sortOrder = nullableInteger(record, "sortOrder");
+  if (sortOrder === null)
+    throw new TypeError("Specification option order is required");
+  return Object.freeze({
+    id: requiredString(record, "id"),
+    groupId: requiredString(record, "specificationGroupId"),
+    name: Object.freeze({
+      ar: requiredString(record, "nameAr"),
+      en: requiredString(record, "nameEn"),
+    }),
+    priceDelta: parseSignedDecimal(record["priceDelta"]),
+    sortOrder,
+    defaultOption: record["defaultOption"],
+    status: requiredString(record, "status"),
+    version: typeof record["version"] === "number" ? record["version"] : 0,
+  });
+}
+
 export function adaptSpecificationOption(
   data: unknown,
 ): SpecificationOptionViewModel {
@@ -251,6 +349,17 @@ export function adaptItemModifierAssignment(
     itemId: requiredString(record, "menuItemId"),
     groupId: requiredString(record, "modifierGroupId"),
     sortOrder: nullableInteger(record, "sortOrder"),
+  });
+}
+
+export function adaptMenuItemChoice(data: unknown): MenuItemChoiceViewModel {
+  const record = recordOf(data, "Menu item choice");
+  return Object.freeze({
+    id: requiredString(record, "id"),
+    name: Object.freeze({
+      ar: requiredString(record, "displayNameAr"),
+      en: requiredString(record, "displayNameEn"),
+    }),
   });
 }
 

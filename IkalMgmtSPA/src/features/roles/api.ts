@@ -2,24 +2,17 @@ import type { ApiLocale } from "@shared/api/contracts/api-response";
 import type { HttpTransport } from "@shared/api/client/transport";
 import { apiRequest } from "@shared/api/client/request";
 import {
+  generatedOperationPath,
+  type GeneratedSchema,
+} from "@shared/api/adapters/generated-operations";
+import {
   adaptPermissionCatalogueItem,
   adaptRoleDetail,
   adaptRoleListItem,
 } from "./model";
 
-export interface CreateRoleRequest {
-  readonly ikalCompanyId: string;
-  readonly code: string;
-  readonly nameEn: string;
-  readonly nameAr: string | null;
-}
-
-export interface UpdateRoleRequest {
-  readonly nameEn?: string;
-  readonly nameAr?: string | null;
-  readonly status?: "ACTIVE" | "INACTIVE";
-  readonly statusReason?: string | null;
-}
+export type CreateRoleRequest = GeneratedSchema<"CreateRoleRequest">;
+export type UpdateRoleRequest = GeneratedSchema<"UpdateRoleRequest">;
 
 export class RolesClient {
   constructor(
@@ -29,7 +22,7 @@ export class RolesClient {
 
   create(request: CreateRoleRequest) {
     return this.write(
-      "/api/v1/security/roles",
+      generatedOperationPath("createRole"),
       "POST",
       request,
       "security.roles.create",
@@ -38,10 +31,24 @@ export class RolesClient {
 
   update(id: string, request: UpdateRoleRequest) {
     return this.write(
-      `/api/v1/security/roles/${encodeURIComponent(id)}`,
+      generatedOperationPath("updateRole", { path: { id } }),
       "PATCH",
       request,
       "security.roles.update",
+    );
+  }
+
+  activate(id: string) {
+    return this.lifecycle(
+      generatedOperationPath("activateRole", { path: { id } }),
+      "security.roles.activate",
+    );
+  }
+
+  deactivate(id: string) {
+    return this.lifecycle(
+      generatedOperationPath("deactivateRole", { path: { id } }),
+      "security.roles.deactivate",
     );
   }
 
@@ -62,13 +69,24 @@ export class RolesClient {
       retryMode: "none",
     });
   }
+
+  private lifecycle(path: `/${string}`, operationKey: string) {
+    return this.transport.request({
+      operationKey,
+      path,
+      locale: this.locale(),
+      method: "POST",
+      parseData: adaptRoleListItem,
+      retryMode: "none",
+    });
+  }
 }
 
 export async function loadRoles(locale: ApiLocale, signal?: AbortSignal) {
   return (
     await apiRequest({
       operationKey: "security.roles.list",
-      path: "/api/v1/security/roles",
+      path: generatedOperationPath("getRoles"),
       locale,
       parseData: (value) => {
         if (!Array.isArray(value)) throw new Error("Invalid role list");
@@ -79,11 +97,50 @@ export async function loadRoles(locale: ApiLocale, signal?: AbortSignal) {
     })
   ).data;
 }
+
+export async function createRole(
+  locale: ApiLocale,
+  request: CreateRoleRequest,
+) {
+  return (
+    await apiRequest({
+      operationKey: "security.roles.create",
+      path: generatedOperationPath("createRole"),
+      locale,
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(request),
+      parseData: adaptRoleListItem,
+      retryMode: "none",
+      idempotencyKey: crypto.randomUUID(),
+    })
+  ).data;
+}
+
+export async function updateRole(
+  locale: ApiLocale,
+  id: string,
+  request: UpdateRoleRequest,
+) {
+  return (
+    await apiRequest({
+      operationKey: "security.roles.update",
+      path: generatedOperationPath("updateRole", { path: { id } }),
+      locale,
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(request),
+      parseData: adaptRoleListItem,
+      retryMode: "none",
+      idempotencyKey: crypto.randomUUID(),
+    })
+  ).data;
+}
 export async function loadPermissions(locale: ApiLocale, signal?: AbortSignal) {
   return (
     await apiRequest({
       operationKey: "security.permissions.list",
-      path: "/api/v1/security/permissions",
+      path: generatedOperationPath("getPermissions"),
       locale,
       parseData: (v) => {
         if (!Array.isArray(v)) throw new Error("Invalid permissions");
@@ -94,14 +151,19 @@ export async function loadPermissions(locale: ApiLocale, signal?: AbortSignal) {
     })
   ).data;
 }
-export async function loadRoleDetail(locale: ApiLocale, id: string) {
+export async function loadRoleDetail(
+  locale: ApiLocale,
+  id: string,
+  signal?: AbortSignal,
+) {
   return (
     await apiRequest({
       operationKey: "security.roles.detail",
-      path: `/api/v1/security/roles/${encodeURIComponent(id)}`,
+      path: generatedOperationPath("getRole", { path: { id } }),
       locale,
       parseData: adaptRoleDetail,
       retryMode: "safe-read",
+      ...(signal === undefined ? {} : { signal }),
     })
   ).data;
 }
@@ -116,8 +178,12 @@ async function permissionWrite(
       operationKey: `security.roles.permissions.${method.toLowerCase()}`,
       path:
         method === "POST"
-          ? `/api/v1/security/roles/${encodeURIComponent(roleId)}/permissions`
-          : `/api/v1/security/roles/${encodeURIComponent(roleId)}/permissions/${encodeURIComponent(permissionId)}`,
+          ? generatedOperationPath("assignRolePermission", {
+              path: { id: roleId },
+            })
+          : generatedOperationPath("removeRolePermission", {
+              path: { id: roleId, permissionId },
+            }),
       locale,
       method,
       ...(method === "POST"
@@ -128,6 +194,7 @@ async function permissionWrite(
         : {}),
       parseData: adaptRoleDetail,
       retryMode: "none",
+      idempotencyKey: crypto.randomUUID(),
     })
   ).data;
 }
@@ -135,3 +202,25 @@ export const assignRolePermission = (l: ApiLocale, r: string, p: string) =>
   permissionWrite(l, r, p, "POST");
 export const removeRolePermission = (l: ApiLocale, r: string, p: string) =>
   permissionWrite(l, r, p, "DELETE");
+
+async function roleLifecycle(
+  locale: ApiLocale,
+  id: string,
+  operationId: "activateRole" | "deactivateRole",
+) {
+  return (
+    await apiRequest({
+      operationKey: `security.roles.${operationId}`,
+      path: generatedOperationPath(operationId, { path: { id } }),
+      locale,
+      method: "POST",
+      parseData: adaptRoleListItem,
+      retryMode: "none",
+      idempotencyKey: crypto.randomUUID(),
+    })
+  ).data;
+}
+export const activateRole = (locale: ApiLocale, id: string) =>
+  roleLifecycle(locale, id, "activateRole");
+export const deactivateRole = (locale: ApiLocale, id: string) =>
+  roleLifecycle(locale, id, "deactivateRole");

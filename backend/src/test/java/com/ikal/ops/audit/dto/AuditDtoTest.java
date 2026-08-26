@@ -46,6 +46,7 @@ class AuditDtoTest {
                 " report ",
                 null,
                 requestId,
+                " upstream-chain-9 ",
                 null,
                 null,
                 null,
@@ -56,6 +57,7 @@ class AuditDtoTest {
         assertThat(request.action()).isEqualTo("audit.export");
         assertThat(request.resourceType()).isEqualTo("report");
         assertThat(request.requestId()).isEqualTo(requestId);
+        assertThat(request.correlationId()).isEqualTo("upstream-chain-9");
         assertThat(request.limit()).isEqualTo(50);
         assertThat(request.offset()).isZero();
     }
@@ -170,6 +172,7 @@ class AuditDtoTest {
         assertThat(auditJson)
                 .contains("\"id\":\"" + eventId + "\"")
                 .contains("\"action\":\"audit.export\"")
+                .contains("\"correlationId\":\"" + requestId + "\"")
                 .contains("\"detailsJson\":\"{\\\"format\\\":\\\"csv\\\"}\"");
         assertThat(securityJson)
                 .contains("\"eventType\":\"auth.login.failed\"")

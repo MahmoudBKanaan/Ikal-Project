@@ -1,24 +1,17 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { dirname, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
+import { resolve } from "node:path";
 
-import openapiTS, { astToString } from "openapi-typescript";
-import SwaggerParser from "@apidevtools/swagger-parser";
+import { buildGeneratedArtifacts, generatedDirectory } from "./artifacts.mjs";
 
-const snapshot = resolve(
-  process.env.IFM_OPENAPI_SNAPSHOT ?? "contracts/openapi/staging-v1.json",
+const outputDirectory = generatedDirectory();
+const { files } = await buildGeneratedArtifacts();
+
+await mkdir(outputDirectory, { recursive: true });
+const existing = await readdir(outputDirectory);
+await Promise.all(
+  existing.map((name) => rm(resolve(outputDirectory, name), { force: true })),
 );
-const output = resolve("src/shared/api/generated/schema.d.ts");
-
-await SwaggerParser.validate(snapshot);
-const nodes = await openapiTS(pathToFileURL(snapshot));
-const content = astToString(nodes);
-
-await mkdir(dirname(output), { recursive: true });
-await writeFile(output, content, "utf8");
-
-// Ensure the input remains readable after generation and fail on an empty artifact.
-if ((await readFile(snapshot, "utf8")).trim().length === 0) {
-  throw new Error("OpenAPI snapshot is empty");
+for (const [name, content] of Object.entries(files)) {
+  await writeFile(resolve(outputDirectory, name), content, "utf8");
+  console.log(`Generated ${resolve(outputDirectory, name)}`);
 }
-console.log(`Generated ${output}`);

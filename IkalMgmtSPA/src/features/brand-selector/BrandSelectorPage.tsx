@@ -74,6 +74,17 @@ export function BrandSelectorPage({
                   onClick={() => onSelect?.(brand.id)}
                   type="button"
                 >
+                  {brand.imageUrl === null ? null : (
+                    <img
+                      alt=""
+                      className="brand-card-image"
+                      decoding="async"
+                      height="180"
+                      loading="lazy"
+                      src={brand.imageUrl}
+                      width="320"
+                    />
+                  )}
                   <strong>{brand.name[locale]}</strong>
                   <bdi dir="auto">{brand.code}</bdi>
                   <span>{brand.status}</span>

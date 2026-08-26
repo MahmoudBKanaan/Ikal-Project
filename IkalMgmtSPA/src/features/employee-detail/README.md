@@ -1,57 +1,24 @@
 # Employee Detail
 
-Private UUID-only lazy route `/hr/employees/:employeeId`, guarded by
-`hr.employee.sensitive.read` and default-false `employeeDetail`.
+`/hr/employees/:employeeId` is a private UUID-only route. The base identity request
+requires `hr.employee.sensitive.read` at the employee's exact legal-entity or brand
+scope. Inaccessible employees are concealed as not found and no subordinate request
+starts until that base authorization succeeds.
 
-`GET /api/v1/hr/employees/{id}` returns a permissioned UI projection with opaque
-employee/legal-entity/brand IDs, employee number, bilingual names, phone, optional
-email, date-only hire date, and status. No persistence entity is exposed.
-The adapter immediately replaces phone/email with masked values and does not retain
-raw contact in the view model. No reveal control exists because no approved reveal
-policy or operation exists.
+Assignment, documents, attendance, HR requests, payroll summary, and lifecycle are
+independent sections. Each section is requested only when its canonical permission
+is present; a denied section is omitted, while an integration failure is reported in
+that section without exposing another section's data. Raw phone and email values are
+discarded by the adapter and only masked contact reaches the UI.
 
-The backend requires the sensitive permission at the employee legal-entity or brand
-scope, conceals inaccessible records, and audits every successful sensitive read.
-The query key contains all five current scopes plus employee ID. Detail is
-non-persistent, never prefetched, and cleared on logout, permission/scope change, or
-terminal session failure.
+Document download requests a fresh signed grant from `createFileDownloadUrl`, accepts
+only HTTP(S), consumes it immediately, and never returns it to component state or
+browser storage. Revoke uses `revokeEmployeeDocument`. Successful download and revoke
+show a visible acknowledgement that the server recorded the corresponding audit
+event (`file.sensitive.downloaded` or `hr.employee.document.revoked`).
 
-Identity, assignment, masked contact, and employment status come from the base
-detail. Documents, HR requests, account status, timeline, and audit trail are
-contract-required and are not fetched or fabricated. The document metadata service
-has no HTTP controller; IFM-BE-029 owns list/upload, scan-aware download, and
-deactivation contracts.
-
-Edit requires `hr.employee.sensitive.update`, but its frontend route is absent. Hire
-and termination have no approved endpoint or exact permission. All three actions
-fail closed and no dead controls are rendered.
-
-Audit evidence is server-owned. Each successful profile load records
-`hr.employee.sensitive_data.read` after authorization, including actor, employee,
-scope and permission but no sensitive values. The File service requires
-`hr.employee.sensitive.read`, exact scope, and a clean scan before issuing an
-employee-document grant, then records `file.sensitive.downloaded` with purpose
-`EMPLOYEE_DOCUMENT` and no filename, storage key, URL, metadata, or content.
-Frontend document download remains unreachable until IFM-BE-029 supplies the HTTP
-composition.
-
-Desktop uses detail/privacy columns, tablet collapses them, and mobile stacks the
-same fields. Arabic/English metadata, bilingual names, bidi-safe contact/identifiers,
-and date-only formatting are supported. `Asia/Riyadh` is the instant-display policy,
-but hire date is date-only and is deliberately not timezone-converted. Currency is
-not applicable because the response contains no money field.
-
-Only the opaque employee UUID is allowed in the route. Names, phone, email and the
-response payload are prohibited from URLs, browser storage, persistent caches, logs,
-analytics, support breadcrumbs, screenshots, and real-data fixtures. Non-success
-states do not render stale contact data.
-
-Unit/component evidence covers strict adaptation, nullable fields, permission,
-five-scope key, concealed errors, all shared states, payload concealment, date-only
-display, privacy, and RTL/LTR. There is no form or mutation on this screen, so form
-validation is not applicable. Playwright covers desktop/mobile direct URL, refresh,
-malformed ID, no API activity, and empty browser storage. Activated happy path,
-denial, session expiry, and backend failure remain partial pending authentication.
-
-Activation awaits P0D-009, P0D-012, frozen OpenAPI, session/scope integration, and
-ADR-033.
+The resource key includes the employee, all five current scopes, user/session status,
+resolved scopes, and effective permissions. Route exit, logout, terminal session
+failure, scope switch, or permission change aborts in-flight work and clears this
+non-persistent sensitive resource. Signed URLs and employee payloads are prohibited
+from persistent caches, URLs, browser storage, logs, analytics, and fixtures.

@@ -8,6 +8,7 @@ import org.springframework.util.StringUtils;
 
 public record SetBranchAvailabilityRequest(
         @NotNull UUID outletId,
+        UUID kitchenId,
         boolean available,
         @Size(max = 500) String unavailableReasonEn,
         @Size(max = 500) String unavailableReasonAr) {
@@ -19,10 +20,16 @@ public record SetBranchAvailabilityRequest(
                         && StringUtils.hasText(unavailableReasonAr));
     }
 
+    @AssertTrue(message = "kitchenId is required when available and omitted when unavailable")
+    public boolean isValidKitchenSelection() {
+        return available == (kitchenId != null);
+    }
+
     public SetBranchAvailabilityCommand toCommand(UUID menuItemId) {
         return new SetBranchAvailabilityCommand(
                 menuItemId,
                 outletId,
+                kitchenId,
                 available,
                 unavailableReasonEn,
                 unavailableReasonAr);

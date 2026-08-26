@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.mock;
 
 import com.ikal.ops.common.api.PageResponse;
 import com.ikal.ops.common.api.PaginationRequest;
@@ -12,6 +13,10 @@ import com.ikal.ops.order.domain.OrderStatus;
 import com.ikal.ops.order.dto.ManagementOrderSummary;
 import com.ikal.ops.order.dto.OrderSearchQuery;
 import com.ikal.ops.order.repository.OrderRepository;
+import com.ikal.ops.payment.domain.Payment;
+import com.ikal.ops.payment.domain.PaymentMethod;
+import com.ikal.ops.payment.domain.PaymentStatus;
+import com.ikal.ops.payment.repository.PaymentRepository;
 import com.ikal.ops.security.CurrentUser;
 import com.ikal.ops.security.PermissionService;
 import com.ikal.ops.security.RequiredScope;
@@ -34,7 +39,41 @@ class DefaultManagementOrderSearchServiceTest {
 
     @Mock private OrderRepository orderRepository;
     @Mock private PermissionService permissionService;
+    @Mock private PaymentRepository paymentRepository;
     @Mock private Order order;
+
+    @Test
+    void projectsTheLatestPaymentMethodAndStatusWithOneBatchLookup() {
+        UUID companyId = UUID.randomUUID();
+        UUID orderId = UUID.randomUUID();
+        CurrentUser user = user(companyId, Set.of());
+        PaginationRequest pagination = PaginationRequest.defaults();
+        OrderSearchQuery query = new OrderSearchQuery(null, null, null, null,
+                null, null, null, null, null, null, pagination);
+        Payment latestPayment = mock(Payment.class);
+        Payment olderPayment = mock(Payment.class);
+        when(order.getId()).thenReturn(orderId);
+        when(order.getStatus()).thenReturn(OrderStatus.PLACED);
+        when(orderRepository.searchManagementOrders(
+                companyId, null, null, null, null, null, null, null, false,
+                null, null, null, true, Set.of(SENTINEL), Set.of(SENTINEL),
+                Set.of(SENTINEL), Set.of(SENTINEL), pagination.toPageable()))
+                .thenReturn(new PageImpl<>(List.of(order), pagination.toPageable(), 1));
+        when(latestPayment.getOrderId()).thenReturn(orderId);
+        when(latestPayment.getMethod()).thenReturn(PaymentMethod.MADA);
+        when(latestPayment.getStatus()).thenReturn(PaymentStatus.CAPTURED);
+        when(olderPayment.getOrderId()).thenReturn(orderId);
+        when(paymentRepository.findLatestCandidatesForOrders(Set.of(orderId), companyId))
+                .thenReturn(List.of(latestPayment, olderPayment));
+
+        ManagementOrderSummary summary = new DefaultManagementOrderSearchService(
+                orderRepository, permissionService, paymentRepository)
+                .search(query, user).content().getFirst();
+
+        assertThat(summary.paymentMethod()).isEqualTo(PaymentMethod.MADA);
+        assertThat(summary.paymentStatus()).isEqualTo(PaymentStatus.CAPTURED);
+        verify(paymentRepository).findLatestCandidatesForOrders(Set.of(orderId), companyId);
+    }
 
     @Test
     void searchesWithinExplicitBrandAndResolvedScopeWithBoundedPagination() {
@@ -47,9 +86,10 @@ class DefaultManagementOrderSearchServiceTest {
         OrderSearchQuery query = new OrderSearchQuery(null, brandId, null, null,
                 null, null, OrderStatus.PLACED, null, null, null, pagination);
         when(order.getId()).thenReturn(orderId);
+        when(order.getStatus()).thenReturn(OrderStatus.PLACED);
         when(orderRepository.searchManagementOrders(
                 companyId, null, brandId, null, null, null, null,
-                OrderStatus.PLACED, null, null, null, false,
+                OrderStatus.PLACED, false, null, null, null, false,
                 Set.of(SENTINEL), Set.of(brandId), Set.of(SENTINEL), Set.of(SENTINEL),
                 pagination.toPageable()))
                 .thenReturn(new PageImpl<>(List.of(order), pagination.toPageable(), 21));
@@ -72,8 +112,8 @@ class DefaultManagementOrderSearchServiceTest {
         OrderSearchQuery query = new OrderSearchQuery(null, null, null, null,
                 null, null, null, null, null, null, pagination);
         when(orderRepository.searchManagementOrders(
-                companyId, null, null, null, null, null, null, null, null,
-                null, null, true, Set.of(SENTINEL), Set.of(SENTINEL),
+                companyId, null, null, null, null, null, null, null, false,
+                null, null, null, true, Set.of(SENTINEL), Set.of(SENTINEL),
                 Set.of(SENTINEL), Set.of(SENTINEL), pagination.toPageable()))
                 .thenReturn(new PageImpl<>(List.of(), pagination.toPageable(), 0));
 
@@ -91,16 +131,16 @@ class DefaultManagementOrderSearchServiceTest {
         OrderSearchQuery query = new OrderSearchQuery(null, null, null, null,
                 null, null, null, null, null, null, " أَحــمد ", pagination);
         when(orderRepository.searchManagementOrdersByCustomer(
-                companyId, null, null, null, null, null, null, null, null,
-                null, null, "احمد", null, true, Set.of(SENTINEL), Set.of(SENTINEL),
+                companyId, null, null, null, null, null, null, null, false,
+                null, null, null, "احمد", null, true, Set.of(SENTINEL), Set.of(SENTINEL),
                 Set.of(SENTINEL), Set.of(SENTINEL), pagination.toPageable()))
                 .thenReturn(new PageImpl<>(List.of(), pagination.toPageable(), 0));
 
         assertThat(service().search(query, user).content()).isEmpty();
 
         verify(orderRepository).searchManagementOrdersByCustomer(
-                companyId, null, null, null, null, null, null, null, null,
-                null, null, "احمد", null, true, Set.of(SENTINEL), Set.of(SENTINEL),
+                companyId, null, null, null, null, null, null, null, false,
+                null, null, null, "احمد", null, true, Set.of(SENTINEL), Set.of(SENTINEL),
                 Set.of(SENTINEL), Set.of(SENTINEL), pagination.toPageable());
     }
 
@@ -113,8 +153,8 @@ class DefaultManagementOrderSearchServiceTest {
         OrderSearchQuery query = new OrderSearchQuery(null, null, null, null,
                 null, null, null, null, null, null, queryText, pagination);
         when(orderRepository.searchManagementOrdersByCustomer(
-                companyId, null, null, null, null, null, null, null, null,
-                null, null, queryText, "966501234567", true, Set.of(SENTINEL),
+                companyId, null, null, null, null, null, null, null, false,
+                null, null, null, queryText, "966501234567", true, Set.of(SENTINEL),
                 Set.of(SENTINEL), Set.of(SENTINEL), Set.of(SENTINEL),
                 pagination.toPageable()))
                 .thenReturn(new PageImpl<>(List.of(), pagination.toPageable(), 0));
@@ -122,8 +162,8 @@ class DefaultManagementOrderSearchServiceTest {
         assertThat(service().search(query, user).content()).isEmpty();
 
         verify(orderRepository).searchManagementOrdersByCustomer(
-                companyId, null, null, null, null, null, null, null, null,
-                null, null, queryText, "966501234567", true, Set.of(SENTINEL),
+                companyId, null, null, null, null, null, null, null, false,
+                null, null, null, queryText, "966501234567", true, Set.of(SENTINEL),
                 Set.of(SENTINEL), Set.of(SENTINEL), Set.of(SENTINEL),
                 pagination.toPageable());
     }
@@ -145,6 +185,7 @@ class DefaultManagementOrderSearchServiceTest {
                 org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(),
                 org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(),
                 org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.anyBoolean(),
                 org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(),
                 org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyBoolean(),
                 org.mockito.ArgumentMatchers.anySet(), org.mockito.ArgumentMatchers.anySet(),
@@ -168,8 +209,8 @@ class DefaultManagementOrderSearchServiceTest {
         OrderSearchQuery query = new OrderSearchQuery(null, null, outletId, null,
                 null, null, null, null, null, null, pagination);
         when(orderRepository.searchManagementOrders(
-                companyId, null, null, outletId, null, null, null, null, null,
-                null, null, false, Set.of(SENTINEL), Set.of(SENTINEL),
+                companyId, null, null, outletId, null, null, null, null, false,
+                null, null, null, false, Set.of(SENTINEL), Set.of(SENTINEL),
                 Set.of(outletId), Set.of(SENTINEL), pagination.toPageable()))
                 .thenReturn(new PageImpl<>(List.of(), pagination.toPageable(), 0));
 
@@ -189,8 +230,8 @@ class DefaultManagementOrderSearchServiceTest {
         OrderSearchQuery query = new OrderSearchQuery(null, null, null, kitchenId,
                 null, null, null, null, null, null, pagination);
         when(orderRepository.searchManagementOrders(
-                companyId, null, null, null, kitchenId, null, null, null, null,
-                null, null, false, Set.of(SENTINEL), Set.of(SENTINEL),
+                companyId, null, null, null, kitchenId, null, null, null, false,
+                null, null, null, false, Set.of(SENTINEL), Set.of(SENTINEL),
                 Set.of(SENTINEL), Set.of(kitchenId), pagination.toPageable()))
                 .thenReturn(new PageImpl<>(List.of(), pagination.toPageable(), 0));
 

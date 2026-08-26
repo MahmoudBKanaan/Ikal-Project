@@ -21,7 +21,7 @@ class IntegrationAccountTest {
     void createsInactiveAccountWithOptionalScopesAndExternalSecretReference() {
         UUID provider = UUID.randomUUID();
         IntegrationAccount account = new IntegrationAccount(
-                provider, null, null, " merchant-42 ", " حساب هنقرستيشن ",
+                UUID.randomUUID(), provider, null, null, " merchant-42 ", " حساب هنقرستيشن ",
                 "secret://integrations/hungerstation/merchant-42");
 
         assertThat(account.getProviderId()).isEqualTo(provider);
@@ -52,11 +52,11 @@ class IntegrationAccountTest {
 
     @Test
     void rejectsEmbeddedCredentialsUnsafeTextAndInvalidRenameAtomically() {
-        assertThatThrownBy(() -> new IntegrationAccount(UUID.randomUUID(), null, null,
+        assertThatThrownBy(() -> new IntegrationAccount(UUID.randomUUID(), UUID.randomUUID(), null, null,
                 "external", "Account", "plain-text-password"))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("credentialSecretRef must be an external secret reference");
-        assertThatThrownBy(() -> new IntegrationAccount(UUID.randomUUID(), null, null,
+        assertThatThrownBy(() -> new IntegrationAccount(UUID.randomUUID(), UUID.randomUUID(), null, null,
                 "external", "Account", "secret://"))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("credentialSecretRef must be an external secret reference");
@@ -72,6 +72,7 @@ class IntegrationAccountTest {
         assertThat(IntegrationAccount.class.getAnnotation(Entity.class)).isNotNull();
         assertThat(IntegrationAccount.class.getAnnotation(Table.class).name())
                 .isEqualTo("integration_accounts");
+        assertColumn("ikalCompanyId", "ikal_company_id", false, 255, false);
         assertColumn("providerId", "provider_id", false, 255, false);
         assertColumn("legalEntityId", "legal_entity_id", true, 255, true);
         assertColumn("brandId", "brand_id", true, 255, true);
@@ -97,7 +98,7 @@ class IntegrationAccountTest {
     }
 
     private static IntegrationAccount account() {
-        return new IntegrationAccount(UUID.randomUUID(), null, null, "external-1",
+        return new IntegrationAccount(UUID.randomUUID(), UUID.randomUUID(), null, null, "external-1",
                 "Provider account", "secret://integrations/provider/account-1");
     }
 

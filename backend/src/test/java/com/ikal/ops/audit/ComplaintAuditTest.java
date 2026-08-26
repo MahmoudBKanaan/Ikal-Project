@@ -102,6 +102,22 @@ class ComplaintAuditTest {
         verify(repository,never()).save(any());
     }
 
+    @Test
+    void reopenAuditRecordsMetadataWithoutComplaintText() throws Exception {
+        UUID company=UUID.randomUUID(), brand=UUID.randomUUID(), actor=UUID.randomUUID(), complaint=UUID.randomUUID();
+
+        service.recordComplaintReopened(company,brand,actor,complaint,
+                "REJECTED","IN_REVIEW","Customer sent extra evidence; token=secret-value");
+
+        AuditEvent event=captured(); Map<String,String> details=details(event);
+        assertAttribution(event,company,brand,actor,complaint,"complaint.reopened");
+        assertThat(details).containsEntry("fromStatus","REJECTED")
+                .containsEntry("toStatus","IN_REVIEW")
+                .containsEntry("complaintTextIncluded","false")
+                .doesNotContainKeys("body","description","subject");
+        assertThat(details.get("reason")).contains("token=[REDACTED]").doesNotContain("secret-value");
+    }
+
     private AuditEvent captured() {
         ArgumentCaptor<AuditEvent> captor=ArgumentCaptor.forClass(AuditEvent.class);
         verify(repository).save(captor.capture());

@@ -34,6 +34,7 @@ export function createPublicQueryClientDefaults(): {
     gcTime: number;
     retry: number;
     refetchOnWindowFocus: boolean;
+    refetchOnReconnect: boolean;
   };
   mutations: {
     retry: false;
@@ -46,7 +47,8 @@ export function createPublicQueryClientDefaults(): {
       staleTime: published.staleTime,
       gcTime: published.gcTime,
       retry: 1,
-      refetchOnWindowFocus: false,
+      refetchOnWindowFocus: true,
+      refetchOnReconnect: true,
     },
     mutations: {
       retry: false,

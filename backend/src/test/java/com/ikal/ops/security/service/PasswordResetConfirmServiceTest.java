@@ -42,6 +42,7 @@ class PasswordResetConfirmServiceTest {
     @Mock private UserIdentityRepository identityRepository;
     @Mock private CustomerRepository customerRepository;
     @Mock private RefreshTokenRepository refreshTokenRepository;
+    @Mock private CustomerBiometricDeviceService biometricDeviceService;
     @Mock private PasswordResetToken resetToken;
     @Mock private RefreshToken firstSession;
     @Mock private RefreshToken secondSession;
@@ -54,7 +55,7 @@ class PasswordResetConfirmServiceTest {
     void setUp() {
         service = new PasswordResetConfirmService(
                 tokenService, credentialService, appUserRepository, identityRepository,
-                customerRepository, refreshTokenRepository,
+                customerRepository, refreshTokenRepository, biometricDeviceService,
                 Clock.fixed(NOW, ZoneOffset.UTC));
         org.mockito.Mockito.lenient().when(identityRepository.findByProviderAndEmailIgnoreCase(
                 LoginProvider.LOCAL_PASSWORD, EMAIL)).thenReturn(Optional.of(identity));

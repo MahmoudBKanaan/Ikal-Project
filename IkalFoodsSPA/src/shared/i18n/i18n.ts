@@ -2,6 +2,7 @@ import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 
 import { defaultLocale, supportedLocales } from './locale-constants';
+import { readLocalePreference } from './locale-preference';
 
 export const resources = {
   ar: {
@@ -62,8 +63,11 @@ export const resources = {
         backToJob: 'العودة إلى تفاصيل الوظيفة',
         homeLabel: 'الانتقال إلى الرئيسية',
         logoAlt: 'إكال للأغذية',
+        closeNavigation: 'إغلاق قائمة التنقل',
+        mobileNavigation: 'قائمة التنقل',
         moreLabel: 'عرض المزيد من الوجهات',
         moreNavigation: 'روابط المزيد',
+        openNavigation: 'فتح قائمة التنقل',
         primaryNavigation: 'التنقل الرئيسي',
       },
       routeFoundation: {
@@ -79,7 +83,8 @@ export const resources = {
         },
         brandDetail: {
           codeLabel: 'رمز العلامة',
-          contactDescription: 'للاستفسارات العامة حول هذه العلامة التجارية عبر قناة التواصل العامة.',
+          contactDescription:
+            'للاستفسارات العامة حول هذه العلامة التجارية عبر قناة التواصل العامة.',
           contactTitle: 'تواصل بشأن هذه العلامة',
           destinations: 'الوجهات العامة',
           menuEmpty: 'لا تتوفر معاينة قائمة منشورة حالياً.',
@@ -89,8 +94,18 @@ export const resources = {
         },
         brands: {
           activeCount: '{{count}} علامة نشطة',
+          brandType: {
+            casualFastFood: 'مطعم وجبات سريعة',
+            cloudKitchen: 'مطبخ سحابي',
+            driveThroughCafe: 'مقهى خدمة سيارات',
+            generalRestaurant: 'مطعم عام',
+            onlineOrderingRestaurant: 'مطعم للطلب الإلكتروني',
+            restaurant: 'مطعم',
+            traditionalKitchen: 'مطبخ تقليدي',
+          },
           destinationUnavailable: 'الوجهة غير متاحة حالياً',
-          emptyDescription: 'لا توجد علامات تجارية نشطة للعرض حالياً. يمكنك التواصل معنا للاستفسار.',
+          emptyDescription:
+            'لا توجد علامات تجارية نشطة للعرض حالياً. يمكنك التواصل معنا للاستفسار.',
           emptyTitle: 'لا توجد علامات تجارية متاحة',
           filterActiveCount: '{{count}} عامل تصفية نشط',
           filterPositioning: 'تصفية حسب التموضع',
@@ -100,6 +115,11 @@ export const resources = {
           noMatchDescription: 'لا توجد علامات تطابق عوامل التصفية الحالية.',
           noMatchTitle: 'لا نتائج',
           openApp: 'فتح تطبيق الطلب',
+          positioning: {
+            core: 'أساسي',
+            premium: 'فاخر',
+            value: 'اقتصادي',
+          },
           resetFilters: 'إعادة تعيين التصفية',
           title: 'العلامات التجارية',
           viewBrand: 'عرض العلامة',
@@ -108,7 +128,8 @@ export const resources = {
         careers: {
           apply: 'قدّم الآن',
           clearSearch: 'مسح البحث',
-          emptyDescription: 'لا توجد فرص عمل منشورة حالياً. يمكنك التعرف على ثقافة إكال من صفحة عن إكال.',
+          emptyDescription:
+            'لا توجد فرص عمل منشورة حالياً. يمكنك التعرف على ثقافة إكال من صفحة عن إكال.',
           emptyTitle: 'لا توجد وظائف مفتوحة',
           filterActiveCount: '{{count}} عامل تصفية نشط',
           filters: 'تصفية',
@@ -124,7 +145,7 @@ export const resources = {
           reset: 'إعادة تعيين',
           resultsCount: '{{count}} نتيجة',
           searchLabel: 'البحث في الوظائف',
-          searchPlaceholder: 'ابحث بالمسمى أو الكلمات المفتاحية',
+          searchPlaceholder: 'ابحث عن الوظائف حسب المسمى أو الكلمات المفتاحية',
           statusOpen: 'مفتوحة',
           title: 'الوظائف',
           viewRole: 'عرض الوظيفة',
@@ -155,10 +176,12 @@ export const resources = {
           phoneLabel: 'رقم الهاتف',
           legalNoticeRequired:
             'لا يمكن الإرسال حتى تتوفر وثيقة الخصوصية المنشورة المطلوبة للموافقة.',
-          privacyConsent: 'أقرّ بأنني اطّلعت على إشعار الخصوصية المنشور للتواصل.',
+          privacyConsent:
+            'أقرّ بأنني اطّلعت على <privacyLink>إشعار الخصوصية</privacyLink> المنشور للتواصل.',
           privacyDescription:
             'نتعامل مع رسائل التواصل وفق الإشعار المنشور. لا نستخدم بياناتك لأغراض غير معلنة.',
           privacyTitle: 'خصوصية التواصل',
+          socialTitle: 'تابعنا على منصات التواصل',
           subjectHelper: 'اختياري — يمكن اختيار موضوع من القائمة أعلاه.',
           subjectLabel: 'الموضوع',
           submit: 'إرسال الرسالة',
@@ -186,7 +209,8 @@ export const resources = {
         },
         cookies: {
           acceptAll: 'قبول الكل',
-          analyticsDescription: 'يساعدنا التحليل الاختياري على فهم الاستخدام محلياً فقط بعد موافقتك.',
+          analyticsDescription:
+            'يساعدنا التحليل الاختياري على فهم الاستخدام محلياً فقط بعد موافقتك.',
           analyticsLabel: 'ملفات تحليلية اختيارية',
           consentDescription:
             'نستخدم ملفات أساسية ضرورية للتشغيل. يمكنك قبول أو رفض الفئات الاختيارية في أي وقت.',
@@ -207,6 +231,7 @@ export const resources = {
           contactCta: 'تواصل معنا',
           contactPrompt: 'لم تجد إجابتك؟',
           featured: 'أسئلة بارزة',
+          legalLinksLabel: 'السياسات والشروط',
           malformedAnchor:
             'الرابط الداخلي غير صالح. يمكنك تصفح الأسئلة أدناه أو البحث بكلمة مفتاحية.',
           noMatchDescription: 'لا توجد أسئلة تطابق البحث أو التصنيف الحالي.',
@@ -244,10 +269,8 @@ export const resources = {
           cvNotAttached: 'لم يُرفق ملف',
           cvRejected: 'لم يُقبل الملف. اختر ملفاً مختلفاً.',
           cvRemove: 'إزالة',
-          cvRequiredClean:
-            'للإرسال يجب إرفاق سيرة ذاتية اجتازت فحص الأمان من الخادم (حالة نظيفة).',
-          legalNoticeRequired:
-            'لا يمكن الإرسال حتى يتوفر إشعار خصوصية المتقدمين المنشور للموافقة.',
+          cvRequiredClean: 'للإرسال يجب إرفاق سيرة ذاتية اجتازت فحص الأمان من الخادم (حالة نظيفة).',
+          legalNoticeRequired: 'لا يمكن الإرسال حتى يتوفر إشعار خصوصية المتقدمين المنشور للموافقة.',
           cvRetry: 'إعادة المحاولة',
           cvScanFailed: 'تعذر إكمال فحص الأمان. اختر ملفاً آخر.',
           cvScanPending: 'بانتظار نتيجة فحص الأمان…',
@@ -337,7 +360,7 @@ export const resources = {
         switchLabel: 'Switch to {{language}}',
       },
       chrome: {
-        about: 'About Ikal',
+        about: 'About Us',
         brands: 'Brands',
         careers: 'Careers',
         contact: 'Contact',
@@ -383,8 +406,11 @@ export const resources = {
         backToJob: 'Back to job details',
         homeLabel: 'Go to Home',
         logoAlt: 'Ikal Foods',
+        closeNavigation: 'Close navigation menu',
+        mobileNavigation: 'Navigation menu',
         moreLabel: 'Show more destinations',
         moreNavigation: 'More links',
+        openNavigation: 'Open navigation menu',
         primaryNavigation: 'Primary navigation',
       },
       routeFoundation: {
@@ -411,6 +437,15 @@ export const resources = {
         },
         brands: {
           activeCount: '{{count}} active brands',
+          brandType: {
+            casualFastFood: 'Casual fast food',
+            cloudKitchen: 'Cloud kitchen',
+            driveThroughCafe: 'Drive-through cafe',
+            generalRestaurant: 'General restaurant',
+            onlineOrderingRestaurant: 'Online-ordering restaurant',
+            restaurant: 'Restaurant',
+            traditionalKitchen: 'Traditional kitchen',
+          },
           destinationUnavailable: 'Destination currently unavailable',
           emptyDescription:
             'There are no active brands to show right now. You can contact us with a general enquiry.',
@@ -423,6 +458,11 @@ export const resources = {
           noMatchDescription: 'No brands match the current filters.',
           noMatchTitle: 'No matches',
           openApp: 'Open ordering app',
+          positioning: {
+            core: 'Core',
+            premium: 'Premium',
+            value: 'Value',
+          },
           resetFilters: 'Reset filters',
           title: 'Brands',
           viewBrand: 'View brand',
@@ -436,7 +476,8 @@ export const resources = {
           emptyTitle: 'No open roles',
           filterActiveCount: '{{count}} active filters',
           filters: 'Filters',
-          intro: 'Browse published opportunities at Ikal and apply with privacy-conscious controls.',
+          intro:
+            'Browse published opportunities at Ikal and apply with privacy-conscious controls.',
           loadMore: 'Load more',
           moreFilters: 'More filters',
           noMatchDescription: 'No roles match the current search or filters.',
@@ -448,7 +489,7 @@ export const resources = {
           reset: 'Reset',
           resultsCount: '{{count}} results',
           searchLabel: 'Search jobs',
-          searchPlaceholder: 'Search by title or keywords',
+          searchPlaceholder: 'Search Jobs by title or keywords',
           statusOpen: 'Open',
           title: 'Careers',
           viewRole: 'View role',
@@ -479,15 +520,18 @@ export const resources = {
           phoneLabel: 'Phone',
           legalNoticeRequired:
             'Submission stays blocked until the required published privacy notice is available for consent.',
-          privacyConsent: 'I have read the published contact privacy notice.',
+          privacyConsent:
+            'I acknowledge that I have read the published <privacyLink>privacy notice</privacyLink>.',
           privacyDescription:
             'We handle contact messages under the published notice. We do not use your data for undisclosed purposes.',
           privacyTitle: 'Contact privacy',
+          socialTitle: 'Follow us on social media',
           subjectHelper: 'Optional — you can pick a topic above instead.',
           subjectLabel: 'Subject',
           submit: 'Send message',
           title: 'Contact',
-          topicHelper: 'Topics help route your message. They are not submitted as backend enum codes.',
+          topicHelper:
+            'Topics help route your message. They are not submitted as backend enum codes.',
           topicLabel: 'Topic',
           topics: {
             application: 'Application support',
@@ -517,7 +561,8 @@ export const resources = {
           consentDescription:
             'We use essential cookies required for the site to work. You can accept or reject optional categories at any time.',
           consentTitle: 'Cookie preferences',
-          essentialDescription: 'Required for security and core site operation and cannot be turned off.',
+          essentialDescription:
+            'Required for security and core site operation and cannot be turned off.',
           essentialLabel: 'Essential',
           manageConsent: 'Manage preferences',
           policyLink: 'Cookie Policy',
@@ -533,6 +578,7 @@ export const resources = {
           contactCta: 'Contact us',
           contactPrompt: 'Still need help?',
           featured: 'Featured questions',
+          legalLinksLabel: 'Policies and terms',
           malformedAnchor:
             'That in-page link is not valid. Browse the questions below or search by keyword.',
           noMatchDescription: 'No questions match the current search or category.',
@@ -658,7 +704,7 @@ void i18n.use(initReactI18next).init({
   fallbackLng: defaultLocale,
   initAsync: false,
   interpolation: { escapeValue: false },
-  lng: defaultLocale,
+  lng: readLocalePreference() ?? defaultLocale,
   resources,
   supportedLngs: [...supportedLocales],
 });

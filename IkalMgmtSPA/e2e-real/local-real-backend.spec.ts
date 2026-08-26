@@ -140,6 +140,51 @@ test("scope selectors use real scoped backend data and the browser can switch br
   }
 });
 
+test("cross-brand switch evicts the previous scope from browser-visible state", async ({
+  browser,
+}) => {
+  const companyId = String(session.ikalCompanyId);
+  const brands = content(
+    await get(
+      `/api/v1/brands?ikalCompanyId=${companyId}`,
+      "brands for cache isolation",
+    ),
+  ).map((value) => object(value, "brand"));
+  expect(brands.length).toBeGreaterThan(1);
+  const first = brands[0];
+  const second = brands[1];
+  if (first === undefined || second === undefined)
+    throw new Error("Two brands are required");
+
+  const context = await browser.newContext({
+    storageState: await api.storageState(),
+  });
+  try {
+    const page = await context.newPage();
+    await page.goto("/scope/brands");
+    await page
+      .getByRole("button", { name: new RegExp(String(first.nameEn), "u") })
+      .click();
+    await expect(page).toHaveURL(/\/dashboard$/u);
+    await page.goto("/scope/brands");
+    await page
+      .getByRole("button", { name: new RegExp(String(second.nameEn), "u") })
+      .click();
+    await expect(page).toHaveURL(/\/dashboard$/u);
+
+    const persisted = await page.evaluate(() =>
+      sessionStorage.getItem("ikal-ifm.session.scope-ids.v1"),
+    );
+    expect(persisted).toContain(String(second.id));
+    expect(persisted).not.toContain(String(first.id));
+    await expect(
+      page.getByText(String(first.nameEn), { exact: true }),
+    ).toHaveCount(0);
+  } finally {
+    await context.close();
+  }
+});
+
 test("menus, items, and prices load from the real backend", async () => {
   const companyId = String(session.ikalCompanyId);
   const brands = content(
@@ -149,7 +194,7 @@ test("menus, items, and prices load from the real backend", async () => {
   for (const candidate of brands) {
     const brandId = String(object(candidate, "brand").id);
     const menus = content(
-      await get(`/api/v1/menu?brandId=${brandId}`, `menus for ${brandId}`),
+      await get(`/api/v1/menus?brandId=${brandId}`, `menus for ${brandId}`),
     );
     if (menus.length > 0) {
       selected = { brandId, menu: object(menus[0], "menu") };
@@ -159,7 +204,7 @@ test("menus, items, and prices load from the real backend", async () => {
   expect(selected, "at least one seeded brand must have a menu").not.toBeNull();
   if (selected === null) throw new Error("Seeded brand menu is required");
   const menuId = String(selected.menu.id);
-  await get(`/api/v1/menu/${menuId}`, "menu detail");
+  await get(`/api/v1/menus/${menuId}`, "menu detail");
   const items = content(
     await get(
       `/api/v1/menu/items?brandId=${selected.brandId}&menuId=${menuId}`,

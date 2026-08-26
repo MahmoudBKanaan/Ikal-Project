@@ -12,5 +12,28 @@ public record PublicBrandResponse(
         BrandPositioning positioning,
         String descriptionEn,
         String descriptionAr,
-        String displayDescription) {
+        String displayDescription,
+        String imageUrl,
+        String phone,
+        String email,
+        String googleMapsUrl,
+        String instagramUrl,
+        String tiktokUrl,
+        String snapchatUrl,
+        String whatsappUrl) {
+
+    public PublicBrandResponse(
+            String brandCode,
+            String nameEn,
+            String nameAr,
+            String displayName,
+            BrandType brandType,
+            BrandPositioning positioning,
+            String descriptionEn,
+            String descriptionAr,
+            String displayDescription) {
+        this(brandCode, nameEn, nameAr, displayName, brandType, positioning,
+                descriptionEn, descriptionAr, displayDescription,
+                null, null, null, null, null, null, null, null);
+    }
 }

@@ -34,15 +34,43 @@ class ManagementOpenApiGroupTest {
                 "/api/v1/brands/**",
                 "/api/v1/outlets/**",
                 "/api/v1/kitchens/**",
+                "/api/v1/menus/**",
                 "/api/v1/menu/**",
                 "/api/v1/orders/**",
+                "/api/v1/payments/**",
+                "/api/v1/ratings/**",
+                "/api/v1/delivery/**",
+                "/api/v1/deliveries/**",
                 "/api/v1/complaints/**",
                 "/api/v1/customers/**",
                 "/api/v1/content/**",
                 "/api/v1/recruitment/**",
                 "/api/v1/hr/**",
                 "/api/v1/security/**",
-                "/api/v1/audit/**");
+                "/api/v1/audit/**",
+                "/api/v1/accounting/**",
+                "/api/v1/inventory/**",
+                "/api/v1/purchasing/**",
+                "/api/v1/waste/**",
+                "/api/v1/payroll/**",
+                "/api/v1/notifications/**",
+                "/api/v1/integrations/**",
+                "/api/v1/platform-orders/**",
+                "/api/v1/files/**",
+                "/api/v1/reports/**",
+                "/api/v1/products/**",
+                "/api/v1/attendance/**",
+                "/api/v1/blacklist-cases/**",
+                "/api/v1/coupons/**",
+                "/api/v1/dashboard/**",
+                "/api/v1/loyalty/**",
+                "/api/v1/organization/**",
+                "/api/v1/promotions/**",
+                "/api/v1/wallet/**",
+                "/api/v1/tax/**",
+                "/api/v1/vat/**",
+                "/api/v1/zatca/**",
+                "/api/v1/dev/**");
         assertThat(config.ikalManagementApiV1Group().getPathsToMatch())
                 .containsExactly(OpenApiConfig.MANAGEMENT_API_PATHS);
     }
@@ -54,7 +82,7 @@ class ManagementOpenApiGroupTest {
         assertThat(managementPaths)
                 .doesNotContain("/api/v1/public/**", "/api/v1/customer/**",
                         "/api/v1/auth/**", "/api/v1/webhooks/**",
-                        "/api/v1/platform/**", "/api/v1/integrations/**");
+                        "/api/v1/platform/**");
         assertThat(managementPaths)
                 .allSatisfy(path -> assertThat(path).startsWith(OpenApiConfig.API_BASE_PATH + "/"));
     }

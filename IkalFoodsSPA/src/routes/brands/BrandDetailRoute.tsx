@@ -3,6 +3,7 @@ import { usePublicBrand } from '@entities/brand/use-public-brand';
 import { usePublicBrandMenu } from '@entities/brand/use-public-brand-menu';
 import { isServedFromCache } from '@shared/api/cached-query-result';
 import { isGenericUnavailableFailure } from '@shared/api/error-mapping';
+import { brandPositioningLabel, brandTypeLabel } from '@shared/i18n/brand-enum-labels';
 import { useRouteDocumentMeta } from '@shared/seo/use-route-document-meta';
 import { Badge } from '@shared/ui/Badge/Badge';
 import { CTASection } from '@shared/ui/content/CTASection';
@@ -11,6 +12,7 @@ import { ExternalLink } from '@shared/ui/links/ExternalLink';
 import { SafeBackLink } from '@shared/ui/links/SafeBackLink';
 import { PageContainer } from '@shared/ui/shell/PageContainer';
 import { Skeleton } from '@shared/ui/Skeleton/Skeleton';
+import { LocalizedContactSocialIcons } from '@shared/ui/social/LocalizedContactSocialIcons';
 import { getRouteApi, Link } from '@tanstack/react-router';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -19,10 +21,7 @@ import type { BrandDestination } from '@entities/brand/brand-list-model';
 
 const brandDetailRouteApi = getRouteApi('/brands/$brandCode');
 
-function destinationLabel(
-  destination: BrandDestination,
-  t: (key: string) => string,
-): string {
+function destinationLabel(destination: BrandDestination, t: (key: string) => string): string {
   switch (destination.labelKey) {
     case 'viewWebsite':
       return t('routes.brands.viewWebsite');
@@ -78,11 +77,11 @@ export function BrandDetailRoute() {
 
   const publicDestinations = useMemo(
     () =>
-      (projection?.destinations ?? []).filter(
-        (destination) => destination.kind !== 'brand-detail',
-      ),
+      (projection?.destinations ?? []).filter((destination) => destination.kind !== 'brand-detail'),
     [projection?.destinations],
   );
+
+  const brandImageSrc = projection?.imageSrc;
 
   const documentTitle = useMemo(() => {
     if (brandMissing || !projection) {
@@ -155,22 +154,38 @@ export function BrandDetailRoute() {
       {projection ? (
         <>
           <header className="brand-detail-route__hero" data-testid="brand-detail-identity">
-            <h1 className="type-headline-large" id="brand-detail-title">
-              {projection.displayName}
-            </h1>
-            {projection.menuCue || projection.positioning ? (
-              <div className="brand-detail-route__meta">
-                {projection.menuCue ? (
-                  <Badge tone="neutral">{projection.menuCue}</Badge>
-                ) : null}
-                {projection.positioning ? (
-                  <Badge tone="information">{projection.positioning.toLowerCase()}</Badge>
-                ) : null}
+            {brandImageSrc ? (
+              <div className="brand-detail-route__media">
+                <img
+                  alt={projection.displayName}
+                  className="brand-detail-route__image"
+                  decoding="async"
+                  src={brandImageSrc}
+                />
               </div>
             ) : null}
-            <p className="type-label-medium brand-detail-route__code">
-              {t('routes.brandDetail.codeLabel')}: {projection.brandCode}
-            </p>
+            <div className="brand-detail-route__identity">
+              <h1 className="type-headline-large" id="brand-detail-title">
+                {projection.displayName}
+              </h1>
+              {projection.menuCue || projection.positioning ? (
+                <div className="brand-detail-route__meta">
+                  {projection.brandType ? (
+                    <Badge tone="neutral">{brandTypeLabel(projection.brandType, t)}</Badge>
+                  ) : projection.menuCue ? (
+                    <Badge tone="neutral">{projection.menuCue}</Badge>
+                  ) : null}
+                  {projection.positioning ? (
+                    <Badge icon={null} tone="information">
+                      {brandPositioningLabel(projection.positioning, t)}
+                    </Badge>
+                  ) : null}
+                </div>
+              ) : null}
+              <p className="type-label-medium brand-detail-route__code">
+                {t('routes.brandDetail.codeLabel')}: {projection.brandCode}
+              </p>
+            </div>
           </header>
 
           {/* P-010: story from backend description fields only */}
@@ -267,28 +282,58 @@ export function BrandDetailRoute() {
                 {t('routes.brandDetail.menuEmpty')}
               </p>
             ) : null}
-            {projection.menuPreview.length > 0 ? (
-              <ul className="brand-detail-route__menu-list">
-                {projection.menuPreview.map((item) => (
-                  <li className="brand-detail-route__menu-item m3-surface" key={item.id}>
-                    {item.categoryLabel ? (
-                      <p className="type-label-medium brand-detail-route__menu-category">
-                        {item.categoryLabel}
-                      </p>
+            {projection.menuPreviewSections.length > 0 ? (
+              <div className="brand-detail-route__menu-sections">
+                {projection.menuPreviewSections.map((section) => (
+                  <section
+                    aria-labelledby={section.label ? `${section.id}-heading` : undefined}
+                    className="brand-detail-route__menu-section"
+                    key={section.id}
+                  >
+                    {section.label ? (
+                      <h3
+                        className="brand-detail-route__menu-category type-title-large"
+                        id={`${section.id}-heading`}
+                      >
+                        {section.label}
+                      </h3>
                     ) : null}
-                    <h3 className="type-title-small">{item.name}</h3>
-                    {item.description ? (
-                      <p className="type-body-medium">{item.description}</p>
-                    ) : null}
-                  </li>
+                    <ul className="brand-detail-route__menu-list">
+                      {section.items.map((item) => (
+                        <li className="brand-detail-route__menu-item m3-surface" key={item.id}>
+                          {item.imageSrc ? (
+                            <img
+                              alt=""
+                              className="brand-detail-route__menu-item-image"
+                              decoding="async"
+                              loading="lazy"
+                              src={item.imageSrc}
+                            />
+                          ) : null}
+                          <h4 className="type-title-small">{item.name}</h4>
+                          {item.description ? (
+                            <p className="type-body-medium">{item.description}</p>
+                          ) : null}
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
                 ))}
-              </ul>
+              </div>
             ) : null}
           </section>
 
           <CTASection
+            actionGroupContent={
+              <LocalizedContactSocialIcons
+                destinations={projection.socialDestinations}
+                locale={i18n.language}
+                testId="brand-contact-social-icons"
+              />
+            }
             actionLabel={t('chrome.contact')}
             actionTo="/contact"
+            className="brand-detail-route__contact contact-social-cta"
             description={t('routes.brandDetail.contactDescription')}
             title={t('routes.brandDetail.contactTitle')}
             variant="tonal"

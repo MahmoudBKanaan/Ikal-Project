@@ -2,14 +2,16 @@ import {
   extendedScopeQueryDimensions,
   type CurrentScope,
 } from "@shared/scope/current-scope";
+import { Permission } from "@shared/permissions/permission-catalogue";
 import {
   parseUtcInstant,
   type UtcInstant,
 } from "@shared/api/adapters/date-time";
+import { parseServerAllowedActions } from "@shared/actions/server-actions";
 
 export const complaintPermissions = Object.freeze({
-  read: "complaint.read",
-  manage: "complaint.manage",
+  read: Permission.ComplaintRead,
+  manage: Permission.ComplaintManage,
 });
 
 export const complaintPrivacyPolicy = Object.freeze({
@@ -51,8 +53,51 @@ export const complaintStatuses = Object.freeze([
   "REJECTED",
   "CLOSED",
 ] as const);
+export const complaintPriorities = Object.freeze([
+  "HIGH",
+  "MEDIUM",
+  "NORMAL",
+  "LOW",
+] as const);
+export const complaintActions = Object.freeze([
+  "ASSIGN",
+  "UNASSIGN",
+  "REPLY",
+  "RESOLVE",
+  "REJECT",
+  "CLOSE",
+  "REOPEN",
+] as const);
+export const complaintScanStatuses = Object.freeze([
+  "PENDING",
+  "CLEAN",
+  "INFECTED",
+  "FAILED",
+] as const);
+export const complaintFileStatuses = Object.freeze([
+  "PENDING",
+  "ACTIVE",
+  "QUARANTINED",
+  "REJECTED",
+  "DELETED",
+] as const);
+
 export type ComplaintCategory = (typeof complaintCategories)[number];
 export type ComplaintStatus = (typeof complaintStatuses)[number];
+export type ComplaintPriority = (typeof complaintPriorities)[number];
+export type ComplaintAction = (typeof complaintActions)[number];
+export type ComplaintScanStatus = (typeof complaintScanStatuses)[number];
+export type ComplaintFileStatus = (typeof complaintFileStatuses)[number];
+
+export function permittedComplaintActions(
+  serverValidActions: readonly ComplaintAction[],
+  mayManage: boolean,
+): readonly ComplaintAction[] {
+  if (!mayManage) return Object.freeze([]);
+  return Object.freeze(
+    complaintActions.filter((action) => serverValidActions.includes(action)),
+  );
+}
 
 export interface ComplaintSummary {
   readonly id: string;
@@ -61,11 +106,53 @@ export interface ComplaintSummary {
   readonly brandId: string;
   readonly category: ComplaintCategory;
   readonly subject: string;
-  readonly description: string;
+  readonly descriptionSnippet: string;
   readonly status: ComplaintStatus;
+  readonly priority: ComplaintPriority;
   readonly assignedTo: string | null;
   readonly createdAt: UtcInstant;
   readonly closedAt: UtcInstant | null;
+  readonly validActions: readonly ComplaintAction[];
+}
+
+export interface ComplaintAttachment {
+  readonly id: string;
+  readonly fileAssetId: string;
+  readonly filename: string;
+  readonly contentType:
+    | "image/jpeg"
+    | "image/png"
+    | "image/webp"
+    | "application/pdf";
+  readonly sizeBytes: number;
+  readonly createdAt: UtcInstant;
+  readonly scanStatus: ComplaintScanStatus;
+  readonly fileStatus: ComplaintFileStatus;
+  readonly downloadable: boolean;
+}
+
+export interface ComplaintMessage {
+  readonly id: string;
+  readonly authorUserId: string;
+  readonly body: string;
+  readonly customerVisible: boolean;
+  readonly createdAt: UtcInstant;
+}
+
+export interface ComplaintStatusHistoryEntry {
+  readonly id: string;
+  readonly fromStatus: ComplaintStatus;
+  readonly toStatus: ComplaintStatus;
+  readonly changedBy: string | null;
+  readonly reason: string | null;
+  readonly changedAt: UtcInstant;
+}
+
+export interface ComplaintDetail extends ComplaintSummary {
+  readonly description: string;
+  readonly messages: readonly ComplaintMessage[];
+  readonly statusHistory: readonly ComplaintStatusHistoryEntry[];
+  readonly attachments: readonly ComplaintAttachment[];
 }
 
 export type ComplaintsState =
@@ -130,6 +217,9 @@ export function adaptComplaintQueuePage(value: unknown): ComplaintQueuePage {
 
 export function adaptComplaintSummary(value: unknown): ComplaintSummary {
   if (!isRecord(value)) throw new Error("Invalid complaint response");
+  if ("description" in value && value["descriptionSnippet"] == null) {
+    throw new Error("Invalid descriptionSnippet");
+  }
   return Object.freeze({
     id: requiredUuid(value["id"], "id"),
     customerId: optionalUuid(value["customerId"], "customerId"),
@@ -137,12 +227,137 @@ export function adaptComplaintSummary(value: unknown): ComplaintSummary {
     brandId: requiredUuid(value["brandId"], "brandId"),
     category: requiredEnum(value["category"], complaintCategories, "category"),
     subject: requiredText(value["subject"], "subject"),
-    description: requiredText(value["description"], "description"),
+    descriptionSnippet: requiredText(
+      value["descriptionSnippet"],
+      "descriptionSnippet",
+    ),
     status: requiredEnum(value["status"], complaintStatuses, "status"),
+    priority: requiredEnum(value["priority"], complaintPriorities, "priority"),
     assignedTo: optionalUuid(value["assignedTo"], "assignedTo"),
     createdAt: parseUtcInstant(value["createdAt"]),
     closedAt:
       value["closedAt"] == null ? null : parseUtcInstant(value["closedAt"]),
+    validActions: parseServerAllowedActions(
+      value["validActions"],
+      complaintActions,
+      "Complaint validActions",
+    ),
+  });
+}
+
+export function adaptComplaintDetail(value: unknown): ComplaintDetail {
+  const summary = adaptComplaintSummary({
+    ...(isRecord(value) ? value : {}),
+    descriptionSnippet:
+      isRecord(value) && typeof value["descriptionSnippet"] === "string"
+        ? value["descriptionSnippet"]
+        : isRecord(value) && typeof value["description"] === "string"
+          ? value["description"].slice(0, 80)
+          : undefined,
+  });
+  if (!isRecord(value) || !Array.isArray(value["attachments"])) {
+    throw new Error("Invalid complaint attachments");
+  }
+  if (!Array.isArray(value["messages"])) {
+    throw new Error("Invalid complaint messages");
+  }
+  if (!Array.isArray(value["statusHistory"])) {
+    throw new Error("Invalid complaint status history");
+  }
+  return Object.freeze({
+    ...summary,
+    description: requiredText(value["description"], "description"),
+    messages: Object.freeze(value["messages"].map(adaptComplaintMessage)),
+    statusHistory: Object.freeze(
+      value["statusHistory"].map(adaptComplaintStatusHistory),
+    ),
+    attachments: Object.freeze(
+      value["attachments"].map(adaptComplaintAttachment),
+    ),
+  });
+}
+
+function adaptComplaintMessage(value: unknown): ComplaintMessage {
+  if (!isRecord(value)) throw new Error("Invalid complaint message");
+  return Object.freeze({
+    id: requiredUuid(value["id"], "message id"),
+    authorUserId: requiredUuid(value["authorUserId"], "message authorUserId"),
+    body: requiredText(value["body"], "message body"),
+    customerVisible: requiredBoolean(
+      value["customerVisible"],
+      "message customerVisible",
+    ),
+    createdAt: parseUtcInstant(value["createdAt"]),
+  });
+}
+
+function adaptComplaintStatusHistory(
+  value: unknown,
+): ComplaintStatusHistoryEntry {
+  if (!isRecord(value)) throw new Error("Invalid complaint status history");
+  return Object.freeze({
+    id: requiredUuid(value["id"], "history id"),
+    fromStatus: requiredEnum(
+      value["fromStatus"],
+      complaintStatuses,
+      "history fromStatus",
+    ),
+    toStatus: requiredEnum(
+      value["toStatus"],
+      complaintStatuses,
+      "history toStatus",
+    ),
+    changedBy: optionalUuid(value["changedBy"], "history changedBy"),
+    reason:
+      value["reason"] == null
+        ? null
+        : requiredText(value["reason"], "history reason"),
+    changedAt: parseUtcInstant(value["changedAt"]),
+  });
+}
+
+function adaptComplaintAttachment(value: unknown): ComplaintAttachment {
+  if (!isRecord(value)) throw new Error("Invalid complaint attachment");
+  const contentType = requiredText(
+    value["contentType"],
+    "attachment contentType",
+  );
+  if (
+    !["image/jpeg", "image/png", "image/webp", "application/pdf"].includes(
+      contentType,
+    )
+  ) {
+    throw new Error("Invalid attachment contentType");
+  }
+  const sizeBytes = value["sizeBytes"];
+  if (
+    typeof sizeBytes !== "number" ||
+    !Number.isSafeInteger(sizeBytes) ||
+    sizeBytes <= 0
+  ) {
+    throw new Error("Invalid attachment sizeBytes");
+  }
+  return Object.freeze({
+    id: requiredUuid(value["id"], "attachment id"),
+    fileAssetId: requiredUuid(value["fileAssetId"], "attachment fileAssetId"),
+    filename: requiredText(value["filename"], "attachment filename"),
+    contentType: contentType as ComplaintAttachment["contentType"],
+    sizeBytes,
+    createdAt: parseUtcInstant(value["createdAt"]),
+    scanStatus: requiredEnum(
+      value["scanStatus"],
+      complaintScanStatuses,
+      "attachment scanStatus",
+    ),
+    fileStatus: requiredEnum(
+      value["fileStatus"],
+      complaintFileStatuses,
+      "attachment fileStatus",
+    ),
+    downloadable: requiredBoolean(
+      value["downloadable"],
+      "attachment downloadable",
+    ),
   });
 }
 
@@ -168,7 +383,7 @@ function requiredText(value: unknown, field: string): string {
 function requiredUuid(value: unknown, field: string): string {
   const text = requiredText(value, field);
   if (
-    !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu.test(
       text,
     )
   )
@@ -186,6 +401,10 @@ function requiredEnum<T extends string>(
   if (typeof value !== "string" || !allowed.includes(value as T))
     throw new Error(`Invalid ${field}`);
   return value as T;
+}
+function requiredBoolean(value: unknown, field: string): boolean {
+  if (typeof value !== "boolean") throw new Error(`Invalid ${field}`);
+  return value;
 }
 
 function nonNegativeInteger(

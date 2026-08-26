@@ -7,7 +7,7 @@ records the conflict between the READY label and P0D-009.
 
 ## Verified backend contract
 
-- `GET /api/v1/brands`
+- `searchBrands`
 - permission: `brand.read`
 - required query: `ikalCompanyId`
 - optional query: `legalEntityId`

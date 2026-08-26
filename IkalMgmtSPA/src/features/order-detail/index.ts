@@ -1,7 +1,10 @@
 export { OrderDetailPage as default, OrderDetailPage } from "./OrderDetailPage";
 export { OrderDetailClient } from "./api";
 export {
+  adaptOrderAuditEvents,
+  adaptOrderDelivery,
   adaptOrderDetail,
+  adaptOrderPaymentEvents,
   maskOrderCustomerId,
   orderDetailAccess,
   orderDetailActionPermissions,
@@ -11,6 +14,7 @@ export {
   orderDetailPrivacyPolicy,
   orderDetailQueryKey,
   permittedOrderDetailActions,
+  snapshotsAreImmutable,
 } from "./model";
 export {
   invalidateAfterOrderTransition,

@@ -92,10 +92,14 @@ class NamingConventionsArchitectureTest {
         }
 
         for (Path migration : migrations) {
-            String sql = Files.readString(migration);
+            String sql = Files.readString(migration)
+                    .replaceAll("(?s)/\\*.*?\\*/", " ")
+                    .replaceAll("(?m)--.*$", " ");
 
-            assertSnakeCaseObjectNames(migration, sql, "CREATE TABLE\\s+([a-zA-Z0-9_]+)");
-            assertSnakeCaseObjectNames(migration, sql, "ALTER TABLE\\s+([a-zA-Z0-9_]+)");
+            assertSnakeCaseObjectNames(migration, sql,
+                    "CREATE TABLE\\s+(?:IF\\s+NOT\\s+EXISTS\\s+)?([a-zA-Z0-9_]+)");
+            assertSnakeCaseObjectNames(migration, sql,
+                    "ALTER TABLE\\s+(?:IF\\s+EXISTS\\s+)?([a-zA-Z0-9_]+)");
             assertSnakeCaseObjectNames(migration, sql,
                     "CREATE INDEX\\s+(?:IF\\s+NOT\\s+EXISTS\\s+)?([a-zA-Z0-9_]+)");
             assertSnakeCaseObjectNames(migration, sql, "ADD CONSTRAINT\\s+([a-zA-Z0-9_]+)");

@@ -70,6 +70,7 @@ class SkbV3PackageLayoutArchitectureTest {
             "accounting",
             "vat",
             "zatca",
+            "payroll",
             "devproject");
 
     /** SKB §6.4 active MVP modules (package names). */
@@ -94,7 +95,12 @@ class SkbV3PackageLayoutArchitectureTest {
             "hr",
             "notification",
             "file",
-            "integration");
+            "integration",
+            "payroll",
+            "inventory",
+            "purchasing",
+            "waste",
+            "accounting");
 
     /** SKB §6.4 post-MVP modules (package names present as placeholders). */
     private static final Set<String> POST_MVP_MODULES = Set.of(
@@ -104,13 +110,8 @@ class SkbV3PackageLayoutArchitectureTest {
             "crm",
             "delivery",
             "analytics",
-            "inventory",
-            "purchasing",
-            "waste",
-            "accounting",
             "vat",
-            "zatca",
-            "payroll");
+            "zatca");
 
     /** SKB §6.5 required standard subpackages for business modules. */
     private static final List<String> STANDARD_SUBPACKAGES =

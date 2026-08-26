@@ -32,7 +32,7 @@ public class SecurityEventResolutionService {
     }
 
     @Transactional
-    public SecurityEventResponse resolve(UUID securityEventId, CurrentUser currentUser) {
+    public SecurityEventResponse resolve(UUID securityEventId, String reason, CurrentUser currentUser) {
         Objects.requireNonNull(securityEventId, "securityEventId is required");
         Objects.requireNonNull(currentUser, "currentUser is required");
 
@@ -45,7 +45,7 @@ public class SecurityEventResolutionService {
                         securityEventId, currentUser.ikalCompanyId())
                 .orElseThrow(() -> new IllegalArgumentException("Security event not found"));
 
-        event.markResolved(currentUser.userId());
+        event.markResolved(currentUser.userId(), reason);
         SecurityEvent saved = repository.save(event);
         auditService.record(new AuditCommand(
                 currentUser.ikalCompanyId(),
@@ -54,7 +54,8 @@ public class SecurityEventResolutionService {
                 "security.event.resolved",
                 "SECURITY_EVENT",
                 saved.getId(),
-                "{\"securityEventId\":\"" + saved.getId() + "\"}"));
+                "{\"securityEventId\":\"" + saved.getId() + "\",\"reason\":\""
+                        + jsonEscape(saved.getResolutionReason()) + "\"}"));
         return toResponse(saved);
     }
 
@@ -71,6 +72,12 @@ public class SecurityEventResolutionService {
                 event.getDetailsJson(),
                 event.getCreatedAt(),
                 event.getResolvedAt(),
-                event.getResolvedBy());
+                event.getResolvedBy(),
+                event.getResolutionReason());
+    }
+
+    private static String jsonEscape(String value) {
+        return value.replace("\\", "\\\\").replace("\"", "\\\"")
+                .replace("\r", "\\r").replace("\n", "\\n");
     }
 }

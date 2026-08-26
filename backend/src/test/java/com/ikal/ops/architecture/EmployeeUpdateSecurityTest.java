@@ -15,7 +15,7 @@ class EmployeeUpdateSecurityTest {
     void updateRequiresSensitivePermissionAtHttpAndMethodBoundaries() throws Exception {
         String security = Files.readString(Path.of("src", "main", "java", "com", "ikal", "ops",
                 "security", "SecurityConfig.java"));
-        var method = EmployeeUpdateController.class.getDeclaredMethod("update",
+        var method = EmployeeUpdateController.class.getDeclaredMethod("updateEmployee",
                 java.util.UUID.class, com.ikal.ops.security.CurrentUser.class,
                 com.ikal.ops.hr.dto.UpdateEmployeeRequest.class);
 

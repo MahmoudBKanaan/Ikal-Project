@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 
 import { AuthenticatedShell } from "./AuthenticatedShell";
 import { AuthShell } from "./AuthShell";
@@ -14,15 +15,17 @@ const emptyScope = {
 describe("application shells", () => {
   it("provides desktop and five-destination mobile structures", () => {
     render(
-      <AuthenticatedShell
-        locale="en"
-        navigationExpanded
-        onToggleLocale={vi.fn()}
-        onToggleNavigation={vi.fn()}
-        scope={emptyScope}
-      >
-        <p>Content</p>
-      </AuthenticatedShell>,
+      <MemoryRouter initialEntries={["/dashboard"]}>
+        <AuthenticatedShell
+          locale="en"
+          navigationExpanded
+          onToggleLocale={vi.fn()}
+          onToggleNavigation={vi.fn()}
+          scope={emptyScope}
+        >
+          <h1>Content</h1>
+        </AuthenticatedShell>
+      </MemoryRouter>,
     );
     expect(
       screen.getByRole("navigation", { name: "Desktop navigation" }),
@@ -33,10 +36,17 @@ describe("application shells", () => {
         .querySelectorAll("a, button"),
     ).toHaveLength(5);
     expect(screen.getByLabelText("Active scope")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Backend");
+    expect(
+      screen.getByRole("button", { name: "Alerts unavailable" }),
+    ).toBeDisabled();
     expect(document.querySelector(".management-shell")).toHaveAttribute(
       "dir",
       "ltr",
     );
+    expect(document.querySelectorAll("main")).toHaveLength(1);
+    expect(document.querySelectorAll("h1")).toHaveLength(1);
+    expect(document.getElementById("main-content")).toHaveFocus();
   });
 
   it("keeps unauthenticated shell free of application navigation", () => {
@@ -51,42 +61,38 @@ describe("application shells", () => {
     ).toBeInTheDocument();
   });
 
-  it("animates before hiding the sidebar and exposes a restore control", async () => {
-    vi.useFakeTimers();
+  it("hides the sidebar immediately and exposes a restore control", () => {
     const onToggleNavigation = vi.fn();
     const { rerender } = render(
-      <AuthenticatedShell
-        locale="en"
-        navigationExpanded
-        onToggleLocale={vi.fn()}
-        onToggleNavigation={onToggleNavigation}
-        scope={emptyScope}
-      >
-        <p>Content</p>
-      </AuthenticatedShell>,
+      <MemoryRouter initialEntries={["/dashboard"]}>
+        <AuthenticatedShell
+          locale="en"
+          navigationExpanded
+          onToggleLocale={vi.fn()}
+          onToggleNavigation={onToggleNavigation}
+          scope={emptyScope}
+        >
+          <p>Content</p>
+        </AuthenticatedShell>
+      </MemoryRouter>,
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Hide sidebar" }));
-    expect(document.querySelector(".desktop-sidebar")).toHaveClass(
-      "desktop-sidebar--detonating",
-    );
-    expect(onToggleNavigation).not.toHaveBeenCalled();
-    expect(
-      document.querySelector(".viewport-nuclear-blast"),
-    ).toBeInTheDocument();
-    await vi.advanceTimersByTimeAsync(950);
     expect(onToggleNavigation).toHaveBeenCalledOnce();
+    expect(document.querySelector(".viewport-nuclear-blast")).toBeNull();
 
     rerender(
-      <AuthenticatedShell
-        locale="en"
-        navigationExpanded={false}
-        onToggleLocale={vi.fn()}
-        onToggleNavigation={onToggleNavigation}
-        scope={emptyScope}
-      >
-        <p>Content</p>
-      </AuthenticatedShell>,
+      <MemoryRouter initialEntries={["/dashboard"]}>
+        <AuthenticatedShell
+          locale="en"
+          navigationExpanded={false}
+          onToggleLocale={vi.fn()}
+          onToggleNavigation={onToggleNavigation}
+          scope={emptyScope}
+        >
+          <p>Content</p>
+        </AuthenticatedShell>
+      </MemoryRouter>,
     );
 
     expect(document.querySelector(".management-shell")).toHaveAttribute(
@@ -100,6 +106,27 @@ describe("application shells", () => {
     expect(
       screen.queryByRole("navigation", { name: "Desktop navigation" }),
     ).not.toBeInTheDocument();
-    vi.useRealTimers();
+  });
+
+  it("shows a return link to the registered parent on embedded pages", () => {
+    render(
+      <MemoryRouter
+        initialEntries={["/orders/00000000-0000-4000-8000-000000000001"]}
+      >
+        <AuthenticatedShell
+          locale="en"
+          navigationExpanded
+          onToggleLocale={vi.fn()}
+          onToggleNavigation={vi.fn()}
+          scope={emptyScope}
+        >
+          <h1>Order detail</h1>
+        </AuthenticatedShell>
+      </MemoryRouter>,
+    );
+
+    expect(
+      screen.getByRole("link", { name: "Return to parent page" }),
+    ).toHaveAttribute("href", "/orders");
   });
 });

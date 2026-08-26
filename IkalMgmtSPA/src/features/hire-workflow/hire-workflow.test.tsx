@@ -1,23 +1,21 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { describe, expect, it, vi } from "vitest";
+import { Permission } from "@shared/permissions/permission-catalogue";
 import { HireWorkflowPage } from "./HireWorkflowPage";
 import {
+  actionIsExecutable,
+  adaptHireCase,
   hireWorkflowAccess,
-  hireWorkflowActivationGate,
-  hireWorkflowApprovalAuditPolicy,
   hireWorkflowContract,
-  hireWorkflowDisplayPolicy,
-  hireWorkflowPrivacyPolicy,
   hireWorkflowProgressPolicy,
   hireWorkflowQueryKey,
-  hireWorkflowRecoveryPolicy,
-  hireWorkflowRequiredSteps,
-  hireWorkflowScopePolicy,
-  hireWorkflowSensitiveTransitions,
-  hireWorkflowStepStateContract,
-  inactiveHireWorkflow,
+  type HireCase,
 } from "./model";
 
+const id = "00000000-0000-4000-8000-000000000001";
+const applicationId = "00000000-0000-4000-8000-000000000002";
+const ownerId = "00000000-0000-4000-8000-000000000003";
 const scope = {
   company: { id: "company", label: "Company" },
   legalEntity: { id: "legal", label: "Legal" },
@@ -25,189 +23,221 @@ const scope = {
   outlet: { id: "outlet", label: "Outlet" },
   kitchen: { id: "kitchen", label: "Kitchen" },
 } as const;
+const access = {
+  mayEnter: true,
+  mayAcceptApplication: true,
+  mayProvisionAccount: true,
+  mayAssignScope: true,
+  mayRegisterDocuments: true,
+};
 
-describe("Hire Workflow partial foundation", () => {
-  it("models verified operations without inventing orchestration", () => {
+function onboarding(overrides: Partial<HireCase> = {}): HireCase {
+  return adaptHireCase({
+    id,
+    applicationId,
+    employeeId: null,
+    ownerUserId: ownerId,
+    nameEn: "Test applicant",
+    nameAr: "متقدم اختبار",
+    notes: null,
+    status: "DRAFT",
+    applicationAccepted: false,
+    documentsVerified: false,
+    accessProvisioned: false,
+    activatedAt: null,
+    allowedActions: ["ACCEPT_APPLICATION", "CANCEL"],
+    checklist: [
+      {
+        key: "APPLICATION_ACCEPTANCE",
+        owner: "RECRUITMENT",
+        status: "PENDING",
+      },
+      { key: "EMPLOYEE_IDENTITY", owner: "HR", status: "PENDING" },
+    ],
+    ...overrides,
+  });
+}
+
+describe("IFM-34 onboarding", () => {
+  it("uses canonical queue/detail/create/orchestration operations and server authority", () => {
     expect(hireWorkflowContract).toMatchObject({
-      employeeCreate: "POST /api/v1/hr/employees",
-      orchestration: null,
-      documents: null,
-      outletAssignment: null,
-      approvals: null,
-      finalActivation: null,
+      actionAuthority: "server-response-allowedActions",
+      checklistAuthority: "server-response-with-owner",
     });
-    expect(inactiveHireWorkflow()).toEqual({
-      steps: [],
-      contractStatus: "partial",
+    expect(hireWorkflowProgressPolicy).toMatchObject({
+      retryKey: "stable-per-case-action-until-success",
+      partialFailure: "resume-same-employee",
+      duplicateCreation: "receipt-plus-existing-resource-detection",
     });
   });
 
-  it("guards each capability independently and cannot complete", () => {
-    expect(hireWorkflowAccess(new Set(["hr.employee.manage"]))).toEqual({
-      mayEnter: true,
-      mayCreateEmployee: true,
-      mayProvisionAccount: false,
-      mayAssignScope: false,
-      mayCompleteWorkflow: false,
+  it("strictly adapts server allowed actions and checklist ownership", () => {
+    const item = onboarding();
+    expect(item).toMatchObject({
+      applicationAccepted: false,
+      allowedActions: ["ACCEPT_APPLICATION", "CANCEL"],
     });
+    expect(item.checklist).toHaveLength(2);
+    expect(item.checklist[0]).toMatchObject({
+      owner: "RECRUITMENT",
+      status: "PENDING",
+    });
+    expect(() =>
+      onboarding({ allowedActions: ["INVENTED" as never] }),
+    ).toThrow();
+  });
+
+  it("intersects server actions with separately permissioned applicant acceptance", () => {
+    const item = onboarding();
     expect(
-      hireWorkflowAccess(
+      actionIsExecutable(
+        item,
+        "ACCEPT_APPLICATION",
+        new Set([Permission.HrEmployeeManage]),
+      ),
+    ).toBe(false);
+    expect(
+      actionIsExecutable(
+        item,
+        "ACCEPT_APPLICATION",
         new Set([
-          "hr.employee.manage",
-          "security.user.manage",
-          "security.scope.manage",
+          Permission.HrEmployeeManage,
+          Permission.RecruitmentApplicationManage,
         ]),
-      ).mayCompleteWorkflow,
+      ),
+    ).toBe(true);
+    expect(
+      actionIsExecutable(item, "START", new Set([Permission.HrEmployeeManage])),
     ).toBe(false);
   });
 
-  it("keys all reads by all five scopes and clears drafts on change", () => {
-    expect(hireWorkflowQueryKey(scope)).toEqual([
+  it("keys route, five scopes, case, and access signature", () => {
+    expect(hireWorkflowQueryKey(scope, "detail", id, "session-v2")).toEqual([
       "hr",
-      "hire-workflow",
+      "onboarding",
+      "detail",
       "company",
       "legal",
       "brand",
       "outlet",
       "kitchen",
+      id,
+      "session-v2",
     ]);
-    expect(hireWorkflowScopePolicy).toMatchObject({
-      cancelInFlightOnChange: true,
-      clearDraftOnChange: true,
-      clearQueriesOnChange: true,
-      persistentCache: false,
-    });
   });
 
-  it("declares RTL/LTR, Riyadh, exact-money, and privacy boundaries", () => {
-    expect(hireWorkflowDisplayPolicy).toEqual({
-      localeSource: "application-and-backend-meta",
-      directionSource: "application-and-backend-meta",
-      identifiers: "bidi-isolated-when-present",
-      instantTimezone: "Asia/Riyadh",
-      instantSource: "backend-only-not-applicable",
-      moneySource: "backend-exact-values-only-not-applicable",
-      currencySource: "backend-code-only-not-applicable",
-      clientFinancialCalculations: false,
-    });
-    expect(hireWorkflowPrivacyPolicy).toMatchObject({
-      urlPayloads: false,
-      persistentStorage: false,
-      persistentQueryCache: false,
-      logPayloads: false,
-      analyticsPayloads: false,
-      screenshotsContainApplicantOrEmployeeData: false,
-      fixturesContainRealPersonalData: false,
-    });
-  });
-
-  it("defines required steps without inventing states or transitions", () => {
-    expect(hireWorkflowRequiredSteps).toEqual([
-      "accepted-application-or-manual-hire",
-      "identity",
-      "documents",
-      "employee-creation",
-      "account-provisioning",
-      "roles-and-scopes",
-      "outlet-assignment",
-      "approvals",
-      "activation",
-    ]);
-    expect(hireWorkflowStepStateContract).toBeNull();
-  });
-
-  it("keeps progress, blockers, and recovery server-owned and fail-closed", () => {
-    expect(hireWorkflowProgressPolicy).toEqual({
-      owner: "server",
-      browserTransaction: false,
-      progressPersistence: "required-but-absent",
-      blockersPersistence: "required-but-absent",
-      refreshSafeResume: "required-but-absent",
-      retryToken: "required-but-absent",
-      optimisticVersion: "required-but-absent",
-    });
-    expect(hireWorkflowRecoveryPolicy).toMatchObject({
-      automaticBrowserRollback: false,
-      blindRetry: false,
-      partialAccountFailure: "server-compensation-required-but-absent",
-      partialDocumentFailure: "server-resume-required-but-absent",
-    });
-  });
-
-  it("requires server approvals and audit at every sensitive transition", () => {
-    expect(hireWorkflowSensitiveTransitions).toEqual([
-      "application-acceptance",
-      "identity-confirmation",
-      "document-acceptance",
-      "employee-creation",
-      "account-provisioning",
-      "role-scope-assignment",
-      "outlet-assignment",
-      "final-activation",
-    ]);
-    expect(hireWorkflowApprovalAuditPolicy).toMatchObject({
-      approvalOwner: "server",
-      auditOwner: "server",
-      approvalContract: "required-but-absent",
-      auditReferenceContract: "required-but-absent",
-      clientGeneratedApproval: false,
-      clientGeneratedAuditRecord: false,
-    });
-  });
-
-  it("keeps the route non-functional behind the activation gate", () => {
-    expect(hireWorkflowActivationGate).toEqual({
-      featureFlag: "hireWorkflow",
-      defaultEnabled: false,
-      navigationEntry: false,
-      prefetch: false,
-      apiActivityWhileDisabled: false,
-      functionalScreenWhileDisabled: false,
-      requiresOrchestration: "IFM-BE-032",
-      requiresAcceptedDecision: "ADR-036",
-    });
-  });
-
-  it("renders equivalent Arabic and English partial boundaries", () => {
-    const { rerender } = render(<HireWorkflowPage locale="en" scope={scope} />);
-    expect(
-      screen.getByRole("heading", { name: "Hire Workflow" }),
-    ).toBeVisible();
-    expect(screen.getByRole("status")).toHaveTextContent(
-      "Hire Workflow is incomplete",
-    );
-    rerender(<HireWorkflowPage locale="ar" scope={scope} />);
-    expect(screen.getByRole("heading", { name: "مسار التوظيف" })).toBeVisible();
-  });
-
-  it.each([
-    ["loading", "Checking the workflow", "status", "true"],
-    ["empty", "No hire workflow", "status", null],
-    ["filtered-empty", "No matching hire workflow", "status", null],
-    ["disabled", "The workflow is disabled", "status", null],
-    ["permission-limited", "Access is unavailable", "status", null],
-    ["not-found", "Page unavailable", "alert", null],
-    ["validation", "The request could not be validated", "alert", null],
-    ["conflict", "The server data has changed", "alert", null],
-    ["stale-version", "The displayed data is stale", "alert", null],
-    ["rate-limited", "Too many requests", "alert", null],
-    ["integration-error", "The service is unavailable", "alert", null],
-    ["offline", "You are offline", "alert", null],
-    ["submitting", "Submitting request", "status", "true"],
-    ["contract-unavailable", "Hire Workflow is incomplete", "status", null],
-    ["success", "The workflow is not activated", "status", null],
-  ] as const)("renders %s safely", (kind, label, role, busy) => {
+  it("renders queue links under the canonical area", () => {
     render(
-      <HireWorkflowPage
-        locale="en"
-        scope={scope}
-        state={
-          kind === "success" ? { kind, data: inactiveHireWorkflow() } : { kind }
-        }
-      />,
+      <MemoryRouter>
+        <HireWorkflowPage
+          access={access}
+          locale="en"
+          scope={scope}
+          state={{ kind: "queue", cases: [onboarding()] }}
+        />
+      </MemoryRouter>,
     );
-    const region = screen.getByRole(role);
-    expect(region).toHaveTextContent(label);
-    if (busy) expect(region).toHaveAttribute("aria-busy", busy);
+    expect(
+      screen.getByRole("heading", { name: "Onboarding queue" }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("link", { name: "Test applicant" }),
+    ).toHaveAttribute("href", `/hr/onboarding/${id}`);
+  });
+
+  it("renders checklist owners and only server-returned actions", () => {
+    const onRunAction = vi.fn().mockResolvedValue(undefined);
+    render(
+      <MemoryRouter>
+        <HireWorkflowPage
+          access={access}
+          locale="en"
+          scope={scope}
+          state={{ kind: "detail", item: onboarding(), orchestration: null }}
+          onRunAction={onRunAction}
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText("RECRUITMENT")).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Accept applicant" }),
+    ).toBeEnabled();
+    expect(
+      screen.queryByRole("button", { name: "Start onboarding" }),
+    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Accept applicant" }));
+    expect(onRunAction).toHaveBeenCalledWith(
+      expect.objectContaining({ id }),
+      "ACCEPT_APPLICATION",
+    );
+  });
+
+  it("renders every partial orchestration step and retry acknowledgement", () => {
+    render(
+      <MemoryRouter>
+        <HireWorkflowPage
+          access={access}
+          locale="en"
+          scope={scope}
+          state={{
+            kind: "detail",
+            item: onboarding({
+              status: "IN_PROGRESS",
+              applicationAccepted: true,
+              allowedActions: ["CREATE_EMPLOYEE", "CANCEL"],
+            }),
+            orchestration: {
+              status: "PARTIAL",
+              employeeId: id,
+              userId: null,
+              assignmentId: null,
+              recoverable: true,
+              steps: [
+                {
+                  id: "IDENTITY",
+                  status: "COMPLETED",
+                  resourceId: id,
+                  errorCode: null,
+                },
+                {
+                  id: "ACCOUNT",
+                  status: "COMPENSATED",
+                  resourceId: null,
+                  errorCode: "integration-error",
+                },
+                {
+                  id: "ROLES",
+                  status: "BLOCKED",
+                  resourceId: null,
+                  errorCode: "account-missing",
+                },
+              ],
+            },
+          }}
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText(/Retry available/u)).toBeVisible();
+    expect(screen.getByText("COMPENSATED")).toBeVisible();
+    expect(screen.getByText("BLOCKED")).toBeVisible();
+  });
+
+  it("derives independent provisioning capabilities", () => {
+    expect(
+      hireWorkflowAccess(
+        new Set([
+          Permission.HrEmployeeManage,
+          Permission.SecurityUserManage,
+          Permission.SecurityScopeManage,
+          Permission.HrEmployeeSensitiveUpdate,
+        ]),
+      ),
+    ).toEqual({
+      mayEnter: true,
+      mayAcceptApplication: false,
+      mayProvisionAccount: true,
+      mayAssignScope: true,
+      mayRegisterDocuments: true,
+    });
   });
 });

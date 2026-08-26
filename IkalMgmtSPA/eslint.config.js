@@ -18,6 +18,9 @@ export default tseslint.config(
       "node_modules",
       "eslint.config.js",
       "dependency-cruiser.config.cjs",
+      "src/shared/api/generated/**",
+      "src/shared/permissions/generated/**",
+      "src/shared/scope/generated/**",
     ],
   },
   eslint.configs.recommended,
@@ -69,6 +72,18 @@ export default tseslint.config(
       "no-restricted-imports": [
         "error",
         {
+          paths: [
+            {
+              name: "msw/browser",
+              message:
+                "MSW browser workers are prohibited. Isolated Vitest may use msw/node from src/test only.",
+            },
+            {
+              name: "msw/native",
+              message:
+                "MSW native workers are prohibited in IFM application startup paths.",
+            },
+          ],
           patterns: [
             {
               group: ["@features/*/internal", "@features/*/internal/*"],
@@ -79,6 +94,19 @@ export default tseslint.config(
               group: ["@shared/api/generated", "@shared/api/generated/*"],
               message:
                 "UI and features consume generated contracts through handwritten adapters.",
+            },
+            {
+              group: [
+                "@shared/permissions/generated",
+                "@shared/permissions/generated/*",
+              ],
+              message:
+                "UI and features consume generated permission constants through @shared/permissions/permission-catalogue.",
+            },
+            {
+              group: ["@shared/scope/generated", "@shared/scope/generated/*"],
+              message:
+                "UI and features consume generated scope constants through @shared/scope/scope-catalogue.",
             },
           ],
         },
@@ -116,6 +144,229 @@ export default tseslint.config(
       "@typescript-eslint/no-misused-promises": "error",
       "@typescript-eslint/switch-exhaustiveness-check": "error",
       "security/detect-object-injection": "off",
+    },
+  },
+  {
+    files: ["src/features/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector:
+            "BinaryExpression[left.type='CallExpression'][left.callee.name='translate'], BinaryExpression[right.type='CallExpression'][right.callee.name='translate']",
+          message:
+            "Branch on a stable MessageKey or domain code, never on translated display text.",
+        },
+        {
+          selector: "Literal[value=/\\/api\\/v1\\//]",
+          message:
+            "Feature modules must use generatedOperationPath from @shared/api/adapters/generated-operations, not handwritten /api/v1/ paths.",
+        },
+        {
+          selector: "TemplateElement[value.raw=/\\/api\\/v1\\//]",
+          message:
+            "Feature modules must use generatedOperationPath from @shared/api/adapters/generated-operations, not handwritten /api/v1/ paths.",
+        },
+      ],
+    },
+  },
+  {
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: [
+      "src/**/*.test.ts",
+      "src/**/*.test.tsx",
+      "src/test/**",
+      "src/**/*.stories.ts",
+      "src/**/*.stories.tsx",
+    ],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "msw",
+              message:
+                "MSW is restricted to isolated Vitest files under src/test and *.test.*. Application startup cannot mock the business API.",
+            },
+            {
+              name: "msw/node",
+              message:
+                "msw/node is restricted to isolated Vitest setup. The SPA must not start a mock server.",
+            },
+            {
+              name: "msw/browser",
+              message:
+                "MSW browser workers are prohibited in application source.",
+            },
+            {
+              name: "msw/native",
+              message:
+                "MSW native workers are prohibited in application source.",
+            },
+          ],
+          patterns: [
+            {
+              group: ["@features/*/internal", "@features/*/internal/*"],
+              message:
+                "Import another feature through its public index, never its private internals.",
+            },
+            {
+              group: ["@shared/api/generated", "@shared/api/generated/*"],
+              message:
+                "UI and features consume generated contracts through handwritten adapters.",
+            },
+            {
+              group: [
+                "@shared/permissions/generated",
+                "@shared/permissions/generated/*",
+              ],
+              message:
+                "UI and features consume generated permission constants through @shared/permissions/permission-catalogue.",
+            },
+            {
+              group: ["@shared/scope/generated", "@shared/scope/generated/*"],
+              message:
+                "UI and features consume generated scope constants through @shared/scope/scope-catalogue.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ["src/shared/api/adapters/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "msw",
+              message:
+                "MSW is restricted to isolated Vitest files under src/test and *.test.*. Application startup cannot mock the business API.",
+            },
+            {
+              name: "msw/node",
+              message:
+                "msw/node is restricted to isolated Vitest setup. The SPA must not start a mock server.",
+            },
+            {
+              name: "msw/browser",
+              message:
+                "MSW browser workers are prohibited in application source.",
+            },
+            {
+              name: "msw/native",
+              message:
+                "MSW native workers are prohibited in application source.",
+            },
+          ],
+          patterns: [
+            {
+              group: ["@features/*/internal", "@features/*/internal/*"],
+              message:
+                "Import another feature through its public index, never its private internals.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: [
+      "src/app/**/*.{ts,tsx}",
+      "src/features/**/*.{ts,tsx}",
+      "src/routes/**/*.{ts,tsx}",
+      "src/shared/**/*.{ts,tsx}",
+    ],
+    ignores: ["src/shared/api/client/**", "src/**/*.test.*", "src/test/**"],
+    rules: {
+      "no-restricted-properties": [
+        "error",
+        {
+          object: "window",
+          property: "confirm",
+          message: "Use the accessible shared confirmation flow.",
+        },
+        {
+          object: "window",
+          property: "prompt",
+          message: "Use an accessible shared form or text-input flow.",
+        },
+      ],
+      "no-restricted-globals": [
+        "error",
+        {
+          name: "fetch",
+          message:
+            "Network access must use the shared generated transport layer; direct fetch is prohibited.",
+        },
+      ],
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector:
+            "BinaryExpression[left.type='CallExpression'][left.callee.name='translate'], BinaryExpression[right.type='CallExpression'][right.callee.name='translate']",
+          message:
+            "Branch on a stable MessageKey or domain code, never on translated display text.",
+        },
+        {
+          selector: "ImportDeclaration[source.value=/^axios/]",
+          message:
+            "Axios is prohibited outside the shared generated transport layer.",
+        },
+        {
+          selector: "Literal[value=/\/api\/v1\//]",
+          message:
+            "Application modules must use generated operation paths, not handwritten /api/v1/ paths.",
+        },
+        {
+          selector: "TemplateElement[value.raw=/\/api\/v1\//]",
+          message:
+            "Application modules must use generated operation paths, not handwritten /api/v1/ paths.",
+        },
+      ],
+    },
+  },
+  {
+    files: [
+      "src/app/**/*.tsx",
+      "src/features/**/*.tsx",
+      "src/routes/**/*.tsx",
+      "src/shared/ui/**/*.tsx",
+    ],
+    ignores: ["src/**/*.test.tsx", "src/test/**"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector:
+            "CallExpression[callee.object.name='JSON'][callee.property.name='parse']",
+          message:
+            "Components must consume reviewed transport-to-UI adapters, not parse arbitrary JSON.",
+        },
+        {
+          selector: "CallExpression[callee.property.name='json']",
+          message:
+            "Components must consume reviewed transport-to-UI adapters, not response.json().",
+        },
+        {
+          selector: "ImportDeclaration[source.value=/^axios/]",
+          message:
+            "Axios is prohibited outside the shared generated transport layer.",
+        },
+        {
+          selector: "Literal[value=/\/api\/v1\//]",
+          message:
+            "Application modules must use generated operation paths, not handwritten /api/v1/ paths.",
+        },
+        {
+          selector: "TemplateElement[value.raw=/\/api\/v1\//]",
+          message:
+            "Application modules must use generated operation paths, not handwritten /api/v1/ paths.",
+        },
+      ],
     },
   },
 );

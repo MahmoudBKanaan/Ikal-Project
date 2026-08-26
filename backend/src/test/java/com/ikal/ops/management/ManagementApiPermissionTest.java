@@ -24,13 +24,20 @@ class ManagementApiPermissionTest {
                 endpoint("kitchen.api.KitchenController", "searchKitchens", "kitchen.read"),
                 endpoint("kitchen.api.KitchenController", "assignBrandToKitchen", "kitchen.manage"),
                 endpoint("menu.api.MenuManagementController", "searchMenus", "menu.read"),
-                endpoint("menu.api.MenuManagementController", "updateItem", "menu.manage"),
+                endpoint("menu.api.MenuItemAdminController", "updateItem", "menu.manage"),
                 endpoint("order.api.OrderSearchController", "search", "orders.order.read"),
                 endpoint("order.api.OrderManagementController", "getOrder", "orders.order.read"),
                 endpoint("complaint.api.ManagementComplaintController", "search", "complaint.read"),
                 endpoint("complaint.api.ManagementComplaintController", "reply", "complaint.manage"),
                 endpoint("customer.api.CustomerManagementController", "search", "customer.read"),
-                endpoint("customer.api.CustomerExportController", "export", "crm.customer.export")));
+                endpoint("customer.api.CustomerManagementController", "get", "customer.read"),
+                endpoint("customer.api.CustomerExportController", "export", "customer.export"),
+                endpoint("customer.api.CustomerManagementPrivacyRequestController", "list",
+                        "customer.privacy.manage"),
+                endpoint("customer.api.CustomerManagementPrivacyRequestController", "get",
+                        "customer.privacy.manage"),
+                endpoint("customer.api.CustomerManagementPrivacyRequestController", "resolve",
+                        "customer.privacy.manage")));
     }
 
     @Test
@@ -58,13 +65,19 @@ class ManagementApiPermissionTest {
     void securityAdministrationSeparatesCatalogReadAssignmentAndMutationPermissions() {
         assertPermissions(Map.ofEntries(
                 endpoint("security.api.SecurityController", "getUsers", "security.user.read"),
+                endpoint("security.api.SecurityController", "getUser", "security.user.read"),
                 endpoint("security.api.SecurityController", "createUser", "security.user.manage"),
+                endpoint("security.api.SecurityController", "activateUser", "security.user.manage"),
+                endpoint("security.api.SecurityController", "listUserSessions", "security.user.manage"),
                 endpoint("security.api.SecurityController", "assignRole", "security.user.manage"),
                 endpoint("security.api.SecurityController", "assignScope", "security.scope.manage"),
                 endpoint("security.api.SecurityController", "getRoles", "security.role.read"),
                 endpoint("security.api.SecurityController", "createRole", "security.role.manage"),
+                endpoint("security.api.SecurityController", "activateRole", "security.role.manage"),
+                endpoint("security.api.SecurityController", "deactivateRole", "security.role.manage"),
                 endpoint("security.api.SecurityController", "getPermissions", "security.permission.read"),
                 endpoint("security.api.AccessScopeController", "list", "security.scope.read"),
+                endpoint("security.api.AccessScopeController", "getScope", "security.scope.read"),
                 endpoint("security.api.AccountStatusController", "disable", "security.user.manage")));
     }
 
@@ -72,7 +85,6 @@ class ManagementApiPermissionTest {
     void auditViewerSeparatesAuditSecurityAndResolutionPermissions() {
         assertPermissions(Map.ofEntries(
                 endpoint("audit.api.AuditController", "searchAuditEvents", "audit.read"),
-                endpoint("audit.api.AuditController", "listAuditEvents", "audit.read"),
                 endpoint("audit.api.AuditController", "getAuditEvent", "audit.read"),
                 endpoint("audit.api.AuditController", "searchSecurityEvents", "audit.security.read"),
                 endpoint("audit.api.AuditController", "listSecurityEvents", "audit.security.read"),
@@ -99,15 +111,29 @@ class ManagementApiPermissionTest {
                         "notification.manage"),
                 endpoint("notification.api.NotificationTemplateManagementController", "update",
                         "notification.manage"),
-                endpoint("file.api.FileController", "createUploadRequest", "file.manage"),
-                endpoint("file.api.FileController", "completeUpload", "file.manage"),
+                endpoint("file.api.FileController", "createFileUploadRequest", "file.manage"),
+                endpoint("file.api.FileController", "completeFileUploadRequest", "file.manage"),
                 endpoint("content.api.ContactMessageManagementController", "search",
                         "content.contact_message.read"),
                 endpoint("customer.api.CustomerManagementAddressController", "list",
                         "customer.read"),
                 endpoint("legalentity.api.LegalEntityController", "getLegalEntity",
                         "legal_entity.read"),
-                endpoint("brand.api.BrandController", "getBrand", "brand.read")));
+                endpoint("brand.api.BrandController", "getBrand", "brand.read"),
+                endpoint("product.api.ProductController", "listProducts", "product.read"),
+                endpoint("product.api.ProductController", "getProduct", "product.read"),
+                endpoint("product.api.ProductController", "listAllergens", "product.read"),
+                endpoint("product.api.ProductController", "createProduct", "product.manage"),
+                endpoint("organization.api.OrganizationController", "getDepartments",
+                        "organization.department.read"),
+                endpoint("organization.api.OrganizationController", "getDepartment",
+                        "organization.department.read"),
+                endpoint("organization.api.OrganizationController", "activateDepartment",
+                        "organization.department.manage"),
+                endpoint("organization.api.OrganizationController", "getCostCentres",
+                        "accounting.cost_center.read"),
+                endpoint("organization.api.OrganizationController", "activateCostCentre",
+                        "accounting.cost_center.manage")));
     }
 
     @Test
@@ -134,7 +160,7 @@ class ManagementApiPermissionTest {
                 endpoint("security.api.SecurityController", "assignRole", "security.user.manage"),
                 endpoint("security.api.SecurityController", "assignScope", "security.scope.manage"),
                 endpoint("security.api.AccessScopeController", "list", "security.scope.read"),
-                endpoint("audit.api.AuditController", "listAuditEvents", "audit.read"),
+                endpoint("audit.api.AuditController", "searchAuditEvents", "audit.read"),
                 endpoint("audit.api.AuditController", "listSecurityEvents", "audit.security.read"),
                 endpoint("audit.api.AuditController", "resolveSecurityEvent",
                         "audit.security_event.resolve"));

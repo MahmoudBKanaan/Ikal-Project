@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { FaqRoute } from './FaqRoute';
@@ -106,7 +106,9 @@ describe('FaqRoute T-011–T-014', () => {
   it('T-011: loads faq page projection and lists Q&A', async () => {
     renderFaq();
     await waitFor(() => {
-      expect(screen.getByRole('heading', { name: 'Frequently asked questions' })).toBeInTheDocument();
+      expect(
+        screen.getByRole('heading', { name: 'Frequently asked questions' }),
+      ).toBeInTheDocument();
     });
     expect(screen.getByTestId('faq-results')).toBeInTheDocument();
     expect(screen.getAllByText(/How do I apply/i).length).toBeGreaterThan(0);
@@ -118,6 +120,8 @@ describe('FaqRoute T-011–T-014', () => {
     expect(screen.getByTestId('faq-featured')).toBeInTheDocument();
     expect(screen.getByTestId('faq-categories')).toBeInTheDocument();
     expect(screen.getByTestId('faq-contact-cta')).toHaveAttribute('href', '/contact');
+    const legalLinks = within(screen.getByTestId('faq-legal-links')).getAllByRole('link');
+    expect(legalLinks.map((link) => link.getAttribute('href'))).toEqual(['/privacy', '/terms']);
 
     await user.type(screen.getByRole('searchbox'), 'brands');
     expect(screen.getByText(/browse brands/i)).toBeInTheDocument();

@@ -1,6 +1,39 @@
-import { parsePublicBrandList } from './public-brand-model';
+import { parsePublicBrand, parsePublicBrandList } from './public-brand-model';
 
 describe('public brand list', () => {
+  it('passes backend-owned bilingual names through unchanged', () => {
+    expect(
+      parsePublicBrand({
+        brandCode: 'CHEESYPAL',
+        nameEn: 'CheesyPal',
+        nameAr: 'تشيزي بال',
+        displayName: 'تشيزي بال',
+      }),
+    ).toMatchObject({
+      brandCode: 'CHEESYPAL',
+      nameEn: 'CheesyPal',
+      nameAr: 'تشيزي بال',
+      displayName: 'تشيزي بال',
+    });
+  });
+
+  it('retains the approved Arabic names supplied by the backend', () => {
+    const brands = parsePublicBrandList([
+      { brandCode: 'SHHALA', nameAr: 'شهلا', displayName: 'شهلا' },
+      { brandCode: 'SHABAB', nameAr: 'شبب', displayName: 'شبب' },
+      { brandCode: 'CHEESYPAL', nameAr: 'تشيزي بال', displayName: 'تشيزي بال' },
+      { brandCode: 'LUQMA', nameAr: 'لقمة', displayName: 'لقمة' },
+    ]);
+
+    expect(brands.map(({ nameAr }) => nameAr)).toEqual(['شهلا', 'شبب', 'تشيزي بال', 'لقمة']);
+    expect(brands.map(({ displayName }) => displayName)).toEqual([
+      'شهلا',
+      'شبب',
+      'تشيزي بال',
+      'لقمة',
+    ]);
+  });
+
   it('parses zero, one, four, and more-than-four active brands', () => {
     expect(parsePublicBrandList([])).toEqual([]);
 

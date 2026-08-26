@@ -8,6 +8,7 @@ import jakarta.validation.constraints.NotNull;
 public record UpdateKitchenRequest(
         @NotBlank String nameEn,
         @NotBlank String nameAr,
+        @NotBlank String routingKey,
         @NotNull KitchenType kitchenType,
         Integer capacityLevel,
         KitchenStatus status,
@@ -15,6 +16,11 @@ public record UpdateKitchenRequest(
 ) {
     public UpdateKitchenCommand toCommand() {
         return new UpdateKitchenCommand(
-                nameEn, nameAr, kitchenType, capacityLevel, status, statusReason);
+                nameEn, nameAr, routingKey, kitchenType, capacityLevel, status, statusReason);
+    }
+
+    public UpdateKitchenRequest(String nameEn, String nameAr, KitchenType kitchenType,
+            Integer capacityLevel, KitchenStatus status, String statusReason) {
+        this(nameEn, nameAr, "GENERAL", kitchenType, capacityLevel, status, statusReason);
     }
 }

@@ -20,7 +20,15 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
               and (:legalEntityId is null or o.legalEntityId = :legalEntityId)
               and (:brandId is null or o.brandId = :brandId)
               and (:outletId is null or o.outletId = :outletId)
-              and (:kitchenId is null or o.kitchenId = :kitchenId)
+              and (:kitchenId is null or exists (select item.id from OrderItem item
+                   where item.orderId = o.id and item.kitchenId = :kitchenId and item.deletedAt is null))
+              and (:broadAccess = true
+                   or o.legalEntityId in :allowedLegalEntityIds
+                   or o.brandId in :allowedBrandIds
+                   or o.outletId in :allowedOutletIds
+                   or exists (select scopedItem.id from OrderItem scopedItem
+                       where scopedItem.orderId = o.id and scopedItem.kitchenId in :allowedKitchenIds
+                         and scopedItem.deletedAt is null))
             group by o.status
             """)
     List<Object[]> countDashboardByStatus(
@@ -28,7 +36,12 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
             @Param("legalEntityId") UUID legalEntityId,
             @Param("brandId") UUID brandId,
             @Param("outletId") UUID outletId,
-            @Param("kitchenId") UUID kitchenId);
+            @Param("kitchenId") UUID kitchenId,
+            @Param("broadAccess") boolean broadAccess,
+            @Param("allowedLegalEntityIds") java.util.Set<UUID> allowedLegalEntityIds,
+            @Param("allowedBrandIds") java.util.Set<UUID> allowedBrandIds,
+            @Param("allowedOutletIds") java.util.Set<UUID> allowedOutletIds,
+            @Param("allowedKitchenIds") java.util.Set<UUID> allowedKitchenIds);
 
     @Query("""
             select o from Order o
@@ -37,10 +50,18 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
               and (:legalEntityId is null or o.legalEntityId = :legalEntityId)
               and (:brandId is null or o.brandId = :brandId)
               and (:outletId is null or o.outletId = :outletId)
-              and (:kitchenId is null or o.kitchenId = :kitchenId)
+              and (:kitchenId is null or exists (select item.id from OrderItem item
+                   where item.orderId = o.id and item.kitchenId = :kitchenId and item.deletedAt is null))
               and (:customerId is null or o.customerId = :customerId)
               and (:salesChannelId is null or o.salesChannelId = :salesChannelId)
               and o.status = coalesce(:status, o.status)
+              and (:operationalOnly = false or o.status in (
+                   com.ikal.ops.order.domain.OrderStatus.PLACED,
+                   com.ikal.ops.order.domain.OrderStatus.ACCEPTED,
+                   com.ikal.ops.order.domain.OrderStatus.SENT_TO_KITCHEN,
+                   com.ikal.ops.order.domain.OrderStatus.PREPARING,
+                   com.ikal.ops.order.domain.OrderStatus.READY,
+                   com.ikal.ops.order.domain.OrderStatus.OUT_FOR_DELIVERY))
               and o.orderType = coalesce(:orderType, o.orderType)
               and o.placedAt >= coalesce(:placedFrom, o.placedAt)
               and o.placedAt <= coalesce(:placedTo, o.placedAt)
@@ -48,7 +69,9 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
                    or o.legalEntityId in :allowedLegalEntityIds
                    or o.brandId in :allowedBrandIds
                    or o.outletId in :allowedOutletIds
-                   or o.kitchenId in :allowedKitchenIds)
+                   or exists (select scopedItem.id from OrderItem scopedItem
+                       where scopedItem.orderId = o.id and scopedItem.kitchenId in :allowedKitchenIds
+                         and scopedItem.deletedAt is null))
             order by o.createdAt desc, o.id desc
             """)
     Page<Order> searchManagementOrders(
@@ -60,6 +83,7 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
             @Param("customerId") UUID customerId,
             @Param("salesChannelId") UUID salesChannelId,
             @Param("status") OrderStatus status,
+            @Param("operationalOnly") boolean operationalOnly,
             @Param("orderType") com.ikal.ops.order.domain.OrderType orderType,
             @Param("placedFrom") java.time.Instant placedFrom,
             @Param("placedTo") java.time.Instant placedTo,
@@ -81,10 +105,18 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
               and (:legalEntityId is null or o.legalEntityId = :legalEntityId)
               and (:brandId is null or o.brandId = :brandId)
               and (:outletId is null or o.outletId = :outletId)
-              and (:kitchenId is null or o.kitchenId = :kitchenId)
+              and (:kitchenId is null or exists (select item.id from OrderItem item
+                   where item.orderId = o.id and item.kitchenId = :kitchenId and item.deletedAt is null))
               and (:customerId is null or o.customerId = :customerId)
               and (:salesChannelId is null or o.salesChannelId = :salesChannelId)
               and o.status = coalesce(:status, o.status)
+              and (:operationalOnly = false or o.status in (
+                   com.ikal.ops.order.domain.OrderStatus.PLACED,
+                   com.ikal.ops.order.domain.OrderStatus.ACCEPTED,
+                   com.ikal.ops.order.domain.OrderStatus.SENT_TO_KITCHEN,
+                   com.ikal.ops.order.domain.OrderStatus.PREPARING,
+                   com.ikal.ops.order.domain.OrderStatus.READY,
+                   com.ikal.ops.order.domain.OrderStatus.OUT_FOR_DELIVERY))
               and o.orderType = coalesce(:orderType, o.orderType)
               and o.placedAt >= coalesce(:placedFrom, o.placedAt)
               and o.placedAt <= coalesce(:placedTo, o.placedAt)
@@ -96,7 +128,9 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
                    or o.legalEntityId in :allowedLegalEntityIds
                    or o.brandId in :allowedBrandIds
                    or o.outletId in :allowedOutletIds
-                   or o.kitchenId in :allowedKitchenIds)
+                   or exists (select scopedItem.id from OrderItem scopedItem
+                       where scopedItem.orderId = o.id and scopedItem.kitchenId in :allowedKitchenIds
+                         and scopedItem.deletedAt is null))
             order by o.createdAt desc, o.id desc
             """)
     Page<Order> searchManagementOrdersByCustomer(
@@ -108,6 +142,7 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
             @Param("customerId") UUID customerId,
             @Param("salesChannelId") UUID salesChannelId,
             @Param("status") OrderStatus status,
+            @Param("operationalOnly") boolean operationalOnly,
             @Param("orderType") com.ikal.ops.order.domain.OrderType orderType,
             @Param("placedFrom") java.time.Instant placedFrom,
             @Param("placedTo") java.time.Instant placedTo,
@@ -132,4 +167,6 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
     List<Order> findAllBySalesChannelIdAndStatusAndDeletedAtIsNullOrderByCreatedAtDesc(
             UUID salesChannelId, OrderStatus status);
     List<Order> findAllByCustomerIdAndDeletedAtIsNullOrderByCreatedAtDesc(UUID customerId);
+    List<Order> findAllByIdInAndIkalCompanyIdAndDeletedAtIsNull(
+            java.util.Collection<UUID> ids, UUID ikalCompanyId);
 }

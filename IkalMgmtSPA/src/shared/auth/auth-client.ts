@@ -1,12 +1,10 @@
 import type { ApiLocale, ApiSuccess } from "@shared/api/contracts/api-response";
 import type { HttpTransportRequest } from "@shared/api/client/transport";
+import { generatedOperationPath } from "@shared/api/adapters/generated-operations";
 
 import {
   parseCurrentUserSession,
-  parseLoginResponse,
-  requireInternalLogin,
   type CurrentUserSession,
-  type LoginResponse,
 } from "./auth-contracts";
 
 interface AuthTransport {
@@ -33,44 +31,19 @@ export class AuthClient {
     private readonly locale: () => ApiLocale,
   ) {}
 
-  async login(
-    email: string,
-    password: string,
-    signal?: AbortSignal,
-  ): Promise<LoginResponse> {
-    const response = await this.post(
-      "/api/v1/auth/login",
-      "auth.login",
-      { email, password },
-      parseLoginResponse,
-      signal,
-    );
-    return requireInternalLogin(response.data);
-  }
-
-  refresh(refreshToken: string, signal?: AbortSignal) {
+  revokeSession(signal?: AbortSignal) {
     return this.post(
-      "/api/v1/auth/refresh",
-      "auth.refresh",
-      { refreshToken },
-      (value) => value,
-      signal,
-    );
-  }
-
-  logout(signal?: AbortSignal) {
-    return this.post(
-      "/api/v1/auth/session/logout",
-      "auth.logout",
+      generatedOperationPath("revokeAll"),
+      "auth.session.revoke-all",
       {},
-      booleanResult("loggedOut"),
+      (value) => value,
       signal,
     );
   }
 
   requestPasswordReset(email: string, signal?: AbortSignal) {
     return this.post(
-      "/api/v1/auth/password-reset/request",
+      generatedOperationPath("request"),
       "auth.password-reset.request",
       { email },
       booleanResult("accepted"),
@@ -79,48 +52,24 @@ export class AuthClient {
   }
 
   confirmPasswordReset(
+    email: string,
     token: string,
     newPassword: string,
     signal?: AbortSignal,
   ) {
     return this.post(
-      "/api/v1/auth/password-reset/confirm",
+      generatedOperationPath("confirm"),
       "auth.password-reset.confirm",
-      { token, newPassword },
+      { email, token, newPassword },
       booleanResult("confirmed"),
       signal,
     );
   }
 
-  requestWhatsAppOtp(phone: string, signal?: AbortSignal) {
-    return this.post(
-      "/api/v1/auth/otp/whatsapp/request",
-      "auth.whatsapp.request",
-      { phone },
-      (value) => value,
-      signal,
-    );
-  }
-
-  async verifyWhatsAppOtp(
-    verificationId: string,
-    otp: string,
-    signal?: AbortSignal,
-  ): Promise<LoginResponse> {
-    const response = await this.post(
-      "/api/v1/auth/otp/whatsapp/verify",
-      "auth.whatsapp.verify",
-      { verificationId, otp },
-      parseLoginResponse,
-      signal,
-    );
-    return requireInternalLogin(response.data);
-  }
-
   loadSession(signal?: AbortSignal): Promise<ApiSuccess<CurrentUserSession>> {
     return this.transport.request({
       operationKey: "auth.session",
-      path: "/api/v1/auth/session",
+      path: generatedOperationPath("current"),
       locale: this.locale(),
       method: "GET",
       retryMode: "safe-read",

@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.ikal.ops.common.api.PageResponse;
 import com.ikal.ops.complaint.dto.ComplaintReplyResponse;
 import com.ikal.ops.complaint.dto.ManagementComplaintSummary;
+import com.ikal.ops.complaint.dto.ManagementComplaintDetail;
 import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -27,13 +28,22 @@ class ComplaintIfmApiContractTest {
         assertRoute("get", GetMapping.class, "/{id}", "complaint.read");
         assertRoute("reply", PostMapping.class, "/{id}/reply", "complaint.manage");
         assertRoute("close", PostMapping.class, "/{id}/close", "complaint.manage");
+        assertRoute("assign", PostMapping.class, "/{id}/assign", "complaint.manage");
+        assertRoute("unassign", PostMapping.class, "/{id}/unassign", "complaint.manage");
+        assertRoute("resolve", PostMapping.class, "/{id}/resolve", "complaint.manage");
+        assertRoute("reject", PostMapping.class, "/{id}/reject", "complaint.manage");
+        assertRoute("reopen", PostMapping.class, "/{id}/reopen", "complaint.manage");
     }
 
     @Test
     void ifmComplaintProjectionContainsBoardAndLifecycleFields() {
         assertThat(componentNames(ManagementComplaintSummary.class))
                 .contains("id", "customerId", "orderId", "brandId", "category",
-                        "subject", "description", "status", "assignedTo", "createdAt", "closedAt");
+                        "subject", "descriptionSnippet", "status", "priority", "assignedTo",
+                        "createdAt", "closedAt", "validActions")
+                .doesNotContain("description");
+        assertThat(componentNames(ManagementComplaintDetail.class)).contains(
+                "attachments", "messages", "statusHistory", "validActions", "priority");
         assertThat(componentNames(ComplaintReplyResponse.class))
                 .contains("id", "complaintId", "body", "createdAt");
         assertThat(componentNames(PageResponse.class))

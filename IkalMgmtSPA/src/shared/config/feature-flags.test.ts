@@ -57,15 +57,16 @@ describe("dashboard feature gate", () => {
       complaints: true,
       applicationsList: true,
       customerList: true,
+      customerDetail: true,
       ordersBoard: true,
       usersManagement: true,
       rolesManagement: true,
       employeeList: true,
       modifierEditor: true,
       settings: true,
-      reports: false,
-      loyalty: false,
-      deliveryOrchestration: false,
+      reports: true,
+      loyalty: true,
+      deliveryOrchestration: true,
     });
   });
 

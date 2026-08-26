@@ -23,6 +23,7 @@ import com.ikal.ops.legalentity.mapper.LegalEntityMapper;
 import com.ikal.ops.brand.repository.BrandRepository;
 import com.ikal.ops.legalentity.repository.LegalEntityCertificateRepository;
 import com.ikal.ops.legalentity.repository.LegalEntityRepository;
+import com.ikal.ops.outlet.repository.OutletRepository;
 import com.ikal.ops.security.CurrentUser;
 import com.ikal.ops.security.PermissionService;
 import com.ikal.ops.security.RequiredScope;
@@ -56,6 +57,9 @@ class DefaultLegalEntityServiceTest {
     private BrandRepository brandRepository;
 
     @Mock
+    private OutletRepository outletRepository;
+
+    @Mock
     private PermissionService permissionService;
 
     @Mock
@@ -70,6 +74,7 @@ class DefaultLegalEntityServiceTest {
                 legalEntityRepository,
                 certificateRepository,
                 brandRepository,
+                outletRepository,
                 permissionService,
                 auditService,
                 mapper);
@@ -232,13 +237,9 @@ class DefaultLegalEntityServiceTest {
                 Set.of(ResolvedScope.of(ScopeType.LEGAL_ENTITY, legalEntityId)));
         LegalEntity legalEntity = legalEntity(companyId, UUID.randomUUID(), legalEntityId);
         when(legalEntityRepository.findAccessibleById(legalEntityId)).thenReturn(Optional.of(legalEntity));
-        when(permissionService.hasPermission(user, "legal_entity.read", RequiredScope.ikalCompany(companyId)))
-                .thenReturn(false);
-
         var response = service.getLegalEntity(legalEntityId, user);
 
         assertThat(response.id()).isEqualTo(legalEntityId);
-        verify(permissionService).require(user, "legal_entity.read", RequiredScope.legalEntity(legalEntityId));
     }
 
     @Test
@@ -246,7 +247,8 @@ class DefaultLegalEntityServiceTest {
         UUID companyId = UUID.randomUUID();
         UUID brandId = UUID.randomUUID();
         UUID legalEntityId = UUID.randomUUID();
-        CurrentUser user = user(companyId, Set.of("legal_entity.read"), Set.of());
+        CurrentUser user = user(companyId, Set.of("legal_entity.read"),
+                Set.of(ResolvedScope.of(ScopeType.IKAL_COMPANY, companyId)));
         LegalEntity legalEntity = legalEntity(companyId, brandId, legalEntityId);
         when(legalEntityRepository.searchAccessible(companyId, brandId, LegalEntityStatus.ACTIVE, "hala"))
                 .thenReturn(List.of(legalEntity));
@@ -257,6 +259,26 @@ class DefaultLegalEntityServiceTest {
 
         assertThat(responses).extracting(response -> response.id()).containsExactly(legalEntityId);
         verify(permissionService).require(user, "legal_entity.read", RequiredScope.ikalCompany(companyId));
+    }
+
+    @Test
+    void isolatesLegalEntityListsAndConcealsGuessedEntityDetails() throws Exception {
+        UUID companyId = UUID.randomUUID();
+        UUID allowedId = UUID.randomUUID();
+        UUID guessedId = UUID.randomUUID();
+        LegalEntity allowed = legalEntity(companyId, null, allowedId);
+        LegalEntity guessed = legalEntity(companyId, null, guessedId);
+        when(legalEntityRepository.searchAccessible(companyId, null, null, null))
+                .thenReturn(List.of(allowed, guessed));
+        when(legalEntityRepository.findAccessibleById(guessedId)).thenReturn(Optional.of(guessed));
+        CurrentUser user = user(companyId, Set.of("legal_entity.read"),
+                Set.of(ResolvedScope.of(ScopeType.LEGAL_ENTITY, allowedId)));
+
+        assertThat(service.searchLegalEntities(
+                new LegalEntitySearchQuery(companyId, null, null, null), user))
+                .extracting(response -> response.id()).containsExactly(allowedId);
+        assertThatThrownBy(() -> service.getLegalEntity(guessedId, user))
+                .isInstanceOf(com.ikal.ops.common.exception.NotFoundOrAccessDeniedException.class);
     }
 
     @Test
@@ -322,15 +344,8 @@ class DefaultLegalEntityServiceTest {
         CurrentUser user = user(companyId, Set.of(), Set.of());
         LegalEntity legalEntity = legalEntity(companyId, UUID.randomUUID(), legalEntityId);
         when(legalEntityRepository.findAccessibleById(legalEntityId)).thenReturn(Optional.of(legalEntity));
-        when(permissionService.hasPermission(user, "legal_entity.read", RequiredScope.ikalCompany(companyId)))
-                .thenReturn(false);
-        org.mockito.Mockito.doThrow(new AccessDeniedException("Missing permission: legal_entity.read"))
-                .when(permissionService)
-                .require(user, "legal_entity.read", RequiredScope.legalEntity(legalEntityId));
-
         assertThatThrownBy(() -> service.getLegalEntity(legalEntityId, user))
-                .isInstanceOf(AccessDeniedException.class)
-                .hasMessage("Missing permission: legal_entity.read");
+                .isInstanceOf(com.ikal.ops.common.exception.NotFoundOrAccessDeniedException.class);
     }
 
     @Test

@@ -1,21 +1,27 @@
 # Ikal Foods Management SPA (IFM)
 
 The Ikal Foods Management SPA is the internal React, Vite, and TypeScript client for
-Ikal operations. Its strict application and tooling foundation is active; functional
-product routes remain gated by approved decisions and verified backend contracts.
+Ikal operations. Its strict application and tooling foundation is active. Knowledge
+Base v3.1 is the implementation scope. Unimplemented backend contracts still fail
+closed; that is defect mitigation, not a scope exclusion.
 
 ## Governing documents
 
 The adopted implementation authority is
-[IKAL Management SPA KB v1.0](IKAL_Management_SPA_Knowledge_Base_v1.0.docx), governed
-by the [KB authority and deviation policy](docs/governance/KB_AUTHORITY.md). Every
-deviation requires an accepted ADR before implementation.
+[Knowledge Base v3.1](../Knowledge%20Base.txt)
+(SHA-256 `4c892b3deb8825e7c0b0407014ed9ce57d0c50a0b34744b7ba8ff8b8a5fe965c`), including
+both v3.1 addenda, governed by the
+[repository KB authority](../docs/governance/KB_AUTHORITY.md) and the
+[IFM KB authority policy](docs/governance/KB_AUTHORITY.md)
+([ADR-049](docs/decisions/ADR-049-adopt-kb-v3-1.md)). Every deviation requires an
+accepted ADR before implementation. IKAL Management SPA KB v1.0 is
+[historical](IKAL_Management_SPA_Knowledge_Base_v1.0.HISTORICAL.md).
 
 Apply these sources in order:
 
 1. Approved Ikal business decisions and applicable, professionally validated law,
    regulation, contracts, tax, employment, payment, privacy, and retention obligations.
-2. The authoritative project knowledge base.
+2. Knowledge Base v3.1, including both v3.1 addenda.
 3. Implemented and tested backend behavior, database migrations, and the current
    OpenAPI contract.
 4. Backend API and module documentation.
@@ -37,7 +43,9 @@ narrows those rules for this client; it does not supersede them.
 - [Project board](docs/planning/PROJECT_BOARD.md)
 - [Screen/API/permission matrix](docs/planning/SCREEN_API_PERMISSION_MATRIX.md)
 - [Backend dependency board](docs/planning/BACKEND_DEPENDENCY_BOARD.md)
-- [Release milestones](docs/planning/RELEASE_MILESTONES.md)
+- [Vertical-slice delivery milestones](docs/planning/VERTICAL_SLICE_MILESTONES.md)
+- [ADR-052: Vertical-slice milestones](docs/decisions/ADR-052-vertical-slice-milestones.md)
+- [Release promotion stages](docs/planning/RELEASE_MILESTONES.md)
 - [Visual-system approval gate](docs/design/VISUAL_SYSTEM_DECISION.md)
 - [Pending P0 product and architecture decisions](docs/decisions/P0_PRODUCT_DECISION_GATES.md)
 - [IFM OpenAPI baseline policy](docs/api/OPENAPI_BASELINE.md)

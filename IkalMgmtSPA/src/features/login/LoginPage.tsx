@@ -1,77 +1,70 @@
-import { type SyntheticEvent, useState } from "react";
+import { useState } from "react";
 
-import { HttpTransportError } from "@shared/api/client/transport-state";
-import { translate, type MessageKey } from "@shared/localization/messages";
+import { translate } from "@shared/localization/messages";
 import { PageMeta } from "@shared/ui/PageMeta";
-import { consumePasswordResetNotice } from "@shared/auth/auth-navigation-notice";
-import { SpaLink } from "@shared/ui/SpaLink";
 
-import { parseLoginIdentifier, type LoginViewModel } from "./model";
+export type AuthenticationPageState =
+  | "ready"
+  | "authorization-in-progress"
+  | "mfa-required"
+  | "account-disabled"
+  | "revoked-session"
+  | "authentication-error";
 
 export interface LoginPageProps {
   readonly locale: "ar" | "en";
-  readonly login: (email: string, password: string) => Promise<LoginViewModel>;
-  readonly requestSaudiMobileOtp: (phone: string) => Promise<unknown>;
+  readonly beginAuthorization: () => Promise<void>;
+  readonly state?: AuthenticationPageState;
 }
 
 export function LoginPage({
   locale,
-  login,
-  requestSaudiMobileOtp,
+  beginAuthorization,
+  state = "ready",
 }: LoginPageProps) {
   const [submitting, setSubmitting] = useState(false);
-  const [failure, setFailure] = useState<HttpTransportError | null>(null);
-  const [success, setSuccess] = useState<LoginViewModel | null>(null);
-  const [validationFailed, setValidationFailed] = useState(false);
-  const [passwordVisible, setPasswordVisible] = useState(false);
-  const [resetCompleted] = useState(consumePasswordResetNotice);
+  const [failed, setFailed] = useState(false);
+  const status =
+    state === "authorization-in-progress"
+      ? locale === "ar"
+        ? "جارٍ التحويل إلى موفر الهوية…"
+        : "Redirecting to the identity provider…"
+      : state === "mfa-required"
+        ? locale === "ar"
+          ? "يلزم إكمال المصادقة متعددة العوامل."
+          : "Multi-factor authentication is required."
+        : state === "account-disabled"
+          ? locale === "ar"
+            ? "الحساب معطّل. تواصل مع الدعم."
+            : "This account is disabled. Contact support."
+          : state === "revoked-session"
+            ? locale === "ar"
+              ? "تم إلغاء الجلسة. سجّل الدخول مجدداً."
+              : "Your session was revoked. Sign in again."
+            : state === "authentication-error" || failed
+              ? locale === "ar"
+                ? "تعذرت المصادقة. أعد المحاولة بأمان."
+                : "Authentication failed. Try again safely."
+              : null;
 
-  async function submit(event: SyntheticEvent<HTMLFormElement>) {
-    event.preventDefault();
+  const start = async () => {
     if (submitting) return;
-    const form = event.currentTarget;
-    const identifierControl = form.elements.namedItem("identifier");
-    const passwordControl = form.elements.namedItem("password");
-    const identifier =
-      identifierControl instanceof HTMLInputElement
-        ? parseLoginIdentifier(identifierControl.value)
-        : null;
-    const password =
-      passwordControl instanceof HTMLInputElement ? passwordControl.value : "";
-    if (!identifier || (identifier.kind === "email" && !password)) {
-      setValidationFailed(true);
-      return;
-    }
-    setValidationFailed(false);
     setSubmitting(true);
-    setFailure(null);
+    setFailed(false);
     try {
-      if (identifier.kind === "email") {
-        setSuccess(await login(identifier.value, password));
-      } else {
-        await requestSaudiMobileOtp(identifier.value);
-        setSuccess({ nextStep: "otp-requested" });
-      }
-      form.reset();
+      await beginAuthorization();
     } catch (error) {
-      if (passwordControl instanceof HTMLInputElement)
-        passwordControl.value = "";
-      setFailure(
-        error instanceof HttpTransportError
-          ? error
-          : new HttpTransportError({
-              kind: "contract-error",
-              status: null,
-              retryAt: null,
-              apiError: null,
-              meta: null,
-              supportIds: {},
-            }),
+      console.error(
+        "OIDC authorization start failed",
+        error instanceof Error ? error.message : "unknown error",
       );
+      setFailed(true);
     } finally {
+      // A successful browser redirect never resolves. If an unavailable adapter or
+      // navigation guard does resolve/reject, do not strand the retry control.
       setSubmitting(false);
     }
-  }
+  };
 
   return (
     <article className="login-card">
@@ -80,115 +73,34 @@ export function LoginPage({
         title={translate(locale, "auth.login.title")}
       />
       <h1>{translate(locale, "auth.login.title")}</h1>
-      <p>{translate(locale, "auth.login.description")}</p>
-      {resetCompleted ? (
-        <p role="status">
-          {locale === "ar"
-            ? "تم تحديث كلمة المرور. سجّل الدخول بكلمة المرور الجديدة."
-            : "Password updated. Sign in with your new password."}
+      <p>
+        {locale === "ar"
+          ? "استخدم حساب إيكال الداخلي عبر تسجيل الدخول الآمن."
+          : "Use your Ikal internal account through secure sign-in."}
+      </p>
+      {status ? (
+        <p aria-live="polite" role={failed ? "alert" : "status"}>
+          {status}
         </p>
       ) : null}
-      {failure ? (
-        <div aria-live="assertive" role="alert">
-          {translate(locale, loginFailureKey(failure.state.kind))}
-        </div>
-      ) : null}
-      {validationFailed ? (
-        <p role="alert">{translate(locale, "validation.invalid")}</p>
-      ) : null}
-      {success ? (
-        <div aria-live="polite" role="status">
-          {translate(
-            locale,
-            success.nextStep === "management-session"
-              ? "auth.login.success.management-session"
-              : success.nextStep === "mfa-challenge"
-                ? "auth.login.success.mfa-challenge"
-                : success.nextStep === "otp-requested"
-                  ? "auth.login.success.otp-requested"
-                  : success.nextStep === "account-disabled"
-                    ? "auth.login.success.account-disabled"
-                    : "auth.login.success.password-reset",
-          )}
-        </div>
-      ) : null}
-      <form noValidate onSubmit={(event) => void submit(event)}>
-        <label htmlFor="login-identifier">
-          {translate(locale, "auth.login.identifier")}
-        </label>
-        <input
-          autoComplete="username"
-          dir="ltr"
-          disabled={submitting}
-          id="login-identifier"
-          inputMode="email"
-          name="identifier"
-          required
-          type="text"
-        />
-        <label htmlFor="login-password">
-          {translate(locale, "auth.login.password")}
-        </label>
-        <input
-          autoComplete="current-password"
-          disabled={submitting}
-          id="login-password"
-          name="password"
-          required
-          type={passwordVisible ? "text" : "password"}
-        />
-        <button
-          aria-pressed={passwordVisible}
-          onClick={() => {
-            setPasswordVisible((visible) => !visible);
-          }}
-          type="button"
-        >
-          {translate(
-            locale,
-            passwordVisible
-              ? "auth.login.hidePassword"
-              : "auth.login.showPassword",
-          )}
-        </button>
-        <label>
-          <input disabled type="checkbox" />
-          {translate(locale, "auth.login.rememberDevice")}
-        </label>
-        <p>{translate(locale, "auth.login.rememberDeviceUnavailable")}</p>
-        <p>{translate(locale, "auth.login.mfaNotice")}</p>
-        <SpaLink href="/auth/password-reset">
-          {translate(locale, "auth.login.forgotPassword")}
-        </SpaLink>
-        <button disabled={submitting} type="submit">
-          {submitting
-            ? translate(locale, "auth.login.submitting")
-            : translate(locale, "auth.login.submit")}
-        </button>
-      </form>
+      <button
+        disabled={submitting || state === "authorization-in-progress"}
+        onClick={() => void start()}
+        type="button"
+      >
+        {submitting
+          ? locale === "ar"
+            ? "جارٍ بدء تسجيل الدخول…"
+            : "Starting sign-in…"
+          : locale === "ar"
+            ? "المتابعة إلى تسجيل الدخول"
+            : "Continue to sign in"}
+      </button>
+      <p>
+        {locale === "ar"
+          ? "لن تطلب هذه الصفحة كلمة المرور أو رمز OTP."
+          : "This page never asks for a password or OTP."}
+      </p>
     </article>
   );
-}
-
-function loginFailureKey(
-  kind: HttpTransportError["state"]["kind"],
-): MessageKey {
-  switch (kind) {
-    case "unauthenticated":
-      return "auth.login.error.credentials";
-    case "permission-denied":
-    case "not-found-or-concealed":
-      return "auth.login.error.unavailable";
-    case "rate-limited":
-      return "auth.login.error.rateLimited";
-    case "offline":
-    case "timeout":
-      return "auth.login.error.offline";
-    case "conflict":
-    case "validation":
-    case "server-error":
-    case "cancelled":
-    case "contract-error":
-      return "auth.login.error.server";
-  }
 }

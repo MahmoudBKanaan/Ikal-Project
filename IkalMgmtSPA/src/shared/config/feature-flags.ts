@@ -19,6 +19,9 @@ export interface FeatureFlags {
   readonly complaints: boolean;
   readonly publicContentEditor: boolean;
   readonly brandsManagement: boolean;
+  readonly legalEntitiesManagement: boolean;
+  readonly outletsManagement: boolean;
+  readonly kitchensManagement: boolean;
   readonly inventory: boolean;
   readonly usersManagement: boolean;
   readonly rolesManagement: boolean;
@@ -36,7 +39,17 @@ export interface FeatureFlags {
   readonly auditEvents: boolean;
   readonly securityEvents: boolean;
   readonly reports: boolean;
+  readonly taxSimulator: boolean;
   readonly settings: boolean;
+  readonly purchasing: boolean;
+  readonly waste: boolean;
+  readonly attendance: boolean;
+  readonly accounting: boolean;
+  readonly notifications: boolean;
+  readonly integrations: boolean;
+  readonly platformOrders: boolean;
+  readonly products: boolean;
+  readonly authPolicy: boolean;
 }
 
 export const defaultFeatureFlags: FeatureFlags = Object.freeze({
@@ -59,6 +72,9 @@ export const defaultFeatureFlags: FeatureFlags = Object.freeze({
   complaints: false,
   publicContentEditor: false,
   brandsManagement: false,
+  legalEntitiesManagement: false,
+  outletsManagement: false,
+  kitchensManagement: false,
   inventory: false,
   usersManagement: false,
   rolesManagement: false,
@@ -76,7 +92,17 @@ export const defaultFeatureFlags: FeatureFlags = Object.freeze({
   auditEvents: false,
   securityEvents: false,
   reports: false,
+  taxSimulator: false,
   settings: false,
+  purchasing: false,
+  waste: false,
+  attendance: false,
+  accounting: false,
+  notifications: false,
+  integrations: false,
+  platformOrders: false,
+  products: false,
+  authPolicy: false,
 });
 
 /**
@@ -97,11 +123,16 @@ export const backendBackedFeatureFlags: FeatureFlags = Object.freeze({
   itemEditor: true,
   priceEditor: true,
   customerList: true,
+  customerDetail: true,
   ordersBoard: true,
   orderDetail: true,
   complaints: true,
   publicContentEditor: true,
   brandsManagement: true,
+  legalEntitiesManagement: true,
+  outletsManagement: true,
+  kitchensManagement: true,
+  modifierEditor: true,
   usersManagement: true,
   rolesManagement: true,
   scopesManagement: true,
@@ -114,13 +145,31 @@ export const backendBackedFeatureFlags: FeatureFlags = Object.freeze({
   hrRequests: true,
   auditEvents: true,
   securityEvents: true,
+  taxSimulator: true,
   settings: true,
+  offersEditor: true,
+  loyalty: true,
+  blacklist: true,
+  deliveryOrchestration: true,
+  inventory: true,
+  payroll: true,
+  hireWorkflow: true,
+  terminationWorkflow: true,
+  reports: true,
+  purchasing: true,
+  waste: true,
+  attendance: true,
+  accounting: true,
+  notifications: true,
+  integrations: true,
+  platformOrders: true,
+  products: true,
+  authPolicy: true,
 });
 
 /** Environment-owned local module activation. This never grants permission. */
 export const developmentProfileFeatureFlags: FeatureFlags = Object.freeze({
   ...backendBackedFeatureFlags,
-  modifierEditor: true,
 });
 
 export function enforceBackendBackedFeatureFlags(
@@ -133,6 +182,17 @@ export function enforceBackendBackedFeatureFlags(
         requested[key] === true && developmentProfileFeatureFlags[key] === true,
       ]),
     ) as unknown as FeatureFlags,
+  );
+}
+
+export function featureFlagsFromAvailableModules(
+  availableModules: readonly string[],
+): FeatureFlags {
+  const available = new Set(availableModules);
+  return enforceBackendBackedFeatureFlags(
+    Object.fromEntries(
+      Object.keys(defaultFeatureFlags).map((key) => [key, available.has(key)]),
+    ),
   );
 }
 
@@ -230,6 +290,24 @@ export function brandsManagementIsEnabled(
   flags: Readonly<Record<string, boolean>>,
 ): boolean {
   return flags["brandsManagement"] === true;
+}
+
+export function legalEntitiesManagementIsEnabled(
+  flags: Readonly<Record<string, boolean>>,
+): boolean {
+  return flags["legalEntitiesManagement"] === true;
+}
+
+export function outletsManagementIsEnabled(
+  flags: Readonly<Record<string, boolean>>,
+): boolean {
+  return flags["outletsManagement"] === true;
+}
+
+export function kitchensManagementIsEnabled(
+  flags: Readonly<Record<string, boolean>>,
+): boolean {
+  return flags["kitchensManagement"] === true;
 }
 
 export function inventoryIsEnabled(
@@ -334,6 +412,12 @@ export function reportsIsEnabled(
   return flags["reports"] === true;
 }
 
+export function taxSimulatorIsEnabled(
+  flags: Readonly<Record<string, boolean>>,
+): boolean {
+  return flags["taxSimulator"] === true;
+}
+
 export function settingsIsEnabled(
   flags: Readonly<Record<string, boolean>>,
 ): boolean {
@@ -356,4 +440,58 @@ export function brandSelectorIsEnabled(
   flags: Readonly<Record<string, boolean>>,
 ): boolean {
   return flags["brandSelector"] === true;
+}
+
+export function purchasingIsEnabled(
+  flags: Readonly<Record<string, boolean>>,
+): boolean {
+  return flags["purchasing"] === true;
+}
+
+export function wasteIsEnabled(
+  flags: Readonly<Record<string, boolean>>,
+): boolean {
+  return flags["waste"] === true;
+}
+
+export function attendanceIsEnabled(
+  flags: Readonly<Record<string, boolean>>,
+): boolean {
+  return flags["attendance"] === true;
+}
+
+export function accountingIsEnabled(
+  flags: Readonly<Record<string, boolean>>,
+): boolean {
+  return flags["accounting"] === true;
+}
+
+export function notificationsIsEnabled(
+  flags: Readonly<Record<string, boolean>>,
+): boolean {
+  return flags["notifications"] === true;
+}
+
+export function integrationsIsEnabled(
+  flags: Readonly<Record<string, boolean>>,
+): boolean {
+  return flags["integrations"] === true;
+}
+
+export function platformOrdersIsEnabled(
+  flags: Readonly<Record<string, boolean>>,
+): boolean {
+  return flags["platformOrders"] === true;
+}
+
+export function productsIsEnabled(
+  flags: Readonly<Record<string, boolean>>,
+): boolean {
+  return flags["products"] === true;
+}
+
+export function authPolicyIsEnabled(
+  flags: Readonly<Record<string, boolean>>,
+): boolean {
+  return flags["authPolicy"] === true;
 }

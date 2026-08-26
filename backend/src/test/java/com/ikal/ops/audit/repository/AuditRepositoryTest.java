@@ -80,6 +80,7 @@ class AuditRepositoryTest extends BaseIntegrationTest {
 
         assertThat(saved.getId()).isNotNull();
         assertThat(saved.getCreatedAt()).isNotNull();
+        assertThat(saved.getCorrelationId()).isEqualTo(requestId.toString());
         assertThat(saved.getDetailsJson())
                 .contains("\"accessToken\":\"[REDACTED]\"")
                 .doesNotContain("raw-access-token");
@@ -127,7 +128,7 @@ class AuditRepositoryTest extends BaseIntegrationTest {
                 .containsExactly(saved.getId());
 
         SecurityEvent unresolved = securityEventRepository.findById(saved.getId()).orElseThrow();
-        unresolved.markResolved(actorUserId);
+        unresolved.markResolved(actorUserId, "Reviewed in repository test");
         entityManager.flush();
         entityManager.clear();
 

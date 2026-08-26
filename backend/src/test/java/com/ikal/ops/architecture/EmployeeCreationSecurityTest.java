@@ -15,7 +15,7 @@ class EmployeeCreationSecurityTest {
     void employeeCreationRequiresManagePermissionAtHttpAndMethodBoundaries() throws Exception {
         String security = Files.readString(Path.of("src", "main", "java", "com", "ikal", "ops",
                 "security", "SecurityConfig.java"));
-        var method = EmployeeCreationController.class.getDeclaredMethod("create",
+        var method = EmployeeCreationController.class.getDeclaredMethod("createEmployee",
                 com.ikal.ops.security.CurrentUser.class,
                 com.ikal.ops.hr.dto.CreateEmployeeRequest.class);
 

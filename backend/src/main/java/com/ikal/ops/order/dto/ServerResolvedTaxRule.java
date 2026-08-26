@@ -3,8 +3,9 @@ package com.ikal.ops.order.dto;
 import java.math.BigDecimal;
 import java.util.Objects;
 
-/** Tax rule resolved by approved backend configuration; no jurisdictional rate is hard-coded. */
+/** Tax rule resolved by approved backend configuration for Saudi customer orders. */
 public record ServerResolvedTaxRule(BigDecimal rate, boolean deliveryFeeTaxable) {
+    public static final BigDecimal SAUDI_VAT_RATE = new BigDecimal("0.15");
     private static final int MAX_RATE_SCALE = 6;
 
     public ServerResolvedTaxRule {

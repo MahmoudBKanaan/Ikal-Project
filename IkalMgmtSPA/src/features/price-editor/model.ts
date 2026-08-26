@@ -3,10 +3,15 @@ import {
   type CurrentScope,
 } from "@shared/scope/current-scope";
 import { parseDateOnly } from "@shared/api/adapters/date-time";
+import { Permission } from "@shared/permissions/permission-catalogue";
+import {
+  parseDecimalString,
+  type DecimalString,
+} from "@shared/api/adapters/money";
 
 export const priceEditorPermissions = Object.freeze({
-  read: "menu.read",
-  manage: "menu.manage",
+  read: Permission.MenuPriceManage,
+  manage: Permission.MenuPriceManage,
 });
 
 export interface PriceEditorRowViewModel {
@@ -14,7 +19,7 @@ export interface PriceEditorRowViewModel {
   readonly itemId: string;
   readonly outletId: string | null;
   readonly salesChannelId: string | null;
-  readonly amount: string;
+  readonly amount: DecimalString;
   readonly currency: string;
   readonly taxIncluded: boolean;
   readonly validFrom: string;
@@ -26,6 +31,7 @@ export interface PriceEditorRowViewModel {
 export interface PriceScopeChoice {
   readonly id: string;
   readonly label: string;
+  readonly labelAr?: string;
 }
 
 export type PriceEditorState =
@@ -47,8 +53,10 @@ export type PriceEditorState =
       readonly kind: "success";
       readonly prices: readonly PriceEditorRowViewModel[];
       readonly canManage: boolean;
-      readonly outlets?: readonly PriceScopeChoice[];
-      readonly salesChannels?: readonly PriceScopeChoice[];
+      readonly currency: string;
+      readonly businessDate: string;
+      readonly outlets: readonly PriceScopeChoice[];
+      readonly salesChannels: readonly PriceScopeChoice[];
       readonly effectivePrice?: PriceEditorRowViewModel | null;
     };
 
@@ -72,7 +80,7 @@ function nullableString(
   return value;
 }
 
-export function isExactPrice(value: unknown): value is string {
+export function isExactPrice(value: unknown): value is DecimalString {
   if (typeof value !== "string" || value.length === 0) return false;
   const parts = value.split(".");
   if (parts.length > 2) return false;
@@ -116,6 +124,7 @@ export function adaptPrice(data: unknown): PriceEditorRowViewModel {
   if (!isExactPrice(amount)) {
     throw new TypeError("Price must be an exact non-negative decimal string");
   }
+  const exactAmount = parseDecimalString(amount);
   const taxIncluded = record["taxIncluded"];
   if (typeof taxIncluded !== "boolean") {
     throw new TypeError("Price field taxIncluded must be boolean");
@@ -125,7 +134,7 @@ export function adaptPrice(data: unknown): PriceEditorRowViewModel {
     itemId: requiredString(record, "menuItemId"),
     outletId: nullableString(record, "outletId"),
     salesChannelId: nullableString(record, "salesChannelId"),
-    amount,
+    amount: exactAmount,
     currency: requiredString(record, "currency"),
     taxIncluded,
     validFrom: parseDateOnly(requiredString(record, "validFrom")),
@@ -134,7 +143,54 @@ export function adaptPrice(data: unknown): PriceEditorRowViewModel {
         ? null
         : parseDateOnly(requiredString(record, "validTo")),
     status: requiredString(record, "status"),
-    version: typeof record["version"] === "number" ? record["version"] : 0,
+    version: requiredVersion(record),
+  });
+}
+
+function requiredVersion(record: Record<string, unknown>): number {
+  const value = record["version"];
+  if (!Number.isSafeInteger(value) || (value as number) < 0) {
+    throw new TypeError("Price field version must be a non-negative integer");
+  }
+  return value as number;
+}
+
+export function adaptPriceContext(data: unknown): {
+  readonly currency: string;
+  readonly businessDate: string;
+  readonly outlets: readonly PriceScopeChoice[];
+  readonly salesChannels: readonly PriceScopeChoice[];
+} {
+  if (typeof data !== "object" || data === null || Array.isArray(data)) {
+    throw new TypeError("Price context must be an object");
+  }
+  const record = data as Record<string, unknown>;
+  const options = (key: "outlets" | "salesChannels") => {
+    const value = record[key];
+    if (!Array.isArray(value)) throw new TypeError(`${key} must be an array`);
+    return Object.freeze(
+      value.map((entry) => {
+        if (
+          typeof entry !== "object" ||
+          entry === null ||
+          Array.isArray(entry)
+        ) {
+          throw new TypeError(`${key} entry must be an object`);
+        }
+        const option = entry as Record<string, unknown>;
+        return Object.freeze({
+          id: requiredString(option, "id"),
+          label: requiredString(option, "nameEn"),
+          labelAr: requiredString(option, "nameAr"),
+        });
+      }),
+    );
+  };
+  return Object.freeze({
+    currency: requiredString(record, "currency"),
+    businessDate: parseDateOnly(requiredString(record, "businessDate")),
+    outlets: options("outlets"),
+    salesChannels: options("salesChannels"),
   });
 }
 

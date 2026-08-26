@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 import { ContactRoute } from './ContactRoute';
 
@@ -48,15 +49,7 @@ vi.mock('@entities/legal-document/use-public-legal-document', () => ({
 }));
 
 vi.mock('@tanstack/react-router', () => ({
-  Link: ({
-    children,
-    className,
-    to,
-  }: {
-    children: ReactNode;
-    className?: string;
-    to: string;
-  }) => (
+  Link: ({ children, className, to }: { children: ReactNode; className?: string; to: string }) => (
     <a className={className} href={typeof to === 'string' ? to : '/'}>
       {children}
     </a>
@@ -120,21 +113,40 @@ describe('ContactRoute R-001–R-006', () => {
     expect(document.querySelector('[data-channel-kind="email"]')).toBeInTheDocument();
   });
 
-  it('R-003/R-004/R-005: renders schema form with topics and M3 fields', () => {
+  it('R-003/R-004/R-005: renders an elevated M3 topic menu', async () => {
+    const user = userEvent.setup();
     renderContact();
     expect(screen.getByTestId('contact-form')).toBeInTheDocument();
-    expect(screen.getByRole('radiogroup')).toBeInTheDocument();
+    const topicPicker = screen.getByRole('combobox', { name: /Topic|الموضوع/i });
+    expect(topicPicker).toBeInTheDocument();
+    expect(topicPicker.closest('.contact-form__topic-picker')).not.toBeNull();
+    expect(topicPicker).toHaveAttribute('aria-haspopup', 'listbox');
+    await user.click(topicPicker);
+    const topicMenu = screen.getByRole('listbox', { name: /Topic|الموضوع/i });
+    expect(topicMenu).toHaveClass('m3-topic-picker__menu');
+    expect(topicMenu.querySelectorAll('a')).toHaveLength(0);
+    expect(screen.getAllByRole('option').length).toBeGreaterThan(1);
     expect(screen.getByLabelText(/name|الاسم|routes\.contact\.nameLabel/i)).toBeInTheDocument();
   });
 
-  it('R-006: loads contact privacy notice from published projection', () => {
+  it('renders the shared linked social destinations', () => {
     renderContact();
-    expect(screen.getByTestId('contact-privacy-notice')).toHaveAttribute(
-      'data-notice-state',
-      'customer-notice',
+    const socialLinks = screen.getByTestId('contact-page-social-icons');
+    expect(socialLinks.querySelectorAll('a[target="_blank"]')).toHaveLength(4);
+    expect(socialLinks.querySelector('[data-social-platform="instagram"]')).toHaveAttribute(
+      'href',
+      'https://www.instagram.com/ikal.foods.demo',
     );
-    expect(screen.getByTestId('contact-privacy-notice')).toHaveTextContent(
-      'Contact Privacy Notice',
-    );
+  });
+
+  it('R-006: links the consent text to the privacy notice without a separate notice card', () => {
+    renderContact();
+    expect(screen.queryByTestId('contact-privacy-notice')).not.toBeInTheDocument();
+    const privacyLink = screen.getByRole('link', {
+      name: /privacy notice|إشعار الخصوصية/i,
+    });
+    expect(privacyLink).toHaveAttribute('href', '/privacy');
+    expect(privacyLink).toHaveAttribute('target', '_blank');
+    expect(privacyLink).toHaveAttribute('rel', 'noopener noreferrer');
   });
 });

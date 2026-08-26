@@ -77,6 +77,26 @@ describe('brand list model (P-001–P-008)', () => {
     expect(kinds).toEqual(['brand-detail', 'website', 'app', 'location']);
   });
 
+  it('uses the lightweight rendition for backend-owned brand cards only', () => {
+    const [backendOwned] = buildBrandListItems([
+      {
+        brandCode: 'LUQMA',
+        displayName: 'Luqma',
+        imageUrl: '/catalog/v1/brands/luqma.webp',
+      },
+    ]);
+    const [external] = buildBrandListItems([
+      {
+        brandCode: 'EXTERNAL',
+        displayName: 'External',
+        imageUrl: 'https://cdn.example.test/brand.webp',
+      },
+    ]);
+
+    expect(backendOwned?.imageSrc).toBe('/catalog/v1/brands/luqma.webp');
+    expect(external?.imageSrc).toBe('https://cdn.example.test/brand.webp');
+  });
+
   it('P-005: enables filters only when stable fields vary across brands', () => {
     expect(getBrandFilterOptions(sampleBrands).enabled).toBe(true);
     const single = sampleBrands[0];

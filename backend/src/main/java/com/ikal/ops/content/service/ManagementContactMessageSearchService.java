@@ -34,10 +34,8 @@ public class ManagementContactMessageSearchService {
         String normalizedQuery = normalizeQuery(query);
         return messages.searchManagement(user.ikalCompanyId(), status, normalizedQuery).stream()
                 .map(message -> new ManagementContactMessageSummary(
-                        message.getId(), message.getSenderName(), message.getSenderPhone(),
-                        message.getSenderEmail(), message.getSubject(), message.getMessageBody(),
-                        message.getSourcePage(), message.getSourceApp(), message.getStatus(),
-                        message.getSubmittedAt(), message.getCreatedAt()))
+                        message.getId(), message.getSourcePage(), message.getSourceApp(),
+                        message.getStatus(), message.getSubmittedAt()))
                 .toList();
     }
 

@@ -11,12 +11,18 @@ import com.ikal.ops.common.domain.BaseEntity;
 import com.ikal.ops.menu.domain.ItemSpecification;
 import com.ikal.ops.menu.domain.ItemSpecificationOption;
 import com.ikal.ops.menu.domain.MenuItem;
+import com.ikal.ops.menu.domain.MenuItemSpecificationGroup;
+import com.ikal.ops.menu.domain.SpecificationGroup;
+import com.ikal.ops.menu.domain.SpecificationGroupOption;
 import com.ikal.ops.menu.domain.SpecificationType;
 import com.ikal.ops.menu.dto.ItemSpecificationValidationResult;
 import com.ikal.ops.menu.dto.ValidatedSpecificationOption;
 import com.ikal.ops.menu.repository.ItemSpecificationOptionRepository;
 import com.ikal.ops.menu.repository.ItemSpecificationRepository;
 import com.ikal.ops.menu.repository.MenuItemRepository;
+import com.ikal.ops.menu.repository.MenuItemSpecificationGroupRepository;
+import com.ikal.ops.menu.repository.SpecificationGroupOptionRepository;
+import com.ikal.ops.menu.repository.SpecificationGroupRepository;
 import com.ikal.ops.security.CurrentUser;
 import com.ikal.ops.security.PermissionService;
 import com.ikal.ops.security.RequiredScope;
@@ -39,6 +45,9 @@ class DefaultItemSpecificationValidationServiceTest {
     @Mock private MenuItemRepository itemRepository;
     @Mock private ItemSpecificationRepository specificationRepository;
     @Mock private ItemSpecificationOptionRepository optionRepository;
+    @Mock private MenuItemSpecificationGroupRepository groupAssignmentRepository;
+    @Mock private SpecificationGroupRepository groupRepository;
+    @Mock private SpecificationGroupOptionRepository groupOptionRepository;
     @Mock private PermissionService permissionService;
 
     private DefaultItemSpecificationValidationService service;
@@ -62,10 +71,14 @@ class DefaultItemSpecificationValidationServiceTest {
                 Set.of("menu.read"),
                 Set.of(new ResolvedScope(ScopeType.BRAND, brandId)));
         service = new DefaultItemSpecificationValidationService(
-                itemRepository, specificationRepository, optionRepository, permissionService);
+                itemRepository, specificationRepository, optionRepository,
+                groupAssignmentRepository, groupRepository, groupOptionRepository, permissionService);
         org.mockito.Mockito.lenient()
                 .when(itemRepository.findAccessibleById(item.getId()))
                 .thenReturn(Optional.of(item));
+        org.mockito.Mockito.lenient()
+                .when(groupAssignmentRepository.findAccessibleByMenuItemId(item.getId()))
+                .thenReturn(List.of());
     }
 
     @Test
@@ -157,6 +170,36 @@ class DefaultItemSpecificationValidationServiceTest {
         assertThat(result.options()).isEmpty();
         assertThat(result.totalPriceDelta()).isEqualByComparingTo(BigDecimal.ZERO);
         verify(optionRepository, never()).findAccessibleById(any());
+    }
+
+    @Test
+    void validatesAssignedReusableGroupSelectionsAndTheirBounds() throws Exception {
+        SpecificationGroup group = new SpecificationGroup(
+                brandId, "Sauces", "الصلصات", true, 1, 2);
+        setId(group, UUID.randomUUID());
+        SpecificationGroupOption garlic = new SpecificationGroupOption(
+                group.getId(), "Garlic", "ثوم", new BigDecimal("2.0000"), 1, true);
+        setId(garlic, UUID.randomUUID());
+        SpecificationGroupOption hot = new SpecificationGroupOption(
+                group.getId(), "Hot", "حار", new BigDecimal("1.0000"), 2, false);
+        setId(hot, UUID.randomUUID());
+        MenuItemSpecificationGroup assignment =
+                new MenuItemSpecificationGroup(item.getId(), group.getId(), 0);
+        setId(assignment, UUID.randomUUID());
+        when(groupAssignmentRepository.findAccessibleByMenuItemId(item.getId()))
+                .thenReturn(List.of(assignment));
+        when(groupRepository.findAccessibleByIds(Set.of(group.getId()))).thenReturn(List.of(group));
+        when(groupOptionRepository.findAccessibleById(garlic.getId())).thenReturn(Optional.of(garlic));
+        when(groupOptionRepository.findAccessibleById(hot.getId())).thenReturn(Optional.of(hot));
+
+        ItemSpecificationValidationResult result = service.validateSelections(
+                item.getId(), List.of(garlic.getId(), hot.getId()), user);
+
+        assertThat(result.totalPriceDelta()).isEqualByComparingTo("3.0000");
+        assertThat(result.options()).extracting(ValidatedSpecificationOption::specificationId)
+                .containsOnly(group.getId());
+        assertThat(result.options()).extracting(ValidatedSpecificationOption::specificationType)
+                .containsOnlyNulls();
     }
 
     @Test

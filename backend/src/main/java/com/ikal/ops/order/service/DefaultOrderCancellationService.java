@@ -25,30 +25,57 @@ public class DefaultOrderCancellationService implements OrderCancellationService
     private final OrderStatusHistoryRepository historyRepository;
     private final PermissionService permissionService;
     private final AuditService auditService;
+    private final OfferRedemptionLifecycleService offerRedemptions;
     private final Clock clock;
 
     @org.springframework.beans.factory.annotation.Autowired
     public DefaultOrderCancellationService(OrderRepository orderRepository,
             OrderStatusHistoryRepository historyRepository, PermissionService permissionService,
+            AuditService auditService, OfferRedemptionLifecycleService offerRedemptions) {
+        this(orderRepository, historyRepository, permissionService, auditService,
+                offerRedemptions, Clock.systemUTC());
+    }
+
+    public DefaultOrderCancellationService(OrderRepository orderRepository,
+            OrderStatusHistoryRepository historyRepository, PermissionService permissionService,
             AuditService auditService) {
-        this(orderRepository, historyRepository, permissionService, auditService, Clock.systemUTC());
+        this(orderRepository, historyRepository, permissionService, auditService,
+                OfferRedemptionLifecycleService.NONE, Clock.systemUTC());
     }
 
     DefaultOrderCancellationService(OrderRepository orderRepository,
             OrderStatusHistoryRepository historyRepository, PermissionService permissionService,
             AuditService auditService, Clock clock) {
+        this(orderRepository, historyRepository, permissionService, auditService,
+                OfferRedemptionLifecycleService.NONE, clock);
+    }
+
+    DefaultOrderCancellationService(OrderRepository orderRepository,
+            OrderStatusHistoryRepository historyRepository, PermissionService permissionService,
+            AuditService auditService, OfferRedemptionLifecycleService offerRedemptions,
+            Clock clock) {
         this.orderRepository = Objects.requireNonNull(orderRepository, "orderRepository is required");
         this.historyRepository = Objects.requireNonNull(historyRepository, "historyRepository is required");
         this.permissionService = Objects.requireNonNull(permissionService, "permissionService is required");
         this.auditService = Objects.requireNonNull(auditService, "auditService is required");
+        this.offerRedemptions = Objects.requireNonNull(offerRedemptions, "offerRedemptions is required");
         this.clock = Objects.requireNonNull(clock, "clock is required");
     }
 
     @Override
     @Transactional
     public OrderTransitionResult cancelOrder(UUID orderId, CurrentUser user) {
+        return cancelOrder(orderId, user, "Management cancellation");
+    }
+
+    @Override
+    @Transactional
+    public OrderTransitionResult cancelOrder(UUID orderId, CurrentUser user, String reason) {
         Objects.requireNonNull(orderId, "orderId is required");
         Objects.requireNonNull(user, "user is required");
+        if (reason == null || reason.isBlank()) {
+            throw new IllegalArgumentException("reason is required");
+        }
         Order order = orderRepository
                 .findByIdAndIkalCompanyIdAndDeletedAtIsNull(orderId, user.ikalCompanyId())
                 .orElseThrow(DefaultOrderCancellationService::unavailable);
@@ -58,15 +85,16 @@ public class DefaultOrderCancellationService implements OrderCancellationService
         order.cancel();
         order.markUpdated(user.userId());
         orderRepository.save(order);
+        offerRedemptions.reverseForOrder(orderId);
         Instant changedAt = clock.instant();
         historyRepository.save(new OrderStatusHistory(orderId, previous, OrderStatus.CANCELLED,
-                user.userId(), null, changedAt));
+                user.userId(), reason.trim(), changedAt));
         auditService.recordOrderStatusChanged(order.getIkalCompanyId(), order.getLegalEntityId(),
                 order.getBrandId(), user.userId(), orderId, previous.name(),
                 OrderStatus.CANCELLED.name(), "MANAGEMENT");
         auditService.recordOrderCancelled(order.getIkalCompanyId(), order.getLegalEntityId(),
                 order.getBrandId(), user.userId(), orderId, previous.name(),
-                "Management cancellation");
+                reason.trim());
         return new OrderTransitionResult(orderId, OrderStatus.CANCELLED, changedAt);
     }
 

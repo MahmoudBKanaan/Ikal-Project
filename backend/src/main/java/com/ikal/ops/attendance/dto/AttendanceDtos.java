@@ -1,0 +1,13 @@
+package com.ikal.ops.attendance.dto;
+import com.ikal.ops.attendance.domain.*;import jakarta.validation.constraints.*;import java.time.*;import java.util.*;
+public final class AttendanceDtos {private AttendanceDtos(){}
+ public record ShiftRequest(@NotBlank @Size(max=80)String code,@NotBlank @Size(max=255)String nameEn,@NotBlank @Size(max=255)String nameAr,@NotNull LocalTime startLocalTime,@NotNull LocalTime endLocalTime,@NotNull AttendanceShiftStatus status,Long version){}
+ public record ShiftResponse(UUID id,String code,String nameEn,String nameAr,LocalTime startLocalTime,LocalTime endLocalTime,String timezone,AttendanceShiftStatus status,boolean crossesMidnight,long durationMinutes,Long version,List<String> allowedActions){public static ShiftResponse from(AttendanceShift v){var window=v.window(LocalDate.of(2026,1,1));return new ShiftResponse(v.getId(),v.getCode(),v.getNameEn(),v.getNameAr(),v.getStartLocalTime(),v.getEndLocalTime(),v.getTimezone(),v.getStatus(),window.crossesMidnight(),Duration.between(window.scheduledStart(),window.scheduledEnd()).toMinutes(),v.getVersion(),List.of("UPDATE"));}}
+ public record CheckInRequest(@NotNull UUID employeeId,@NotNull UUID shiftId,@NotNull LocalDate workDate,@NotNull Instant occurredAt,@NotNull AttendanceEventSource source){}
+ public record CheckOutRequest(@NotNull Instant occurredAt,@NotNull AttendanceEventSource source){}
+ public record AttendanceRecordResponse(UUID id,UUID employeeId,UUID shiftId,LocalDate workDate,UUID checkInEventId,UUID checkOutEventId,Instant rawCheckInAt,Instant rawCheckOutAt,Instant effectiveCheckInAt,Instant effectiveCheckOutAt,String status,UUID approvedCorrectionId,Instant scheduledStart,Instant scheduledEnd,boolean crossesMidnight,List<String> exceptions,List<String> allowedActions){}
+ public record CorrectionRequest(@NotNull UUID attendanceRecordId,Instant proposedCheckInAt,Instant proposedCheckOutAt,@NotBlank @Size(max=1000)String reason){}
+ public record DecisionRequest(@NotBlank @Size(max=1000)String reason){}
+ public record AttendanceEmployeeResponse(UUID id,String employeeNumber,String fullNameEn,String fullNameAr){}
+ public record CorrectionResponse(UUID id,UUID attendanceRecordId,Instant proposedCheckInAt,Instant proposedCheckOutAt,String requestReason,AttendanceCorrectionStatus status,UUID decidedBy,Instant decidedAt,String decisionReason,List<String> allowedActions){public static CorrectionResponse from(AttendanceCorrection v){return new CorrectionResponse(v.getId(),v.getAttendanceRecordId(),v.getProposedCheckInAt(),v.getProposedCheckOutAt(),v.getRequestReason(),v.getStatus(),v.getDecidedBy(),v.getDecidedAt(),v.getDecisionReason(),v.getStatus()==AttendanceCorrectionStatus.PENDING?List.of("APPROVE","REJECT"):List.of());}}
+}

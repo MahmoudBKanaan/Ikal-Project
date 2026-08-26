@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { BidiText } from "@shared/localization/BidiText";
 
 export function PageMeta({
   title,
@@ -13,8 +14,13 @@ export function PageMeta({
   return (
     <nav aria-label="Breadcrumb">
       <ol>
-        {breadcrumbs.map((item) => (
-          <li key={item}>{item}</li>
+        {breadcrumbs.map((item, index) => (
+          <li
+            aria-current={index === breadcrumbs.length - 1 ? "page" : undefined}
+            key={`${item}-${String(index)}`}
+          >
+            <BidiText>{item}</BidiText>
+          </li>
         ))}
       </ol>
     </nav>

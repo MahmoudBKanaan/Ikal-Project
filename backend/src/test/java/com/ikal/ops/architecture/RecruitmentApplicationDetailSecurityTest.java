@@ -15,7 +15,7 @@ class RecruitmentApplicationDetailSecurityTest {
     void detailRequiresApplicantPiiPermissionAtHttpAndMethodBoundaries() throws Exception {
         String security = Files.readString(Path.of("src", "main", "java", "com", "ikal", "ops",
                 "security", "SecurityConfig.java"));
-        var method = RecruitmentApplicationDetailController.class.getDeclaredMethod("get",
+        var method = RecruitmentApplicationDetailController.class.getDeclaredMethod("getRecruitmentApplication",
                 java.util.UUID.class, com.ikal.ops.security.CurrentUser.class);
 
         assertThat(security)

@@ -24,11 +24,11 @@ class HRRequestIfmApiContractTest {
         assertBasePath(HRRequestApprovalController.class);
         assertBasePath(HRRequestRejectionController.class);
 
-        assertRoute(HRRequestManagementController.class, "list", GetMapping.class,
+        assertRoute(HRRequestManagementController.class, "searchHRRequests", GetMapping.class,
                 "", "hr.request.read");
-        assertRoute(HRRequestApprovalController.class, "approve", PostMapping.class,
+        assertRoute(HRRequestApprovalController.class, "approveHRRequest", PostMapping.class,
                 "/{id}/approve", "hr.request.manage");
-        assertRoute(HRRequestRejectionController.class, "reject", PostMapping.class,
+        assertRoute(HRRequestRejectionController.class, "rejectHRRequest", PostMapping.class,
                 "/{id}/reject", "hr.request.manage");
     }
 

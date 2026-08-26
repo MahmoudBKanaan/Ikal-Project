@@ -4,13 +4,20 @@ import { parseRuntimeConfig } from './runtime-config';
 
 describe('parseRuntimeConfig', () => {
   it('provides safe local defaults', () => {
-    expect(parseRuntimeConfig({})).toMatchObject({
+    expect(parseRuntimeConfig({ VITE_DATA_SOURCE: 'backend' })).toMatchObject({
       apiBaseUrl: '',
       apiDiagnosticsEnabled: false,
       appEnvironment: 'local',
       cookieConsentEnabled: false,
+      dataSource: 'backend',
       isDevelopment: true,
     });
+  });
+
+  it('rejects runtime mock or fixture data sources', () => {
+    expect(() => parseRuntimeConfig({ VITE_DATA_SOURCE: 'mock' })).toThrow(
+      'VITE_DATA_SOURCE',
+    );
   });
 
   it('rejects URLs containing credentials without exposing their values', () => {
@@ -26,6 +33,7 @@ describe('parseRuntimeConfig', () => {
         VITE_API_DIAGNOSTICS_ENABLED: 'true',
         VITE_APP_ENV: 'production',
         VITE_COOKIE_CONSENT_ENABLED: 'true',
+        VITE_DATA_SOURCE: 'backend',
         VITE_PUBLIC_ASSET_ORIGIN: 'https://assets.example.test/',
       }),
     ).toEqual({
@@ -34,6 +42,7 @@ describe('parseRuntimeConfig', () => {
       appEnvironment: 'production',
       captchaSiteKey: undefined,
       cookieConsentEnabled: true,
+      dataSource: 'backend',
       isDevelopment: false,
       publicAssetOrigin: 'https://assets.example.test',
     });

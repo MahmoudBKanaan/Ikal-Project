@@ -1,5 +1,6 @@
 import type { CurrentUserSession } from "@shared/auth/auth-contracts";
 import { authorizedPrefetch } from "./authorized-prefetch";
+import { Permission } from "./permission-catalogue";
 import { allows } from "./permission-set";
 const session = {
   userId: "u",
@@ -7,17 +8,17 @@ const session = {
   userType: "INTERNAL",
   status: "ACTIVE",
   mfaEnabled: true,
-  effectivePermissions: ["brand.read"],
+  effectivePermissions: [Permission.BrandRead],
   resolvedScopes: [{ type: "BRAND", resourceId: "b1" }],
 } satisfies CurrentUserSession;
 describe("authorization never expands", () => {
   it("prevents unauthorized visibility and prefetch", async () => {
     const prefetch = vi.fn(() => Promise.resolve());
-    expect(allows(session, { permission: "brand.manage" })).toBe(false);
+    expect(allows(session, { permission: Permission.BrandManage })).toBe(false);
     expect(
       await authorizedPrefetch(
         session,
-        { permission: "brand.manage" },
+        { permission: Permission.BrandManage },
         prefetch,
       ),
     ).toBe(false);
@@ -25,7 +26,7 @@ describe("authorization never expands", () => {
       await authorizedPrefetch(
         session,
         {
-          permission: "brand.read",
+          permission: Permission.BrandRead,
           scope: { type: "BRAND", resourceId: "b2" },
         },
         prefetch,

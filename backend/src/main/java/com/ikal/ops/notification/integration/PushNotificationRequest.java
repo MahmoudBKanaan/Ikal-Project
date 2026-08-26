@@ -1,6 +1,7 @@
 package com.ikal.ops.notification.integration;
 
 import java.util.Objects;
+import java.util.Map;
 import java.util.UUID;
 
 /** Provider-neutral push request; the destination is ephemeral and is not persisted here. */
@@ -9,7 +10,8 @@ public record PushNotificationRequest(
         UUID recipientUserId,
         String destination,
         String title,
-        String message) {
+        String message,
+        Map<String, String> data) {
 
     public PushNotificationRequest {
         Objects.requireNonNull(notificationId, "notificationId is required");
@@ -17,6 +19,12 @@ public record PushNotificationRequest(
         destination = requireDestination(destination);
         title = requireText(title, "title", 255);
         message = requireText(message, "message", 4096);
+        data = data == null ? Map.of() : Map.copyOf(data);
+    }
+
+    public PushNotificationRequest(UUID notificationId, UUID recipientUserId,
+            String destination, String title, String message) {
+        this(notificationId, recipientUserId, destination, title, message, Map.of());
     }
 
     private static String requireDestination(String value) {

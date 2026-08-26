@@ -10,6 +10,9 @@ spring:
     url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:ikal_ops}
     username: ${DB_USER:ikal}
     password: ${DB_PASSWORD:ikal_dev_password}
+  mail:
+    host: ${SMTP_HOST:localhost}
+    port: ${SMTP_PORT:1025}
   flyway:
     enabled: true
     locations: classpath:db/migration
@@ -60,6 +63,8 @@ ikal:
       access-token-ttl: PT15M
     password-reset:
       disclose-token-locally: true
+      email-delivery-enabled: true
+      email-from: ${PASSWORD_RESET_EMAIL_FROM:no-reply@ikal.test}
     local-otp:
       disclose-code-locally: true
     mfa:
@@ -90,3 +95,5 @@ ikal:
     dev-scanner:
       enabled: ${DEV_SCANNER_ENABLED:true}
       default-outcome: ${DEV_SCANNER_DEFAULT_OUTCOME:AUTO}
+  content:
+    seed-legal-documents: true

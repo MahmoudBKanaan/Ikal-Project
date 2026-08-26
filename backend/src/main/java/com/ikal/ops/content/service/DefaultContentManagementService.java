@@ -7,7 +7,9 @@ import com.ikal.ops.content.domain.Banner;
 import com.ikal.ops.content.domain.ContentBlock;
 import com.ikal.ops.content.domain.ContentBlockType;
 import com.ikal.ops.content.domain.FAQ;
+import com.ikal.ops.common.domain.BaseEntity;
 import com.ikal.ops.content.domain.LegalDocument;
+import com.ikal.ops.content.domain.LegalDocumentStatus;
 import com.ikal.ops.content.domain.LegalDocumentType;
 import com.ikal.ops.content.domain.Page;
 import com.ikal.ops.content.domain.PageStatus;
@@ -21,6 +23,7 @@ import com.ikal.ops.security.CurrentUser;
 import com.ikal.ops.security.PermissionService;
 import com.ikal.ops.security.RequiredScope;
 import java.time.Clock;
+import jakarta.persistence.OptimisticLockException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -67,14 +70,14 @@ public class DefaultContentManagementService implements ContentManagementService
     @Override
     @Transactional(readOnly = true)
     public List<Page> listPages(CurrentUser user) {
-        authorize(user);
+        authorizeRead(user);
         return List.copyOf(pages.findAllByDeletedAtIsNullOrderBySlugAsc());
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<Page> listPages(String query, CurrentUser user) {
-        authorize(user);
+        authorizeRead(user);
         String searchQuery = query == null || query.isBlank() ? null : query.trim();
         return List.copyOf(pages.searchAccessible(searchQuery));
     }
@@ -92,9 +95,11 @@ public class DefaultContentManagementService implements ContentManagementService
     }
 
     @Override @Transactional
-    public Page updatePage(UUID id, String slug, String titleEn, String titleAr, PageType type, CurrentUser user) {
+    public Page updatePage(UUID id, String slug, String titleEn, String titleAr, PageType type, Long expectedVersion,
+            CurrentUser user) {
         CurrentUser actor = authorize(user);
         Page page = loadPage(id);
+        requireFresh(page, expectedVersion);
         String normalizedSlug = Page.normalizeSlug(slug);
         pages.findBySlugAndDeletedAtIsNull(normalizedSlug)
                 .filter(other -> !other.getId().equals(page.getId()))
@@ -120,6 +125,46 @@ public class DefaultContentManagementService implements ContentManagementService
         return saved;
     }
 
+    @Override
+    @Transactional
+    public Page unpublishPage(UUID id, CurrentUser user) {
+        CurrentUser actor = authorize(user);
+        Page page = loadPage(id);
+        page.moveToDraft();
+        Page saved = pages.save(page);
+        audit(actor, null, "content.page.unpublished", "PAGE", saved.getId());
+        return saved;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ContentBlock> listBlocks(UUID pageId, CurrentUser user) {
+        authorizeRead(user);
+        loadPage(pageId);
+        return List.copyOf(blocks.findAllByPageIdAndDeletedAtIsNullOrderBySortOrderAsc(pageId));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Banner> listBanners(CurrentUser user) {
+        authorizeRead(user);
+        return List.copyOf(banners.findAllByDeletedAtIsNullOrderByCreatedAtDesc());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<FAQ> listFaqs(CurrentUser user) {
+        authorizeRead(user);
+        return List.copyOf(faqs.findAllByDeletedAtIsNullOrderBySortOrderAsc());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<LegalDocument> listLegalDocuments(CurrentUser user) {
+        authorizeRead(user);
+        return List.copyOf(legalDocuments.findAllByDeletedAtIsNullOrderByCreatedAtDesc());
+    }
+
     @Override @Transactional
     public ContentBlock createContentBlock(UUID pageId, String key, String contentEn, String contentAr,
             ContentBlockType type, Integer sortOrder, CurrentUser user) {
@@ -138,9 +183,10 @@ public class DefaultContentManagementService implements ContentManagementService
 
     @Override @Transactional
     public ContentBlock updateContentBlock(UUID id, String key, String contentEn, String contentAr,
-            ContentBlockType type, Integer sortOrder, CurrentUser user) {
+            ContentBlockType type, Integer sortOrder, Long expectedVersion, CurrentUser user) {
         CurrentUser actor = authorize(user);
         ContentBlock block = loadBlock(id);
+        requireFresh(block, expectedVersion);
         loadPage(block.getPageId());
         String normalizedKey = requireBlockKey(key);
         blocks.findByPageIdAndBlockKeyAndDeletedAtIsNull(block.getPageId(), normalizedKey)
@@ -165,10 +211,11 @@ public class DefaultContentManagementService implements ContentManagementService
 
     @Override @Transactional
     public Banner updateBanner(UUID id, UUID brandId, String titleEn, String titleAr,
-            String imageFileId, String targetUrl, CurrentUser user) {
+            String imageFileId, String targetUrl, Long expectedVersion, CurrentUser user) {
         CurrentUser actor = authorize(user);
         Banner banner = banners.findByIdAndDeletedAtIsNull(requireId(id))
                 .orElseThrow(() -> notFound("banner"));
+        requireFresh(banner, expectedVersion);
         banner.update(brandId, titleEn, titleAr, imageFileId, targetUrl);
         Banner saved = banners.save(banner);
         audit(actor, brandId, "content.banner.updated", "BANNER", saved.getId());
@@ -186,9 +233,10 @@ public class DefaultContentManagementService implements ContentManagementService
 
     @Override @Transactional
     public FAQ updateFaq(UUID id, String questionEn, String questionAr, String answerEn, String answerAr,
-            Integer sortOrder, CurrentUser user) {
+            Integer sortOrder, Long expectedVersion, CurrentUser user) {
         CurrentUser actor = authorize(user);
         FAQ faq = faqs.findByIdAndDeletedAtIsNull(requireId(id)).orElseThrow(() -> notFound("faq"));
+        requireFresh(faq, expectedVersion);
         faq.update(questionEn, questionAr, answerEn, answerAr);
         faq.changeSortOrder(sortOrder);
         FAQ saved = faqs.save(faq);
@@ -212,10 +260,15 @@ public class DefaultContentManagementService implements ContentManagementService
 
     @Override @Transactional
     public LegalDocument updateLegalDocument(UUID id, String version, String titleEn, String titleAr,
-            String bodyEn, String bodyAr, CurrentUser user) {
+            String bodyEn, String bodyAr, Long expectedVersion, CurrentUser user) {
         CurrentUser actor = authorize(user);
         LegalDocument document = legalDocuments.findByIdAndDeletedAtIsNull(requireId(id))
                 .orElseThrow(() -> notFound("legal_document"));
+        requireFresh(document, expectedVersion);
+        if (document.getStatus() != LegalDocumentStatus.DRAFT) {
+            throw new IllegalStateException(
+                    "published legal document versions are immutable; create a new version");
+        }
         String previousVersion = document.getDocumentVersion();
         String previousTitleEn = document.getTitleEn();
         String previousTitleAr = document.getTitleAr();
@@ -241,6 +294,24 @@ public class DefaultContentManagementService implements ContentManagementService
         CurrentUser actor = Objects.requireNonNull(user, "user is required");
         permissions.require(actor, CONTENT_MANAGE, RequiredScope.ikalCompany(actor.ikalCompanyId()));
         return actor;
+    }
+
+    private CurrentUser authorizeRead(CurrentUser user) {
+        CurrentUser actor = Objects.requireNonNull(user, "user is required");
+        permissions.requireAny(actor,
+                List.of(CONTENT_MANAGE, "content.publish", "content.preview", "content.read", "legal.publish"),
+                RequiredScope.ikalCompany(actor.ikalCompanyId()));
+        return actor;
+    }
+
+    private static void requireFresh(BaseEntity entity, Long expectedVersion) {
+        if (expectedVersion == null) {
+            return;
+        }
+        long current = entity.getVersion() == null ? 0L : entity.getVersion();
+        if (current != expectedVersion) {
+            throw new OptimisticLockException("Content version is stale");
+        }
     }
 
     private Page loadPage(UUID id) {

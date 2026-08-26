@@ -28,7 +28,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.security.access.AccessDeniedException;
 
 @Tag("unit")
 @ExtendWith(MockitoExtension.class)
@@ -100,14 +99,11 @@ class EmployeeDetailServiceTest {
         UUID legalEntityId = UUID.randomUUID();
         Employee employee = employee(companyId, legalEntityId, null);
         CurrentUser actor = actor(companyId, Set.of());
-        RequiredScope scope = RequiredScope.legalEntity(legalEntityId);
         when(employees.findByIdAndIkalCompanyIdAndDeletedAtIsNull(employee.getId(), companyId))
                 .thenReturn(Optional.of(employee));
-        org.mockito.Mockito.doThrow(new AccessDeniedException("denied"))
-                .when(permissions).require(actor, "hr.employee.sensitive.read", scope);
-
         assertThatThrownBy(() -> service().get(employee.getId(), actor))
-                .isInstanceOf(AccessDeniedException.class);
+                .isInstanceOf(NotFoundOrAccessDeniedException.class)
+                .hasMessage("employee.not_found_or_access_denied");
         verify(audit, never()).recordEmployeeSensitiveDataRead(
                 org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(),
                 org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
@@ -122,8 +118,8 @@ class EmployeeDetailServiceTest {
                 .thenReturn(Optional.of(employee));
 
         assertThatThrownBy(() -> service().get(employee.getId(), actor))
-                .isInstanceOf(AccessDeniedException.class)
-                .hasMessage("employee sensitive details require legal-entity or brand scope");
+                .isInstanceOf(NotFoundOrAccessDeniedException.class)
+                .hasMessage("employee.not_found_or_access_denied");
 
         verify(permissions, never()).hasPermission(
                 org.mockito.ArgumentMatchers.any(),

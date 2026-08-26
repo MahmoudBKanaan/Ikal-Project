@@ -4,6 +4,7 @@ import com.ikal.ops.audit.AuditCommand;
 import com.ikal.ops.audit.AuditService;
 import com.ikal.ops.brand.domain.Brand;
 import com.ikal.ops.brand.repository.BrandRepository;
+import com.ikal.ops.common.exception.NotFoundOrAccessDeniedException;
 import com.ikal.ops.menu.domain.Menu;
 import com.ikal.ops.menu.domain.MenuStatus;
 import com.ikal.ops.menu.dto.CreateMenuCommand;
@@ -18,6 +19,7 @@ import com.ikal.ops.security.RequiredScope;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
+import jakarta.persistence.OptimisticLockException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -69,6 +71,7 @@ public class DefaultMenuManagementService implements MenuManagementService {
         Brand brand = loadBrand(menu.getBrandId());
         requireCompany(brand, requiredUser);
         requireManage(requiredUser, brand);
+        requireVersion(menu, command.version());
 
         menu.rename(command.nameEn(), command.nameAr());
         Menu saved = menuRepository.save(menu);
@@ -78,14 +81,14 @@ public class DefaultMenuManagementService implements MenuManagementService {
 
     @Override
     @Transactional
-    public MenuResponse activateMenu(UUID id, CurrentUser user) {
-        return changeStatus(id, null, true, user);
+    public MenuResponse activateMenu(UUID id, Long version, CurrentUser user) {
+        return changeStatus(id, null, version, true, user);
     }
 
     @Override
     @Transactional
-    public MenuResponse deactivateMenu(UUID id, String reason, CurrentUser user) {
-        return changeStatus(id, reason, false, user);
+    public MenuResponse deactivateMenu(UUID id, String reason, Long version, CurrentUser user) {
+        return changeStatus(id, reason, version, false, user);
     }
 
     @Override
@@ -111,12 +114,14 @@ public class DefaultMenuManagementService implements MenuManagementService {
                 brand.getId(), query.status(), optionalText(query.query())));
     }
 
-    private MenuResponse changeStatus(UUID id, String reason, boolean activate, CurrentUser user) {
+    private MenuResponse changeStatus(
+            UUID id, String reason, Long version, boolean activate, CurrentUser user) {
         CurrentUser requiredUser = requireUser(user);
         Menu menu = loadMenu(id);
         Brand brand = loadBrand(menu.getBrandId());
         requireCompany(brand, requiredUser);
         requireManage(requiredUser, brand);
+        requireVersion(menu, version);
         MenuStatus before = menu.getStatus();
         if (activate) {
             menu.activate();
@@ -134,7 +139,7 @@ public class DefaultMenuManagementService implements MenuManagementService {
     private Menu loadMenu(UUID id) {
         Objects.requireNonNull(id, "id is required");
         return menuRepository.findAccessibleById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Menu not found"));
+                .orElseThrow(() -> NotFoundOrAccessDeniedException.forResource("menu"));
     }
 
     private Brand loadBrand(UUID id) {
@@ -144,24 +149,33 @@ public class DefaultMenuManagementService implements MenuManagementService {
     }
 
     private void requireRead(CurrentUser user, Brand brand) {
-        if (permissionService.hasPermission(
-                user, MENU_READ, RequiredScope.ikalCompany(brand.getIkalCompanyId()))) {
-            return;
+        if (!hasScope(user, MENU_READ, brand)) {
+            throw NotFoundOrAccessDeniedException.forResource("menu");
         }
-        permissionService.require(user, MENU_READ, RequiredScope.brand(brand.getId()));
     }
 
     private void requireManage(CurrentUser user, Brand brand) {
-        if (permissionService.hasPermission(
-                user, MENU_MANAGE, RequiredScope.ikalCompany(brand.getIkalCompanyId()))) {
-            return;
+        if (!hasScope(user, MENU_MANAGE, brand)) {
+            throw NotFoundOrAccessDeniedException.forResource("menu");
         }
-        permissionService.require(user, MENU_MANAGE, RequiredScope.brand(brand.getId()));
+    }
+
+    private boolean hasScope(CurrentUser user, String permission, Brand brand) {
+        return permissionService.hasPermission(
+                        user, permission, RequiredScope.ikalCompany(brand.getIkalCompanyId()))
+                || permissionService.hasPermission(
+                        user, permission, RequiredScope.brand(brand.getId()));
     }
 
     private static void requireCompany(Brand brand, CurrentUser user) {
         if (!brand.belongsToIkalCompany(user.ikalCompanyId()) && !user.isCeo()) {
-            throw new IllegalArgumentException("Brand not found");
+            throw NotFoundOrAccessDeniedException.forResource("menu");
+        }
+    }
+
+    private static void requireVersion(Menu menu, Long expected) {
+        if (!Objects.equals(menu.getVersion(), expected)) {
+            throw new OptimisticLockException("Menu version is stale");
         }
     }
 

@@ -25,6 +25,18 @@ public interface FileAssetRepository extends JpaRepository<FileAsset, UUID> {
             @Param("id") UUID id,
             @Param("ikalCompanyId") UUID ikalCompanyId);
 
+    Optional<FileAsset> findByStorageKey(String storageKey);
+
+    @Query("""
+            select file from FileAsset file
+            where file.ikalCompanyId = :ikalCompanyId
+              and file.deletedAt is null
+              and file.id in :ids
+            """)
+    List<FileAsset> findAccessibleByIdsAndIkalCompanyId(
+            @Param("ids") java.util.Collection<UUID> ids,
+            @Param("ikalCompanyId") UUID ikalCompanyId);
+
     @Query("""
             select file from FileAsset file
             where file.ikalCompanyId = :ikalCompanyId

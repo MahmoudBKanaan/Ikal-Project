@@ -22,7 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 /** Sole transactional boundary for permissioned, audited job-application status changes. */
 @Service
 public class JobApplicationStatusChangeService {
-    public static final String MANAGE_PERMISSION = "recruitment.manage";
+    public static final String MANAGE_PERMISSION = "recruitment.application.manage";
 
     private final JobApplicationRepository applications;
     private final PermissionService permissions;

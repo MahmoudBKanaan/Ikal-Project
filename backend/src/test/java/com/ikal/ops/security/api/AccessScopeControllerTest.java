@@ -76,4 +76,33 @@ class AccessScopeControllerTest {
         assertThat(authorization).isNotNull();
         assertThat(authorization.value()).isEqualTo("hasAuthority('security.scope.read')");
     }
+
+    @Test
+    void readsCanonicalScopeDetailThroughVersionedManagementEndpoint() throws Exception {
+        UUID id = UUID.randomUUID();
+        UUID scopeId = UUID.randomUUID();
+        when(scopes.get(id, actor)).thenReturn(new AccessScopeResponse(
+                id, actor.ikalCompanyId(), ScopeType.BRAND, scopeId,
+                "Luqma", "لقمة"));
+
+        mvc.perform(get("/api/v1/security/scopes/{id}", id))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.id").value(id.toString()))
+                .andExpect(jsonPath("$.data.scopeType").value("BRAND"))
+                .andExpect(jsonPath("$.data.scopeId").value(scopeId.toString()))
+                .andExpect(jsonPath("$.data.nameEn").value("Luqma"));
+
+        verify(scopes).get(id, actor);
+    }
+
+    @Test
+    void detailEndpointDeclaresRequiredReadPermission() throws Exception {
+        PreAuthorize authorization = AccessScopeController.class
+                .getMethod("getScope", UUID.class, CurrentUser.class)
+                .getAnnotation(PreAuthorize.class);
+
+        assertThat(authorization).isNotNull();
+        assertThat(authorization.value()).isEqualTo("hasAuthority('security.scope.read')");
+    }
 }

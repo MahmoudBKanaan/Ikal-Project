@@ -72,6 +72,11 @@ class DefaultContentManagementServiceTest {
     void deniedContentPermissionStopsReadsAndMutationsBeforeRepositoryAccess() {
         RequiredScope companyScope = RequiredScope.ikalCompany(companyId);
         doThrow(new AccessDeniedException("denied"))
+                .when(permissions).requireAny(user,
+                        List.of("content.manage", "content.publish", "content.preview", "content.read",
+                                "legal.publish"),
+                        companyScope);
+        doThrow(new AccessDeniedException("denied"))
                 .when(permissions).require(user, "content.manage", companyScope);
 
         assertThatThrownBy(() -> service.listPages(user))
@@ -80,8 +85,11 @@ class DefaultContentManagementServiceTest {
                         "about", "About", "من نحن", PageType.ABOUT, user))
                 .isInstanceOf(AccessDeniedException.class);
 
-        verify(permissions, org.mockito.Mockito.times(2))
-                .require(user, "content.manage", companyScope);
+        verify(permissions).requireAny(user,
+                List.of("content.manage", "content.publish", "content.preview", "content.read",
+                        "legal.publish"),
+                companyScope);
+        verify(permissions).require(user, "content.manage", companyScope);
         verifyNoInteractions(pages, blocks, banners, faqs, legalDocuments, audits);
     }
 
@@ -92,7 +100,10 @@ class DefaultContentManagementServiceTest {
 
         assertThat(service.listPages(user)).containsExactly(page);
 
-        verify(permissions).require(user, "content.manage", RequiredScope.ikalCompany(companyId));
+        verify(permissions).requireAny(user,
+                List.of("content.manage", "content.publish", "content.preview", "content.read",
+                        "legal.publish"),
+                RequiredScope.ikalCompany(companyId));
         verify(pages).findAllByDeletedAtIsNullOrderBySlugAsc();
     }
 
@@ -103,7 +114,10 @@ class DefaultContentManagementServiceTest {
 
         assertThat(service.listPages("  من نحن  ", user)).containsExactly(page);
 
-        verify(permissions).require(user, "content.manage", RequiredScope.ikalCompany(companyId));
+        verify(permissions).requireAny(user,
+                List.of("content.manage", "content.publish", "content.preview", "content.read",
+                        "legal.publish"),
+                RequiredScope.ikalCompany(companyId));
         verify(pages).searchAccessible("من نحن");
     }
 
@@ -313,6 +327,39 @@ class DefaultContentManagementServiceTest {
 
         verify(audits, never()).recordLegalDocumentChanged(
                 any(), any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void refusesUpdatesToPublishedLegalDocumentVersions() throws Exception {
+        UUID id = UUID.randomUUID();
+        LegalDocument document = withId(new LegalDocument(
+                LegalDocumentType.PRIVACY_POLICY, "1.0", "Privacy", "الخصوصية",
+                "<p>Old</p>", "<p>قديم</p>"), id);
+        document.publish(Instant.parse("2026-07-14T12:00:00Z"));
+        when(legalDocuments.findByIdAndDeletedAtIsNull(id)).thenReturn(Optional.of(document));
+
+        assertThatThrownBy(() -> service.updateLegalDocument(id, "1.0", "Updated", "الخصوصية",
+                        "<p>Old</p>", "<p>قديم</p>", user))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("immutable");
+        verify(legalDocuments, never()).save(any(LegalDocument.class));
+        verifyNoInteractions(audits);
+    }
+
+    @Test
+    void stalePageVersionDoesNotMutate() throws Exception {
+        UUID pageId = UUID.randomUUID();
+        Page page = withId(new Page("about", "About", "من نحن", PageType.ABOUT), pageId);
+        Field version = com.ikal.ops.common.domain.BaseEntity.class.getDeclaredField("version");
+        version.setAccessible(true);
+        version.set(page, 4L);
+        when(pages.findByIdAndDeletedAtIsNull(pageId)).thenReturn(Optional.of(page));
+
+        assertThatThrownBy(() -> service.updatePage(pageId, "about", "About", "من نحن",
+                        PageType.ABOUT, 3L, user))
+                .isInstanceOf(jakarta.persistence.OptimisticLockException.class)
+                .hasMessageContaining("stale");
+        verify(pages, never()).save(page);
     }
 
     @Test

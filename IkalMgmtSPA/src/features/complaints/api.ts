@@ -1,8 +1,13 @@
 import type { ApiLocale } from "@shared/api/contracts/api-response";
+import {
+  generatedOperationPath,
+  type GeneratedOperationId,
+} from "@shared/api/adapters/generated-operations";
 import type { HttpTransport } from "@shared/api/client/transport";
 import { apiRequest } from "@shared/api/client/request";
 import {
   adaptComplaintQueuePage,
+  adaptComplaintDetail,
   adaptComplaintSummary,
   type ComplaintQueueFilters,
 } from "./model";
@@ -24,7 +29,7 @@ export class ComplaintsClient {
     if (filters.assignedTo) query.set("assignedTo", filters.assignedTo);
     return this.transport.request({
       operationKey: "complaints.search",
-      path: `/api/v1/complaints?${query.toString()}`,
+      path: generatedOperationPath("search_2", { query }),
       locale: this.locale(),
       parseData: adaptComplaintQueuePage,
       retryMode: "safe-read",
@@ -35,18 +40,30 @@ export class ComplaintsClient {
   loadDetail(id: string, signal?: AbortSignal) {
     return this.transport.request({
       operationKey: "complaints.detail",
-      path: `/api/v1/complaints/${encodeURIComponent(id)}`,
+      path: generatedOperationPath("get_7", { path: { id } }),
       locale: this.locale(),
-      parseData: adaptComplaintSummary,
+      parseData: adaptComplaintDetail,
       retryMode: "safe-read",
       ...(signal ? { signal } : {}),
+    });
+  }
+
+  requestAttachmentDownload(complaintId: string, attachmentId: string) {
+    return this.transport.request({
+      operationKey: "complaints.attachment.download",
+      path: generatedOperationPath("createDownloadUrl", {
+        path: { complaintId, attachmentId },
+      }),
+      locale: this.locale(),
+      parseData: parseDownloadGrant,
+      retryMode: "safe-read",
     });
   }
 
   reply(id: string, body: string, customerVisible: boolean) {
     return this.transport.request({
       operationKey: "complaints.reply",
-      path: `/api/v1/complaints/${encodeURIComponent(id)}/reply`,
+      path: generatedOperationPath("reply", { path: { id } }),
       locale: this.locale(),
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -59,7 +76,7 @@ export class ComplaintsClient {
   close(id: string, reason: string) {
     return this.transport.request({
       operationKey: "complaints.close",
-      path: `/api/v1/complaints/${encodeURIComponent(id)}/close`,
+      path: generatedOperationPath("close", { path: { id } }),
       locale: this.locale(),
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -103,7 +120,7 @@ export async function loadComplaints(
   return (
     await apiRequest({
       operationKey: "complaints.search",
-      path: `/api/v1/complaints?${query.toString()}`,
+      path: generatedOperationPath("search_2", { query }),
       locale,
       parseData: adaptComplaintQueuePage,
       retryMode: "safe-read",
@@ -120,13 +137,56 @@ export async function loadComplaintDetail(
   return (
     await apiRequest({
       operationKey: "complaints.detail",
-      path: `/api/v1/complaints/${encodeURIComponent(complaintId)}`,
+      path: generatedOperationPath("get_7", { path: { id: complaintId } }),
       locale,
-      parseData: adaptComplaintSummary,
+      parseData: adaptComplaintDetail,
       retryMode: "safe-read",
       ...(signal === undefined ? {} : { signal }),
     })
   ).data;
+}
+
+export async function requestComplaintAttachmentDownload(
+  locale: ApiLocale,
+  complaintId: string,
+  attachmentId: string,
+) {
+  return (
+    await apiRequest({
+      operationKey: "complaints.attachment.download",
+      path: generatedOperationPath("createDownloadUrl", {
+        path: { complaintId, attachmentId },
+      }),
+      locale,
+      parseData: parseDownloadGrant,
+      retryMode: "safe-read",
+    })
+  ).data;
+}
+
+function parseDownloadGrant(value: unknown) {
+  if (typeof value !== "object" || value === null) {
+    throw new Error("Invalid attachment download grant");
+  }
+  const source = value as Record<string, unknown>;
+  if (
+    typeof source["downloadUrl"] !== "string" ||
+    typeof source["expiresAt"] !== "string"
+  ) {
+    throw new Error("Invalid attachment download grant");
+  }
+  const url = new URL(source["downloadUrl"]);
+  if (
+    !["http:", "https:"].includes(url.protocol) ||
+    url.username ||
+    url.password
+  ) {
+    throw new Error("Invalid attachment download URL");
+  }
+  return Object.freeze({
+    downloadUrl: url.toString(),
+    expiresAt: source["expiresAt"],
+  });
 }
 
 export type ComplaintMutation =
@@ -138,7 +198,7 @@ export type ComplaintMutation =
   | { readonly action: "assign"; readonly assigneeUserId: string }
   | { readonly action: "unassign" }
   | {
-      readonly action: "resolve" | "reject" | "close";
+      readonly action: "resolve" | "reject" | "close" | "reopen";
       readonly reason: string;
     };
 
@@ -151,7 +211,7 @@ export async function mutateComplaint(
     return (
       await apiRequest({
         operationKey: "complaints.reply",
-        path: `/api/v1/complaints/${encodeURIComponent(complaintId)}/reply`,
+        path: generatedOperationPath("reply", { path: { id: complaintId } }),
         locale,
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -164,6 +224,32 @@ export async function mutateComplaint(
       })
     ).data;
   }
+  if (mutation.action === "reopen") {
+    return (
+      await apiRequest({
+        operationKey: "complaints.reopen",
+        path: generatedOperationPath("reopen", {
+          path: { id: complaintId },
+        }),
+        locale,
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reason: mutation.reason }),
+        parseData: adaptComplaintSummary,
+        retryMode: "none",
+      })
+    ).data;
+  }
+  const complaintMutationOperation = {
+    assign: "assign",
+    close: "close",
+    reject: "reject",
+    resolve: "resolve",
+    unassign: "unassign",
+  } as const satisfies Record<
+    Exclude<ComplaintMutation["action"], "reply" | "reopen">,
+    GeneratedOperationId
+  >;
   const body =
     mutation.action === "assign"
       ? { assigneeUserId: mutation.assigneeUserId }
@@ -173,7 +259,10 @@ export async function mutateComplaint(
   return (
     await apiRequest({
       operationKey: `complaints.${mutation.action}`,
-      path: `/api/v1/complaints/${encodeURIComponent(complaintId)}/${mutation.action}`,
+      path: generatedOperationPath(
+        complaintMutationOperation[mutation.action],
+        { path: { id: complaintId } },
+      ),
       locale,
       method: "POST",
       ...(body === undefined

@@ -1,3 +1,5 @@
+import { jobTypeLabel } from './job-type-label';
+
 import type { PublicJobResponse } from '@shared/api/generated/types.gen';
 
 /** Client page size for load-more of an already-fetched list (no API page/size). */
@@ -27,18 +29,11 @@ function firstNonEmpty(...values: (string | undefined)[]): string | undefined {
   return undefined;
 }
 
-function formatJobType(jobType: PublicJobResponse['jobType']): string | undefined {
-  return jobType?.replaceAll('_', ' ').toLowerCase();
-}
-
 /**
  * Optional fields may appear if the backend expands the projection without regen.
  * Never invent location/brand; only read known optional keys if strings.
  */
-function readOptionalLabel(
-  job: PublicJobResponse,
-  keys: readonly string[],
-): string | undefined {
+function readOptionalLabel(job: PublicJobResponse, keys: readonly string[]): string | undefined {
   const record = job as PublicJobResponse & Record<string, unknown>;
   for (const key of keys) {
     const value = record[key];
@@ -47,7 +42,10 @@ function readOptionalLabel(
   return undefined;
 }
 
-export function toCareersJobListItem(job: PublicJobResponse): CareersJobListItem | null {
+export function toCareersJobListItem(
+  job: PublicJobResponse,
+  locale = 'en',
+): CareersJobListItem | null {
   const id = job.id?.trim();
   const title = firstNonEmpty(job.title);
   if (!id || !title) return null;
@@ -58,7 +56,7 @@ export function toCareersJobListItem(job: PublicJobResponse): CareersJobListItem
     title,
     summary: firstNonEmpty(job.description),
     jobType: job.jobType,
-    jobTypeLabel: formatJobType(job.jobType),
+    jobTypeLabel: jobTypeLabel(job.jobType, locale),
     locationLabel: readOptionalLabel(job, ['locationLabel', 'location', 'city']),
     contextLabel: readOptionalLabel(job, ['brandName', 'context', 'department']),
     publishedAt: job.publishedAt,
@@ -69,10 +67,11 @@ export function toCareersJobListItem(job: PublicJobResponse): CareersJobListItem
 /** Q-003: map server list as active published jobs (backend owns publication). */
 export function buildCareersJobList(
   jobs: readonly PublicJobResponse[],
+  locale = 'en',
 ): readonly CareersJobListItem[] {
   const items: CareersJobListItem[] = [];
   for (const job of jobs) {
-    const item = toCareersJobListItem(job);
+    const item = toCareersJobListItem(job, locale);
     if (item) items.push(item);
   }
   return items;
@@ -105,6 +104,51 @@ export function filterJobsByType(
 ): CareersJobListItem[] {
   if (!jobType) return [...items];
   return items.filter((item) => item.jobType === jobType);
+}
+
+/**
+ * Locale-tolerant search normalization for partial job matching.
+ * Arabic marks/tatweel and common alef/ya variants must not prevent a match.
+ */
+export function normalizeCareersSearchText(value: string): string {
+  return value
+    .normalize('NFKD')
+    .replaceAll(/\p{M}/gu, '')
+    .replaceAll('\u0640', '')
+    .replaceAll(/[إأآٱ]/gu, 'ا')
+    .replaceAll('ى', 'ي')
+    .replaceAll('ؤ', 'و')
+    .replaceAll('ئ', 'ي')
+    .replaceAll('ة', 'ه')
+    .toLocaleLowerCase()
+    .replaceAll(/\s+/gu, ' ')
+    .trim();
+}
+
+/** Partial, case-insensitive keyword matching across published job copy. */
+export function filterJobsByQuery(
+  items: readonly CareersJobListItem[],
+  query: string | undefined,
+): CareersJobListItem[] {
+  const normalizedQuery = normalizeCareersSearchText(query ?? '');
+  if (!normalizedQuery) return [...items];
+  const terms = normalizedQuery.split(' ');
+
+  return items.filter((item) => {
+    const searchableText = normalizeCareersSearchText(
+      [
+        item.title,
+        item.summary,
+        item.job.requirements,
+        item.jobTypeLabel,
+        item.locationLabel,
+        item.contextLabel,
+      ]
+        .filter(Boolean)
+        .join(' '),
+    );
+    return terms.every((term) => searchableText.includes(term));
+  });
 }
 
 export function paginateJobs(

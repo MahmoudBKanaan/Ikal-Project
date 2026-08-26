@@ -12,6 +12,8 @@ export type CheckboxProps = Omit<
   label: ReactNode;
   description?: ReactNode;
   errorText?: string;
+  /** Use when label content includes a link or another interactive element. */
+  interactiveLabel?: boolean;
 };
 
 /** Explicitly labelled checkbox for consents and binary choices (M-008). */
@@ -21,6 +23,7 @@ export function Checkbox({
   disabled,
   errorText,
   id,
+  interactiveLabel = false,
   label,
   ...inputProps
 }: CheckboxProps) {
@@ -28,6 +31,7 @@ export function Checkbox({
   const controlId = id ?? generatedId;
   const descriptionId = description ? `${controlId}-description` : undefined;
   const errorId = errorText ? `${controlId}-error` : undefined;
+  const labelId = interactiveLabel ? `${controlId}-label` : undefined;
   const describedBy = [errorId, descriptionId].filter(Boolean).join(' ') || undefined;
 
   return (
@@ -35,19 +39,36 @@ export function Checkbox({
       className={classNames('m3-checkbox', errorText && 'm3-checkbox--invalid', className)}
       data-disabled={disabled ? true : undefined}
     >
-      <div className="m3-checkbox__row">
+      <div
+        className="m3-checkbox__row"
+        onClick={(event) => {
+          if (!interactiveLabel || disabled) return;
+          const target = event.target;
+          if (target instanceof Element && target.closest('a, button, input, select, textarea')) {
+            return;
+          }
+          event.currentTarget.querySelector<HTMLInputElement>('input')?.click();
+        }}
+      >
         <input
           {...inputProps}
           aria-describedby={describedBy}
           aria-invalid={errorText ? true : undefined}
+          aria-labelledby={labelId}
           className="m3-checkbox__input"
           disabled={disabled}
           id={controlId}
           type="checkbox"
         />
-        <label className="m3-checkbox__label" htmlFor={controlId}>
-          {label}
-        </label>
+        {interactiveLabel ? (
+          <div className="m3-checkbox__label" id={labelId}>
+            {label}
+          </div>
+        ) : (
+          <label className="m3-checkbox__label" htmlFor={controlId}>
+            {label}
+          </label>
+        )}
       </div>
       {description ? (
         <p className="m3-checkbox__description" id={descriptionId}>

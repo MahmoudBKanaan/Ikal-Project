@@ -1,12 +1,12 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { JobApplicationRoute } from './JobApplicationRoute';
 
 import type { PublicJobResponse } from '@shared/api/generated/types.gen';
 import type { PublicApiResult } from '@shared/api/public-result';
-import type { ReactNode } from 'react';
+import type { AnchorHTMLAttributes, ReactNode } from 'react';
 
 const jobState = vi.hoisted(() => ({
   jobId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1',
@@ -20,8 +20,17 @@ vi.mock('@tanstack/react-router', () => ({
   getRouteApi: () => ({
     useParams: () => ({ jobId: jobState.jobId }),
   }),
-  Link: ({ children, to }: { children: ReactNode; to: string }) => (
-    <a href={typeof to === 'string' ? to : '/'}>{children}</a>
+  Link: ({
+    children,
+    to,
+    ...rest
+  }: Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href'> & {
+    children: ReactNode;
+    to: string;
+  }) => (
+    <a {...rest} href={typeof to === 'string' ? to : '/'}>
+      {children}
+    </a>
   ),
   useRouter: () => ({ history: { canGoBack: () => false, back: vi.fn() } }),
 }));
@@ -43,7 +52,7 @@ vi.mock('@entities/legal-document/use-public-legal-document', () => ({
         type: 'APPLICANT_PRIVACY_NOTICE',
         title: 'Applicant Privacy Notice',
         version: '1.0',
-        body: 'Published applicant privacy body for local SPA tests.',
+        body: '<h2>Applicant data</h2><p>Published applicant privacy body for local SPA tests.</p><script>alert(1)</script>',
         publishedAt: '2026-06-01T00:00:00Z',
       },
       meta: {
@@ -117,16 +126,26 @@ describe('JobApplicationRoute S-001–S-007', () => {
     renderApply();
 
     expect(screen.getByTestId('application-step-personal')).toBeInTheDocument();
+    expect(screen.getByTestId('application-step-personal')).toHaveClass(
+      'job-application-route__personal-details',
+    );
     await user.type(screen.getByLabelText(/full name|الاسم|nameLabel/i), 'Sara Applicant');
     await user.type(screen.getByLabelText(/email|البريد|emailLabel/i), 'sara@example.test');
     await user.type(screen.getByLabelText(/mobile|الجوال|phoneLabel/i), '+966501234567');
     await user.click(screen.getByRole('button', { name: /continue|متابعة/i }));
 
     expect(await screen.findByTestId('application-step-details')).toBeInTheDocument();
-    await user.type(screen.getByLabelText(/cover|خطاب|coverLetterLabel/i), 'I am interested.');
+    const coverLetter = screen.getByLabelText(/cover|خطاب|coverLetterLabel/i);
+    expect(coverLetter.closest('.m3-field')).toHaveClass(
+      'job-application-route__cover-letter-field',
+    );
+    await user.type(coverLetter, 'I am interested.');
     await user.click(screen.getByRole('button', { name: /continue|متابعة/i }));
 
     expect(await screen.findByTestId('application-step-review')).toBeInTheDocument();
+    expect(document.querySelector('.application-review')).toHaveClass(
+      'job-application-route__review-card',
+    );
     const primary = screen.getByTestId('application-primary-action');
     expect(primary).toBeDisabled();
 
@@ -142,8 +161,17 @@ describe('JobApplicationRoute S-001–S-007', () => {
     expect(screen.getByTestId('application-clean-cv-gate')).toBeInTheDocument();
 
     // S-018: published notice body is rendered when available.
-    expect(screen.getByTestId('applicant-privacy-body')).toHaveTextContent(
-      'Published applicant privacy body for local SPA tests.',
+    const privacyBody = screen.getByTestId('applicant-privacy-body');
+    expect(privacyBody).toHaveTextContent('Published applicant privacy body for local SPA tests.');
+    expect(privacyBody).not.toHaveTextContent('<h2>');
+    expect(
+      within(privacyBody).getByRole('heading', { level: 3, name: 'Applicant data' }),
+    ).toBeInTheDocument();
+    expect(privacyBody.querySelector('script')).not.toBeInTheDocument();
+    expect(screen.getByTestId('applicant-privacy-link')).toHaveAttribute('target', '_blank');
+    expect(screen.getByTestId('applicant-privacy-link')).toHaveAttribute(
+      'rel',
+      'noopener noreferrer',
     );
 
     // S-020: local CAPTCHA path marker when backend does not require a provider.

@@ -38,6 +38,7 @@ class MenuItemPriceTest {
 
         assertThat(price.getPrice()).isEqualByComparingTo("30.0000");
         assertThat(price.isTaxIncluded()).isFalse();
+        assertThat(price.isEffectiveOn(from.minusDays(1))).isFalse();
         assertThat(price.isEffectiveOn(from)).isTrue();
         assertThat(price.isEffectiveOn(to)).isTrue();
         assertThat(price.isEffectiveOn(to.plusDays(1))).isFalse();

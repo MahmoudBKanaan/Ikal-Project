@@ -23,14 +23,14 @@ class ContactMessageStatusTest {
         message.markInReview();
         assertThat(message.getStatus()).isEqualTo(ContactMessageStatus.IN_REVIEW);
 
-        message.resolve();
+        resolve(message);
         assertThat(message.getStatus()).isEqualTo(ContactMessageStatus.RESOLVED);
     }
 
     @Test
     void supportsDirectResolutionAndSpamClassification() {
         ContactMessage resolved = contactMessage();
-        resolved.resolve();
+        resolve(resolved);
         assertThat(resolved.getStatus()).isEqualTo(ContactMessageStatus.RESOLVED);
 
         ContactMessage spam = contactMessage();
@@ -51,14 +51,14 @@ class ContactMessageStatusTest {
     @Test
     void terminalStatusesCannotBeReopenedOrReclassified() {
         ContactMessage resolved = contactMessage();
-        resolved.resolve();
+        resolve(resolved);
         assertThatThrownBy(resolved::markInReview)
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("RESOLVED");
 
         ContactMessage spam = contactMessage();
         spam.markSpam();
-        assertThatThrownBy(spam::resolve)
+        assertThatThrownBy(() -> resolve(spam))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("SPAM");
     }
@@ -68,5 +68,10 @@ class ContactMessageStatusTest {
                 UUID.fromString("00000000-0000-0000-0000-000000000001"),
                 "Ahmed", null, "+966501234567", null, "Please contact me",
                 "/contact", null, Instant.parse("2026-07-15T08:00:00Z"));
+    }
+
+    private static void resolve(ContactMessage message) {
+        message.resolve(UUID.fromString("00000000-0000-0000-0000-000000000002"),
+                Instant.parse("2026-07-15T09:00:00Z"), "Handled by support");
     }
 }

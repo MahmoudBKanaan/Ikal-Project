@@ -50,6 +50,7 @@ export function ServiceCard({
     <Card
       className={classNames('service-card', className)}
       data-business-action={businessAction}
+      data-service-icon={icon}
       data-destination={
         destinationUnavailable
           ? 'unavailable'
@@ -61,11 +62,13 @@ export function ServiceCard({
       }
       variant="elevated"
     >
-      <div className="service-card__icon" aria-hidden="true">
-        <Icon decorative name={icon} />
+      <div className="service-card__header">
+        <div className="service-card__icon" aria-hidden="true">
+          <Icon decorative name={icon} />
+        </div>
+        <h3 className="service-card__title type-title-medium">{title}</h3>
       </div>
       <div className="service-card__body">
-        <h3 className="service-card__title type-title-medium">{title}</h3>
         {description ? (
           <p className="service-card__description type-body-medium">{description}</p>
         ) : null}

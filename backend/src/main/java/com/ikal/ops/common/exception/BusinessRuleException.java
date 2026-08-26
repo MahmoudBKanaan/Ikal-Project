@@ -103,6 +103,10 @@ public class BusinessRuleException extends RuntimeException {
         return of(BusinessRuleViolation.PAYMENT_NOT_VERIFIED);
     }
 
+    public static BusinessRuleException customerRestricted() {
+        return of(BusinessRuleViolation.CUSTOMER_RESTRICTED);
+    }
+
     public static BusinessRuleException paymentAlreadyCaptured() {
         return of(BusinessRuleViolation.PAYMENT_ALREADY_CAPTURED);
     }
@@ -185,7 +189,8 @@ public class BusinessRuleException extends RuntimeException {
         ORDER_EMPTY("business.order.empty"),
         PAYMENT_NOT_VERIFIED("business.payment.not_verified"),
         PAYMENT_ALREADY_CAPTURED("business.payment.already_captured"),
-        REFUND_NOT_ALLOWED("business.refund.not_allowed");
+        REFUND_NOT_ALLOWED("business.refund.not_allowed"),
+        CUSTOMER_RESTRICTED("business.customer.restricted");
 
         private final String messageKey;
 

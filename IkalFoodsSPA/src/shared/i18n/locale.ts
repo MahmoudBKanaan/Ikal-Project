@@ -1,5 +1,6 @@
 import { i18n } from './i18n';
 import { alternateLocale, defaultLocale, supportedLocales } from './locale-constants';
+import { persistLocalePreference } from './locale-preference';
 
 import type { SupportedLocale } from './locale-constants';
 
@@ -29,6 +30,7 @@ export function subscribeToLocale(onChange: () => void): () => void {
 }
 
 export async function changeLocale(locale: SupportedLocale): Promise<void> {
+  persistLocalePreference(locale);
   if (locale === getActiveLocale()) return;
   await i18n.changeLanguage(locale);
 }

@@ -4,15 +4,13 @@
  * Never invents Q&A content.
  */
 
-import {
-  blockKey,
-  contentLines,
-  firstLine,
-  restLines,
-} from '@entities/content/block-parsing';
-import { sortContentBlocks } from '@entities/content/public-page-model';
+import { blockKey, contentLines, firstLine, restLines } from '@entities/content/block-parsing';
+import { isSyntheticPlaceholderHero, sortContentBlocks } from '@entities/content/public-page-model';
 
-import type { PublicContentBlockResponse, PublicPageResponse } from '@shared/api/generated/types.gen';
+import type {
+  PublicContentBlockResponse,
+  PublicPageResponse,
+} from '@shared/api/generated/types.gen';
 import type { FAQItem } from '@shared/ui/faq/FAQAccordion';
 
 const HERO_KEY = /^(hero|intro|faq[-_]?hero|lead)$/iu;
@@ -168,7 +166,9 @@ export function buildFaqProjection(page: PublicPageResponse): FaqProjection | nu
     const content = block.content?.trim() ?? '';
 
     if (isHero(block)) {
-      intro = restLines(content) ?? (contentLines(content).length > 1 ? restLines(content) : undefined);
+      if (isSyntheticPlaceholderHero(block)) continue;
+      intro =
+        restLines(content) ?? (contentLines(content).length > 1 ? restLines(content) : undefined);
       if (!intro && content && !pageTitle.includes(firstLine(content))) {
         const body = restLines(content);
         intro = body;
@@ -220,7 +220,13 @@ export function buildFaqProjection(page: PublicPageResponse): FaqProjection | nu
           `cat-${slugId(categoryLabel, pairIndex++)}`,
         );
         if (nested.length > 0) {
-          categories.push(Object.freeze({ id: slugId(categoryLabel, pairIndex), label: categoryLabel, items: nested }));
+          categories.push(
+            Object.freeze({
+              id: slugId(categoryLabel, pairIndex),
+              label: categoryLabel,
+              items: nested,
+            }),
+          );
         }
         continue;
       }
@@ -239,11 +245,7 @@ export function buildFaqProjection(page: PublicPageResponse): FaqProjection | nu
     // Dev seed / CMS often publish Q&A as plain RICH_TEXT body (blockKey "body").
     // Parse pairs without inventing answers; skip when no Question|Answer structure.
     if (block.type === 'RICH_TEXT') {
-      const items = parseFaqPairsFromContent(
-        content,
-        undefined,
-        `body-${String(pairIndex++)}`,
-      );
+      const items = parseFaqPairsFromContent(content, undefined, `body-${String(pairIndex++)}`);
       if (items.length > 0) {
         featured.push(...items);
       }

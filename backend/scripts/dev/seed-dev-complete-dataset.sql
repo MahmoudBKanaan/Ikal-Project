@@ -39,6 +39,40 @@ ON CONFLICT (id) DO UPDATE SET
  status = EXCLUDED.status, normalized_search_text = EXCLUDED.normalized_search_text,
  deleted_at = NULL, deleted_by = NULL, updated_at = now();
 
+INSERT INTO brand_contact_profiles (
+  id, ikal_company_id, brand_id, phone, email,
+  google_maps_url, instagram_url, tiktok_url, snapchat_url
+)
+SELECT
+  md5('brand-contact-' || b.brand_code)::uuid,
+  b.ikal_company_id,
+  b.id,
+  CASE b.brand_code
+    WHEN 'LUQMA' THEN '+966172268400'
+    WHEN 'SHHALA' THEN '+966172268101'
+    WHEN 'SHABAB' THEN '+966172268102'
+    WHEN 'CHEESYPAL' THEN '+966172268103'
+  END,
+  'hello.' || lower(b.brand_code) || '@ikal.sa',
+  'https://www.google.com/maps/search/?api=1&query='
+    || replace(b.name_en, '’', '') || '+Abha+18.216667,42.505278',
+  'https://www.instagram.com/' || lower(b.brand_code) || '.ikal',
+  'https://www.tiktok.com/@' || lower(b.brand_code) || '.ikal',
+  'https://www.snapchat.com/add/' || lower(b.brand_code) || '.ikal'
+FROM brands b
+WHERE b.brand_code IN ('SHHALA', 'SHABAB', 'CHEESYPAL', 'LUQMA')
+  AND b.deleted_at IS NULL
+ON CONFLICT (id) DO UPDATE SET
+  phone = EXCLUDED.phone,
+  email = EXCLUDED.email,
+  google_maps_url = EXCLUDED.google_maps_url,
+  instagram_url = EXCLUDED.instagram_url,
+  tiktok_url = EXCLUDED.tiktok_url,
+  snapchat_url = EXCLUDED.snapchat_url,
+  deleted_at = NULL,
+  deleted_by = NULL,
+  updated_at = now();
+
 -- Menu preview exists only through the actual backend menu tables/public projection.
 -- DEVNOMEDIA deliberately has no banner or image reference; DEVNOMENU has no menu row.
 INSERT INTO menus (id, brand_id, name_en, name_ar, status, created_at, updated_at, version)
@@ -179,7 +213,7 @@ ON CONFLICT (id) DO NOTHING;
 
 -- CMS and public-content administration.
 INSERT INTO pages (id, slug, title_en, title_ar, page_type, status, published_at, normalized_search_text, created_at, updated_at, version) VALUES
- (md5('dev-page-home')::uuid, 'home', 'Ikal Foods development home', 'الرئيسية التجريبية لإكال للأغذية', 'HOME', 'PUBLISHED', now()-interval '1 day', 'ikal foods development home الرئيسية التجريبية لإكال للأغذية', now(), now(), 0),
+ (md5('dev-page-home')::uuid, 'home', 'Ikal Foods', 'إكال للأغذية', 'HOME', 'PUBLISHED', now()-interval '1 day', 'ikal foods إكال للأغذية أبها abha food hospitality', now(), now(), 0),
  (md5('dev-page-about')::uuid, 'about', 'About Ikal Foods — development', 'عن إكال للأغذية — تجريبي', 'ABOUT', 'PUBLISHED', now()-interval '1 day', 'about ikal foods development عن إكال للأغذية تجريبي', now(), now(), 0),
  (md5('dev-page-services')::uuid, 'services', 'Services — development', 'الخدمات — تجريبي', 'SERVICES', 'PUBLISHED', now()-interval '1 day', 'services development الخدمات تجريبي', now(), now(), 0),
  (md5('dev-page-contact')::uuid, 'contact', 'Contact — development', 'تواصل معنا — تجريبي', 'CONTACT', 'PUBLISHED', now()-interval '1 day', 'contact development تواصل معنا تجريبي', now(), now(), 0),
@@ -196,8 +230,14 @@ DELETE FROM content_blocks
 WHERE id IN (md5('dev-block-hero')::uuid, md5('dev-block-body')::uuid);
 
 INSERT INTO content_blocks (id, page_id, block_key, content_en, content_ar, type, sort_order, status, created_at, updated_at, version) VALUES
- (md5('dev-block-home-hero')::uuid, md5('dev-page-home')::uuid, 'hero', 'Synthetic Home hero for local development.', 'واجهة رئيسية اصطناعية للتطوير المحلي.', 'HERO', 0, 'ACTIVE', now(), now(), 0),
- (md5('dev-block-home-body')::uuid, md5('dev-page-home')::uuid, 'body', 'Backend-owned bilingual Home content for repeatable local acceptance.', 'محتوى رئيسي ثنائي اللغة مملوك للخلفية لاختبارات القبول المحلية.', 'RICH_TEXT', 1, 'ACTIVE', now(), now(), 0),
+ (md5('dev-block-home-hero')::uuid, md5('dev-page-home')::uuid, 'hero', E'Ikal Foods\nFood experiences rooted in Abha, designed for modern Saudi life.', E'إكال للأغذية\nتجارب غذائية تنطلق من أبها وتواكب أسلوب الحياة السعودي الحديث.', 'HERO', 0, 'ACTIVE', now(), now(), 0),
+ (md5('dev-block-home-media')::uuid, md5('dev-page-home')::uuid, 'hero-media', '/catalog/v1/ikal/company/home-hero-v1.webp', '/catalog/v1/ikal/company/home-hero-v1.webp', 'IMAGE', 1, 'ACTIVE', now(), now(), 0),
+ (md5('dev-block-home-cta')::uuid, md5('dev-page-home')::uuid, 'hero-cta', 'Explore our services|/services|Our story|/about', 'اكتشف خدماتنا|/services|قصتنا|/about', 'CALL_TO_ACTION', 2, 'ACTIVE', now(), now(), 0),
+ (md5('dev-block-home-service-outlets')::uuid, md5('dev-page-home')::uuid, 'service-outlets', E'Outlets & hospitality\nWelcoming physical food experiences shaped for Saudi customers.\nAvailability varies by brand and location.', E'المنافذ والضيافة\nتجارب غذائية ترحيبية في منافذ فعلية صُممت لعملائنا في المملكة.\nيختلف التوفر حسب العلامة والموقع.', 'FEATURE_LIST', 10, 'ACTIVE', now(), now(), 0),
+ (md5('dev-block-home-service-kitchens')::uuid, md5('dev-page-home')::uuid, 'service-kitchens', E'Kitchens & operations\nConnected kitchens and operations coordinated through one centralized platform.\nService coverage follows each operating location.', E'المطابخ والتشغيل\nمطابخ وعمليات مترابطة تُدار عبر منصة مركزية واحدة.\nيعتمد نطاق الخدمة على كل موقع تشغيلي.', 'FEATURE_LIST', 11, 'ACTIVE', now(), now(), 0),
+ (md5('dev-block-home-service-digital')::uuid, md5('dev-page-home')::uuid, 'service-digital-channels', E'Digital channels\nConvenient digital touchpoints that connect customers with the right food experience.\nChannel availability varies by brand.', E'القنوات الرقمية\nقنوات رقمية مريحة تصل العملاء بالتجربة الغذائية المناسبة.\nيختلف توفر القنوات حسب العلامة.', 'FEATURE_LIST', 12, 'ACTIVE', now(), now(), 0),
+ (md5('dev-block-home-story-title')::uuid, md5('dev-page-home')::uuid, 'abha-story-title', 'Our story', 'قصتنا', 'RICH_TEXT', 20, 'ACTIVE', now(), now(), 0),
+ (md5('dev-block-home-body')::uuid, md5('dev-page-home')::uuid, 'abha-story', '<p>Ikal is a multi-brand food company based in Abha, Saudi Arabia. Through one centralized platform, we bring together physical outlets, kitchens and digital channels to create a premium, clean, convenient and modern experience.</p>', '<p>إكال شركة أغذية متعددة العلامات مقرها أبها في المملكة العربية السعودية. ومن خلال منصة مركزية واحدة، نجمع بين المنافذ الفعلية والمطابخ والقنوات الرقمية لنقدم تجربة راقية ونظيفة ومريحة وعصرية.</p>', 'RICH_TEXT', 21, 'ACTIVE', now(), now(), 0),
  (md5('dev-block-about-hero')::uuid, md5('dev-page-about')::uuid, 'hero', 'Synthetic About hero for local development.', 'واجهة تعريفية اصطناعية للتطوير المحلي.', 'HERO', 0, 'ACTIVE', now(), now(), 0),
  (md5('dev-block-about-body')::uuid, md5('dev-page-about')::uuid, 'body', 'Synthetic origin, mission, values, and culture content. No production claim is implied.', 'محتوى اصطناعي عن النشأة والرسالة والقيم والثقافة، ولا يمثل ادعاءً إنتاجياً.', 'RICH_TEXT', 1, 'ACTIVE', now(), now(), 0),
  (md5('dev-block-services-hero')::uuid, md5('dev-page-services')::uuid, 'hero', 'Synthetic Services hero for local development.', 'واجهة خدمات اصطناعية للتطوير المحلي.', 'HERO', 0, 'ACTIVE', now(), now(), 0),
@@ -226,17 +266,45 @@ INSERT INTO faqs (id, question_en, question_ar, answer_en, answer_ar, sort_order
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO legal_documents (id, type, document_version, title_en, title_ar, body_en, body_ar, status, published_at, created_at, updated_at, version) VALUES
- (md5('dev-legal-privacy')::uuid, 'PRIVACY_POLICY', 'dev-1.0', 'Synthetic privacy notice', 'إشعار خصوصية اصطناعي', 'Development-only sample policy.', 'سياسة نموذجية للتطوير فقط.', 'PUBLISHED', now()-interval '1 day', now(), now(), 0),
- (md5('dev-legal-terms-published')::uuid, 'TERMS_AND_CONDITIONS', 'dev-1.0', 'Synthetic terms', 'شروط اصطناعية', 'Development-only sample terms.', 'شروط نموذجية للتطوير فقط.', 'PUBLISHED', now()-interval '1 day', now(), now(), 0),
- (md5('dev-legal-applicant-notice')::uuid, 'APPLICANT_PRIVACY_NOTICE', 'dev-1.0',
-  'Development applicant privacy notice', 'إشعار خصوصية المتقدم التجريبي',
-  'Synthetic notice for local recruitment-flow acceptance only. Applicant data remains ephemeral in the Public SPA and protected by backend controls.',
-  'إشعار اصطناعي لاختبار مسار التوظيف المحلي فقط. تبقى بيانات المتقدم مؤقتة في الواجهة العامة وتحميها ضوابط الخادم.',
+ (md5('dev-legal-privacy')::uuid, 'PRIVACY_POLICY', '3.1',
+  'Privacy policy', 'سياسة الخصوصية',
+  $legal$<h2>1. General information</h2><p>This privacy policy explains how Ikal collects, uses and protects personal information when you use the Luqma application. It follows Saudi PDPL practices required by the Ikal knowledge base. This published version is the local-development notice and is not a production legal compliance claim.</p><h2>2. Information we collect</h2><p>Account name, mobile number, email, order details, addresses, payment processing through approved providers without raw card data, and operational usage data without tokens or passwords in logs.</p>$legal$,
+  $legal$<h2>1. معلومات عامة</h2><p>توضح سياسة الخصوصية هذه كيفية جمع إكال لمعلوماتك الشخصية واستخدامها وحمايتها عند استخدام تطبيق لقمة وفق ممارسات نظام حماية البيانات الشخصية السعودي. هذه النسخة المنشورة إشعار للتطوير المحلي وليست ادعاء امتثال للإنتاج.</p><h2>2. المعلومات التي نجمعها</h2><p>اسم الحساب ورقم الجوال والبريد وتفاصيل الطلبات والعناوين ومعالجة الدفع عبر مزودين معتمدين دون بيانات بطاقة خام وبيانات تشغيل دون رموز أو كلمات مرور في السجلات.</p>$legal$,
   'PUBLISHED', now()-interval '1 day', now(), now(), 0),
- (md5('dev-legal-contact-notice')::uuid, 'CUSTOMER_PRIVACY_NOTICE', 'dev-contact-1.0',
-  'Development Contact privacy notice', 'إشعار خصوصية التواصل التجريبي',
-  'Synthetic notice for local Contact-flow acceptance only. Submitted details are used only to process the development enquiry.',
-  'إشعار اصطناعي لاختبار مسار التواصل المحلي فقط. تُستخدم التفاصيل المقدمة لمعالجة الاستفسار التجريبي فقط.',
+ (md5('dev-legal-terms-published')::uuid, 'TERMS_AND_CONDITIONS', '3.1',
+  'Terms and conditions', 'الشروط والأحكام',
+  $legal$<h2>1. Scope</h2><p>These terms govern the Luqma ordering application. Prices, quotes, orders and payment state are committed only by the backend. A provider redirect is never a paid state.</p>$legal$,
+  $legal$<h2>1. النطاق</h2><p>تحكم هذه الشروط تطبيق طلبات لقمة. لا تُعتمد الأسعار وعروض الأسعار والطلبات وحالة الدفع إلا من الخادم. إعادة توجيه المزود ليست حالة دفع مكتمل.</p>$legal$,
+  'PUBLISHED', now()-interval '1 day', now(), now(), 0),
+ (md5('dev-legal-cookie')::uuid, 'COOKIE_POLICY', '3.1',
+  'Cookie policy', 'سياسة ملفات الارتباط',
+  $legal$<h2>1. Cookies</h2><p>Optional analytics and marketing cookies stay off by default and must not load before a versioned consent grant. Necessary storage never keeps access tokens in browser storage.</p>$legal$,
+  $legal$<h2>1. ملفات الارتباط</h2><p>تبقى ملفات التحليل والتسويق الاختيارية متوقفة افتراضياً ولا تُحمّل قبل موافقة مرتبطة بالإصدار. لا يحفظ التخزين الضروري رموز الوصول في المتصفح.</p>$legal$,
+  'PUBLISHED', now()-interval '1 day', now(), now(), 0),
+ (md5('dev-legal-refund')::uuid, 'REFUND_POLICY', '3.1',
+  'Cancellation and refund policy', 'سياسة الإلغاء والاسترداد',
+  $legal$<h2>1. Eligibility</h2><p>Cancellation and refund depend on order state, payment state, fulfillment progress, configured policy and permission. The backend evaluates eligibility and applies refunds through idempotent events.</p>$legal$,
+  $legal$<h2>1. الأهلية</h2><p>يعتمد الإلغاء والاسترداد على حالة الطلب والدفع وتقدم التجهيز والسياسة والصلاحية. يقيّم الخادم الأهلية ويطبق الاسترداد عبر أحداث غير قابلة للتكرار.</p>$legal$,
+  'PUBLISHED', now()-interval '1 day', now(), now(), 0),
+ (md5('dev-legal-delivery')::uuid, 'DELIVERY_POLICY', '3.1',
+  'Delivery policy', 'سياسة التوصيل',
+  $legal$<h2>1. Serviceability</h2><p>Delivery requires an open eligible outlet, an active zone, a valid address coordinate and an available delivery mode. The server computes fees. Clients must not invent courier coordinates.</p>$legal$,
+  $legal$<h2>1. إمكانية الخدمة</h2><p>يتطلب التوصيل فرعاً مؤهلاً مفتوحاً ومنطقة نشطة وإحداثي عنوان صالح ووضع توصيل متاح. يحسب الخادم الرسوم. لا يجوز للعميل اختراع إحداثيات المندوب.</p>$legal$,
+  'PUBLISHED', now()-interval '1 day', now(), now(), 0),
+ (md5('dev-legal-applicant-notice')::uuid, 'APPLICANT_PRIVACY_NOTICE', '3.1',
+  'Applicant privacy notice', 'إشعار خصوصية المتقدم',
+  $legal$<h2>1. Applicants</h2><p>Applications collect only contracted fields. A CV must reach CLEAN/ACTIVE scan state before it may be referenced. Sensitive detail and CV download require a separate permission and audit.</p>$legal$,
+  $legal$<h2>1. المتقدمون</h2><p>تجمع الطلبات الحقول المتعاقد عليها فقط. يجب أن يصل ملف السيرة إلى حالة فحص نظيفة/نشطة قبل الإشارة إليه. يتطلب التفصيل الحساس وتنزيل السيرة صلاحية منفصلة وتدقيقاً.</p>$legal$,
+  'PUBLISHED', now()-interval '1 day', now(), now(), 0),
+ (md5('dev-legal-contact-notice')::uuid, 'CUSTOMER_PRIVACY_NOTICE', '3.1',
+  'Customer privacy notice', 'إشعار خصوصية العميل',
+  $legal$<h2>1. Customers</h2><p>Customer and contact details are used to process the enquiry or order, authenticate the SELF-scoped session and honour later privacy requests. They are not a marketing list without a separate versioned consent.</p>$legal$,
+  $legal$<h2>1. العملاء</h2><p>تُستخدم بيانات العميل والتواصل لمعالجة الاستفسار أو الطلب وتوثيق جلسة نطاق الذات وتنفيذ طلبات الخصوصية. ليست قائمة تسويق دون موافقة منفصلة مرتبطة بالإصدار.</p>$legal$,
+  'PUBLISHED', now()-interval '1 day', now(), now(), 0),
+ (md5('dev-legal-employee-notice')::uuid, 'EMPLOYEE_PRIVACY_NOTICE', '3.1',
+  'Employee privacy notice', 'إشعار خصوصية الموظف',
+  $legal$<h2>1. Employees</h2><p>Employee identity, assignments, documents, attendance, requests and payroll summaries are separated by permission. Sensitive fields are excluded from lists. Downloads are audited.</p>$legal$,
+  $legal$<h2>1. الموظفون</h2><p>تُفصل هوية الموظف والتعيينات والمستندات والحضور والطلبات وملخصات الرواتب حسب الصلاحية. تُستبعد الحقول الحساسة من القوائم. يُدقَّق التنزيل.</p>$legal$,
   'PUBLISHED', now()-interval '1 day', now(), now(), 0)
 ON CONFLICT (id) DO UPDATE SET
  title_en = EXCLUDED.title_en, title_ar = EXCLUDED.title_ar,

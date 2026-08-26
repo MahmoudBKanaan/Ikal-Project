@@ -16,11 +16,13 @@ public record OrderPricingResult(
         BigDecimal deliveryFee,
         BigDecimal taxTotal,
         BigDecimal grandTotal,
-        String currency) {
+        String currency,
+        List<AppliedOffer> appliedOffers) {
     public OrderPricingResult {
         pricedItems = List.copyOf(pricedItems);
         modifierSelections = List.copyOf(modifierSelections);
         specificationSelections = List.copyOf(specificationSelections);
+        appliedOffers = appliedOffers == null ? List.of() : List.copyOf(appliedOffers);
         Objects.requireNonNull(subtotal, "subtotal is required");
         Objects.requireNonNull(discountTotal, "discountTotal is required");
         Objects.requireNonNull(deliveryFee, "deliveryFee is required");
@@ -35,5 +37,14 @@ public record OrderPricingResult(
                 || specificationSelections.size() != lineCount) {
             throw new IllegalArgumentException("pricing line results are inconsistent");
         }
+    }
+
+    public OrderPricingResult(List<ServerPricedOrderItem> pricedItems,
+            List<ModifierValidationResult> modifierSelections,
+            List<ItemSpecificationValidationResult> specificationSelections,
+            BigDecimal subtotal, BigDecimal discountTotal, BigDecimal deliveryFee,
+            BigDecimal taxTotal, BigDecimal grandTotal, String currency) {
+        this(pricedItems, modifierSelections, specificationSelections, subtotal, discountTotal,
+                deliveryFee, taxTotal, grandTotal, currency, List.of());
     }
 }

@@ -16,6 +16,8 @@ import com.ikal.ops.audit.dto.SecurityEventResponse;
 import com.ikal.ops.audit.dto.SecurityEventSearchRequest;
 import com.ikal.ops.audit.service.AuditQueryService;
 import com.ikal.ops.audit.service.SecurityEventResolutionService;
+import com.ikal.ops.analytics.dto.ReportExportResponse;
+import com.ikal.ops.analytics.service.ReportExportService;
 import com.ikal.ops.common.api.ApiResponse;
 import com.ikal.ops.security.CurrentUser;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -47,6 +49,9 @@ class AuditControllerTest {
     @Mock
     private SecurityEventResolutionService securityEventResolutionService;
 
+    @Mock
+    private ReportExportService reportExportService;
+
     private MockMvc mockMvc;
     private ObjectMapper objectMapper;
 
@@ -54,7 +59,8 @@ class AuditControllerTest {
     void setUp() {
         mockMvc = MockMvcBuilders
                 .standaloneSetup(new AuditController(
-                        auditQueryService, auditService, securityEventResolutionService))
+                        auditQueryService, auditService, securityEventResolutionService,
+                        reportExportService))
                 .build();
         objectMapper = new ObjectMapper().registerModule(new JavaTimeModule());
     }
@@ -67,9 +73,9 @@ class AuditControllerTest {
         when(auditQueryService.searchAuditEvents(any(AuditSearchRequest.class)))
                 .thenReturn(List.of(auditEvent(eventId, companyId)));
 
-        mockMvc.perform(post("/api/v1/audit/events/search")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(request)))
+        mockMvc.perform(get("/api/v1/audit/events")
+                        .param("ikalCompanyId", companyId.toString())
+                        .param("action", "audit.export"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data[0].id").value(eventId.toString()))
@@ -97,6 +103,7 @@ class AuditControllerTest {
                         .param("actorUserId", actorUserId.toString())
                         .param("action", " audit.bulk_export ")
                         .param("resourceType", " BULK_EXPORT ")
+                        .param("correlationId", " upstream-chain-9 ")
                         .param("createdFrom", "2026-06-01T00:00:00Z")
                         .param("createdTo", "2026-06-30T23:59:59Z")
                         .param("limit", "25")
@@ -113,6 +120,7 @@ class AuditControllerTest {
         assertThat(captor.getValue().actorUserId()).isEqualTo(actorUserId);
         assertThat(captor.getValue().action()).isEqualTo("audit.bulk_export");
         assertThat(captor.getValue().resourceType()).isEqualTo("BULK_EXPORT");
+        assertThat(captor.getValue().correlationId()).isEqualTo("upstream-chain-9");
         assertThat(captor.getValue().createdFrom()).isEqualTo(Instant.parse("2026-06-01T00:00:00Z"));
         assertThat(captor.getValue().createdTo()).isEqualTo(Instant.parse("2026-06-30T23:59:59Z"));
         assertThat(captor.getValue().limit()).isEqualTo(25);
@@ -133,6 +141,38 @@ class AuditControllerTest {
 
         verify(auditQueryService).getAuditEvent(eventId);
         verify(auditService).recordSensitiveRead("audit_event", eventId);
+    }
+
+    @Test
+    void createsBoundedAuditExportWithDedicatedPermissionAndIdempotency() {
+        UUID companyId = UUID.randomUUID();
+        CurrentUser currentUser = new CurrentUser(
+                UUID.randomUUID(), companyId, "subject",
+                Set.of("audit.read", "audit.export"), Set.of());
+        AuditSearchRequest request = new AuditSearchRequest(
+                companyId, null, null, null, "audit.bulk_export", null,
+                null, null, null, null, null, 100, 0);
+        ReportExportResponse created = new ReportExportResponse(
+                UUID.randomUUID(), "audit-events", "READY", 1, UUID.randomUUID(),
+                "audit.csv", "text/csv", 64, null, null,
+                Instant.parse("2026-06-30T12:00:00Z"),
+                Instant.parse("2026-06-30T12:00:00Z"),
+                Instant.parse("2026-06-30T13:00:00Z"));
+        when(auditQueryService.searchAuditEvents(request))
+                .thenReturn(List.of(auditEvent(UUID.randomUUID(), companyId)));
+        when(reportExportService.create(
+                "audit-events", 1, "audit.export", "audit-export-key", currentUser))
+                .thenReturn(created);
+
+        ApiResponse<ReportExportResponse> response = new AuditController(
+                auditQueryService, auditService, securityEventResolutionService,
+                reportExportService).exportAuditEvents(
+                currentUser, "audit-export-key", request);
+
+        assertThat(response.data()).isEqualTo(created);
+        verify(auditService).recordSensitiveRead("audit_event_export", null);
+        verify(reportExportService).create(
+                "audit-events", 1, "audit.export", "audit-export-key", currentUser);
     }
 
     @Test
@@ -203,19 +243,21 @@ class AuditControllerTest {
         UUID eventId = UUID.randomUUID();
         UUID companyId = UUID.randomUUID();
         CurrentUser currentUser = new CurrentUser(
-                UUID.randomUUID(), companyId, "subject", Set.of("audit.security_event.resolve"), Set.of());
+                UUID.randomUUID(), companyId, "subject", Set.of("audit.security.resolve"), Set.of());
         SecurityEventResponse resolved = new SecurityEventResponse(
                 eventId, companyId, null, "auth.login.failed", "high", null, null, null,
                 Instant.parse("2026-06-30T12:00:00Z"), Instant.parse("2026-06-30T12:05:00Z"),
                 currentUser.userId());
-        when(securityEventResolutionService.resolve(eventId, currentUser)).thenReturn(resolved);
+        when(securityEventResolutionService.resolve(eventId, "Reviewed and contained", currentUser)).thenReturn(resolved);
 
         ApiResponse<SecurityEventResponse> response = new AuditController(
                 auditQueryService, auditService, securityEventResolutionService)
-                .resolveSecurityEvent(eventId, currentUser);
+                .resolveSecurityEvent(eventId,
+                        new com.ikal.ops.audit.dto.ResolveSecurityEventRequest("Reviewed and contained"),
+                        currentUser);
 
         assertThat(response.data()).isEqualTo(resolved);
-        verify(securityEventResolutionService).resolve(eventId, currentUser);
+        verify(securityEventResolutionService).resolve(eventId, "Reviewed and contained", currentUser);
     }
 
     private static AuditEventResponse auditEvent(UUID eventId, UUID companyId) {

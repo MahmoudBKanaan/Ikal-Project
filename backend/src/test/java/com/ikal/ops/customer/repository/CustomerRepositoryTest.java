@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import jakarta.persistence.LockModeType;
 import java.lang.reflect.Method;
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Tag;
@@ -22,6 +23,8 @@ class CustomerRepositoryTest {
         Method legacyByAppUser = CustomerRepository.class.getMethod("findByAppUserId", UUID.class);
         Method byAppUser = CustomerRepository.class.getMethod(
                 "findByAppUserIdAndDeletedAtIsNull", UUID.class);
+        Method publicRatingAuthors = CustomerRepository.class.getMethod(
+                "findAllByIdInAndDeletedAtIsNull", Collection.class);
         Method byNormalizedPhone = CustomerRepository.class.getMethod(
                 "findAllByNormalizedPhoneSearchTextAndDeletedAtIsNullOrderByCreatedAtDesc",
                 String.class);
@@ -43,6 +46,7 @@ class CustomerRepositoryTest {
         assertThat(byId.getReturnType()).isEqualTo(java.util.Optional.class);
         assertThat(legacyByAppUser.getReturnType()).isEqualTo(java.util.Optional.class);
         assertThat(byAppUser.getReturnType()).isEqualTo(java.util.Optional.class);
+        assertThat(publicRatingAuthors.getReturnType()).isEqualTo(List.class);
         assertThat(byNormalizedPhone.getReturnType()).isEqualTo(java.util.List.class);
         assertThat(companyExport.getReturnType()).isEqualTo(List.class);
         assertThat(managementSearch.getReturnType()).isEqualTo(Page.class);

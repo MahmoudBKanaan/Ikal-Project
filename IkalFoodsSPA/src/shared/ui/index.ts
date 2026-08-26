@@ -94,8 +94,6 @@ export { CVUploadField } from './recruitment/CVUploadField';
 export type { CVUploadFieldProps, CvUploadPhase } from './recruitment/CVUploadField';
 export { FocusedTaskHeader } from './shell/FocusedTaskHeader';
 export type { FocusedTaskHeaderProps } from './shell/FocusedTaskHeader';
-export { MoreSheet } from './shell/MoreSheet';
-export type { MoreSheetProps } from './shell/MoreSheet';
 export { PageContainer } from './shell/PageContainer';
 export type { PageContainerProps } from './shell/PageContainer';
 export { PublicBottomNav } from './shell/PublicBottomNav';

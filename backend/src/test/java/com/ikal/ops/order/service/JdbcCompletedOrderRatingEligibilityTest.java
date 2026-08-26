@@ -1,12 +1,13 @@
 package com.ikal.ops.order.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -23,7 +24,7 @@ class JdbcCompletedOrderRatingEligibilityTest {
     @Test
     void failsClosedWhenOrderTableIsNotYetAvailable() {
         when(jdbcTemplate.queryForObject(
-                "SELECT to_regclass('public.orders') IS NOT NULL", Boolean.class))
+                eq("SELECT to_regclass(?) IS NOT NULL"), eq(Boolean.class), eq("public.orders")))
                 .thenReturn(false);
 
         boolean eligible = new JdbcCompletedOrderRatingEligibility(jdbcTemplate)
@@ -32,7 +33,8 @@ class JdbcCompletedOrderRatingEligibilityTest {
 
         assertThat(eligible).isFalse();
         verify(jdbcTemplate, never()).queryForObject(
-                anyString(), eq(Boolean.class),
+                org.mockito.ArgumentMatchers.contains("FROM orders"),
+                eq(Boolean.class),
                 org.mockito.ArgumentMatchers.<Object>any(),
                 org.mockito.ArgumentMatchers.<Object>any(),
                 org.mockito.ArgumentMatchers.<Object>any());
@@ -44,7 +46,7 @@ class JdbcCompletedOrderRatingEligibilityTest {
         UUID companyId = UUID.randomUUID();
         UUID customerId = UUID.randomUUID();
         when(jdbcTemplate.queryForObject(
-                "SELECT to_regclass('public.orders') IS NOT NULL", Boolean.class))
+                eq("SELECT to_regclass(?) IS NOT NULL"), eq(Boolean.class), eq("public.orders")))
                 .thenReturn(true);
         when(jdbcTemplate.queryForObject(
                 org.mockito.ArgumentMatchers.contains("status = 'COMPLETED'"),
@@ -62,7 +64,7 @@ class JdbcCompletedOrderRatingEligibilityTest {
         UUID companyId = UUID.randomUUID();
         UUID customerId = UUID.randomUUID();
         when(jdbcTemplate.queryForObject(
-                "SELECT to_regclass('public.orders') IS NOT NULL", Boolean.class))
+                eq("SELECT to_regclass(?) IS NOT NULL"), eq(Boolean.class), eq("public.orders")))
                 .thenReturn(true);
         when(jdbcTemplate.queryForObject(
                 org.mockito.ArgumentMatchers.contains("ikal_company_id = ?"),
@@ -72,5 +74,36 @@ class JdbcCompletedOrderRatingEligibilityTest {
         assertThat(new JdbcCompletedOrderRatingEligibility(jdbcTemplate)
                 .isCompletedOrderOwnedBy(orderId, companyId, customerId))
                 .isFalse();
+    }
+
+    @Test
+    void findsTheLatestCompletedOwnedOrderContainingAnUnratedMenuItem() {
+        UUID companyId = UUID.randomUUID();
+        UUID customerId = UUID.randomUUID();
+        UUID menuItemId = UUID.randomUUID();
+        UUID orderId = UUID.randomUUID();
+        when(jdbcTemplate.queryForObject(
+                eq("SELECT to_regclass(?) IS NOT NULL"), eq(Boolean.class), eq("public.orders")))
+                .thenReturn(true);
+        when(jdbcTemplate.queryForObject(
+                eq("SELECT to_regclass(?) IS NOT NULL"), eq(Boolean.class), eq("public.order_items")))
+                .thenReturn(true);
+        when(jdbcTemplate.queryForObject(
+                eq("SELECT to_regclass(?) IS NOT NULL"),
+                eq(Boolean.class),
+                eq("public.customer_ratings")))
+                .thenReturn(true);
+        when(jdbcTemplate.query(
+                org.mockito.ArgumentMatchers.contains("oi.menu_item_id = ?"),
+                org.mockito.ArgumentMatchers.<org.springframework.jdbc.core.RowMapper<UUID>>any(),
+                eq(companyId),
+                eq(customerId),
+                eq(menuItemId)))
+                .thenReturn(List.of(orderId));
+
+        Optional<UUID> eligible = new JdbcCompletedOrderRatingEligibility(jdbcTemplate)
+                .findEligibleCompletedOrderForMenuItem(companyId, customerId, menuItemId);
+
+        assertThat(eligible).contains(orderId);
     }
 }

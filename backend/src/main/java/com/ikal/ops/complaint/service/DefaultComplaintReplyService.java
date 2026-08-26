@@ -29,6 +29,7 @@ public class DefaultComplaintReplyService implements ComplaintReplyService {
     private final PermissionService permissionService;
     private final AuditService auditService;
     private final ApplicationEventPublisher eventPublisher;
+    private final ComplaintStatusHistoryRecorder historyRecorder;
     private final Clock clock;
 
     @org.springframework.beans.factory.annotation.Autowired
@@ -38,9 +39,10 @@ public class DefaultComplaintReplyService implements ComplaintReplyService {
             BrandRepository brandRepository,
             PermissionService permissionService,
             AuditService auditService,
-            ApplicationEventPublisher eventPublisher) {
+            ApplicationEventPublisher eventPublisher,
+            ComplaintStatusHistoryRecorder historyRecorder) {
         this(complaintRepository, replyRepository, brandRepository,
-                permissionService, auditService, eventPublisher, Clock.systemUTC());
+                permissionService, auditService, eventPublisher, historyRecorder, Clock.systemUTC());
     }
 
     DefaultComplaintReplyService(
@@ -50,6 +52,7 @@ public class DefaultComplaintReplyService implements ComplaintReplyService {
             PermissionService permissionService,
             AuditService auditService,
             ApplicationEventPublisher eventPublisher,
+            ComplaintStatusHistoryRecorder historyRecorder,
             Clock clock) {
         this.complaintRepository = Objects.requireNonNull(
                 complaintRepository, "complaintRepository is required");
@@ -61,6 +64,8 @@ public class DefaultComplaintReplyService implements ComplaintReplyService {
                 permissionService, "permissionService is required");
         this.auditService = Objects.requireNonNull(auditService, "auditService is required");
         this.eventPublisher = Objects.requireNonNull(eventPublisher, "eventPublisher is required");
+        this.historyRecorder = Objects.requireNonNull(
+                historyRecorder, "historyRecorder is required");
         this.clock = Objects.requireNonNull(clock, "clock is required");
     }
 
@@ -78,7 +83,7 @@ public class DefaultComplaintReplyService implements ComplaintReplyService {
         brandRepository.findAccessibleById(complaint.getBrandId())
                 .filter(brand -> brand.belongsToIkalCompany(user.ikalCompanyId()))
                 .orElseThrow(() -> NotFoundOrAccessDeniedException.forResource("complaint"));
-        if (!user.allowedBrandIds().isEmpty()) {
+        if (ComplaintBrandAccess.requiresBrandScope(user)) {
             permissionService.require(user, "complaint.manage",
                     RequiredScope.brand(complaint.getBrandId()));
         }
@@ -97,6 +102,7 @@ public class DefaultComplaintReplyService implements ComplaintReplyService {
         complaint.markUpdated(user.userId());
         ComplaintReply saved = replyRepository.save(reply);
         complaintRepository.save(complaint);
+        historyRecorder.record(complaint, previous, next, user.userId(), null, now);
         auditService.recordComplaintReplied(
                 user.ikalCompanyId(), complaint.getBrandId(), user.userId(), complaintId,
                 previous.name(), next.name(), command.customerVisible());

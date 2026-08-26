@@ -28,6 +28,7 @@ describe('authApi backend contract', () => {
     vi.mocked(apiRequest).mockResolvedValue({ success: true, data });
     await expect(authApi.register({ displayName: 'Customer', phone: '+966551234567', email: 'c@example.test', password: 'safe-password-123', consentAccepted: true })).resolves.toEqual(data);
     expect(apiRequest).toHaveBeenCalledWith('/api/v1/auth/register', expect.objectContaining({ method: 'POST', body: expect.any(String) }));
+    expect(saveSession).not.toHaveBeenCalled();
   });
 
   it('uses the customer login and password-reset routes', async () => {
@@ -41,12 +42,45 @@ describe('authApi backend contract', () => {
     vi.mocked(apiRequest).mockResolvedValueOnce({ success: true, data: { accepted: true } });
     await authApi.requestPasswordReset('c@example.test');
     expect(apiRequest).toHaveBeenLastCalledWith('/api/v1/auth/password-reset/request', expect.objectContaining({ method: 'POST' }));
+    vi.mocked(saveSession).mockClear();
     vi.mocked(apiRequest).mockResolvedValueOnce({ success: true, data: { confirmed: true } });
     await authApi.confirmPasswordReset('c@example.test', 'reset-token', 'new-password-123');
     expect(apiRequest).toHaveBeenLastCalledWith('/api/v1/auth/password-reset/confirm', expect.objectContaining({
       method: 'POST',
       body: JSON.stringify({ email: 'c@example.test', token: 'reset-token', newPassword: 'new-password-123' }),
     }));
+    expect(saveSession).not.toHaveBeenCalled();
+  });
+
+  it('exchanges a biometric challenge for a customer session', async () => {
+    vi.mocked(apiRequest)
+      .mockResolvedValueOnce({ success: true, data: { challengeId: 'challenge', expiresAt: '2026-08-15T12:02:00Z' } })
+      .mockResolvedValueOnce({
+        success: true,
+        data: {
+          userId: 'user',
+          customerId: 'customer',
+          ikalCompanyId: 'ikal',
+          passwordResetRequired: false,
+          accessToken: 'access',
+          refreshToken: 'refresh',
+          tokenType: 'Local',
+          accessTokenExpiresAt: '2026-08-15T12:10:00Z',
+          refreshTokenExpiresAt: '2026-08-16T12:00:00Z',
+        },
+      });
+    const challenge = await authApi.requestBiometricChallenge('11111111-1111-1111-1111-111111111111');
+    expect(challenge.challengeId).toBe('challenge');
+    await authApi.biometricLogin(
+      '11111111-1111-1111-1111-111111111111',
+      'challenge',
+      'device-secret-value-32-chars-min',
+    );
+    expect(apiRequest).toHaveBeenLastCalledWith(
+      '/api/v1/auth/biometric/login',
+      expect.objectContaining({ method: 'POST' }),
+    );
+    expect(saveSession).toHaveBeenCalled();
   });
 
   it('restores only a matching active customer session from the authoritative backend', async () => {

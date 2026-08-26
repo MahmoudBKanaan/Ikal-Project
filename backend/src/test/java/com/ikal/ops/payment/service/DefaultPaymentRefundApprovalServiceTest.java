@@ -82,7 +82,7 @@ class DefaultPaymentRefundApprovalServiceTest {
         assertThat(result.status()).isEqualTo(PaymentStatus.REFUNDED);
         assertThat(payment.getStatus()).isEqualTo(PaymentStatus.REFUNDED);
         assertThat(order.getStatus()).isEqualTo(OrderStatus.REFUNDED);
-        verify(permissions).require(user, "orders.refund.approve", RequiredScope.brand(brandId));
+        verify(permissions).require(user, "payment.manage", RequiredScope.brand(brandId));
         verify(payments).save(payment);
         verify(orders).save(order);
         ArgumentCaptor<OrderStatusHistory> history = ArgumentCaptor.forClass(OrderStatusHistory.class);
@@ -172,14 +172,14 @@ class DefaultPaymentRefundApprovalServiceTest {
         Order order = refundRequestedOrder(companyId, brandId, orderId);
         Payment payment = capturedPayment(companyId, orderId, paymentId);
         stub(paymentId, user, payment, order);
-        doThrow(new AccessDeniedException("Missing permission: orders.refund.approve"))
+        doThrow(new AccessDeniedException("Missing permission: payment.manage"))
                 .when(permissions).require(
-                        user, "orders.refund.approve", RequiredScope.brand(brandId));
+                        user, "payment.manage", RequiredScope.brand(brandId));
 
         assertThatThrownBy(() -> service().approveRefund(
                         command(paymentId, "10.0000"), user))
                 .isInstanceOf(AccessDeniedException.class)
-                .hasMessage("Missing permission: orders.refund.approve");
+                .hasMessage("Missing permission: payment.manage");
         verifyNoInteractions(providers, provider, histories, audits);
         verify(payments, never()).save(any());
         verify(orders, never()).save(any());
@@ -202,7 +202,7 @@ class DefaultPaymentRefundApprovalServiceTest {
         assertThatThrownBy(() -> service().approveRefund(
                         command(paymentId, "10.0000"), user))
                 .isInstanceOf(com.ikal.ops.common.exception.NotFoundOrAccessDeniedException.class);
-        verify(permissions).require(user, "orders.refund.approve",
+        verify(permissions).require(user, "payment.manage",
                 RequiredScope.ikalCompany(companyId));
         verifyNoInteractions(providers, provider, histories, audits);
         verify(payments, never()).save(any());
@@ -227,7 +227,7 @@ class DefaultPaymentRefundApprovalServiceTest {
 
         service().approveRefund(command, user);
 
-        verify(permissions).require(user, "orders.refund.approve",
+        verify(permissions).require(user, "payment.manage",
                 RequiredScope.kitchen(order.getKitchenId()));
     }
 
@@ -284,6 +284,6 @@ class DefaultPaymentRefundApprovalServiceTest {
 
     private static CurrentUser user(UUID companyId, Set<ResolvedScope> scopes) {
         return new CurrentUser(UUID.randomUUID(), companyId, "refund-approver",
-                Set.of("orders.refund.approve"), scopes);
+                Set.of("payment.manage"), scopes);
     }
 }

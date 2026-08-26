@@ -1,22 +1,21 @@
 import type { CurrentScope } from "./current-scope";
+import type { ApiLocale } from "@shared/api/contracts/api-response";
+import {
+  createScopedQueryKeyFactory,
+  type QueryFilters,
+} from "@shared/api/query-key-factory";
 
 export function scopedQueryKey(
   domain: string,
   operation: string,
   scope: CurrentScope,
-  parameters: Readonly<Record<string, unknown>> = {},
+  parameters: QueryFilters = {},
+  locale: ApiLocale = "en",
+  resourceId: string | null = null,
 ): readonly unknown[] {
-  return Object.freeze([
-    domain,
-    operation,
-    scope.company?.id ?? null,
-    scope.legalEntity?.id ?? null,
-    scope.brand?.id ?? null,
-    scope.outlet?.id ?? null,
-    scope.kitchen?.id ?? null,
-    scope.department?.id ?? null,
-    scope.salesChannel?.id ?? null,
-    scope.self?.id ?? null,
-    Object.freeze({ ...parameters }),
-  ]);
+  return createScopedQueryKeyFactory(domain, operation)(scope, {
+    locale,
+    resourceId,
+    filters: parameters,
+  });
 }

@@ -28,6 +28,9 @@ public class Kitchen extends IkalScopedEntity {
     @Column(name = "name_ar", nullable = false, length = 255)
     private String nameAr;
 
+    @Column(name = "routing_key", nullable = false, length = 50)
+    private String routingKey;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "kitchen_type", nullable = false, length = 50)
     private KitchenType kitchenType;
@@ -47,13 +50,20 @@ public class Kitchen extends IkalScopedEntity {
             UUID outletId,
             String nameEn,
             String nameAr,
+            String routingKey,
             KitchenType kitchenType) {
         super(ikalCompanyId);
         this.outletId = Objects.requireNonNull(outletId, "outletId is required");
         this.nameEn = requireText(nameEn, "nameEn is required");
         this.nameAr = requireText(nameAr, "nameAr is required");
+        this.routingKey = normalizeRoutingKey(routingKey);
         this.kitchenType = Objects.requireNonNull(kitchenType, "kitchenType is required");
         this.status = KitchenStatus.ACTIVE;
+    }
+
+    public Kitchen(UUID ikalCompanyId, UUID outletId, String nameEn, String nameAr,
+            KitchenType kitchenType) {
+        this(ikalCompanyId, outletId, nameEn, nameAr, "GENERAL", kitchenType);
     }
 
     public void activate() {
@@ -87,6 +97,10 @@ public class Kitchen extends IkalScopedEntity {
         this.kitchenType = Objects.requireNonNull(kitchenType, "kitchenType is required");
     }
 
+    public void changeRoutingKey(String routingKey) {
+        this.routingKey = normalizeRoutingKey(routingKey);
+    }
+
     public void changeCapacityLevel(Integer capacityLevel) {
         if (capacityLevel != null && capacityLevel < 0) {
             throw new IllegalArgumentException("capacityLevel must be non-negative");
@@ -110,6 +124,8 @@ public class Kitchen extends IkalScopedEntity {
         return nameAr;
     }
 
+    public String getRoutingKey() { return routingKey; }
+
     public KitchenType getKitchenType() {
         return kitchenType;
     }
@@ -127,5 +143,14 @@ public class Kitchen extends IkalScopedEntity {
             throw new IllegalArgumentException(message);
         }
         return value.trim();
+    }
+
+
+    public static String normalizeRoutingKey(String value) {
+        String key = requireText(value, "routingKey is required").toUpperCase(java.util.Locale.ROOT);
+        if (!key.matches("[A-Z0-9][A-Z0-9_]{0,49}")) {
+            throw new IllegalArgumentException("routingKey must contain only A-Z, 0-9 and underscore");
+        }
+        return key;
     }
 }

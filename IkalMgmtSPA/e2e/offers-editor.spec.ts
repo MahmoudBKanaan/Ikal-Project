@@ -12,7 +12,7 @@ test("disabled Offers Editor direct URL and refresh fail closed", async ({
       apiRequests.push(request.url());
     }
   });
-  await page.goto("/offers");
+  await page.goto("/marketing/offers");
   await expect(page.getByRole("alert")).toHaveText(
     /This page is unavailable|هذه الصفحة غير متاحة/u,
   );
@@ -21,7 +21,7 @@ test("disabled Offers Editor direct URL and refresh fail closed", async ({
   ).toHaveCount(0);
   await page.reload();
   await expect(page.getByRole("alert")).toBeVisible();
-  await expect(page).toHaveURL(/\/offers$/u);
+  await expect(page).toHaveURL(/\/marketing\/offers$/u);
   expect(apiRequests).toEqual([]);
   expect(await page.evaluate(() => Object.keys(localStorage))).not.toContain(
     "ikal-ifm.offers-editor",

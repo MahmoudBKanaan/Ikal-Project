@@ -36,7 +36,7 @@ class RecruitmentApplicationStatusControllerTest {
     @BeforeEach
     void setUp() {
         actor = new CurrentUser(UUID.randomUUID(), UUID.randomUUID(), "recruiter",
-                Set.of("recruitment.manage"), Set.of());
+                Set.of("recruitment.application.manage"), Set.of());
         when(userResolver.currentUser()).thenReturn(actor);
         mockMvc = MockMvcBuilders.standaloneSetup(
                         new RecruitmentApplicationStatusController(applications))

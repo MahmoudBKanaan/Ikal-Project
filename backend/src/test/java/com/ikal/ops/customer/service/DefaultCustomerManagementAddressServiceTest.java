@@ -12,6 +12,8 @@ import com.ikal.ops.customer.domain.CustomerAddress;
 import com.ikal.ops.customer.dto.ManagementCustomerAddressResponse;
 import com.ikal.ops.customer.repository.CustomerAddressRepository;
 import com.ikal.ops.customer.repository.CustomerRepository;
+import com.ikal.ops.customer.repository.SaudiCityRepository;
+import com.ikal.ops.customer.repository.SaudiNeighborhoodRepository;
 import com.ikal.ops.security.CurrentUser;
 import com.ikal.ops.security.policy.CustomerManagementPermissionPolicy;
 import java.math.BigDecimal;
@@ -32,6 +34,8 @@ class DefaultCustomerManagementAddressServiceTest {
     @Mock private CustomerRepository customerRepository;
     @Mock private CustomerAddressRepository addressRepository;
     @Mock private CustomerManagementPermissionPolicy permissionPolicy;
+    @Mock private SaudiCityRepository cityRepository;
+    @Mock private SaudiNeighborhoodRepository neighborhoodRepository;
     @Mock private Customer customer;
 
     private DefaultCustomerManagementAddressService service;
@@ -41,7 +45,8 @@ class DefaultCustomerManagementAddressServiceTest {
     @BeforeEach
     void setUp() {
         service = new DefaultCustomerManagementAddressService(
-                customerRepository, addressRepository, permissionPolicy);
+                customerRepository, addressRepository, permissionPolicy,
+                cityRepository, neighborhoodRepository);
         manager = new CurrentUser(UUID.randomUUID(), UUID.randomUUID(), "customer-manager",
                 Set.of("customer.read"), Set.of());
         customerId = UUID.randomUUID();

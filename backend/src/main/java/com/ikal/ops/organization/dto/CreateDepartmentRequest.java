@@ -8,6 +8,8 @@ public record CreateDepartmentRequest(
         @NotNull UUID ikalCompanyId,
         @NotNull UUID legalEntityId,
         UUID brandId,
+        UUID parentId,
+        @NotBlank String code,
         @NotBlank String nameEn,
         @NotBlank String nameAr
 ) {

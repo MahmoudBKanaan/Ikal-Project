@@ -402,7 +402,7 @@ class FlywayMigrationIT extends BaseIntegrationTest {
                 assertThat(company.getObject("id", UUID.class))
                         .isEqualTo(UUID.fromString("00000000-0000-0000-0000-000000000001"));
                 assertThat(company.getString("name_en")).isEqualTo("Ikal");
-                assertThat(company.getString("name_ar")).isEqualTo("Ikal");
+                assertThat(company.getString("name_ar")).isEqualTo("إيكال");
                 assertThat(company.getString("code")).isEqualTo("IKAL");
                 assertThat(company.getString("country_code")).isEqualTo("SA");
                 assertThat(company.getString("timezone")).isEqualTo("Asia/Riyadh");

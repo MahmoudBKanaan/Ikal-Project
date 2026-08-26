@@ -8,10 +8,14 @@ import java.util.UUID;
 public record EmployeeSummary(
         UUID id,
         UUID legalEntityId,
+        UUID departmentId,
         UUID brandId,
+        UUID outletId,
         String employeeNumber,
         String fullNameEn,
         String fullNameAr,
         LocalDate hireDate,
-        EmployeeStatus status) {
+        EmployeeStatus status,
+        EmployeeDocumentExpiryIndicator documentExpiryIndicator,
+        LocalDate nearestDocumentExpiryDate) {
 }

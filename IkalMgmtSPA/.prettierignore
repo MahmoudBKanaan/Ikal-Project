@@ -3,3 +3,6 @@ node_modules
 coverage
 IkalManagementSPA.ai
 pnpm-lock.yaml
+src/shared/api/generated/**
+src/shared/permissions/generated/**
+src/shared/scope/generated/**

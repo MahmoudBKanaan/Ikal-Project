@@ -79,6 +79,50 @@ class DefaultOrderReadyServiceTest {
     }
 
     @Test
+    void manualCompletionMovesDeliveryDirectlyOutForDelivery() throws Exception {
+        UUID company = UUID.randomUUID();
+        UUID brand = UUID.randomUUID();
+        UUID kitchen = UUID.randomUUID();
+        UUID orderId = UUID.randomUUID();
+        UUID actor = UUID.randomUUID();
+        Order order = preparingOrder(orderId, company, brand, kitchen, OrderType.DELIVERY);
+        CurrentUser user = user(actor, company,
+                Set.of(new ResolvedScope(ScopeType.KITCHEN, kitchen)));
+        when(orders.findByIdAndIkalCompanyIdAndDeletedAtIsNull(orderId, company))
+                .thenReturn(Optional.of(order));
+
+        OrderTransitionResult result = service().markReady(orderId, user);
+
+        assertThat(result.status()).isEqualTo(OrderStatus.OUT_FOR_DELIVERY);
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.OUT_FOR_DELIVERY);
+        ArgumentCaptor<OrderStatusHistory> historiesCaptor =
+                ArgumentCaptor.forClass(OrderStatusHistory.class);
+        verify(histories, org.mockito.Mockito.times(2)).save(historiesCaptor.capture());
+        assertThat(historiesCaptor.getAllValues())
+                .extracting(OrderStatusHistory::getToStatus)
+                .containsExactly(OrderStatus.READY, OrderStatus.OUT_FOR_DELIVERY);
+    }
+
+    @Test
+    void rejectsManualCompletionUntilLongestItemTimerExpires() throws Exception {
+        UUID company = UUID.randomUUID();
+        UUID brand = UUID.randomUUID();
+        UUID kitchen = UUID.randomUUID();
+        UUID orderId = UUID.randomUUID();
+        Order order = sentToKitchenOrder(orderId, company, brand, kitchen, OrderType.PICKUP);
+        order.markPreparing(NOW.minusSeconds(60), 2);
+        CurrentUser user = user(UUID.randomUUID(), company,
+                Set.of(new ResolvedScope(ScopeType.KITCHEN, kitchen)));
+        when(orders.findByIdAndIkalCompanyIdAndDeletedAtIsNull(orderId, company))
+                .thenReturn(Optional.of(order));
+
+        assertThatThrownBy(() -> service().markReady(orderId, user))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("timer has not completed");
+        verify(orders, never()).save(org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
     void rejectsWrongLifecycleStateWithoutPersistence() throws Exception {
         UUID company = UUID.randomUUID();
         UUID brand = UUID.randomUUID();
@@ -133,15 +177,25 @@ class DefaultOrderReadyServiceTest {
 
     private static Order preparingOrder(UUID id, UUID company, UUID brand, UUID kitchen)
             throws Exception {
-        Order order = sentToKitchenOrder(id, company, brand, kitchen);
+        return preparingOrder(id, company, brand, kitchen, OrderType.PICKUP);
+    }
+
+    private static Order preparingOrder(UUID id, UUID company, UUID brand, UUID kitchen,
+            OrderType type) throws Exception {
+        Order order = sentToKitchenOrder(id, company, brand, kitchen, type);
         order.markPreparing();
         return order;
     }
 
     private static Order sentToKitchenOrder(UUID id, UUID company, UUID brand, UUID kitchen)
             throws Exception {
+        return sentToKitchenOrder(id, company, brand, kitchen, OrderType.PICKUP);
+    }
+
+    private static Order sentToKitchenOrder(UUID id, UUID company, UUID brand, UUID kitchen,
+            OrderType type) throws Exception {
         Order order = new Order(company, null, brand, null, kitchen, null, UUID.randomUUID(),
-                OrderType.PICKUP, new BigDecimal("10.0000"), BigDecimal.ZERO, BigDecimal.ZERO,
+                type, new BigDecimal("10.0000"), BigDecimal.ZERO, BigDecimal.ZERO,
                 BigDecimal.ZERO, new BigDecimal("10.0000"), "SAR", null);
         Field field = BaseEntity.class.getDeclaredField("id");
         field.setAccessible(true);

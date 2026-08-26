@@ -1,12 +1,20 @@
+import { Permission } from "@shared/permissions/permission-catalogue";
+import {
+  generatedScopeTypes,
+  isScopeResourceId,
+  isScopeType,
+  Scope,
+  type ScopeType,
+} from "@shared/scope/scope-catalogue";
 import {
   extendedScopeQueryDimensions,
   type CurrentScope,
 } from "@shared/scope/current-scope";
 
 export const scopesPermissions = Object.freeze({
-  read: "security.scope.read",
-  manage: "security.scope.manage",
-  userRead: "security.user.read",
+  read: Permission.SecurityScopeRead,
+  manage: Permission.SecurityScopeManage,
+  userRead: Permission.SecurityUserRead,
 });
 
 export function scopesAccess(permissions: ReadonlySet<string>) {
@@ -17,23 +25,174 @@ export function scopesAccess(permissions: ReadonlySet<string>) {
   });
 }
 
-const scopeTypes = [
-  "IKAL_COMPANY",
-  "LEGAL_ENTITY",
-  "BRAND",
-  "OUTLET",
-  "KITCHEN",
-  "SELF",
-  "DEPARTMENT",
-  "SALES_CHANNEL",
-] as const;
-
 export interface AccessScopeListItem {
   readonly accessScopeId: string;
   readonly companyId: string;
-  readonly scopeType: (typeof scopeTypes)[number];
+  readonly scopeType: ScopeType;
   readonly targetId: string;
   readonly name: Readonly<{ en: string; ar: string | null }>;
+}
+
+export interface ScopeTypeDetails {
+  readonly type: ScopeType;
+  readonly label: string;
+  readonly targetLabel: string;
+  readonly description: string;
+  readonly assignmentMode: "IDENTITY_DERIVED" | "EXPLICIT";
+}
+
+const scopeTypeCopy: Readonly<
+  Record<
+    ScopeType,
+    Readonly<{
+      en: readonly [string, string, string];
+      ar: readonly [string, string, string];
+      assignmentMode: ScopeTypeDetails["assignmentMode"];
+    }>
+  >
+> = Object.freeze({
+  IKAL_COMPANY: {
+    en: [
+      "Ikal company",
+      "Company identifier",
+      "The authenticated tenant boundary. It does not grant access to legal entities, brands, or locations.",
+    ],
+    ar: [
+      "شركة إكال",
+      "معرّف الشركة",
+      "حد المستأجر المأخوذ من هوية المستخدم. لا يمنح الوصول إلى الكيانات القانونية أو العلامات أو المواقع.",
+    ],
+    assignmentMode: "IDENTITY_DERIVED",
+  },
+  LEGAL_ENTITY: {
+    en: [
+      "Legal entity",
+      "Legal-entity identifier",
+      "Exact legal, tax, payroll, and official-document ownership context.",
+    ],
+    ar: [
+      "الكيان القانوني",
+      "معرّف الكيان القانوني",
+      "سياق مطابق للملكية القانونية والضريبية والرواتب والمستندات الرسمية.",
+    ],
+    assignmentMode: "EXPLICIT",
+  },
+  BRAND: {
+    en: [
+      "Brand",
+      "Brand identifier",
+      "Exact brand context. It does not grant access to the brand's outlets or kitchens.",
+    ],
+    ar: [
+      "العلامة التجارية",
+      "معرّف العلامة التجارية",
+      "سياق مطابق للعلامة. لا يمنح الوصول إلى منافذها أو مطابخها.",
+    ],
+    assignmentMode: "EXPLICIT",
+  },
+  OUTLET: {
+    en: [
+      "Outlet",
+      "Outlet identifier",
+      "Exact physical branch, drive-through, pickup point, or cloud-kitchen location.",
+    ],
+    ar: [
+      "المنفذ",
+      "معرّف المنفذ",
+      "موقع مطابق لفرع فعلي أو خدمة سيارات أو نقطة استلام أو مطبخ سحابي.",
+    ],
+    assignmentMode: "EXPLICIT",
+  },
+  KITCHEN: {
+    en: [
+      "Kitchen",
+      "Kitchen identifier",
+      "Exact preparation location and operational-routing context.",
+    ],
+    ar: ["المطبخ", "معرّف المطبخ", "موقع تحضير وسياق توجيه تشغيلي مطابق."],
+    assignmentMode: "EXPLICIT",
+  },
+  DEPARTMENT: {
+    en: [
+      "Department",
+      "Department identifier",
+      "Exact organization and HR department context.",
+    ],
+    ar: ["القسم", "معرّف القسم", "سياق مطابق لقسم تنظيمي وموارد بشرية."],
+    assignmentMode: "EXPLICIT",
+  },
+  SALES_CHANNEL: {
+    en: [
+      "Sales channel",
+      "Sales-channel identifier",
+      "Exact mobile, in-branch, drive-through, platform, phone, or WhatsApp channel.",
+    ],
+    ar: [
+      "قناة المبيعات",
+      "معرّف قناة المبيعات",
+      "قناة مطابقة للتطبيق أو الفرع أو السيارات أو المنصة أو الهاتف أو واتساب.",
+    ],
+    assignmentMode: "EXPLICIT",
+  },
+  SELF: {
+    en: [
+      "Self",
+      "User identifier",
+      "The authenticated user's own identity only. It cannot be delegated to another user.",
+    ],
+    ar: [
+      "الذات",
+      "معرّف المستخدم",
+      "هوية المستخدم المصادق عليه فقط. لا يمكن تفويضها إلى مستخدم آخر.",
+    ],
+    assignmentMode: "IDENTITY_DERIVED",
+  },
+});
+
+export function scopeTypeDetails(
+  type: ScopeType,
+  locale: "ar" | "en",
+): ScopeTypeDetails {
+  const copy = scopeTypeCopy[type];
+  const [label, targetLabel, description] = copy[locale];
+  return Object.freeze({
+    type,
+    label,
+    targetLabel,
+    description,
+    assignmentMode: copy.assignmentMode,
+  });
+}
+
+export function supportedScopeTypeDetails(locale: "ar" | "en") {
+  return Object.freeze(
+    generatedScopeTypes.map((type) => scopeTypeDetails(type, locale)),
+  );
+}
+
+export interface EffectiveScopeProjection {
+  readonly userId: string;
+  readonly resolvedScopes: readonly {
+    readonly type: ScopeType;
+    readonly resourceId: string;
+  }[];
+}
+
+export function hasExactEffectiveScope(
+  access: EffectiveScopeProjection | null,
+  userId: string | null,
+  item: AccessScopeListItem,
+): boolean {
+  if (access === null || userId === null || access.userId !== userId)
+    return false;
+  return access.resolvedScopes.some(
+    (scope) =>
+      scope.type === item.scopeType && scope.resourceId === item.targetId,
+  );
+}
+
+export function isExplicitlyAssignableScope(type: ScopeType): boolean {
+  return type !== Scope.IkalCompany && type !== Scope.Self;
 }
 
 export function adaptAccessScopeListItem(value: unknown): AccessScopeListItem {
@@ -41,7 +200,7 @@ export function adaptAccessScopeListItem(value: unknown): AccessScopeListItem {
   return Object.freeze({
     accessScopeId: uuid(value["id"], "id"),
     companyId: uuid(value["ikalCompanyId"], "ikalCompanyId"),
-    scopeType: enumValue(value["scopeType"], scopeTypes, "scopeType"),
+    scopeType: parseScopeType(value["scopeType"]),
     targetId: uuid(value["scopeId"], "scopeId"),
     name: Object.freeze({
       en: text(value["nameEn"], "nameEn"),
@@ -67,8 +226,11 @@ export function scopesQueryKey(scope: CurrentScope, query = "") {
 export const scopesContract = Object.freeze({
   catalogue: true,
   bilingualLabels: true,
+  allEightScopeTypes: true,
+  typeSpecificDetails: true,
   serverSearch: true,
-  hierarchyRelationships: false,
+  exactScopeSemantics: true,
+  implicitParentInheritance: false,
   assignedUsers: false,
   roleSelector: false,
   removeAssignment: true,
@@ -126,21 +288,12 @@ function optionalText(value: unknown, field: string): string | null {
 
 function uuid(value: unknown, field: string): string {
   const result = text(value, field);
-  if (
-    !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(
-      result,
-    )
-  )
-    throw new Error(`Invalid ${field}`);
+  if (!isScopeResourceId(result)) throw new Error(`Invalid ${field}`);
   return result;
 }
 
-function enumValue<T extends string>(
-  value: unknown,
-  allowed: readonly T[],
-  field: string,
-): T {
-  if (typeof value !== "string" || !allowed.includes(value as T))
-    throw new Error(`Invalid ${field}`);
-  return value as T;
+function parseScopeType(value: unknown): ScopeType {
+  if (typeof value !== "string" || !isScopeType(value))
+    throw new Error("Invalid scopeType");
+  return value;
 }

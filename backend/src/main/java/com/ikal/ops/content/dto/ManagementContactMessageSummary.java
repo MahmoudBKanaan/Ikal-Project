@@ -4,17 +4,14 @@ import com.ikal.ops.content.domain.ContactMessageStatus;
 import java.time.Instant;
 import java.util.UUID;
 
-/** Restricted management search row containing only contact-triage fields. */
+/**
+ * Restricted management search row. Sender identity, contact data, subject, and
+ * message body stay on the on-demand detail projection.
+ */
 public record ManagementContactMessageSummary(
         UUID id,
-        String senderName,
-        String senderPhone,
-        String senderEmail,
-        String subject,
-        String messageBody,
         String sourcePage,
         String sourceApp,
         ContactMessageStatus status,
-        Instant submittedAt,
-        Instant createdAt) {
+        Instant submittedAt) {
 }

@@ -1,21 +1,26 @@
+import { generatedOperationDescriptor } from "@shared/api/adapters/generated-operations";
 import {
   extendedScopeQueryDimensions,
   type CurrentScope,
 } from "@shared/scope/current-scope";
+import { Permission } from "@shared/permissions/permission-catalogue";
 import {
   parseUtcInstant,
   type UtcInstant,
 } from "@shared/api/adapters/date-time";
 
 export const hrRequestPermissions = Object.freeze({
-  read: "hr.request.read",
-  manage: "hr.request.manage",
+  read: Permission.HrRequestRead,
+  manage: Permission.HrRequestManage,
 });
 
 export const hrRequestOperations = Object.freeze({
-  list: "GET /api/v1/hr/requests",
-  approve: "POST /api/v1/hr/requests/{id}/approve",
-  reject: "POST /api/v1/hr/requests/{id}/reject",
+  list: generatedOperationDescriptor("searchHRRequests"),
+  detail: generatedOperationDescriptor("getHRRequest"),
+  message: generatedOperationDescriptor("createHRRequestMessage"),
+  approve: generatedOperationDescriptor("approveHRRequest"),
+  reject: generatedOperationDescriptor("rejectHRRequest"),
+  submitOwn: generatedOperationDescriptor("submitOwnHRRequest"),
 });
 
 export const hrRequestTypes = Object.freeze([
@@ -71,6 +76,26 @@ export function adaptHrRequestList(
 ): readonly HrRequestViewModel[] {
   if (!Array.isArray(value)) throw new Error("Invalid HR request list");
   return Object.freeze(value.map(adaptHrRequest));
+}
+
+export interface HrRequestDetailViewModel {
+  readonly request: HrRequestViewModel;
+  readonly employee: { readonly id: string; readonly employeeNumber: string; readonly fullNameEn: string; readonly fullNameAr: string };
+  readonly requester: { readonly userId: string | null; readonly displayName: string; readonly userType: string };
+  readonly messages: readonly { readonly id: string; readonly authorUserId: string; readonly body: string; readonly createdAt: UtcInstant }[];
+  readonly history: readonly { readonly id: string; readonly fromStatus: HrRequestStatus | null; readonly toStatus: HrRequestStatus; readonly eventType: string; readonly actorUserId: string; readonly reason: string; readonly occurredAt: UtcInstant }[];
+}
+
+export function adaptHrRequestDetail(value: unknown): HrRequestDetailViewModel {
+  if (!isRecord(value) || !isRecord(value["employee"]) || !isRecord(value["requester"])
+      || !Array.isArray(value["messages"]) || !Array.isArray(value["history"])) throw new Error("Invalid HR request detail");
+  const employee=value["employee"]; const requester=value["requester"];
+  return Object.freeze({ request: adaptHrRequest(value["request"]),
+    employee: Object.freeze({ id: requiredUuid(employee["id"],"employee.id"), employeeNumber: requiredText(employee["employeeNumber"],"employee.employeeNumber"), fullNameEn: requiredText(employee["fullNameEn"],"employee.fullNameEn"), fullNameAr: requiredText(employee["fullNameAr"],"employee.fullNameAr") }),
+    requester: Object.freeze({ userId: optionalUuid(requester["userId"],"requester.userId"), displayName: requiredText(requester["displayName"],"requester.displayName"), userType: requiredText(requester["userType"],"requester.userType") }),
+    messages: Object.freeze(value["messages"].map(item=>{if(!isRecord(item))throw new Error("Invalid HR request message");return Object.freeze({id:requiredUuid(item["id"],"message.id"),authorUserId:requiredUuid(item["authorUserId"],"message.authorUserId"),body:requiredText(item["body"],"message.body"),createdAt:parseUtcInstant(item["createdAt"])});})),
+    history: Object.freeze(value["history"].map(item=>{if(!isRecord(item))throw new Error("Invalid HR request history");return Object.freeze({id:requiredUuid(item["id"],"history.id"),fromStatus:item["fromStatus"]==null?null:requiredEnum(item["fromStatus"],hrRequestStatuses,"history.fromStatus"),toStatus:requiredEnum(item["toStatus"],hrRequestStatuses,"history.toStatus"),eventType:requiredText(item["eventType"],"history.eventType"),actorUserId:requiredUuid(item["actorUserId"],"history.actorUserId"),reason:requiredText(item["reason"],"history.reason"),occurredAt:parseUtcInstant(item["occurredAt"])});})),
+  });
 }
 
 export function hrRequestAccess(permissions: ReadonlySet<string>) {
@@ -153,22 +178,22 @@ export const hrRequestQueueContract = Object.freeze({
   brandFilter: "absent",
   outletFilter: "absent",
   assigneeFilter: "absent",
-  detail: "absent",
-  conversation: "absent",
-  history: "absent",
-  immutableTimeline: "absent",
+  detail: "implemented",
+  conversation: "implemented",
+  history: "implemented",
+  immutableTimeline: "implemented",
   pagination: "absent-unbounded-list",
 });
 
 export const hrRequestDecisionPolicy = Object.freeze({
-  approveEndpoint: "POST /api/v1/hr/requests/{id}/approve",
-  rejectEndpoint: "POST /api/v1/hr/requests/{id}/reject",
-  permission: "hr.request.manage",
+  approveEndpoint: generatedOperationDescriptor("approveHRRequest"),
+  rejectEndpoint: generatedOperationDescriptor("rejectHRRequest"),
+  permission: Permission.HrRequestManage,
   eligibleServerStatus: "PENDING",
   confirmationRequired: true,
-  approveReason: "not-supported-by-contract",
-  rejectReason: "not-supported-by-contract",
-  reply: "not-supported-by-contract",
+  approveReason: "required",
+  rejectReason: "required",
+  reply: "dedicated-message-contract",
   backendAuthorizationFinal: true,
   backendStateFinal: true,
   staleConflictMustReload: true,
@@ -177,7 +202,7 @@ export const hrRequestDecisionPolicy = Object.freeze({
 
 export const hrRequestExtendedContract = Object.freeze({
   assignment: "required-if-in-scope-but-absent",
-  reply: "required-if-in-scope-but-absent",
+  reply: "implemented-dedicated-contract",
   employeeSelfServiceCreation: "required-if-in-scope-but-absent",
   managementMayImpersonateEmployee: false,
   browserInventedAssignment: false,
@@ -204,7 +229,7 @@ export const hrRequestInvalidationPolicy = Object.freeze({
   approve: true,
   reject: true,
   assign: "when-contract-exists",
-  reply: "when-contract-exists",
+  reply: true,
   invalidateRequestQueue: true,
   invalidateEmployeeDetail: true,
   invalidateDashboardCounters: true,

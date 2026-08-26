@@ -17,9 +17,12 @@ class SecurityAdminEndpointPermissionTest {
     void everySecurityControllerEndpointDeclaresItsRequiredPermission() throws Exception {
         Map<String, String> expected = Map.ofEntries(
                 Map.entry("getUsers", "hasAuthority('security.user.read')"),
+                Map.entry("getUser", "hasAuthority('security.user.read')"),
                 Map.entry("createUser", "hasAuthority('security.user.manage')"),
                 Map.entry("createInternalUser", "hasAuthority('security.user.manage')"),
                 Map.entry("updateUser", "hasAuthority('security.user.manage')"),
+                Map.entry("activateUser", "hasAuthority('security.user.manage')"),
+                Map.entry("listUserSessions", "hasAuthority('security.user.manage')"),
                 Map.entry("assignRole", "hasAuthority('security.user.manage')"),
                 Map.entry("assignScope", "hasAuthority('security.scope.manage')"),
                 Map.entry("getRoles", "hasAuthority('security.role.read')"),
@@ -27,6 +30,8 @@ class SecurityAdminEndpointPermissionTest {
                 Map.entry("getPermissions", "hasAuthority('security.permission.read')"),
                 Map.entry("createRole", "hasAuthority('security.role.manage')"),
                 Map.entry("updateRole", "hasAuthority('security.role.manage')"),
+                Map.entry("activateRole", "hasAuthority('security.role.manage')"),
+                Map.entry("deactivateRole", "hasAuthority('security.role.manage')"),
                 Map.entry("assignRolePermission", "hasAuthority('security.role.manage')"),
                 Map.entry("effectiveAccess", "hasAuthority('security.user.read')"),
                 Map.entry("revokeSessions", "hasAuthority('security.user.manage')"));

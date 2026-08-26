@@ -17,6 +17,7 @@ import java.util.UUID;
 public class OrderItem extends BaseEntity {
     @Column(name = "order_id", nullable = false, updatable = false) private UUID orderId;
     @Column(name = "menu_item_id", nullable = false, updatable = false) private UUID menuItemId;
+    @Column(name = "kitchen_id", nullable = false, updatable = false) private UUID kitchenId;
     @Column(name = "product_id", updatable = false) private UUID productId;
     @Column(name = "item_name_snapshot_en", nullable = false, updatable = false, length = 255)
     private String itemNameSnapshotEn;
@@ -32,10 +33,11 @@ public class OrderItem extends BaseEntity {
 
     protected OrderItem() { }
 
-    public OrderItem(UUID orderId, UUID menuItemId, UUID productId, String itemNameSnapshotEn,
+    public OrderItem(UUID orderId, UUID menuItemId, UUID kitchenId, UUID productId, String itemNameSnapshotEn,
             String itemNameSnapshotAr, int quantity, BigDecimal unitPrice) {
         this.orderId = Objects.requireNonNull(orderId, "orderId is required");
         this.menuItemId = Objects.requireNonNull(menuItemId, "menuItemId is required");
+        this.kitchenId = Objects.requireNonNull(kitchenId, "kitchenId is required");
         this.productId = productId;
         this.itemNameSnapshotEn = requireName(itemNameSnapshotEn, "itemNameSnapshotEn");
         this.itemNameSnapshotAr = requireName(itemNameSnapshotAr, "itemNameSnapshotAr");
@@ -44,6 +46,12 @@ public class OrderItem extends BaseEntity {
         this.unitPrice = requireMoney(unitPrice, "unitPrice");
         this.totalPrice = requireMoney(unitPrice.multiply(BigDecimal.valueOf(quantity)), "totalPrice");
         this.status = OrderItemStatus.PENDING;
+    }
+
+    public OrderItem(UUID orderId, UUID menuItemId, UUID productId, String itemNameSnapshotEn,
+            String itemNameSnapshotAr, int quantity, BigDecimal unitPrice) {
+        this(orderId, menuItemId, new UUID(0L, 0L), productId, itemNameSnapshotEn,
+                itemNameSnapshotAr, quantity, unitPrice);
     }
 
     public void confirm() { transition(OrderItemStatus.PENDING, OrderItemStatus.CONFIRMED); }
@@ -59,6 +67,7 @@ public class OrderItem extends BaseEntity {
 
     public UUID getOrderId() { return orderId; }
     public UUID getMenuItemId() { return menuItemId; }
+    public UUID getKitchenId() { return kitchenId; }
     public UUID getProductId() { return productId; }
     public String getItemNameSnapshotEn() { return itemNameSnapshotEn; }
     public String getItemNameSnapshotAr() { return itemNameSnapshotAr; }

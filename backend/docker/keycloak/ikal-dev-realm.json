@@ -1,0 +1,78 @@
+{
+  "realm": "ikal-dev",
+  "enabled": true,
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "resetPasswordAllowed": true,
+  "rememberMe": false,
+  "users": [
+    {
+      "id": "d83ba48a-73f7-4c6e-8686-b91bb095dfb8",
+      "username": "dev.admin@ikal.test",
+      "email": "admin@ikal.test",
+      "firstName": "Dev",
+      "lastName": "Administrator",
+      "enabled": true,
+      "emailVerified": true,
+      "requiredActions": []
+    },
+    {
+      "username": "service-account-ikal-backend-user-provisioner",
+      "enabled": true,
+      "serviceAccountClientId": "ikal-backend-user-provisioner",
+      "clientRoles": {
+        "realm-management": ["manage-users", "query-users", "view-users"]
+      }
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "ikal-management-spa",
+      "name": "Ikal Management SPA",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "bearerOnly": false,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": [
+        "http://127.0.0.1:6002/auth/callback",
+        "http://localhost:6002/auth/callback"
+      ],
+      "webOrigins": ["http://127.0.0.1:6002", "http://localhost:6002"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://127.0.0.1:6002/auth/login##http://localhost:6002/auth/login"
+      },
+      "protocolMappers": [
+        {
+          "name": "ikal-ops-api-dev audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "ikal-ops-api-dev",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "ikal-backend-user-provisioner",
+      "name": "Ikal Backend User Provisioner",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "bearerOnly": false,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "serviceAccountsEnabled": true,
+      "secret": "ikal_dev_user_provisioner_secret"
+    }
+  ]
+}

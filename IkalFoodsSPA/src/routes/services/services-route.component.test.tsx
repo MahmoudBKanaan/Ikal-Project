@@ -79,15 +79,7 @@ vi.mock('@entities/content/use-public-page', () => ({
 }));
 
 vi.mock('@tanstack/react-router', () => ({
-  Link: ({
-    children,
-    className,
-    to,
-  }: {
-    children: ReactNode;
-    className?: string;
-    to: string;
-  }) => (
+  Link: ({ children, className, to }: { children: ReactNode; className?: string; to: string }) => (
     <a className={className} href={typeof to === 'string' ? to : '/'}>
       {children}
     </a>
@@ -139,10 +131,9 @@ describe('ServicesRoute O-008–O-013', () => {
     renderServices();
     const unavailable = screen.getByTestId('service-destination-unavailable');
     expect(unavailable).toBeInTheDocument();
-    expect(within(unavailable).getByRole('link', { name: /brands|chrome\.brands|العلامات/i })).toHaveAttribute(
-      'href',
-      '/brands',
-    );
+    expect(
+      within(unavailable).getByRole('link', { name: /brands|chrome\.brands|العلامات/i }),
+    ).toHaveAttribute('href', '/brands');
     expect(document.querySelector('[data-destination="unavailable"]')).toBeInTheDocument();
   });
 
@@ -165,5 +156,10 @@ describe('ServicesRoute O-008–O-013', () => {
     const digital = screen.getByTestId('services-digital');
     expect(digital).toHaveAttribute('data-brand-universal', 'false');
     expect(digital).toHaveTextContent(/vary by brand/i);
+  });
+
+  it('omits qualifier footnotes from every Services-page card', () => {
+    renderServices();
+    expect(document.querySelector('.services-route .service-card__qualifier')).toBeNull();
   });
 });

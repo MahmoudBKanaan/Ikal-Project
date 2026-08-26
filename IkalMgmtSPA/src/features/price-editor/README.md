@@ -2,18 +2,19 @@
 
 The private lazy route is `/menu/items/:itemId/prices`; only UUID item IDs resolve.
 It belongs to the Menu navigation hierarchy and does not create duplicate sidebar
-navigation. `priceEditor` defaults to false, so direct refresh fails closed without
-requests or prefetch.
+navigation. Access is exclusively controlled by the canonical
+`menu.price.manage` permission and exact item-brand scope.
 
-The backend build currently exposes only
-`POST /api/v1/menu/items/{id}/prices`, protected by `menu.manage`. The service layer
-contains list/get/update/deactivate operations, but they are not HTTP contracts.
-Consequently no authoritative price read exists for the editor. `menu.read` is required
-for eventual route access and `menu.manage` independently controls mutations.
+The generated contract exposes price list, history, detail, effective lookup, context,
+create, update, and deactivate operations. Every operation requires
+`menu.price.manage`; generic `menu.read` and `menu.manage` do not grant IFM-10 access.
+Updates and deactivation require the current optimistic version.
 
-The create form contains backend-provided outlet and sales-channel choices, an exact
-SAR amount string, tax-included flag, date-only validity range, and server-owned
-status/overlap notice. It does not derive identifiers or business options locally.
+The context operation supplies active bilingual outlet and sales-channel choices, the
+company currency, and the company-timezone business date. Create and edit forms retain
+the immutable outlet/channel context and support exact amount, tax-included flag, and
+scheduled validity. History labels current, scheduled, expired, and inactive records
+against the server business date.
 
 The adapter exposes only the price editor projection and requires `price` to be an
 exact non-negative decimal string with at most four fractional digits. JSON numbers are
@@ -34,12 +35,12 @@ use the shared Asia/Riyadh formatter.
 
 Loading, empty, filtered-empty, permission-limited, validation, conflict, rate-limit,
 integration-error, offline, disabled/submitting, and success states are explicit.
-Mutation controls render only with `menu.manage`.
+Mutation controls render only with `menu.price.manage`.
 
-The current/future/history read contract is absent and tracked by IFM-BE-007. HTTP 409
-is presented as a stale/overlap conflict and 422 as field/business validation. The
-browser does not decide whether validity ranges overlap and never retries the mutation
-blindly.
+HTTP 409 represents stale versions and overlapping active ranges. The service rejects
+overlaps before persistence and migration V213 adds a PostgreSQL exclusion constraint
+for concurrent writers. The browser never decides overlap validity and never retries a
+mutation blindly.
 
 Before any save, an audited summary presents the item label, outlet label, sales-channel
 label, exact amount/currency, tax flag, and validity dates. Internal IDs are excluded
@@ -56,12 +57,10 @@ scope values, validity, and status are not written to URLs, persistent/session s
 logs, analytics, screenshots, or stale persistent caches. Test fixtures are synthetic
 and contain no production values.
 
-Evidence: `price-editor.test.tsx`, route tests, feature-flag tests,
-`e2e/price-editor.spec.ts`, ADR-012, IFM-BE-007, and the repository `pnpm check` gate.
-Browser evidence covers desktop/mobile direct URL, refresh, invalid identifiers,
-fail-closed no-request behavior, and storage privacy. Authenticated happy path, denied
-access, session expiry, and backend failure require the activated session/OpenAPI/read
-contract.
+Evidence includes `price-editor.test.tsx`, `DefaultMenuItemPricingServiceTest`,
+`MenuItemPricingControllerTest`, `MenuItemPriceTest`,
+`HistoricalOrderTotalsAfterMenuPriceChangeTest`, route tests, and generated OpenAPI
+verification.
 
 | Required sign-off | Status  | Evidence                                                            |
 | ----------------- | ------- | ------------------------------------------------------------------- |

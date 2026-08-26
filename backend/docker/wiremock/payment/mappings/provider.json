@@ -1,0 +1,11 @@
+{
+  "request": { "method": "GET", "url": "/health" },
+  "response": {
+    "status": 200,
+    "headers": {
+      "X-Request-Id": "{{request.headers.X-Request-Id}}",
+      "X-Correlation-Id": "{{request.headers.X-Correlation-Id}}"
+    },
+    "jsonBody": { "provider": "LOCAL_PAYMENT", "status": "UP" }
+  }
+}

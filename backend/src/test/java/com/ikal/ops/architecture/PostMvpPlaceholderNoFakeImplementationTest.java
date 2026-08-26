@@ -31,23 +31,10 @@ class PostMvpPlaceholderNoFakeImplementationTest {
      * These may exist only as empty shells + package-info.
      */
     private static final Set<String> POST_MVP_PLACEHOLDER_MODULES = Set.of(
-            "loyalty",
-            "wallet",
             "coupon",
             "crm",
-            "delivery",
-            "marketing",
             "social",
-            "analytics",
             "bottleneck",
-            "inventory",
-            "purchasing",
-            "waste",
-            "accounting",
-            "vat",
-            "zatca",
-            "payroll",
-            "attendance",
             "cashier",
             "devproject");
 

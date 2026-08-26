@@ -70,8 +70,9 @@ public class DefaultOrderCompletionService implements OrderCompletionService {
         auditService.recordOrderStatusChanged(order.getIkalCompanyId(), order.getLegalEntityId(),
                 order.getBrandId(), user.userId(), orderId, previous.name(),
                 OrderStatus.COMPLETED.name(), "MANAGEMENT");
-        kitchenStatusTransitionHook.onTransition(new OrderKitchenStatusTransition(orderId,
-                order.getKitchenId(), previous, OrderStatus.COMPLETED, user.userId(), changedAt));
+        if (order.getKitchenId() != null) kitchenStatusTransitionHook.onTransition(
+                new OrderKitchenStatusTransition(orderId, order.getKitchenId(), previous,
+                        OrderStatus.COMPLETED, user.userId(), changedAt));
         return new OrderTransitionResult(orderId, OrderStatus.COMPLETED, changedAt);
     }
 

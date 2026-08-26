@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { AuditEventsPage } from "./AuditEventsPage";
 import { SafeStructuredViewer } from "./SafeStructuredViewer";
+import { Permission } from "@shared/permissions/permission-catalogue";
 import {
   adaptAuditEvent,
   adaptAuditEventDetail,
@@ -39,6 +40,7 @@ const event = adaptAuditEvent({
   ipAddress: "192.0.2.1",
   userAgent: "Synthetic agent",
   requestId: "00000000-0000-4000-8000-000000000007",
+  correlationId: "upstream-chain-9",
   detailsJson: '{"synthetic":true}',
   createdAt: "2026-07-30T10:00:00Z",
 });
@@ -53,15 +55,19 @@ describe("Audit Events foundation", () => {
     expect(event).not.toHaveProperty("ipAddress");
     expect(event).not.toHaveProperty("userAgent");
     expect(event).not.toHaveProperty("detailsJson");
-    expect(auditEventOperations.export).toBeNull();
+    expect(auditEventOperations.search).toBe("GET /api/v1/audit/events");
+    expect(auditEventOperations.export).toBe("POST /api/v1/audit/events/exports");
   });
 
-  it("guards read and fails export closed", () => {
-    expect(auditEventPermissions.export).toBeNull();
-    expect(auditEventAccess(new Set(["audit.read"]))).toEqual({
+  it("guards read and export separately", () => {
+    expect(auditEventPermissions.export).toBe(Permission.AuditExport);
+    expect(auditEventAccess(new Set([Permission.AuditRead]))).toEqual({
       mayRead: true,
       mayExport: false,
     });
+    expect(
+      auditEventAccess(new Set([Permission.AuditRead, Permission.AuditExport])),
+    ).toEqual({ mayRead: true, mayExport: true });
   });
 
   it("keys every read by five scopes and filters", () => {
@@ -72,6 +78,7 @@ describe("Audit Events foundation", () => {
         resourceType: null,
         resourceId: null,
         requestId: null,
+        correlationId: null,
         createdFrom: null,
         createdTo: null,
         limit: 50,
@@ -87,6 +94,7 @@ describe("Audit Events foundation", () => {
       "kitchen",
       null,
       "structural.action",
+      null,
       null,
       null,
       null,
@@ -160,14 +168,17 @@ describe("Audit Events foundation", () => {
       resourceType: "STRUCTURAL_RESOURCE",
       resourceId: "00000000-0000-4000-8000-000000000006",
       requestId: null,
-      detailsJson: '{"markup":"<script>unsafe()</script>","count":1}',
+      correlationId: "upstream-chain-9",
+      detailsJson: '{"markup":"<script>unsafe()</script>","password":"secret","count":1}',
       createdAt: "2026-07-30T10:00:00Z",
     });
     render(<SafeStructuredViewer label="Details" value={detail.details} />);
     expect(screen.getByText("<script>unsafe()</script>")).toBeInTheDocument();
     expect(document.querySelector("script")).toBeNull();
+    expect(screen.getByText("[REDACTED]")).toBeInTheDocument();
     expect(auditDetailsViewerPolicy).toMatchObject({
       parseJsonOnly: true,
+      maskSensitiveKeys: true,
       renderAsText: true,
       dangerouslySetInnerHTML: false,
       executeMarkup: false,
@@ -177,7 +188,7 @@ describe("Audit Events foundation", () => {
     );
   });
 
-  it("keeps viewer append-only and export/support links fail-closed", () => {
+  it("keeps viewer append-only and exports bounded", () => {
     expect(auditViewerContract).toMatchObject({
       appendOnly: true,
       readOnly: true,
@@ -187,16 +198,17 @@ describe("Audit Events foundation", () => {
       detailSheet: "implemented-structural",
     });
     expect(auditExportPolicy).toEqual({
-      enabled: false,
-      endpoint: null,
-      permission: null,
-      bounds: null,
-      confirmation: "required-if-contract-added",
-      auditReference: "required-if-contract-added",
+      enabled: true,
+      endpoint: "/api/v1/audit/events/exports",
+      statusEndpoint: "/api/v1/reports/exports/{id}",
+      permission: Permission.AuditExport,
+      bounds: "server-enforced",
+      confirmation: "not-required",
+      auditReference: "audit.bulk_export",
     });
     expect(auditSupportReferencePolicy).toMatchObject({
       requestIdVisible: true,
-      correlationIdField: "not-present-in-audit-event-response",
+      correlationIdField: "implemented",
       supportToolUrlTemplate: null,
       automaticExternalLink: false,
       secretsInReference: false,
@@ -225,5 +237,16 @@ describe("Audit Events foundation", () => {
     expect(
       screen.getByRole("heading", { name: "سجل التدقيق", level: 1 }),
     ).toBeInTheDocument();
+  });
+
+  it("exposes every canonical audit filter and the active scope", () => {
+    render(<AuditEventsPage locale="en" scope={scope} state={{ kind: "empty" }} />);
+    for (const name of [
+      "Actor ID", "Action", "Resource type", "Resource ID", "Request ID",
+      "Correlation ID", "From", "To",
+    ]) {
+      expect(screen.getByLabelText(name)).toBeInTheDocument();
+    }
+    expect(screen.getByText(/Current scope: Company/u)).toBeInTheDocument();
   });
 });

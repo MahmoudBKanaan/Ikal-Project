@@ -4,6 +4,7 @@ import com.ikal.ops.common.api.ApiResponse;
 import com.ikal.ops.hr.dto.EmployeeResponse;
 import com.ikal.ops.hr.service.EmployeeDetailService;
 import com.ikal.ops.security.CurrentUser;
+import io.swagger.v3.oas.annotations.Operation;
 import java.util.Objects;
 import java.util.UUID;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -23,7 +24,8 @@ public class EmployeeDetailController {
 
     @GetMapping("/{id}")
     @PreAuthorize("hasAuthority('hr.employee.sensitive.read')")
-    public ApiResponse<EmployeeResponse> get(@PathVariable UUID id, CurrentUser actor) {
+    @Operation(operationId = "getEmployee")
+    public ApiResponse<EmployeeResponse> getEmployee(@PathVariable UUID id, CurrentUser actor) {
         return ApiResponse.success(employees.get(id, actor));
     }
 }

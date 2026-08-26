@@ -8,13 +8,11 @@ export function BranchSelectorPage({
   scope,
   state = { kind: "disabled" },
   onSelectOutlet,
-  onSelectKitchen,
 }: {
   readonly locale: "ar" | "en";
   readonly scope: CurrentScope;
   readonly state?: BranchSelectorState;
   readonly onSelectOutlet?: (outletId: string) => void;
-  readonly onSelectKitchen?: (kitchenId: string) => void;
 }) {
   const ar = locale === "ar";
   const [search, setSearch] = useState("");
@@ -25,8 +23,8 @@ export function BranchSelectorPage({
           [
             outlet.name.ar,
             outlet.name.en,
-            outlet.brandName?.ar ?? "",
-            outlet.brandName?.en ?? "",
+            outlet.brandName.ar,
+            outlet.brandName.en,
             outlet.city,
             outlet.type,
             outlet.status,
@@ -50,63 +48,145 @@ export function BranchSelectorPage({
       <h1 id="branch-selector-title">
         {ar ? "اختيار الفرع" : "Branch selector"}
       </h1>
+      <section aria-labelledby="current-branch-scope">
+        <h2 id="current-branch-scope">
+          {ar ? "النطاق الحالي" : "Current scope"}
+        </h2>
+        <p>
+          {[
+            scope.company?.label,
+            scope.legalEntity?.label,
+            scope.brand?.label,
+            scope.outlet?.label,
+            scope.kitchen?.label,
+          ]
+            .filter((label): label is string => label !== undefined)
+            .join(" / ") || (ar ? "لم يُحدد نطاق" : "No scope selected")}
+        </p>
+      </section>
       {state.kind === "success" ? (
         <>
-          <label>
-            {ar ? "البحث في الفروع" : "Search outlets"}
+          <div className="branch-search" role="search">
+            <span aria-hidden="true" className="branch-search__icon">
+              ⌕
+            </span>
             <input
+              aria-label={ar ? "البحث في الفروع" : "Search branches"}
               onChange={(event) => {
                 setSearch(event.currentTarget.value);
               }}
+              placeholder={ar ? "البحث في الفروع" : "Search branches"}
               type="search"
               value={search}
             />
-          </label>
+          </div>
           {visibleOutlets.length === 0 ? (
             <p role="status">
-              {ar ? "لا توجد فروع مطابقة" : "No outlets match the search"}
+              {ar ? "لا توجد فروع مطابقة" : "No branches match the search"}
             </p>
           ) : (
             <ul className="branch-card-grid">
               {visibleOutlets.map((outlet) => (
                 <li key={outlet.id}>
-                  <section className="branch-card">
-                    <h2>{outlet.name[locale]}</h2>
-                    {outlet.brandName === null ? null : (
-                      <p>{outlet.brandName[locale]}</p>
-                    )}
-                    <p>{outlet.city}</p>
-                    <p>
-                      <bdi dir="auto">{outlet.type}</bdi> · {outlet.status}
+                  <article
+                    className="branch-card"
+                    data-selected={outlet.id === state.selectedOutletId}
+                  >
+                    <header className="branch-card__header">
+                      <div>
+                        <p className="branch-card__eyebrow">
+                          {outlet.brandName[locale]}
+                        </p>
+                        <h2>{outlet.name[locale]}</h2>
+                      </div>
+                      <span className="status-badge">
+                        {localizeStatus(outlet.status, ar)}
+                      </span>
+                    </header>
+                    <dl className="branch-card__details">
+                      <div>
+                        <dt>{ar ? "المدينة" : "City"}</dt>
+                        <dd>{outlet.city}</dd>
+                      </div>
+                      <div>
+                        <dt>{ar ? "نوع الفرع" : "Branch type"}</dt>
+                        <dd>
+                          <bdi dir="auto">{outlet.type}</bdi>
+                        </dd>
+                      </div>
+                    </dl>
+                    <details className="branch-card__hours">
+                      <summary>{ar ? "ساعات العمل" : "Opening hours"}</summary>
+                      <p>{formatHours(outlet.weeklyHours, ar)}</p>
+                    </details>
+                    <p className="branch-card__scope-help">
+                      {ar
+                        ? "اختر هذا الفرع كنطاق العمل الحالي. تظهر المطابخ المرتبطة أدناه للعرض فقط."
+                        : "Select this branch as the current working scope. Its associated kitchens are shown below for reference."}
                     </p>
                     <button
                       aria-pressed={outlet.id === state.selectedOutletId}
+                      className="branch-card__outlet-action"
                       disabled={outlet.status !== "ACTIVE"}
                       onClick={() => onSelectOutlet?.(outlet.id)}
                       type="button"
                     >
-                      {ar ? "اختيار الفرع" : "Select outlet"}
+                      {outlet.id === state.selectedOutletId
+                        ? ar
+                          ? "نطاق الفرع محدد"
+                          : "Branch selected"
+                        : ar
+                          ? "استخدام نطاق الفرع"
+                          : "Select branch"}
                     </button>
-                    <ul>
-                      {state.kitchens
-                        .filter((kitchen) => kitchen.outletId === outlet.id)
-                        .map((kitchen) => (
-                          <li key={kitchen.id}>
-                            <button
-                              aria-pressed={
-                                kitchen.id === state.selectedKitchenId
-                              }
-                              disabled={kitchen.status !== "ACTIVE"}
-                              onClick={() => onSelectKitchen?.(kitchen.id)}
-                              type="button"
-                            >
-                              {kitchen.name[locale]}{" "}
-                              <bdi dir="auto">{kitchen.type}</bdi>
-                            </button>
+                    <section
+                      aria-labelledby={`outlet-${outlet.id}-kitchens`}
+                      className="branch-card__kitchens"
+                    >
+                      <div className="branch-card__section-heading">
+                        <h3 id={`outlet-${outlet.id}-kitchens`}>
+                          {ar ? "المطابخ" : "Kitchens"}
+                        </h3>
+                        <span>
+                          {
+                            state.kitchens.filter(
+                              (kitchen) => kitchen.outletId === outlet.id,
+                            ).length
+                          }
+                        </span>
+                      </div>
+                      <ul>
+                        {state.kitchens.some(
+                          (kitchen) => kitchen.outletId === outlet.id,
+                        ) ? null : (
+                          <li className="branch-card__kitchen-empty">
+                            {ar
+                              ? "لا توجد مطابخ مرتبطة بهذا الفرع"
+                              : "No kitchens are associated with this branch"}
                           </li>
-                        ))}
-                    </ul>
-                  </section>
+                        )}
+                        {state.kitchens
+                          .filter((kitchen) => kitchen.outletId === outlet.id)
+                          .map((kitchen) => (
+                            <li key={kitchen.id}>
+                              <div className="branch-card__kitchen-card">
+                                <span>
+                                  <strong>{kitchen.name[locale]}</strong>
+                                  <small>
+                                    {ar ? "معرّف المطبخ" : "Kitchen ID"}:{" "}
+                                    <bdi dir="ltr">{kitchen.id}</bdi>
+                                  </small>
+                                </span>
+                                <span className="branch-card__capacity">
+                                  <bdi dir="auto">{kitchen.type}</bdi> ·{" "}
+                                  {localizeStatus(kitchen.status, ar)}
+                                </span>
+                              </div>
+                            </li>
+                          ))}
+                      </ul>
+                    </section>
+                  </article>
                 </li>
               ))}
             </ul>
@@ -121,14 +201,42 @@ export function BranchSelectorPage({
   );
 }
 
+function localizeStatus(status: string, ar: boolean): string {
+  if (status === "ACTIVE") return ar ? "نشط" : "Active";
+  if (status === "INACTIVE") return ar ? "غير نشط" : "Inactive";
+  return status;
+}
+
+function formatHours(
+  hours: readonly {
+    readonly dayOfWeek: string;
+    readonly closed: boolean;
+    readonly openTime: string | null;
+    readonly closeTime: string | null;
+  }[],
+  ar: boolean,
+): string {
+  if (hours.length === 0) return ar ? "غير محددة" : "Not configured";
+  return hours
+    .map((hour) =>
+      hour.closed
+        ? `${hour.dayOfWeek}: ${ar ? "مغلق" : "Closed"}`
+        : `${hour.dayOfWeek}: ${hour.openTime ?? "—"}–${hour.closeTime ?? "—"}`,
+    )
+    .join(", ");
+}
+
 function stateMessage(
   kind: Exclude<BranchSelectorState["kind"], "success">,
   ar: boolean,
 ): string {
   const messages = {
-    loading: ["جارٍ تحميل الفروع", "Loading outlets"],
-    empty: ["لا توجد فروع متاحة", "No outlets are available"],
-    "filtered-empty": ["لا توجد نتائج للفلاتر", "No outlets match the filters"],
+    loading: ["جارٍ تحميل الفروع", "Loading branches"],
+    empty: ["لا توجد فروع متاحة", "No branches are available"],
+    "filtered-empty": [
+      "لا توجد نتائج للفلاتر",
+      "No branches match the filters",
+    ],
     "permission-limited": [
       "الوصول إلى الفروع محدود",
       "Branch access is limited",
@@ -139,7 +247,7 @@ function stateMessage(
       "طلبات كثيرة، حاول لاحقًا",
       "Too many requests; try again later",
     ],
-    "integration-error": ["تعذر تحميل الفروع", "Outlets could not be loaded"],
+    "integration-error": ["تعذر تحميل الفروع", "Branches could not be loaded"],
     offline: ["أنت غير متصل بالإنترنت", "You are offline"],
     disabled: ["اختيار الفرع غير متاح", "Branch selection is unavailable"],
     submitting: ["جارٍ تغيير الفرع", "Changing branch"],

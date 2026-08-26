@@ -1,3 +1,7 @@
+import {
+  requestConfirmation,
+  requestTextInput,
+} from "@shared/ui/confirmation-flow";
 import type { CurrentUserSession } from "@shared/auth/auth-contracts";
 import type { CurrentScope } from "@shared/scope/current-scope";
 import { useBackendResource } from "@shared/api/use-backend-resource";
@@ -5,14 +9,17 @@ import {
   createPrice,
   deactivatePrice,
   loadEffectivePrice,
+  loadPriceContext,
+  loadPriceHistory,
   loadPrice,
-  loadPrices,
   updatePrice,
 } from "./api";
 import { PriceEditorPage } from "./PriceEditorPage";
 import type { PriceEditorRowViewModel, PriceEditorState } from "./model";
 import { useState } from "react";
 import { runtimeFailureKind } from "@shared/api/runtime-failure";
+import { Permission } from "@shared/permissions/permission-catalogue";
+import { sessionHasPermission } from "@shared/permissions/permission-set";
 
 export function PriceEditorRuntimePage(props: {
   readonly itemId: string;
@@ -32,15 +39,18 @@ export function PriceEditorRuntimePage(props: {
       mutationGeneration,
     ]),
     async (signal) => {
-      const prices = await loadPrices(props.locale, props.itemId, signal);
+      const [prices, context] = await Promise.all([
+        loadPriceHistory(props.locale, props.itemId, signal),
+        loadPriceContext(props.locale, props.itemId, signal),
+      ]);
       const effectivePrice = await loadEffectivePrice(
         props.locale,
         props.itemId,
-        new Date().toISOString().slice(0, 10),
+        context.businessDate,
         props.scope.outlet?.id,
         props.scope.salesChannel?.id,
       ).catch(() => null);
-      return { prices, effectivePrice };
+      return { prices, context, effectivePrice };
     },
   );
   const loadedState: PriceEditorState =
@@ -49,9 +59,14 @@ export function PriceEditorRuntimePage(props: {
           kind: "success",
           prices: result.value.prices,
           effectivePrice: result.value.effectivePrice,
-          canManage:
-            props.session?.effectivePermissions.includes("menu.manage") ??
-            false,
+          currency: result.value.context.currency,
+          businessDate: result.value.context.businessDate,
+          outlets: result.value.context.outlets,
+          salesChannels: result.value.context.salesChannels,
+          canManage: sessionHasPermission(
+            props.session,
+            Permission.MenuPriceManage,
+          ),
         }
       : {
           kind: result.kind === "not-found" ? "integration-error" : result.kind,
@@ -74,29 +89,24 @@ export function PriceEditorRuntimePage(props: {
   const optionalValue = (value: string | undefined) =>
     value === undefined || value === "" ? null : value;
   const body = (values: Readonly<Record<string, string>>) => ({
-    outletId: optionalValue(values["outletId"]),
-    salesChannelId: optionalValue(values["salesChannelId"]),
     price: values["price"],
-    currency: values["currency"],
+    currency:
+      values["currency"] ??
+      (loadedState.kind === "success" ? loadedState.currency : ""),
     taxIncluded: values["taxIncluded"] === "true",
     validFrom: values["validFrom"],
-    validTo: optionalValue(values["validTo"]),
+    ...(optionalValue(values["validTo"]) === null
+      ? {}
+      : { validTo: optionalValue(values["validTo"]) }),
   });
-  const edit = async (price: PriceEditorRowViewModel) => {
+  const edit = async (
+    price: PriceEditorRowViewModel,
+    values: Readonly<Record<string, string>>,
+  ) => {
     const latest = await loadPrice(props.locale, price.id);
-    const amount = window.prompt("Exact amount", latest.amount);
-    if (!amount?.trim()) return;
     await mutate(() =>
       updatePrice(props.locale, latest.id, {
-        ...body({
-          outletId: latest.outletId ?? "",
-          salesChannelId: latest.salesChannelId ?? "",
-          price: amount.trim(),
-          currency: latest.currency,
-          taxIncluded: String(latest.taxIncluded),
-          validFrom: latest.validFrom,
-          validTo: latest.validTo ?? "",
-        }),
+        ...body(values),
         version: latest.version,
       }),
     );
@@ -105,28 +115,44 @@ export function PriceEditorRuntimePage(props: {
     <PriceEditorPage
       {...props}
       state={state}
-      confirmPriceChange={(summary) =>
-        window.confirm(
+      confirmPriceChange={async (summary) =>
+        await requestConfirmation(
           `${summary.exactAmount} ${summary.currency}\n${summary.validFrom}`,
         )
       }
-      onCreatePrice={(values) =>
-        void mutate(() => createPrice(props.locale, props.itemId, body(values)))
-      }
-      onUpdatePrice={(price) => {
-        void edit(price);
+      onCreatePrice={(values) => {
+        const context = {
+          outletId: optionalValue(values["outletId"]),
+          salesChannelId: optionalValue(values["salesChannelId"]),
+        };
+        void mutate(() =>
+          createPrice(props.locale, props.itemId, {
+            ...body(values),
+            ...(context.outletId === null
+              ? {}
+              : { outletId: context.outletId }),
+            ...(context.salesChannelId === null
+              ? {}
+              : { salesChannelId: context.salesChannelId }),
+          }),
+        );
+      }}
+      onUpdatePrice={(price, values) => {
+        void edit(price, values);
       }}
       onDeactivatePrice={(price) => {
-        const reason = window.prompt("Deactivation reason");
-        if (reason?.trim())
-          void mutate(() =>
-            deactivatePrice(
-              props.locale,
-              price.id,
-              price.version,
-              reason.trim(),
-            ),
-          );
+        void (async () => {
+          const reason = await requestTextInput("Deactivation reason");
+          if (reason?.trim())
+            await mutate(() =>
+              deactivatePrice(
+                props.locale,
+                price.id,
+                price.version,
+                reason.trim(),
+              ),
+            );
+        })();
       }}
     />
   );

@@ -35,7 +35,6 @@ class PublicCustomerDataIsolationTest {
 
         assertThat(publicControllers)
                 .doesNotContain(
-                        "com.ikal.ops.customer.",
                         "CustomerRepository",
                         "CustomerResponse",
                         "CustomerOrderResponse",

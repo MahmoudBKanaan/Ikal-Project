@@ -1,6 +1,8 @@
 import { render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import { HiringPostEditorPage } from "./HiringPostEditorPage";
+import { Permission } from "@shared/permissions/permission-catalogue";
 import {
   adaptHiringPost,
   hiringPostAccess,
@@ -50,8 +52,10 @@ describe("Hiring Post Editor foundation", () => {
     ).toThrow();
   });
 
-  it("uses the exact recruitment.manage guard for read and save", () => {
-    expect(hiringPostAccess(new Set(["recruitment.manage"]))).toEqual({
+  it("uses the exact recruitment.job.manage guard for read and save", () => {
+    expect(
+      hiringPostAccess(new Set([Permission.RecruitmentJobManage])),
+    ).toEqual({
       mayLoad: true,
       maySave: true,
     });
@@ -78,8 +82,8 @@ describe("Hiring Post Editor foundation", () => {
     expect(hiringPostContract).toMatchObject({
       dedicatedDetail: true,
       bilingualContent: true,
-      location: false,
-      publishAction: false,
+      location: true,
+      publishAction: true,
       applicantCount: false,
     });
     expect(hiringPostPrivacyPolicy).toEqual({
@@ -98,13 +102,23 @@ describe("Hiring Post Editor foundation", () => {
 
   it("renders bilingual fields, isolated identifiers, and Riyadh instants", () => {
     const job = adaptHiringPost(payload);
+    const preview = {
+      id,
+      title: "Test role",
+      description: "English description",
+      requirements: "English requirements",
+      jobType: "FULL_TIME" as const,
+      questions: [],
+    };
     const { rerender } = render(
       <HiringPostEditorPage
         jobId={id}
         locale="en"
         scope={scope}
         state={{ kind: "success", job, canSave: true }}
+        preview={preview}
       />,
+      { wrapper: MemoryRouter },
     );
     expect(
       screen.getByRole("heading", { name: "Edit hiring post" }),
@@ -116,7 +130,7 @@ describe("Hiring Post Editor foundation", () => {
     );
     expect(
       screen
-        .getAllByText("FULL_TIME")
+        .getAllByText("Full-time")
         .some((element) => element.tagName === "BDI"),
     ).toBe(true);
     expect(screen.getByText(id).tagName).toBe("BDI");
@@ -125,10 +139,23 @@ describe("Hiring Post Editor foundation", () => {
         name: "Management preview — not public",
       }),
     ).toBeVisible();
-    rerender(<HiringPostEditorPage jobId={id} locale="ar" scope={scope} />);
+    rerender(
+      <HiringPostEditorPage
+        jobId={id}
+        locale="ar"
+        scope={scope}
+        state={{ kind: "success", job, canSave: true }}
+        preview={preview}
+      />,
+    );
     expect(
       screen.getByRole("heading", { name: "تعديل إعلان وظيفي" }),
     ).toBeVisible();
+    expect(
+      screen
+        .getAllByText("دوام كامل")
+        .some((element) => element.tagName === "BDI"),
+    ).toBe(true);
   });
 
   it.each([
@@ -152,6 +179,7 @@ describe("Hiring Post Editor foundation", () => {
         scope={scope}
         state={{ kind }}
       />,
+      { wrapper: MemoryRouter },
     );
     const region = screen.getByRole(role);
     expect(region).toHaveTextContent(text);

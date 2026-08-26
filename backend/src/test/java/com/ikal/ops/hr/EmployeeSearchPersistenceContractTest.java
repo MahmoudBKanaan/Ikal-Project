@@ -3,13 +3,17 @@ package com.ikal.ops.hr;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ikal.ops.hr.domain.EmployeeStatus;
+import com.ikal.ops.hr.dto.EmployeeDocumentExpiryIndicator;
 import com.ikal.ops.hr.repository.EmployeeRepository;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.List;
+import java.time.LocalDate;
+import java.util.Collection;
 import java.util.UUID;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 @Tag("unit")
 class EmployeeSearchPersistenceContractTest {
@@ -25,9 +29,12 @@ class EmployeeSearchPersistenceContractTest {
     }
 
     @Test
-    void repositorySearchAcceptsOnlyExplicitCompanyAndSupportedFilters() throws Exception {
+    void repositorySearchAcceptsExplicitFiltersExactScopeSetsAndPagination() throws Exception {
         assertThat(EmployeeRepository.class.getMethod("searchAccessible", UUID.class, UUID.class,
-                UUID.class, EmployeeStatus.class, String.class).getReturnType())
-                .isEqualTo(List.class);
+                UUID.class, UUID.class, UUID.class, EmployeeStatus.class,
+                EmployeeDocumentExpiryIndicator.class, String.class, LocalDate.class,
+                LocalDate.class, boolean.class, Collection.class, Collection.class,
+                Collection.class, Collection.class, Pageable.class).getReturnType())
+                .isEqualTo(Page.class);
     }
 }

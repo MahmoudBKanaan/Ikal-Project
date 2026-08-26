@@ -49,7 +49,7 @@ public class LegalDocumentPublicationService {
                 legalDocumentId, "legalDocumentId is required");
         CurrentUser actor = Objects.requireNonNull(currentUser, "currentUser is required");
         permissionService.require(
-                actor, "content.manage", RequiredScope.ikalCompany(actor.ikalCompanyId()));
+                actor, "legal.publish", RequiredScope.ikalCompany(actor.ikalCompanyId()));
 
         LegalDocument target = repository.findByIdAndDeletedAtIsNull(documentId)
                 .orElseThrow(() -> NotFoundOrAccessDeniedException.forResource("legal document"));

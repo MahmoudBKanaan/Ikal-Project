@@ -23,7 +23,7 @@ import { TopicPicker } from '@shared/ui/forms/TopicPicker';
 import { Link } from '@tanstack/react-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 
 import {
   contactFormDefaults,
@@ -32,7 +32,6 @@ import {
 } from './contact-form-schema';
 import { CONTACT_SAFE_DRAFT_FIELDS, submitContactMessage } from './contact-submission';
 import { APPROVED_CONTACT_TOPICS, resolveContactSubject } from './contact-topics';
-import { ContactPrivacyNotice } from './ContactPrivacyNotice';
 
 import type { PublicFailureKind } from '@shared/api/error-mapping';
 import type { PublicContactMessageSubmissionResponse } from '@shared/api/generated/types.gen';
@@ -62,13 +61,19 @@ export function ContactForm() {
 
   // T-006: consent-dependent contact write requires a published legal notice.
   const customerNotice = usePublicLegalDocument('CUSTOMER_PRIVACY_NOTICE', 'contact');
-  const privacyPolicy = usePublicLegalDocument('PRIVACY_POLICY', 'contact');
   const customerAvail = resolveLegalNoticeAvailability(customerNotice.data, customerNotice);
+  const shouldLoadPolicyFallback = customerAvail.status === 'unavailable';
+  const privacyPolicy = usePublicLegalDocument(
+    'PRIVACY_POLICY',
+    'contact',
+    shouldLoadPolicyFallback,
+  );
   const policyAvail = resolveLegalNoticeAvailability(privacyPolicy.data, privacyPolicy);
   const legalNoticeReady =
     allowsConsentDependentSubmit(customerAvail) || allowsConsentDependentSubmit(policyAvail);
   const legalNoticeLoading =
-    customerAvail.status === 'loading' || policyAvail.status === 'loading';
+    customerAvail.status === 'loading' ||
+    (shouldLoadPolicyFallback && policyAvail.status === 'loading');
 
   useEffect(() => {
     if (captchaSession.isDevMode) {
@@ -212,7 +217,8 @@ export function ContactForm() {
           if (field in contactFormDefaults) {
             setError(field as keyof ContactFormValues, {
               type: 'server',
-              message: binding.messageKey === 'validation.invalidEmail' ? 'invalidEmail' : 'required',
+              message:
+                binding.messageKey === 'validation.invalidEmail' ? 'invalidEmail' : 'required',
             });
           }
         }
@@ -315,10 +321,7 @@ export function ContactForm() {
       </h2>
 
       {summaryItems.length > 0 ? (
-        <FormErrorSummary
-          errors={summaryItems}
-          title={t('routes.contact.formErrorsTitle')}
-        />
+        <FormErrorSummary errors={summaryItems} title={t('routes.contact.formErrorsTitle')} />
       ) : null}
 
       {submitUi.kind === 'recoverable' ? (
@@ -353,31 +356,34 @@ export function ContactForm() {
 
       <FilledField
         autoComplete="name"
+        className="contact-form__placeholder-field"
         disabled={formDisabled}
         errorText={fieldError('senderName')}
-        helperText={t('routes.contact.nameHelper')}
         label={t('routes.contact.nameLabel')}
+        placeholder={t('routes.contact.nameLabel')}
         {...register('senderName')}
       />
 
       <FilledField
         autoComplete="email"
+        className="contact-form__placeholder-field"
         disabled={formDisabled}
         errorText={fieldError('senderEmail')}
-        helperText={t('routes.contact.emailHelper')}
         label={t('routes.contact.emailLabel')}
         optional
+        placeholder={t('routes.contact.emailLabel')}
         type="email"
         {...register('senderEmail')}
       />
 
       <FilledField
         autoComplete="tel"
+        className="contact-form__placeholder-field contact-form__phone-field"
         disabled={formDisabled}
         errorText={fieldError('senderPhone')}
-        helperText={t('routes.contact.phoneHelper')}
         label={t('routes.contact.phoneLabel')}
         optional
+        placeholder={t('routes.contact.phoneLabel')}
         type="tel"
         {...register('senderPhone')}
       />
@@ -387,8 +393,9 @@ export function ContactForm() {
         name="topic"
         render={({ field }) => (
           <TopicPicker
+            className="contact-form__topic-picker"
             disabled={formDisabled}
-            helperText={t('routes.contact.topicHelper')}
+            expandable
             label={t('routes.contact.topicLabel')}
             name={field.name}
             onChange={field.onChange}
@@ -400,19 +407,21 @@ export function ContactForm() {
       />
 
       <FilledField
+        className="contact-form__placeholder-field"
         disabled={formDisabled}
         errorText={fieldError('subject')}
-        helperText={t('routes.contact.subjectHelper')}
         label={t('routes.contact.subjectLabel')}
         optional
+        placeholder={t('routes.contact.subjectLabel')}
         {...register('subject')}
       />
 
       <FilledTextArea
+        className="contact-form__placeholder-field"
         disabled={formDisabled}
         errorText={fieldError('messageBody')}
-        helperText={t('routes.contact.messageHelper')}
         label={t('routes.contact.messageLabel')}
+        placeholder={t('routes.contact.messageLabel')}
         rows={5}
         {...register('messageBody')}
       />
@@ -429,8 +438,6 @@ export function ContactForm() {
           />
         </label>
       </div>
-
-      <ContactPrivacyNotice />
 
       {!consentAllowed ? (
         <p
@@ -450,7 +457,25 @@ export function ContactForm() {
             checked={effectivePrivacyAcknowledged}
             disabled={formDisabled || !consentAllowed}
             errorText={fieldError('privacyAcknowledged')}
-            label={t('routes.contact.privacyConsent')}
+            label={
+              <Trans
+                components={{
+                  privacyLink: (
+                    <a
+                      className="contact-form__privacy-link"
+                      href="/privacy"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                      }}
+                      rel="noopener noreferrer"
+                      target="_blank"
+                    />
+                  ),
+                }}
+                i18nKey="routes.contact.privacyConsent"
+              />
+            }
+            interactiveLabel
             name={field.name}
             onBlur={field.onBlur}
             onChange={(event) => {

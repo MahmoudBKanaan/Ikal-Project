@@ -12,7 +12,7 @@ test("disabled Loyalty Settings direct URL and refresh fail closed", async ({
       apiRequests.push(request.url());
     }
   });
-  await page.goto("/loyalty");
+  await page.goto("/marketing/loyalty");
   await expect(page.getByRole("alert")).toHaveText(
     /This page is unavailable|هذه الصفحة غير متاحة/u,
   );
@@ -21,7 +21,7 @@ test("disabled Loyalty Settings direct URL and refresh fail closed", async ({
   ).toHaveCount(0);
   await page.reload();
   await expect(page.getByRole("alert")).toBeVisible();
-  await expect(page).toHaveURL(/\/loyalty$/u);
+  await expect(page).toHaveURL(/\/marketing\/loyalty$/u);
   expect(apiRequests).toEqual([]);
   expect(await page.evaluate(() => Object.keys(localStorage))).not.toContain(
     "ikal-ifm.loyalty",

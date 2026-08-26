@@ -1,32 +1,37 @@
 import { ApiContractError } from "@shared/api/contracts/api-response";
 
-import {
-  parseCurrentUserSession,
-  parseLoginResponse,
-  requireInternalLogin,
-} from "./auth-contracts";
+import { Permission } from "@shared/permissions/permission-catalogue";
+import { parseCurrentUserSession } from "./auth-contracts";
 
 describe("IFM authentication contracts", () => {
-  it("accepts an INTERNAL login and rejects other valid identity types", () => {
-    const base = {
-      userId: "u",
-      ikalCompanyId: "c",
-      mfaRequired: true,
-      passwordResetRequired: false,
-    };
+  it("loads the authoritative session projection", () => {
     expect(
-      requireInternalLogin(
-        parseLoginResponse({ ...base, userType: "INTERNAL" }),
-      ).userType,
-    ).toBe("INTERNAL");
-    expect(() =>
-      requireInternalLogin(
-        parseLoginResponse({ ...base, userType: "CUSTOMER" }),
-      ),
-    ).toThrow(ApiContractError);
+      parseCurrentUserSession({
+        userId: "u",
+        ikalCompanyId: "c",
+        ikalCompanyNameEn: "Ikal",
+        ikalCompanyNameAr: "إيكال",
+        userType: "INTERNAL",
+        status: "ACTIVE",
+        mfaEnabled: true,
+        devControlsAvailable: false,
+        effectivePermissions: [Permission.BrandRead],
+        resolvedScopes: [
+          {
+            type: "BRAND",
+            resourceId: "00000000-0000-4000-8000-000000000002",
+          },
+        ],
+      }),
+    ).toMatchObject({
+      userType: "INTERNAL",
+      status: "ACTIVE",
+      ikalCompanyNameEn: "Ikal",
+      ikalCompanyNameAr: "إيكال",
+    });
   });
 
-  it("loads the authoritative session projection", () => {
+  it("drops unknown and stale permission codes from the session projection", () => {
     expect(
       parseCurrentUserSession({
         userId: "u",
@@ -34,10 +39,15 @@ describe("IFM authentication contracts", () => {
         userType: "INTERNAL",
         status: "ACTIVE",
         mfaEnabled: true,
-        effectivePermissions: ["brand.read"],
-        resolvedScopes: [{ type: "BRAND", resourceId: "b" }],
-      }),
-    ).toMatchObject({ userType: "INTERNAL", status: "ACTIVE" });
+        devControlsAvailable: false,
+        effectivePermissions: [
+          Permission.BrandRead,
+          "crm.customer.export",
+          "invented.super.admin",
+        ],
+        resolvedScopes: [],
+      }).effectivePermissions,
+    ).toEqual([Permission.BrandRead]);
   });
 
   it("rejects a non-INTERNAL session projection", () => {

@@ -65,6 +65,24 @@ describe("ApiResponse parsing", () => {
   });
 
   it.each([
+    ["en-US", "en"],
+    ["ar-SA", "ar"],
+    ["EN_us", "en"],
+  ])("accepts the supported regional locale %s as %s", (locale, expected) => {
+    const result = parseApiResponse(
+      {
+        success: true,
+        data: null,
+        error: null,
+        meta: { ...meta, locale },
+      },
+      () => null,
+    );
+
+    expect(result.meta.locale).toBe(expected);
+  });
+
+  it.each([
     ["non-object response", null],
     [
       "unsupported locale",

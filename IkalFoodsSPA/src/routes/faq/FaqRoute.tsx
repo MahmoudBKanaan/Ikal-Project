@@ -31,10 +31,7 @@ export function FaqRoute() {
   const fromCache = isServedFromCache(pageResult);
 
   const missing =
-    !loading &&
-    pageResult &&
-    !pageResult.ok &&
-    isGenericUnavailableFailure(pageResult.failureKind);
+    !loading && pageResult && !pageResult.ok && isGenericUnavailableFailure(pageResult.failureKind);
   const transportError =
     !loading &&
     pageResult &&
@@ -54,7 +51,7 @@ export function FaqRoute() {
   const documentTitle = useMemo(() => {
     const title = showUnavailable
       ? t('routes.unavailable.title')
-      : projection?.pageTitle ?? t('routes.faq.title');
+      : (projection?.pageTitle ?? t('routes.faq.title'));
     return `${title} · ${t('foundation.title')}`;
   }, [showUnavailable, projection?.pageTitle, t]);
 
@@ -66,9 +63,7 @@ export function FaqRoute() {
   });
 
   const hashId = hash.replace(/^#/u, '').trim();
-  const hashMatched = Boolean(
-    hashId && projection?.allItems.some((item) => item.id === hashId),
-  );
+  const hashMatched = Boolean(hashId && projection?.allItems.some((item) => item.id === hashId));
   // T-013: malformed anchor when hash present but no matching FAQ id
   const malformedAnchor = Boolean(hashId) && Boolean(projection) && !hashMatched;
 
@@ -99,7 +94,9 @@ export function FaqRoute() {
     return filterFaqItems(source, query, null);
   }, [categoryFilter, projection, query]);
 
-  const emptyResults = Boolean(projection && projection.allItems.length > 0 && visibleItems.length === 0);
+  const emptyResults = Boolean(
+    projection && projection.allItems.length > 0 && visibleItems.length === 0,
+  );
 
   return (
     <PageContainer
@@ -282,6 +279,21 @@ export function FaqRoute() {
             </Link>
           </aside>
         </>
+      ) : null}
+
+      {!loading ? (
+        <nav
+          aria-label={t('routes.faq.legalLinksLabel')}
+          className="faq-route__legal-links m3-surface-tone m3-surface-tone--container-low"
+          data-testid="faq-legal-links"
+        >
+          <Link className="m3-button m3-button--tonal m3-state-layer" to="/privacy">
+            {t('routes.privacy.title')}
+          </Link>
+          <Link className="m3-button m3-button--tonal m3-state-layer" to="/terms">
+            {t('routes.terms.title')}
+          </Link>
+        </nav>
       ) : null}
     </PageContainer>
   );

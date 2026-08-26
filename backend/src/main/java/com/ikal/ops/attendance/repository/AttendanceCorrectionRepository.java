@@ -1,0 +1,3 @@
+package com.ikal.ops.attendance.repository;
+import com.ikal.ops.attendance.domain.*;import java.util.*;import org.springframework.data.jpa.repository.JpaRepository;
+public interface AttendanceCorrectionRepository extends JpaRepository<AttendanceCorrection,UUID>{List<AttendanceCorrection> findAllByIkalCompanyIdAndDeletedAtIsNullOrderByCreatedAtDesc(UUID companyId);Optional<AttendanceCorrection> findByIdAndIkalCompanyIdAndDeletedAtIsNull(UUID id,UUID companyId);Optional<AttendanceCorrection> findByIdAndAttendanceRecordIdAndIkalCompanyIdAndDeletedAtIsNull(UUID id,UUID recordId,UUID companyId);boolean existsByIkalCompanyIdAndAttendanceRecordIdAndStatusAndDeletedAtIsNull(UUID companyId,UUID recordId,AttendanceCorrectionStatus status);}

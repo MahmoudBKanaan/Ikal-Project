@@ -4,8 +4,8 @@ import { Animated, Easing, Image, Pressable, StyleSheet, View } from 'react-nati
 import { ApiError } from '@/shared/api/errors';
 import { runtime } from '@/shared/config/runtime';
 import { authApi } from '@/features/auth/auth-api';
-import { loadPersistedOutletId } from '@/features/catalog/store';
-import { setLocale, type AppLocale } from '@/shared/i18n';
+import { resolveAuthenticatedDestination } from '@/features/catalog/authenticated-destination';
+import { getLocale, setLocale, type AppLocale } from '@/shared/i18n';
 import { AppText as Text } from '@/shared/ui/AppText';
 import { entryAssets } from './assets';
 import { readEntryPreferences } from './preferences';
@@ -14,7 +14,9 @@ import { SaudiBurgerChase } from './SaudiBurgerChase';
 import { loadStartupContent } from './startup-service';
 import { resolveStartupDestination } from './startup-routing';
 
-const MINIMUM_SPLASH_MS = 900;
+// Avoid a visual flash without making fast devices wait for a decorative screen.
+const MINIMUM_SPLASH_MS = 250;
+const STARTUP_DEADLINE_MS = 12_000;
 const copy = {
   ar: {
     loadingTitle: 'جاري التحميل...',
@@ -37,43 +39,68 @@ const copy = {
 export function SplashScreen() {
   const [status, setStatus] = useState<'loading' | 'offline' | 'error'>('loading');
   const [backendHint, setBackendHint] = useState<string | null>(null);
-  const [displayLocale, setDisplayLocale] = useState<AppLocale>('ar');
+  const initialLocale = getLocale();
+  const [displayLocale, setDisplayLocale] = useState<AppLocale>(initialLocale);
   const [rotation] = useState(() => new Animated.Value(0));
   const mounted = useRef(true);
+  const attempt = useRef(0);
+  const startupTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const displayLocaleRef = useRef<AppLocale>(initialLocale);
   const requestedLocale = useRef<AppLocale | null>(null);
   const localeSave = useRef<Promise<unknown> | null>(null);
 
   const start = useCallback(async () => {
+    const currentAttempt = ++attempt.current;
     const started = Date.now();
     setBackendHint(null);
     setStatus('loading');
+    const deadline = new Promise<never>((_, reject) => {
+      startupTimeout.current = setTimeout(
+        () => reject(new ApiError('TIMEOUT', 'App startup timed out')),
+        STARTUP_DEADLINE_MS,
+      );
+    });
     try {
-      const [preferences, , authenticated] = await Promise.all([
-        readEntryPreferences(),
-        loadStartupContent(),
-        authApi.restoreSession(),
+      const { destination, selected } = await Promise.race([
+        (async () => {
+          const [preferences, , authenticated] = await Promise.all([
+            readEntryPreferences(),
+            loadStartupContent(),
+            authApi.restoreSession(),
+          ]);
+          const authenticatedDestination = authenticated
+            ? await resolveAuthenticatedDestination()
+            : undefined;
+          await new Promise(resolve => setTimeout(resolve, Math.max(0, MINIMUM_SPLASH_MS - (Date.now() - started))));
+          if (localeSave.current) await localeSave.current;
+          return {
+            selected: requestedLocale.current ?? preferences.locale ?? displayLocaleRef.current,
+            destination: authenticatedDestination
+              ?? resolveStartupDestination(preferences, authenticated),
+          };
+        })(),
+        deadline,
       ]);
-      const outletId = authenticated ? await loadPersistedOutletId() : undefined;
-      await new Promise(resolve => setTimeout(resolve, Math.max(0, MINIMUM_SPLASH_MS - (Date.now() - started))));
-      if (!mounted.current) return;
-      if (localeSave.current) await localeSave.current;
-      if (!mounted.current) return;
-      const selected = requestedLocale.current ?? preferences.locale ?? displayLocale;
-      const destination = resolveStartupDestination(preferences, authenticated, outletId);
+      if (!mounted.current || attempt.current !== currentAttempt) return;
       router.replace(destination === '/language'
         ? { pathname: '/language', params: { selected } }
         : destination);
     } catch (error) {
-      if (!mounted.current) return;
+      if (!mounted.current || attempt.current !== currentAttempt) return;
       const offline = error instanceof ApiError && error.code === 'OFFLINE';
       setStatus(offline ? 'offline' : 'error');
       setBackendHint(
         offline
-          ? copy[displayLocale].offline
-          : `${copy[displayLocale].backendHint}\n${runtime.apiUrl}`,
+          ? copy[displayLocaleRef.current].offline
+          : `${copy[displayLocaleRef.current].backendHint}\n${runtime.apiUrl}`,
       );
+    } finally {
+      if (attempt.current === currentAttempt && startupTimeout.current) {
+        clearTimeout(startupTimeout.current);
+        startupTimeout.current = null;
+      }
     }
-  }, [displayLocale]);
+  }, []);
 
   const retry = () => { setStatus('loading'); void start(); };
 
@@ -81,10 +108,18 @@ export function SplashScreen() {
     mounted.current = true;
     const kickoff = setTimeout(() => void start(), 0);
     const animation = Animated.loop(Animated.timing(rotation, { toValue: 1, duration: 1300, easing: Easing.linear, useNativeDriver: true })); animation.start();
-    return () => { clearTimeout(kickoff); mounted.current = false; animation.stop(); };
+    return () => {
+      clearTimeout(kickoff);
+      if (startupTimeout.current) clearTimeout(startupTimeout.current);
+      startupTimeout.current = null;
+      attempt.current += 1;
+      mounted.current = false;
+      animation.stop();
+    };
   }, [rotation, start]);
 
   const chooseLanguage = async (locale: AppLocale) => {
+    displayLocaleRef.current = locale;
     setDisplayLocale(locale);
     requestedLocale.current = locale;
     localeSave.current = setLocale(locale);

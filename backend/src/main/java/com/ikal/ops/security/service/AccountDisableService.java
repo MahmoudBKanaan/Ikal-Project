@@ -33,6 +33,7 @@ public class AccountDisableService {
     private final Clock clock;
     private final PermissionService permissionService;
     private final AuditService auditService;
+    private final CustomerBiometricDeviceService biometricDeviceService;
 
     @org.springframework.beans.factory.annotation.Autowired
     public AccountDisableService(
@@ -40,9 +41,10 @@ public class AccountDisableService {
             RefreshTokenRepository refreshTokenRepository,
             CurrentUserResolver currentUserResolver,
             PermissionService permissionService,
-            AuditService auditService) {
+            AuditService auditService,
+            CustomerBiometricDeviceService biometricDeviceService) {
         this(appUserRepository, refreshTokenRepository, currentUserResolver, permissionService,
-                auditService, Clock.systemUTC());
+                auditService, biometricDeviceService, Clock.systemUTC());
     }
 
     AccountDisableService(
@@ -51,12 +53,15 @@ public class AccountDisableService {
             CurrentUserResolver currentUserResolver,
             PermissionService permissionService,
             AuditService auditService,
+            CustomerBiometricDeviceService biometricDeviceService,
             Clock clock) {
         this.appUserRepository = Objects.requireNonNull(appUserRepository, "appUserRepository is required");
         this.refreshTokenRepository = Objects.requireNonNull(refreshTokenRepository, "refreshTokenRepository is required");
         this.currentUserResolver = Objects.requireNonNull(currentUserResolver, "currentUserResolver is required");
         this.permissionService = Objects.requireNonNull(permissionService, "permissionService is required");
         this.auditService = Objects.requireNonNull(auditService, "auditService is required");
+        this.biometricDeviceService = Objects.requireNonNull(
+                biometricDeviceService, "biometricDeviceService is required");
         this.clock = Objects.requireNonNull(clock, "clock is required");
     }
 
@@ -94,6 +99,7 @@ public class AccountDisableService {
         if (!activeTokens.isEmpty()) {
             refreshTokenRepository.saveAll(activeTokens);
         }
+        biometricDeviceService.revokeAllForUser(userId, REVOCATION_REASON);
         auditService.recordUserDisabled(
                 actor.ikalCompanyId(), actor.userId(), userId, reason.trim());
 

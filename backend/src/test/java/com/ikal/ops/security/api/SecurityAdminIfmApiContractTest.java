@@ -29,20 +29,27 @@ class SecurityAdminIfmApiContractTest {
                 .containsExactly("/api/v1/security");
         Map<String, Route> routes = Map.ofEntries(
                 Map.entry("getUsers", new Route(GetMapping.class, "/users", "security.user.read")),
+                Map.entry("getUser", new Route(GetMapping.class, "/users/{id}", "security.user.read")),
                 Map.entry("createUser", new Route(PostMapping.class, "/users", "security.user.manage")),
+                Map.entry("activateUser", new Route(PostMapping.class, "/users/{id}/activate", "security.user.manage")),
+                Map.entry("listUserSessions", new Route(GetMapping.class, "/users/{id}/sessions", "security.user.manage")),
                 Map.entry("updateUser", new Route(PatchMapping.class, "/users/{userId}", "security.user.manage")),
                 Map.entry("assignRole", new Route(PostMapping.class, "/users/{userId}/roles", "security.user.manage")),
                 Map.entry("assignScope", new Route(PostMapping.class, "/users/{userId}/scopes", "security.scope.manage")),
                 Map.entry("getRoles", new Route(GetMapping.class, "/roles", "security.role.read")),
                 Map.entry("getPermissions", new Route(GetMapping.class, "/permissions", "security.permission.read")),
                 Map.entry("createRole", new Route(PostMapping.class, "/roles", "security.role.manage")),
-                Map.entry("updateRole", new Route(PatchMapping.class, "/roles/{id}", "security.role.manage")));
+                Map.entry("updateRole", new Route(PatchMapping.class, "/roles/{id}", "security.role.manage")),
+                Map.entry("activateRole", new Route(PostMapping.class, "/roles/{id}/activate", "security.role.manage")),
+                Map.entry("deactivateRole", new Route(PostMapping.class, "/roles/{id}/deactivate", "security.role.manage")));
         routes.forEach((name, route) -> assertRoute(SecurityController.class, name, route));
 
         assertThat(AccessScopeController.class.getAnnotation(RequestMapping.class).value())
                 .containsExactly("/api/v1/security/scopes");
         assertRoute(AccessScopeController.class, "list",
                 new Route(GetMapping.class, "", "security.scope.read"));
+        assertRoute(AccessScopeController.class, "getScope",
+                new Route(GetMapping.class, "/{id}", "security.scope.read"));
     }
 
     @Test
@@ -76,7 +83,8 @@ class SecurityAdminIfmApiContractTest {
                 "RequiredScope.ikalCompany(currentUser.ikalCompanyId())");
         assertThat(scopes).contains("security.scope.read",
                 "RequiredScope.ikalCompany(user.ikalCompanyId())",
-                "searchAccessible(user.ikalCompanyId(), normalized)");
+                "searchAccessible(user.ikalCompanyId(), normalized)",
+                "findAccessibleById(id, user.ikalCompanyId())");
     }
 
     private static String[] componentNames(Class<?> type) {

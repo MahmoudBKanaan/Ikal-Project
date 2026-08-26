@@ -92,4 +92,21 @@ describe('about projection (O-001–O-003)', () => {
     const serialized = JSON.stringify(projection);
     expect(serialized).not.toMatch(/founder|headcount|12 awards/iu);
   });
+
+  it('suppresses local synthetic placeholder heroes', () => {
+    const projection = buildAboutProjection({
+      ...sampleAbout,
+      contentBlocks: [
+        { blockKey: 'hero', type: 'HERO', sortOrder: 0, content: 'Synthetic About hero.' },
+        {
+          blockKey: 'body',
+          type: 'RICH_TEXT',
+          sortOrder: 1,
+          content: 'Synthetic origin and mission content.',
+        },
+      ],
+    });
+    expect(projection.hero).toBeNull();
+    expect(projection.remainingBlocks).toHaveLength(0);
+  });
 });

@@ -47,8 +47,6 @@ class AuditingAccessDeniedHandlerTest {
                 .isEqualTo("security.role.manage");
         assertThat(AuditingAccessDeniedHandler.requiredPermission("GET", "/api/v1/security/permissions"))
                 .isEqualTo("security.permission.read");
-        assertThat(AuditingAccessDeniedHandler.requiredPermission("POST", "/api/v1/audit/events/search"))
-                .isEqualTo("audit.read");
         assertThat(AuditingAccessDeniedHandler.requiredPermission("GET", "/api/v1/audit/events"))
                 .isEqualTo("audit.read");
         assertThat(AuditingAccessDeniedHandler.requiredPermission("POST", "/api/v1/audit/security-events/search"))

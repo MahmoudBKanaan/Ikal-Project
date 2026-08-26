@@ -2,19 +2,35 @@ import type { CurrentScope } from "@shared/scope/current-scope";
 import { formatRiyadhInstant } from "@shared/api/adapters/date-time";
 import { PageMeta } from "@shared/ui/PageMeta";
 import { SpaLink } from "@shared/ui/SpaLink";
-import type { ApplicationsListState } from "./model";
+import {
+  applicationCvScanStates,
+  applicationInterviewStatuses,
+  applicationStatuses,
+  defaultApplicationFilters,
+  type ApplicationFilters,
+  type ApplicationListItem,
+  type ApplicationsListState,
+} from "./model";
+import { preserveApplicationReturnFilters } from "./queue-policy";
 
 export function ApplicationsListPage({
   locale,
   scope,
   state = { kind: "disabled" },
+  filters = defaultApplicationFilters,
+  canOpenDetail = false,
+  onFiltersChange,
 }: {
   readonly locale: "ar" | "en";
   readonly scope: CurrentScope;
   readonly state?: ApplicationsListState;
+  readonly filters?: ApplicationFilters;
+  readonly canOpenDetail?: boolean;
+  readonly onFiltersChange?: (filters: ApplicationFilters) => void;
 }) {
   const ar = locale === "ar";
   void scope;
+  const page = state.kind === "success" ? state.page : null;
   return (
     <section aria-labelledby="applications-title" className="applications-page">
       <PageMeta
@@ -33,61 +49,192 @@ export function ApplicationsListPage({
           role={isErrorState(state.kind) ? "alert" : "status"}
         >
           <h2>{message(state.kind, ar)}</h2>
-          {state.kind === "success" ? (
-            <ul className="applications-list">
-              {state.applications.map((application) => (
-                <li key={application.id}>
-                  <article>
-                    <h3>{application.applicantName}</h3>
-                    <dl>
-                      <div>
-                        <dt>{ar ? "التواصل" : "Contact"}</dt>
-                        <dd>
-                          <bdi>{application.maskedEmail}</bdi>
-                          <br />
-                          <bdi>{application.maskedPhone}</bdi>
-                        </dd>
-                      </div>
-                      <div>
-                        <dt>{ar ? "الحالة" : "Status"}</dt>
-                        <dd>
-                          <bdi>{application.status}</bdi>
-                        </dd>
-                      </div>
-                      <div>
-                        <dt>{ar ? "تاريخ التقديم" : "Submitted"}</dt>
-                        <dd>
-                          <time dateTime={application.submittedAt}>
-                            {formatRiyadhInstant(
-                              application.submittedAt,
-                              locale,
-                            )}
-                          </time>
-                        </dd>
-                      </div>
-                      <div>
-                        <dt>{ar ? "معرّف الوظيفة" : "Job identifier"}</dt>
-                        <dd>
-                          <bdi>{application.jobPostId}</bdi>
-                        </dd>
-                      </div>
-                    </dl>
-                    <SpaLink
-                      href={`/recruitment/applications/${application.id}`}
-                    >
-                      {ar ? "عرض التفاصيل" : "View detail"}
-                    </SpaLink>
-                  </article>
-                </li>
-              ))}
-            </ul>
-          ) : (
+          {onFiltersChange ? (
+            <div className="applications-filters">
+              <label>
+                {ar ? "معرّف الوظيفة" : "Job identifier"}
+                <input
+                  onChange={(event) => {
+                    onFiltersChange({
+                      ...filters,
+                      page: 0,
+                      jobPostId: event.currentTarget.value.trim() || null,
+                    });
+                  }}
+                  value={filters.jobPostId ?? ""}
+                />
+              </label>
+              <label className="md-select-control">
+                <span className="visually-hidden">
+                  {ar ? "الحالة" : "Status"}
+                </span>
+                <select
+                  aria-label={ar ? "الحالة" : "Status"}
+                  onChange={(event) => {
+                    onFiltersChange({
+                      ...filters,
+                      page: 0,
+                      status: (event.currentTarget.value ||
+                        null) as ApplicationFilters["status"],
+                    });
+                  }}
+                  value={filters.status ?? ""}
+                >
+                  <option value="">
+                    {ar ? "الحالة: الكل" : "Status: All"}
+                  </option>
+                  {applicationStatuses.map((status) => (
+                    <option key={status} value={status}>
+                      {status}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="md-select-control">
+                <span className="visually-hidden">{ar ? "السيرة" : "CV"}</span>
+                <select
+                  aria-label={ar ? "السيرة" : "CV"}
+                  onChange={(event) => {
+                    onFiltersChange({
+                      ...filters,
+                      page: 0,
+                      hasCv: parseTriState(event.currentTarget.value),
+                    });
+                  }}
+                  value={triStateValue(filters.hasCv)}
+                >
+                  <option value="">{ar ? "السيرة: الكل" : "CV: All"}</option>
+                  <option value="true">{ar ? "موجودة" : "Present"}</option>
+                  <option value="false">{ar ? "غير موجودة" : "Absent"}</option>
+                </select>
+              </label>
+              <label className="md-select-control">
+                <span className="visually-hidden">
+                  {ar ? "فحص السيرة" : "CV scan"}
+                </span>
+                <select
+                  aria-label={ar ? "فحص السيرة" : "CV scan"}
+                  onChange={(event) => {
+                    onFiltersChange({
+                      ...filters,
+                      page: 0,
+                      cvScanStatus: (event.currentTarget.value ||
+                        null) as ApplicationFilters["cvScanStatus"],
+                    });
+                  }}
+                  value={filters.cvScanStatus ?? ""}
+                >
+                  <option value="">
+                    {ar ? "فحص السيرة: الكل" : "CV scan: All"}
+                  </option>
+                  {applicationCvScanStates.map((scan) => (
+                    <option key={scan} value={scan}>
+                      {scan}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="md-select-control">
+                <span className="visually-hidden">
+                  {ar ? "المقابلة" : "Interview"}
+                </span>
+                <select
+                  aria-label={ar ? "المقابلة" : "Interview"}
+                  onChange={(event) => {
+                    onFiltersChange({
+                      ...filters,
+                      page: 0,
+                      hasInterview: parseTriState(event.currentTarget.value),
+                    });
+                  }}
+                  value={triStateValue(filters.hasInterview)}
+                >
+                  <option value="">
+                    {ar ? "المقابلة: الكل" : "Interview: All"}
+                  </option>
+                  <option value="true">{ar ? "مجدولة" : "Present"}</option>
+                  <option value="false">{ar ? "غير مجدولة" : "Absent"}</option>
+                </select>
+              </label>
+              <label className="md-select-control">
+                <span className="visually-hidden">
+                  {ar ? "حالة المقابلة" : "Interview status"}
+                </span>
+                <select
+                  aria-label={ar ? "حالة المقابلة" : "Interview status"}
+                  onChange={(event) => {
+                    onFiltersChange({
+                      ...filters,
+                      page: 0,
+                      interviewStatus: (event.currentTarget.value ||
+                        null) as ApplicationFilters["interviewStatus"],
+                    });
+                  }}
+                  value={filters.interviewStatus ?? ""}
+                >
+                  <option value="">
+                    {ar ? "حالة المقابلة: الكل" : "Interview status: All"}
+                  </option>
+                  {applicationInterviewStatuses.map((status) => (
+                    <option key={status} value={status}>
+                      {status}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          ) : null}
+          {page !== null ? (
+            <>
+              <ul className="applications-list">
+                {page.applications.map((application) => (
+                  <li key={application.id}>
+                    {renderRow(application, locale, ar, canOpenDetail, filters)}
+                  </li>
+                ))}
+              </ul>
+              <nav
+                className="applications-pagination"
+                aria-label={ar ? "صفحات الطلبات" : "Application pages"}
+              >
+                <p>
+                  {ar
+                    ? `صفحة ${String(page.page + 1)} من ${String(Math.max(page.totalPages, 1))} — ${String(page.totalElements)} طلب`
+                    : `Page ${String(page.page + 1)} of ${String(Math.max(page.totalPages, 1))} — ${String(page.totalElements)} applications`}
+                </p>
+                <button
+                  disabled={!page.hasPrevious || !onFiltersChange}
+                  onClick={() => {
+                    onFiltersChange?.({
+                      ...filters,
+                      page: Math.max(0, filters.page - 1),
+                    });
+                  }}
+                  type="button"
+                >
+                  {ar ? "السابق" : "Previous"}
+                </button>
+                <button
+                  disabled={!page.hasNext || !onFiltersChange}
+                  onClick={() => {
+                    onFiltersChange?.({
+                      ...filters,
+                      page: filters.page + 1,
+                    });
+                  }}
+                  type="button"
+                >
+                  {ar ? "التالي" : "Next"}
+                </button>
+              </nav>
+            </>
+          ) : state.kind === "disabled" ? (
             <p>
               {ar
                 ? "لا يتم تحميل بيانات المتقدمين حتى اكتمال عقد الجلسة وتفعيل الوحدة."
                 : "Applicant data is not loaded until the session contract and module activation are complete."}
             </p>
-          )}
+          ) : null}
         </section>
         <aside
           className="applications-contract"
@@ -111,6 +258,94 @@ export function ApplicationsListPage({
       </div>
     </section>
   );
+}
+
+function renderRow(
+  application: ApplicationListItem,
+  locale: "ar" | "en",
+  ar: boolean,
+  canOpenDetail: boolean,
+  filters: ApplicationFilters,
+) {
+  return (
+    <article>
+      <h3>{application.applicantName}</h3>
+      <dl>
+        <div>
+          <dt>{ar ? "التواصل" : "Contact"}</dt>
+          <dd>
+            <bdi>{application.maskedEmail}</bdi>
+            <br />
+            <bdi>{application.maskedPhone}</bdi>
+          </dd>
+        </div>
+        <div>
+          <dt>{ar ? "الحالة" : "Status"}</dt>
+          <dd>
+            <bdi>{application.status}</bdi>
+          </dd>
+        </div>
+        <div>
+          <dt>{ar ? "تاريخ التقديم" : "Submitted"}</dt>
+          <dd>
+            <time dateTime={application.submittedAt}>
+              {formatRiyadhInstant(application.submittedAt, locale)}
+            </time>
+          </dd>
+        </div>
+        <div>
+          <dt>{ar ? "معرّف الوظيفة" : "Job identifier"}</dt>
+          <dd>
+            <bdi>{application.jobPostId}</bdi>
+          </dd>
+        </div>
+        <div>
+          <dt>{ar ? "السيرة" : "CV"}</dt>
+          <dd>
+            <bdi>
+              {application.cvPresent
+                ? application.cvScanStatus
+                : ar
+                  ? "غير موجودة"
+                  : "None"}
+            </bdi>
+          </dd>
+        </div>
+        <div>
+          <dt>{ar ? "المقابلة" : "Interview"}</dt>
+          <dd>
+            <bdi>
+              {application.interviewStatus ?? (ar ? "غير مجدولة" : "None")}
+            </bdi>
+          </dd>
+        </div>
+      </dl>
+      {canOpenDetail ? (
+        <SpaLink
+          href={`/recruitment/applications/${application.id}`}
+          onClick={() => {
+            preserveApplicationReturnFilters(filters);
+          }}
+        >
+          {ar ? "عرض التفاصيل" : "View detail"}
+        </SpaLink>
+      ) : (
+        <p>{ar ? "التفاصيل غير متاحة" : "Detail is unavailable"}</p>
+      )}
+    </article>
+  );
+}
+
+function parseTriState(value: string): boolean | null {
+  if (value === "true") return true;
+  if (value === "false") return false;
+  return null;
+}
+
+function triStateValue(value: boolean | null) {
+  if (value === true) return "true";
+  if (value === false) return "false";
+  return "";
 }
 
 function message(kind: ApplicationsListState["kind"], ar: boolean) {

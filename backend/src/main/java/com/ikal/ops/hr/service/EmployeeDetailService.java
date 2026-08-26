@@ -11,7 +11,6 @@ import com.ikal.ops.security.RequiredScope;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -59,10 +58,6 @@ public class EmployeeDetailService {
                 .findFirst()
                 .orElse(null);
         if (granted != null) return granted;
-        if (!candidates.isEmpty()) {
-            permissions.require(user, SENSITIVE_READ_PERMISSION, candidates.getFirst());
-        }
-        throw new AccessDeniedException(
-                "employee sensitive details require legal-entity or brand scope");
+        throw NotFoundOrAccessDeniedException.forResource("employee");
     }
 }

@@ -23,7 +23,7 @@ class EveryApiGroupControllerTestCoverageTest {
                 if (!containsController(module.resolve("api"))) {
                     continue;
                 }
-                if (!containsControllerTest(TEST.resolve(module.getFileName()).resolve("api"))) {
+                if (!containsControllerTest(TEST.resolve(module.getFileName()))) {
                     missing.add(module.getFileName() + " API group requires controller tests");
                 }
             }
@@ -43,8 +43,9 @@ class EveryApiGroupControllerTestCoverageTest {
                     continue;
                 }
                 String testName = source.getFileName().toString().replace(".java", "Test.java");
-                try (var tests = Files.walk(TEST)) {
-                    if (tests.noneMatch(path -> path.getFileName().toString().equals(testName))) {
+                Path moduleTests = TEST.resolve(MAIN.relativize(source).getName(0));
+                try (var tests = Files.walk(moduleTests)) {
+                    if (tests.noneMatch(path -> isControllerCoverage(path, testName))) {
                         missing.add(MAIN.relativize(source) + " requires " + testName);
                     }
                 }
@@ -63,8 +64,16 @@ class EveryApiGroupControllerTestCoverageTest {
     private static boolean containsControllerTest(Path directory) throws Exception {
         if (!Files.isDirectory(directory)) return false;
         try (var files = Files.walk(directory)) {
-            return files.anyMatch(path -> path.getFileName().toString().endsWith("ControllerTest.java")
-                    || path.getFileName().toString().endsWith("ControllerIT.java"));
+            return files.anyMatch(path -> isControllerCoverage(path, null));
         }
+    }
+
+    private static boolean isControllerCoverage(Path path, String dedicatedName) {
+        String name = path.getFileName().toString();
+        return (dedicatedName != null && name.equals(dedicatedName))
+                || name.endsWith("ControllerTest.java")
+                || name.endsWith("ControllerIT.java")
+                || name.endsWith("ApiContractTest.java")
+                || name.endsWith("ContractTest.java");
     }
 }

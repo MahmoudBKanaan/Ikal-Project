@@ -2,6 +2,7 @@ package com.ikal.ops.customer.repository;
 
 import com.ikal.ops.customer.domain.Customer;
 import jakarta.persistence.LockModeType;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -18,6 +19,8 @@ public interface CustomerRepository extends JpaRepository<Customer, UUID> {
     Optional<Customer> findByIdAndDeletedAtIsNull(UUID id);
 
     Optional<Customer> findByAppUserIdAndDeletedAtIsNull(UUID appUserId);
+
+    List<Customer> findAllByIdInAndDeletedAtIsNull(Collection<UUID> ids);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select c from Customer c where c.appUserId = :appUserId and c.deletedAt is null")

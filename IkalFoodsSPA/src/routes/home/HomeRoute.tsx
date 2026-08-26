@@ -1,11 +1,9 @@
-import { usePublicBrands } from '@entities/brand/use-public-brands';
 import { buildHomeProjection } from '@entities/content/home-projection';
 import { CANONICAL_PAGE_SLUGS } from '@entities/content/page-slugs';
 import { usePublicPage } from '@entities/content/use-public-page';
 import { isServedFromCache } from '@shared/api/cached-query-result';
 import { isGenericUnavailableFailure } from '@shared/api/error-mapping';
 import { useRouteDocumentMeta } from '@shared/seo/use-route-document-meta';
-import { BrandCard } from '@shared/ui/content/BrandCard';
 import { CTASection } from '@shared/ui/content/CTASection';
 import { HeroSection } from '@shared/ui/content/HeroSection';
 import { PublishedPageRenderer } from '@shared/ui/content/PublishedPageRenderer';
@@ -14,24 +12,33 @@ import { ServiceCard } from '@shared/ui/content/ServiceCard';
 import { StatePanel } from '@shared/ui/content/StatePanel';
 import { PageContainer } from '@shared/ui/shell/PageContainer';
 import { Skeleton } from '@shared/ui/Skeleton/Skeleton';
+import { LocalizedContactSocialIcons } from '@shared/ui/social/LocalizedContactSocialIcons';
 import { Link } from '@tanstack/react-router';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import logoUrl from '../../../Assets/IkalLogo-01.webp?url';
+
+import type { IconName } from '@shared/ui/Icon/icon-registry';
+
+function homeServiceIcon(id: string): IconName {
+  if (/digital|online|channel/iu.test(id)) return 'language';
+  if (/outlet|hospitality|physical/iu.test(id)) return 'storefront';
+  return 'business';
+}
+
 /**
- * Home route: published page + brands (N-001–N-012).
- * Independent page/brand states; offers excluded; careers/contact from approved content.
+ * Company-focused Home route (N-001–N-012).
+ * Identity, services, story, careers and contact come from the published Home page projection.
+ * The portfolio remains exclusively on the dedicated Brands route.
  */
 export function HomeRoute() {
   const { t, i18n } = useTranslation();
   const pageQuery = usePublicPage(CANONICAL_PAGE_SLUGS.home, 'home');
-  const brandsQuery = usePublicBrands('home');
 
   const pageResult = pageQuery.data;
-  const brandsResult = brandsQuery.data;
 
   const pageLoading = pageQuery.isLoading || pageQuery.isPending;
-  const brandsLoading = brandsQuery.isLoading || brandsQuery.isPending;
 
   const pageMissing =
     !pageLoading &&
@@ -47,7 +54,6 @@ export function HomeRoute() {
 
   const pageOk = pageResult?.ok === true;
   const pageFromCache = isServedFromCache(pageResult);
-  const brandsFromCache = isServedFromCache(brandsResult);
 
   const projection = pageOk ? buildHomeProjection(pageResult.data) : null;
 
@@ -79,7 +85,7 @@ export function HomeRoute() {
         </section>
       ) : null}
 
-      {pageFromCache || brandsFromCache ? (
+      {pageFromCache ? (
         <p className="home-route__stale type-label-large" data-state="stale" role="status">
           {t('network.stale')}
         </p>
@@ -122,7 +128,11 @@ export function HomeRoute() {
           secondaryCta={projection.hero.secondaryCta}
           title={projection.hero.title}
           titleId="home-hero-title"
-        />
+        >
+          <div className="home-route__hero-brandmark">
+            <img alt={t('shell.logoAlt')} decoding="async" src={logoUrl} />
+          </div>
+        </HeroSection>
       ) : null}
 
       {pageOk && !projection?.hero && pageResult.data.title ? (
@@ -132,57 +142,6 @@ export function HomeRoute() {
           </h1>
         </header>
       ) : null}
-
-      {/* N-002 / N-004 / N-009 / N-010: brands section always independent of page success */}
-      <section aria-labelledby="home-brands-heading" className="home-route__section">
-        <h2 className="type-headline-small" id="home-brands-heading">
-          {t('chrome.brands')}
-        </h2>
-
-        {brandsLoading ? (
-          <div aria-busy="true" aria-label={t('network.loading')} className="home-route__brand-grid">
-            <Skeleton variant="card" />
-            <Skeleton variant="card" />
-          </div>
-        ) : null}
-
-        {!brandsLoading && brandsResult && !brandsResult.ok ? (
-          <StatePanel
-            description={t('network.error')}
-            onRetry={() => {
-              void brandsQuery.refetch();
-            }}
-            title={t('network.unavailable')}
-            variant={brandsResult.failureKind === 'network-offline' ? 'offline' : 'error'}
-          />
-        ) : null}
-
-        {!brandsLoading && brandsResult?.ok && brandsResult.data.length === 0 ? (
-          <div data-testid="home-brands-empty">
-            <StatePanel
-              description={t('network.unavailable')}
-              title={t('chrome.brands')}
-              variant="empty"
-            />
-          </div>
-        ) : null}
-
-        {!brandsLoading && brandsResult?.ok && brandsResult.data.length > 0 ? (
-          <div
-            className="home-route__brand-grid"
-            data-brand-count={brandsResult.data.length}
-            data-testid="home-brands-grid"
-          >
-            {brandsResult.data.map((brand) => (
-              <BrandCard
-                actionLabel={t('routes.brandDetail.title')}
-                brand={brand}
-                key={brand.brandCode ?? brand.displayName ?? brand.nameEn}
-              />
-            ))}
-          </div>
-        ) : null}
-      </section>
 
       {/* N-005: services from projection only */}
       {projection && projection.services.length > 0 ? (
@@ -196,8 +155,8 @@ export function HomeRoute() {
                 ctaLabel={service.ctaLabel}
                 ctaTo={service.ctaTo}
                 description={service.description}
+                icon={homeServiceIcon(service.id)}
                 key={service.id}
-                qualifier={service.qualifier}
                 title={service.title}
               />
             ))}
@@ -207,18 +166,29 @@ export function HomeRoute() {
 
       {/* N-006: trust only from published blocks */}
       {projection?.trust && projection.trust.blocks.length > 0 ? (
-        <section aria-labelledby="home-trust-heading" className="home-route__section">
-          <h2 className="type-headline-small" id="home-trust-heading">
-            {projection.trust.title?.trim() ?? t('routes.about.title')}
-          </h2>
-          <div className="home-route__trust">
-            {projection.trust.blocks.map((block) => (
-              <SafeHtml
-                className="home-route__trust-block"
-                html={block.content}
-                key={block.blockKey ?? block.content}
-              />
-            ))}
+        <section
+          aria-labelledby="home-trust-heading"
+          className="home-route__section home-route__story"
+        >
+          <div aria-hidden="true" className="home-route__story-mark">
+            <img alt="" decoding="async" loading="lazy" src={logoUrl} />
+          </div>
+          <div className="home-route__story-content">
+            <h2 className="type-headline-small" id="home-trust-heading">
+              {projection.trust.title?.trim() ?? t('routes.about.title')}
+            </h2>
+            <div className="home-route__trust">
+              {projection.trust.blocks.map((block) => (
+                <SafeHtml
+                  className="home-route__trust-block"
+                  html={block.content}
+                  key={block.blockKey ?? block.content}
+                />
+              ))}
+            </div>
+            <Link className="m3-button m3-button--tonal m3-state-layer" to="/about">
+              {t('routes.about.title')}
+            </Link>
           </div>
         </section>
       ) : null}
@@ -261,8 +231,12 @@ export function HomeRoute() {
       {/* N-007: contact CTA from content when present; else chrome-only labels */}
       {pageOk ? (
         <CTASection
+          actionGroupContent={
+            <LocalizedContactSocialIcons locale={locale} testId="home-contact-social-icons" />
+          }
           actionLabel={projection?.contactCta?.actionLabel ?? t('chrome.contact')}
           actionTo="/contact"
+          className="home-route__contact contact-social-cta"
           description={projection?.contactCta?.description}
           title={projection?.contactCta?.title ?? t('chrome.contact')}
           variant="primary"

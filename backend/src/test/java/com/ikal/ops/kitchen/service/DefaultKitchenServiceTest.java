@@ -27,6 +27,7 @@ import com.ikal.ops.kitchen.dto.UpdateKitchenCommand;
 import com.ikal.ops.kitchen.mapper.KitchenMapper;
 import com.ikal.ops.kitchen.repository.BrandKitchenRepository;
 import com.ikal.ops.kitchen.repository.KitchenRepository;
+import com.ikal.ops.kitchen.repository.KitchenStationRepository;
 import com.ikal.ops.outlet.domain.Outlet;
 import com.ikal.ops.outlet.domain.OutletType;
 import com.ikal.ops.outlet.repository.OutletRepository;
@@ -34,6 +35,7 @@ import com.ikal.ops.security.CurrentUser;
 import com.ikal.ops.security.PermissionService;
 import com.ikal.ops.security.RequiredScope;
 import com.ikal.ops.security.ResolvedScope;
+import com.ikal.ops.security.ScopeType;
 import java.lang.reflect.Field;
 import java.util.List;
 import java.util.Optional;
@@ -60,6 +62,9 @@ class DefaultKitchenServiceTest {
     private BrandKitchenRepository brandKitchenRepository;
 
     @Mock
+    private KitchenStationRepository stationRepository;
+
+    @Mock
     private OutletRepository outletRepository;
 
     @Mock
@@ -79,6 +84,7 @@ class DefaultKitchenServiceTest {
         service = new DefaultKitchenService(
                 kitchenRepository,
                 brandKitchenRepository,
+                stationRepository,
                 outletRepository,
                 brandRepository,
                 permissionService,
@@ -216,11 +222,50 @@ class DefaultKitchenServiceTest {
     }
 
     @Test
+    void searchProjectsCapacityAndFiltersKitchensFromOtherOutletScopes() throws Exception {
+        UUID companyId = UUID.randomUUID();
+        UUID brandId = UUID.randomUUID();
+        UUID allowedOutletId = UUID.randomUUID();
+        UUID otherOutletId = UUID.randomUUID();
+        UUID allowedKitchenId = UUID.randomUUID();
+        UUID guessedKitchenId = UUID.randomUUID();
+        CurrentUser user = new CurrentUser(
+                UUID.randomUUID(), companyId, "oidc-subject", Set.of("kitchen.read"),
+                Set.of(ResolvedScope.of(ScopeType.OUTLET, allowedOutletId)));
+        Kitchen allowed = new Kitchen(
+                companyId, allowedOutletId, "Allowed", "مسموح", KitchenType.BRAND_KITCHEN);
+        allowed.changeCapacityLevel(7);
+        Kitchen guessed = new Kitchen(
+                companyId, otherOutletId, "Guessed", "مخمن", KitchenType.BRAND_KITCHEN);
+        setId(allowed, allowedKitchenId);
+        setId(guessed, guessedKitchenId);
+        Outlet outlet = new Outlet(
+                companyId, brandId, "Outlet", "فرع", OutletType.PHYSICAL_BRANCH);
+        setId(outlet, allowedOutletId);
+        Brand brand = new Brand(companyId, "Brand", "علامة", "BRAND", BrandType.RESTAURANT);
+        setId(brand, brandId);
+        when(kitchenRepository.searchAccessible(companyId, null, null, null, null))
+                .thenReturn(List.of(allowed, guessed));
+        when(outletRepository.findAccessibleById(allowedOutletId)).thenReturn(Optional.of(outlet));
+        when(brandRepository.findAccessibleById(brandId)).thenReturn(Optional.of(brand));
+
+        var summaries = service.searchKitchens(
+                new KitchenSearchQuery(companyId, null, null, null, null), user);
+
+        assertThat(summaries).hasSize(1);
+        assertThat(summaries.getFirst().id()).isEqualTo(allowedKitchenId);
+        assertThat(summaries.getFirst().capacityLevel()).isEqualTo(7);
+        assertThat(summaries.getFirst().brandNameEn()).isEqualTo("Brand");
+    }
+
+    @Test
     void getKitchenFallsBackToExactKitchenReadScope() throws Exception {
         UUID companyId = UUID.randomUUID();
         UUID outletId = UUID.randomUUID();
         UUID kitchenId = UUID.randomUUID();
-        CurrentUser user = user(companyId);
+        CurrentUser user = new CurrentUser(
+                UUID.randomUUID(), companyId, "oidc-subject", Set.of("kitchen.read"),
+                Set.of(ResolvedScope.of(com.ikal.ops.security.ScopeType.KITCHEN, kitchenId)));
         Kitchen kitchen = new Kitchen(companyId, outletId, "Main", "Arabic Name", KitchenType.BRAND_KITCHEN);
         setId(kitchen, kitchenId);
         when(kitchenRepository.findAccessibleById(kitchenId)).thenReturn(Optional.of(kitchen));
@@ -228,11 +273,6 @@ class DefaultKitchenServiceTest {
         var response = service.getKitchen(kitchenId, user);
 
         assertThat(response.id()).isEqualTo(kitchenId);
-        verify(permissionService)
-                .hasPermission(user, "kitchen.read", RequiredScope.ikalCompany(companyId));
-        verify(permissionService)
-                .hasPermission(user, "kitchen.read", RequiredScope.outlet(outletId));
-        verify(permissionService).require(user, "kitchen.read", RequiredScope.kitchen(kitchenId));
     }
 
     @Test
@@ -274,8 +314,8 @@ class DefaultKitchenServiceTest {
         when(kitchenRepository.findAccessibleById(kitchenId)).thenReturn(Optional.of(kitchen));
 
         assertThatThrownBy(() -> service.getKitchen(kitchenId, otherCompanyUser))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("Kitchen not found");
+                .isInstanceOf(com.ikal.ops.common.exception.NotFoundOrAccessDeniedException.class)
+                .hasMessage("kitchen.not_found_or_access_denied");
 
         verify(permissionService, never()).hasPermission(any(), any(), any());
         verify(permissionService, never()).require(any(), any(), any());
@@ -366,8 +406,6 @@ class DefaultKitchenServiceTest {
         setId(firstRoute, UUID.randomUUID());
         setId(secondRoute, UUID.randomUUID());
         when(kitchenRepository.findAccessibleById(kitchenId)).thenReturn(Optional.of(sharedKitchen));
-        when(permissionService.hasPermission(user, "kitchen.read", RequiredScope.ikalCompany(companyId)))
-                .thenReturn(true);
         when(brandKitchenRepository.searchAccessible(null, kitchenId, null))
                 .thenReturn(List.of(firstRoute, secondRoute));
 
@@ -381,8 +419,6 @@ class DefaultKitchenServiceTest {
                     assertThat(response.kitchenId()).isEqualTo(kitchenId);
                     assertThat(response.status()).isEqualTo(BrandKitchenStatus.ACTIVE);
                 });
-        verify(permissionService)
-                .hasPermission(user, "kitchen.read", RequiredScope.ikalCompany(companyId));
         verify(brandKitchenRepository).searchAccessible(null, kitchenId, null);
     }
 
@@ -535,7 +571,7 @@ class DefaultKitchenServiceTest {
                 companyId,
                 "oidc-subject",
                 Set.of("kitchen.manage", "kitchen.read"),
-                Set.<ResolvedScope>of());
+                Set.of(ResolvedScope.of(com.ikal.ops.security.ScopeType.IKAL_COMPANY, companyId)));
     }
 
     private static void setId(Object entity, UUID id) throws Exception {

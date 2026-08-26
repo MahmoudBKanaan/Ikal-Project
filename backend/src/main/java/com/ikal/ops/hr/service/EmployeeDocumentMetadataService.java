@@ -20,7 +20,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -117,8 +116,7 @@ public class EmployeeDocumentMetadataService {
                 .filter(scope -> permissions.hasPermission(user, permission, scope))
                 .findFirst().orElse(null);
         if (granted != null) return granted;
-        if (!candidates.isEmpty()) permissions.require(user, permission, candidates.getFirst());
-        throw new AccessDeniedException("employee documents require legal-entity or brand scope");
+        throw NotFoundOrAccessDeniedException.forResource("employee_document");
     }
 
     private static void validateFileScope(FileAsset file, Employee employee) {

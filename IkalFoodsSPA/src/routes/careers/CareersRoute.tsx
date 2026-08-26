@@ -1,5 +1,6 @@
 import {
   buildCareersJobList,
+  filterJobsByQuery,
   filterJobsByType,
   jobTypeOptionsFromList,
   paginateJobs,
@@ -10,6 +11,7 @@ import {
   restoreCareersScrollPosition,
   saveCareersScrollPosition,
 } from '@entities/job/careers-list-state';
+import { jobTypeLabel } from '@entities/job/job-type-label';
 import {
   careersSearchToRouter,
   parseCareersSearch,
@@ -28,14 +30,15 @@ import { StatePanel } from '@shared/ui/content/StatePanel';
 import { PageContainer } from '@shared/ui/shell/PageContainer';
 import { Skeleton } from '@shared/ui/Skeleton/Skeleton';
 import { getRouteApi, Link } from '@tanstack/react-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 const careersRouteApi = getRouteApi('/careers');
+const LIVE_SEARCH_DELAY_MS = 200;
 
 /**
  * Careers list: GET /api/v1/public/jobs (Q-001–Q-008).
- * Server query param: `query` only. Type filter + load-more are client-side (M-010).
+ * Search, type filter, and load-more are client-side over the published list (M-010).
  * Query/page/filter live in URL; scroll restores on return from Job Detail (Q-008).
  */
 export function CareersRoute() {
@@ -47,7 +50,7 @@ export function CareersRoute() {
     [rawSearch],
   );
 
-  // Draft is local typing only; committed query lives in URL search (Q-008).
+  // Draft keeps typing responsive; a short debounce commits live search to the URL (Q-008).
   const [draftQuery, setDraftQuery] = useState(search.query ?? '');
   const [filterSheetOpen, setFilterSheetOpen] = useState(false);
 
@@ -55,15 +58,13 @@ export function CareersRoute() {
     restoreCareersScrollPosition();
   }, []);
 
-  const jobsQuery = usePublicJobs({ query: search.query });
+  // Fetch the complete localized list so partial matching does not depend on backend search rules.
+  const jobsQuery = usePublicJobs();
   const jobsResult = jobsQuery.data;
   const loading = jobsQuery.isLoading || jobsQuery.isPending;
 
   const missing =
-    !loading &&
-    jobsResult &&
-    !jobsResult.ok &&
-    isGenericUnavailableFailure(jobsResult.failureKind);
+    !loading && jobsResult && !jobsResult.ok && isGenericUnavailableFailure(jobsResult.failureKind);
 
   const transportError =
     !loading &&
@@ -76,14 +77,19 @@ export function CareersRoute() {
 
   const allItems = useMemo(() => {
     if (!ok) return [];
-    return sortJobsByNewest(buildCareersJobList(jobsResult.data));
-  }, [ok, jobsResult]);
+    return sortJobsByNewest(buildCareersJobList(jobsResult.data, i18n.language));
+  }, [i18n.language, ok, jobsResult]);
 
   const typeOptions = useMemo(() => jobTypeOptionsFromList(allItems), [allItems]);
 
+  const queryMatchedItems = useMemo(
+    () => filterJobsByQuery(allItems, search.query),
+    [allItems, search.query],
+  );
+
   const filteredItems = useMemo(
-    () => filterJobsByType(allItems, search.jobType),
-    [allItems, search.jobType],
+    () => filterJobsByType(queryMatchedItems, search.jobType),
+    [queryMatchedItems, search.jobType],
   );
 
   const page = search.page ?? 1;
@@ -95,12 +101,28 @@ export function CareersRoute() {
   const activeFilterCount = search.jobType ? 1 : 0;
   const hasActiveQueryOrFilter = search.query !== undefined || search.jobType !== undefined;
 
-  const updateSearch = (next: CareersListSearch) => {
-    void navigate({
-      search: careersSearchToRouter(next),
-      replace: true,
-    });
-  };
+  const updateSearch = useCallback(
+    (next: CareersListSearch) => {
+      void navigate({
+        search: careersSearchToRouter(next),
+        replace: true,
+      });
+    },
+    [navigate],
+  );
+
+  useEffect(() => {
+    const liveQuery = draftQuery.trim() || undefined;
+    if (liveQuery === search.query) return undefined;
+
+    const timeoutId = window.setTimeout(() => {
+      updateSearch({ ...search, query: liveQuery, page: undefined });
+    }, LIVE_SEARCH_DELAY_MS);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
+  }, [draftQuery, search, updateSearch]);
 
   const documentTitle = useMemo(() => {
     const pageTitle = missing ? t('routes.unavailable.title') : t('routes.careers.title');
@@ -166,7 +188,11 @@ export function CareersRoute() {
               {t('routes.careers.moreFilters')}
             </button>
           </div>
-          <div className="careers-route__chip-row" role="group" aria-label={t('routes.careers.filters')}>
+          <div
+            className="careers-route__chip-row"
+            role="group"
+            aria-label={t('routes.careers.filters')}
+          >
             {typeOptions.map((jobType) => (
               <Chip
                 key={jobType}
@@ -180,7 +206,7 @@ export function CareersRoute() {
                 selected={search.jobType === jobType}
                 variant="filter"
               >
-                {jobType.replaceAll('_', ' ').toLowerCase()}
+                {jobTypeLabel(jobType, i18n.language)}
               </Chip>
             ))}
           </div>
@@ -221,7 +247,7 @@ export function CareersRoute() {
         open={filterSheetOpen}
         options={typeOptions.map((jobType) => ({
           value: jobType,
-          label: jobType.replaceAll('_', ' ').toLowerCase(),
+          label: jobTypeLabel(jobType, i18n.language) ?? jobType,
         }))}
         resetLabel={t('routes.careers.reset')}
         title={t('routes.careers.filters')}
@@ -364,21 +390,15 @@ export function CareersRoute() {
         </div>
       ) : null}
 
-      {/* Q-014: applicant privacy from published notice */}
-      <ApplicantPrivacyAccess />
-
       <footer className="careers-route__footer">
-        <Link className="m3-button m3-button--text m3-state-layer" to="/about">
+        {/* Q-014: compact access to the published applicant notice. */}
+        <ApplicantPrivacyAccess presentation="button" />
+        <Link className="m3-button m3-button--elevated m3-state-layer" to="/about">
           {t('chrome.about')}
         </Link>
       </footer>
 
-      <div
-        aria-hidden="true"
-        data-jobs-source="list"
-        data-openapi-query-fields="query"
-        hidden
-      />
+      <div aria-hidden="true" data-jobs-source="list" data-openapi-query-fields="query" hidden />
     </PageContainer>
   );
 }

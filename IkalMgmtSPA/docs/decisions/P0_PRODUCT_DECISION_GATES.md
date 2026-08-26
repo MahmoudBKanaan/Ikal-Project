@@ -1,5 +1,15 @@
 # IFM P0 Product and Architecture Decision Gates
 
+> **HISTORICAL (scope claims) — not current implementation scope.**
+>
+> P0D-006 and P0D-007, and any other row that treats a v3.1 capability as post-MVP or
+> out of IFM, are historical. Knowledge Base **v3.1** is the sole implementation
+> scope. See [repository KB authority](../../../docs/governance/KB_AUTHORITY.md) and
+> [ADR-049](ADR-049-adopt-kb-v3-1.md).
+>
+> Unresolved *product/security architecture* gates (viewport, browser, production
+> session, MFA) remain open decisions. They do not restore the old MVP/post-MVP split.
+
 ## Approval policy
 
 This register records unresolved P0 decisions without inventing product, security,
@@ -113,7 +123,7 @@ policy.
 
 ## P0D-006: Offers Editor and Blacklist MVP scope
 
-**Status:** BLOCKED — product scope decision required
+**Status:** HISTORICAL — implementation scope superseded by Knowledge Base v3.1 / ADR-049. Offers (IFM-12) and blacklist (IFM-16) are in local-dev scope. Remaining work is contract completeness, not a scope decision.
 
 Current evidence:
 
@@ -134,8 +144,8 @@ Until approved, both screens remain absent from functional MVP navigation and re
 
 ## P0D-007: Confirmed post-MVP navigation
 
-**Status:** ACCEPTED  
-**Authority:** Project knowledge base and backend post-MVP module boundaries
+**Status:** HISTORICAL — implementation scope superseded by Knowledge Base v3.1 D-004 / ADR-049. The table below is retained as source evidence of the pre-v3.1 MVP split and is not a current exclusion list.  
+**Authority (original):** Project knowledge base and backend post-MVP module boundaries
 
 The following remain post-MVP and disabled for MVP:
 

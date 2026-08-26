@@ -1,7 +1,13 @@
+import {
+  Permission,
+  type PermissionCode,
+} from "@shared/permissions/permission-catalogue";
 import type {
   CurrentUserSession,
   SessionScope,
 } from "@shared/auth/auth-contracts";
+import { matchRoute } from "./route-config";
+import { routeIsPermitted } from "./route-access";
 
 export interface NavigationItem {
   readonly id: string;
@@ -9,7 +15,7 @@ export interface NavigationItem {
   readonly label: Readonly<{ ar: string; en: string }>;
   readonly group: Readonly<{ ar: string; en: string }>;
   readonly featureFlag?: string;
-  readonly anyPermission?: readonly string[];
+  readonly anyPermission?: readonly PermissionCode[];
   readonly supportedScopes: readonly SessionScope["type"][];
   readonly breadcrumbs: Readonly<{
     ar: readonly string[];
@@ -22,7 +28,7 @@ interface NavigationDefinition extends Pick<
   "id" | "path" | "label" | "group"
 > {
   readonly flag?: string;
-  readonly anyPermission?: readonly string[];
+  readonly anyPermission?: readonly PermissionCode[];
 }
 
 const definitions: readonly NavigationDefinition[] = Object.freeze([
@@ -34,17 +40,11 @@ const definitions: readonly NavigationDefinition[] = Object.freeze([
     "Dashboard",
     "لوحة التحكم",
     "dashboardAggregate",
-    ["system.admin", "analytics.kpi.read", "orders.order.read"],
-  ),
-  item(
-    "brand-selector",
-    "/scope/brands",
-    "Scope",
-    "النطاق",
-    "Brand selector",
-    "اختيار العلامة",
-    "brandSelector",
-    ["brand.read"],
+    [
+      Permission.SystemAdmin,
+      Permission.AnalyticsKpiRead,
+      Permission.OrdersOrderRead,
+    ],
   ),
   item(
     "legal-entity-selector",
@@ -54,17 +54,27 @@ const definitions: readonly NavigationDefinition[] = Object.freeze([
     "Legal entities",
     "الكيانات القانونية",
     "legalEntitySelector",
-    ["legal_entity.read"],
+    [Permission.LegalEntityRead],
+  ),
+  item(
+    "brand-selector",
+    "/scope/brands",
+    "Scope",
+    "النطاق",
+    "Brand selector",
+    "اختيار العلامة",
+    "brandSelector",
+    [Permission.BrandRead],
   ),
   item(
     "branch-selector",
     "/scope/outlets",
     "Scope",
     "النطاق",
-    "Outlets and kitchens",
-    "الفروع والمطابخ",
+    "Branches",
+    "الفروع",
     "branchSelector",
-    ["outlet.read", "kitchen.read"],
+    [Permission.OutletRead, Permission.KitchenRead],
   ),
   item(
     "menus",
@@ -74,7 +84,7 @@ const definitions: readonly NavigationDefinition[] = Object.freeze([
     "Menus",
     "القوائم",
     "menuList",
-    ["menu.read"],
+    [Permission.MenuRead],
   ),
   item(
     "modifiers",
@@ -84,26 +94,27 @@ const definitions: readonly NavigationDefinition[] = Object.freeze([
     "Modifiers",
     "الإضافات",
     "modifierEditor",
-    ["menu.modifier.manage"],
+    [Permission.MenuModifierManage],
   ),
   item(
     "offers",
-    "/offers",
+    "/marketing/offers",
     "Operations",
     "العمليات",
     "Offers",
     "العروض",
     "offersEditor",
+    [Permission.PromotionManage, Permission.PromotionRead],
   ),
   item(
     "loyalty",
-    "/loyalty",
+    "/marketing/loyalty",
     "Operations",
     "العمليات",
     "Loyalty",
     "الولاء",
     "loyalty",
-    ["loyalty.account.read"],
+    [Permission.LoyaltyAccountRead, Permission.LoyaltyManage],
   ),
   item(
     "orders",
@@ -113,7 +124,7 @@ const definitions: readonly NavigationDefinition[] = Object.freeze([
     "Orders",
     "الطلبات",
     "ordersBoard",
-    ["orders.order.read"],
+    [Permission.OrdersOrderRead],
   ),
   item(
     "delivery",
@@ -123,7 +134,7 @@ const definitions: readonly NavigationDefinition[] = Object.freeze([
     "Delivery",
     "التوصيل",
     "deliveryOrchestration",
-    ["delivery.task.read"],
+    [Permission.DeliveryRead, Permission.DeliveryManage],
   ),
   item(
     "customers",
@@ -133,7 +144,7 @@ const definitions: readonly NavigationDefinition[] = Object.freeze([
     "Customers",
     "العملاء",
     "customerList",
-    ["customer.read", "crm.customer.read"],
+    [Permission.CustomerRead],
   ),
   item(
     "blacklist",
@@ -143,6 +154,7 @@ const definitions: readonly NavigationDefinition[] = Object.freeze([
     "Blacklist",
     "القائمة السوداء",
     "blacklist",
+    [Permission.BlacklistManage, Permission.CustomerManage],
   ),
   item(
     "complaints",
@@ -152,7 +164,7 @@ const definitions: readonly NavigationDefinition[] = Object.freeze([
     "Complaints",
     "الشكاوى",
     "complaints",
-    ["complaint.read"],
+    [Permission.ComplaintRead],
   ),
   item(
     "applications",
@@ -162,7 +174,7 @@ const definitions: readonly NavigationDefinition[] = Object.freeze([
     "Applications",
     "طلبات التوظيف",
     "applicationsList",
-    ["recruitment.application.read"],
+    [Permission.RecruitmentApplicationRead],
   ),
   item(
     "employees",
@@ -172,17 +184,17 @@ const definitions: readonly NavigationDefinition[] = Object.freeze([
     "Employees",
     "الموظفون",
     "employeeList",
-    ["hr.employee.read"],
+    [Permission.HrEmployeeRead],
   ),
   item(
     "hire",
-    "/hr/hire",
+    "/hr/onboarding",
     "People",
     "الأشخاص",
     "Hire workflow",
     "مسار التعيين",
     "hireWorkflow",
-    ["hr.employee.manage"],
+    [Permission.HrEmployeeManage],
   ),
   item(
     "hr-requests",
@@ -192,7 +204,7 @@ const definitions: readonly NavigationDefinition[] = Object.freeze([
     "HR requests",
     "طلبات الموارد البشرية",
     "hrRequests",
-    ["hr.request.read"],
+    [Permission.HrRequestRead],
   ),
   item(
     "content",
@@ -202,7 +214,14 @@ const definitions: readonly NavigationDefinition[] = Object.freeze([
     "Public content",
     "المحتوى العام",
     "publicContentEditor",
-    ["content.manage"],
+    [
+      Permission.ContentManage,
+      Permission.ContentPreview,
+      Permission.ContentPublish,
+      Permission.ContentRead,
+      Permission.ContentContactMessageRead,
+      Permission.LegalPublish,
+    ],
   ),
   item(
     "brands",
@@ -212,17 +231,151 @@ const definitions: readonly NavigationDefinition[] = Object.freeze([
     "Brands",
     "العلامات التجارية",
     "brandsManagement",
-    ["brand.read"],
+    [Permission.BrandRead],
+  ),
+  item(
+    "legal-entities-management",
+    "/brands/legal-entities",
+    "Management",
+    "الإدارة",
+    "Legal entities",
+    "الكيانات القانونية",
+    "legalEntitiesManagement",
+    [Permission.LegalEntityRead],
+  ),
+  item(
+    "outlets-management",
+    "/brands/outlets",
+    "Management",
+    "الإدارة",
+    "Outlets",
+    "الفروع",
+    "outletsManagement",
+    [Permission.OutletRead],
+  ),
+  item(
+    "kitchens-management",
+    "/brands/kitchens",
+    "Management",
+    "الإدارة",
+    "Kitchens",
+    "المطابخ",
+    "kitchensManagement",
+    [Permission.KitchenRead],
   ),
   item(
     "storage",
-    "/storage-locations",
+    "/inventory",
     "Management",
     "الإدارة",
-    "Storage locations",
-    "مواقع التخزين",
+    "Inventory",
+    "المخزون",
     "inventory",
-    ["inventory.location.read"],
+    [Permission.InventoryRead],
+  ),
+  item(
+    "purchasing",
+    "/purchasing",
+    "Management",
+    "الإدارة",
+    "Purchasing",
+    "المشتريات",
+    "purchasing",
+    [Permission.PurchasingManage],
+  ),
+  item(
+    "waste",
+    "/inventory/waste",
+    "Management",
+    "الإدارة",
+    "Waste",
+    "الهدر",
+    "waste",
+    [Permission.WasteManage],
+  ),
+  item(
+    "jobs",
+    "/recruitment/jobs",
+    "People",
+    "الأشخاص",
+    "Job posts",
+    "الوظائف",
+    "hiringPostEditor",
+    [Permission.RecruitmentJobManage],
+  ),
+  item(
+    "attendance",
+    "/hr/attendance",
+    "People",
+    "الأشخاص",
+    "Attendance",
+    "الحضور",
+    "attendance",
+    [Permission.HrAttendanceManage],
+  ),
+  item(
+    "payroll",
+    "/payroll",
+    "People",
+    "الأشخاص",
+    "Payroll",
+    "الرواتب",
+    "payroll",
+    [Permission.PayrollManage, Permission.PayrollApprove],
+  ),
+  item(
+    "accounting",
+    "/finance/accounting",
+    "Management",
+    "الإدارة",
+    "Accounting",
+    "المحاسبة",
+    "accounting",
+    [Permission.AccountingManage],
+  ),
+  item(
+    "notifications",
+    "/notifications",
+    "System",
+    "النظام",
+    "Notifications",
+    "الإشعارات",
+    "notifications",
+    [
+      Permission.NotificationSend,
+      Permission.NotificationManage,
+      Permission.NotificationRead,
+    ],
+  ),
+  item(
+    "integrations",
+    "/integrations",
+    "System",
+    "النظام",
+    "Integrations",
+    "التكاملات",
+    "integrations",
+    [Permission.IntegrationManage],
+  ),
+  item(
+    "platform-orders",
+    "/platform-orders",
+    "Operations",
+    "العمليات",
+    "Platform orders",
+    "طلبات المنصات",
+    "platformOrders",
+    [Permission.PlatformOrderManage],
+  ),
+  item(
+    "auth-policy",
+    "/settings/security/authentication",
+    "Security",
+    "الأمان",
+    "Authentication policy",
+    "سياسة المصادقة",
+    "authPolicy",
+    [Permission.SecurityRead, Permission.SecurityRoleRead],
   ),
   item(
     "users",
@@ -232,7 +385,7 @@ const definitions: readonly NavigationDefinition[] = Object.freeze([
     "Users",
     "المستخدمون",
     "usersManagement",
-    ["security.user.read"],
+    [Permission.SecurityUserRead],
   ),
   item(
     "roles",
@@ -242,7 +395,7 @@ const definitions: readonly NavigationDefinition[] = Object.freeze([
     "Roles",
     "الأدوار",
     "rolesManagement",
-    ["security.role.read"],
+    [Permission.SecurityRoleRead],
   ),
   item(
     "scopes",
@@ -252,7 +405,7 @@ const definitions: readonly NavigationDefinition[] = Object.freeze([
     "Permission scopes",
     "نطاقات الصلاحيات",
     "scopesManagement",
-    ["security.scope.read"],
+    [Permission.SecurityScopeRead],
   ),
   item(
     "audit",
@@ -262,7 +415,7 @@ const definitions: readonly NavigationDefinition[] = Object.freeze([
     "Audit events",
     "سجل التدقيق",
     "auditEvents",
-    ["audit.read"],
+    [Permission.AuditRead],
   ),
   item(
     "security-events",
@@ -272,7 +425,17 @@ const definitions: readonly NavigationDefinition[] = Object.freeze([
     "Security events",
     "أحداث الأمان",
     "securityEvents",
-    ["audit.security.read", "audit.security_event.read"],
+    [Permission.AuditSecurityRead],
+  ),
+  item(
+    "tax-simulator",
+    "/finance/tax",
+    "Management",
+    "الإدارة",
+    "Tax / ZATCA simulator",
+    "محاكاة الزكاة والضريبة",
+    "taxSimulator",
+    [Permission.VatRead, Permission.ZatcaManage],
   ),
   item(
     "reports",
@@ -282,7 +445,7 @@ const definitions: readonly NavigationDefinition[] = Object.freeze([
     "Reports",
     "التقارير",
     "reports",
-    ["analytics.kpi.read", "analytics.executive.read"],
+    [Permission.AnalyticsKpiRead, Permission.AnalyticsExecutiveRead],
   ),
   item(
     "settings",
@@ -292,7 +455,7 @@ const definitions: readonly NavigationDefinition[] = Object.freeze([
     "Settings",
     "الإعدادات",
     "settings",
-    ["config.read"],
+    [Permission.ConfigRead],
   ),
 ]);
 
@@ -301,28 +464,24 @@ export function buildNavigationItems(
   session: CurrentUserSession | null,
 ): readonly NavigationItem[] {
   if (session?.status !== "ACTIVE") return Object.freeze([]);
-  const permissions = new Set(session.effectivePermissions);
   return Object.freeze(
-    definitions
-      .filter(({ flag }) => flag === undefined || flags[flag] === true)
-      .filter(
-        ({ anyPermission }) =>
-          anyPermission === undefined ||
-          anyPermission.some((permission) => permissions.has(permission)),
-      )
-      .map(({ id, path, label, group, flag, anyPermission }) => ({
+    definitions.flatMap(({ id, path, label, group }) => {
+      const route = matchRoute(path);
+      if (route === null || !routeIsPermitted(route, session, flags)) return [];
+      const navigationItem: NavigationItem = {
         id,
-        path,
+        path: route.path,
         label,
         group,
-        ...(flag === undefined ? {} : { featureFlag: flag }),
-        ...(anyPermission === undefined ? {} : { anyPermission }),
-        supportedScopes: supportedScopesFor(path),
-        breadcrumbs: Object.freeze({
-          en: Object.freeze(["Home", label.en]),
-          ar: Object.freeze(["الرئيسية", label.ar]),
-        }),
-      })),
+        ...(route.capability === null ? {} : { featureFlag: route.capability }),
+        ...(route.anyPermission.length === 0
+          ? {}
+          : { anyPermission: route.anyPermission }),
+        supportedScopes: route.scopes,
+        breadcrumbs: route.breadcrumbs,
+      };
+      return [navigationItem];
+    }),
   );
 }
 
@@ -341,28 +500,6 @@ export function activeNavigationItem(
   );
 }
 
-function supportedScopesFor(path: string): readonly SessionScope["type"][] {
-  if (path.startsWith("/security/")) return Object.freeze(["IKAL_COMPANY"]);
-  if (path.startsWith("/scope/"))
-    return Object.freeze([
-      "IKAL_COMPANY",
-      "LEGAL_ENTITY",
-      "BRAND",
-      "OUTLET",
-      "KITCHEN",
-    ]);
-  return Object.freeze([
-    "IKAL_COMPANY",
-    "LEGAL_ENTITY",
-    "BRAND",
-    "OUTLET",
-    "KITCHEN",
-    "DEPARTMENT",
-    "SALES_CHANNEL",
-    "SELF",
-  ]);
-}
-
 function item(
   id: string,
   path: string,
@@ -371,7 +508,7 @@ function item(
   labelEn: string,
   labelAr: string,
   flag?: string,
-  anyPermission?: readonly string[],
+  anyPermission?: readonly PermissionCode[],
 ): NavigationDefinition {
   return Object.freeze({
     id,

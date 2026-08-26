@@ -57,6 +57,9 @@ public class SecurityEvent {
     @Column(name = "resolved_by")
     private UUID resolvedBy;
 
+    @Column(name = "resolution_reason", length = 500)
+    private String resolutionReason;
+
     protected SecurityEvent() {
     }
 
@@ -77,11 +80,14 @@ public class SecurityEvent {
         this.detailsJson = AuditDetailsMasker.mask(detailsJson);
     }
 
-    public void markResolved(UUID resolvedBy) {
+    public void markResolved(UUID resolvedBy, String reason) {
         if (isResolved()) {
             throw new IllegalStateException("Security event is already resolved");
         }
-        this.resolvedBy = Objects.requireNonNull(resolvedBy, "resolvedBy is required");
+        UUID resolver = Objects.requireNonNull(resolvedBy, "resolvedBy is required");
+        String normalizedReason = requireResolutionReason(reason);
+        this.resolvedBy = resolver;
+        this.resolutionReason = normalizedReason;
         this.resolvedAt = Instant.now();
     }
 
@@ -137,6 +143,10 @@ public class SecurityEvent {
         return resolvedBy;
     }
 
+    public String getResolutionReason() {
+        return resolutionReason;
+    }
+
     @PrePersist
     protected void prePersist() {
         if (createdAt == null) {
@@ -153,5 +163,13 @@ public class SecurityEvent {
 
     private static String optionalText(String value) {
         return StringUtils.hasText(value) ? value.trim() : null;
+    }
+
+    private static String requireResolutionReason(String value) {
+        String reason = requireText(value, "resolution reason is required");
+        if (reason.length() < 3 || reason.length() > 500) {
+            throw new IllegalArgumentException("resolution reason must be 3-500 characters");
+        }
+        return reason;
     }
 }

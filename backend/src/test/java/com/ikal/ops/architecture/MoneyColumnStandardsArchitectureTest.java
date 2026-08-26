@@ -46,7 +46,10 @@ class MoneyColumnStandardsArchitectureTest {
         assertThat(migrations).isNotEmpty();
 
         for (Path migration : migrations) {
-            String normalized = Files.readString(migration).toUpperCase();
+            String normalized = Files.readString(migration)
+                    .replaceAll("(?s)/\\*.*?\\*/", " ")
+                    .replaceAll("(?m)--.*$", " ")
+                    .toUpperCase();
 
             assertThat(normalized)
                     .as("Use NUMERIC for money and precise quantities, not floating SQL types: %s",

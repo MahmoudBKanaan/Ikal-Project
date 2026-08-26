@@ -7,6 +7,8 @@ public record DepartmentResponse(
         UUID ikalCompanyId,
         UUID legalEntityId,
         UUID brandId,
+        UUID parentId,
+        String code,
         String nameEn,
         String nameAr,
         String status

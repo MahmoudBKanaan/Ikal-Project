@@ -1,12 +1,16 @@
+import { Permission } from "@shared/permissions/permission-catalogue";
+import type { GeneratedSchema } from "@shared/api/adapters/generated-operations";
 import {
   extendedScopeQueryDimensions,
   type CurrentScope,
 } from "@shared/scope/current-scope";
 
 export const menuPermissions = {
-  read: "menu.read",
-  manage: "menu.manage",
+  read: Permission.MenuRead,
+  manage: Permission.MenuManage,
 } as const;
+
+export type MenuContract = GeneratedSchema<"MenuResponse">;
 
 export interface MenuListItemViewModel {
   readonly id: string;
@@ -15,7 +19,7 @@ export interface MenuListItemViewModel {
   readonly status: string;
   readonly categoryCount: number | null;
   readonly itemCount: number | null;
-  readonly version: number | null;
+  readonly version: number;
   readonly deactivationImpactWarning: string | null;
 }
 
@@ -34,7 +38,12 @@ export function adaptMenuList(data: unknown): readonly MenuListItemViewModel[] {
       if (typeof item !== "object" || item === null) {
         throw new TypeError("Menu must be an object");
       }
-      const record = item as Record<string, unknown>;
+      const contract = item as MenuContract;
+      const record = contract as Record<string, unknown>;
+      const version = record["version"];
+      if (typeof version !== "number") {
+        throw new TypeError("Menu field version must be a number");
+      }
       return Object.freeze({
         id: requiredString(record, "id"),
         brandId: requiredString(record, "brandId"),
@@ -45,7 +54,7 @@ export function adaptMenuList(data: unknown): readonly MenuListItemViewModel[] {
         status: requiredString(record, "status"),
         categoryCount: null,
         itemCount: null,
-        version: null,
+        version,
         deactivationImpactWarning: null,
       });
     }),
@@ -90,6 +99,7 @@ export type MenuDetailState =
   | {
       readonly kind:
         | "loading"
+        | "conflict"
         | "permission-limited"
         | "rate-limited"
         | "integration-error"

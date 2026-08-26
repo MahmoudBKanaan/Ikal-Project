@@ -1,0 +1,14 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'com.ikal.luqma'
+version = '1.0.0'
+
+android {
+  namespace 'com.ikal.luqma.downloads'
+  defaultConfig {
+    versionName '1.0.0'
+  }
+}

@@ -51,12 +51,13 @@ class AuditQueryServiceTest {
         UUID actorUserId = UUID.randomUUID();
         UUID resourceId = UUID.randomUUID();
         UUID requestId = UUID.randomUUID();
+        String correlationId = "provider-chain-42";
         Instant from = Instant.parse("2026-06-01T00:00:00Z");
         Instant to = Instant.parse("2026-06-30T23:59:59Z");
         AuditSearchRequest request = new AuditSearchRequest(
                 companyId, legalEntityId, brandId, actorUserId,
                 "audit.bulk_export", "BULK_EXPORT", resourceId, requestId,
-                from, to, 25, 50);
+                correlationId, from, to, 25, 50);
         CurrentUser user = user(companyId, legalEntityId, brandId);
         when(currentUserResolver.currentUser()).thenReturn(user);
         when(jdbcTemplate.query(
@@ -80,6 +81,7 @@ class AuditQueryServiceTest {
                 .contains("actor_user_id = ?")
                 .contains("action = ?")
                 .contains("resource_type = ?")
+                .contains("correlation_id = ?")
                 .contains("created_at >= ?")
                 .contains("created_at <= ?")
                 .contains("ORDER BY created_at DESC LIMIT ? OFFSET ?");
@@ -92,6 +94,7 @@ class AuditQueryServiceTest {
                 "BULK_EXPORT",
                 resourceId,
                 requestId,
+                correlationId,
                 Timestamp.from(from),
                 Timestamp.from(to),
                 25,

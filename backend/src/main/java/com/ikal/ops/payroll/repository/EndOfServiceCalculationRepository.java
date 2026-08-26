@@ -1,0 +1,2 @@
+package com.ikal.ops.payroll.repository;
+import com.ikal.ops.payroll.domain.EndOfServiceCalculation; import java.util.*; import org.springframework.data.jpa.repository.JpaRepository; public interface EndOfServiceCalculationRepository extends JpaRepository<EndOfServiceCalculation,UUID>{Optional<EndOfServiceCalculation> findByIdAndIkalCompanyIdAndDeletedAtIsNull(UUID id,UUID c);List<EndOfServiceCalculation> findAllByIkalCompanyIdAndDeletedAtIsNullOrderByCalculatedAtDesc(UUID c);}

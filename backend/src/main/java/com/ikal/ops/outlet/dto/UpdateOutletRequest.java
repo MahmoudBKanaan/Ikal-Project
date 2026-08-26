@@ -14,16 +14,28 @@ public record UpdateOutletRequest(
         UUID legalEntityId,
         boolean clearLegalEntity,
         String city,
+        UUID cityId,
+        UUID neighborhoodId,
         String addressEn,
         String addressAr,
         BigDecimal latitude,
         BigDecimal longitude,
         OutletStatus status,
-        String statusReason
+        String statusReason,
+        Boolean defaultOutlet
 ) {
+    public UpdateOutletRequest(
+            String nameEn, String nameAr, OutletType outletType, UUID legalEntityId,
+            boolean clearLegalEntity, String city, String addressEn, String addressAr,
+            BigDecimal latitude, BigDecimal longitude, OutletStatus status,
+            String statusReason, Boolean defaultOutlet) {
+        this(nameEn, nameAr, outletType, legalEntityId, clearLegalEntity, city,
+                null, null, addressEn, addressAr, latitude, longitude, status,
+                statusReason, defaultOutlet);
+    }
     public UpdateOutletCommand toCommand() {
         return new UpdateOutletCommand(
-                nameEn, nameAr, outletType, legalEntityId, clearLegalEntity, city,
-                addressEn, addressAr, latitude, longitude, status, statusReason);
+                nameEn, nameAr, outletType, legalEntityId, clearLegalEntity, city, cityId, neighborhoodId,
+                addressEn, addressAr, latitude, longitude, status, statusReason, defaultOutlet);
     }
 }

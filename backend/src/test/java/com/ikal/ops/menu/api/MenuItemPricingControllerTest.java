@@ -37,7 +37,7 @@ class MenuItemPricingControllerTest {
     void setUp() {
         user = new CurrentUser(
                 UUID.randomUUID(), UUID.randomUUID(), "pricing-admin",
-                Set.of("menu.manage"), Set.of());
+                Set.of("menu.price.manage"), Set.of());
         org.mockito.Mockito.lenient().when(currentUserResolver.currentUser()).thenReturn(user);
         mockMvc = MockMvcBuilders.standaloneSetup(new MenuItemPricingController(pricingService))
                 .setCustomArgumentResolvers(new CurrentUserMethodArgumentResolver(currentUserResolver))
@@ -54,7 +54,7 @@ class MenuItemPricingControllerTest {
                         .content("""
                                 {
                                   "outletId":"%s",
-                                  "price":39.0000,
+                                  "price":"39.0000",
                                   "currency":"SAR",
                                   "taxIncluded":true,
                                   "validFrom":"2026-07-13"
@@ -105,13 +105,29 @@ class MenuItemPricingControllerTest {
     }
 
     @Test
-    void endpointRequiresMenuManageAuthority() throws Exception {
+    void endpointRequiresCanonicalMenuPriceManageAuthority() throws Exception {
         Method method = MenuItemPricingController.class.getDeclaredMethod(
                 "createPrice", UUID.class, CurrentUser.class, CreateMenuItemPriceRequest.class);
         PreAuthorize authorization = method.getAnnotation(PreAuthorize.class);
 
         org.assertj.core.api.Assertions.assertThat(authorization).isNotNull();
         org.assertj.core.api.Assertions.assertThat(authorization.value())
-                .isEqualTo("hasAuthority('menu.manage')");
+                .isEqualTo("hasAuthority('menu.price.manage')");
+    }
+
+    @Test
+    void everyPricingOperationUsesOnlyCanonicalPriceAuthority() {
+        java.util.Arrays.stream(MenuItemPricingController.class.getDeclaredMethods())
+                .filter(method -> method.getAnnotation(
+                        org.springframework.web.bind.annotation.RequestMapping.class) != null
+                        || method.getAnnotation(org.springframework.web.bind.annotation.GetMapping.class) != null
+                        || method.getAnnotation(org.springframework.web.bind.annotation.PostMapping.class) != null
+                        || method.getAnnotation(org.springframework.web.bind.annotation.PatchMapping.class) != null)
+                .forEach(method -> org.assertj.core.api.Assertions.assertThat(
+                                method.getAnnotation(PreAuthorize.class))
+                        .as(method.getName())
+                        .isNotNull()
+                        .extracting(PreAuthorize::value)
+                        .isEqualTo("hasAuthority('menu.price.manage')"));
     }
 }

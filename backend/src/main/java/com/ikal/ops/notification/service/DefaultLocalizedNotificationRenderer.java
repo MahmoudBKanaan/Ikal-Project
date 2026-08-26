@@ -20,9 +20,21 @@ public class DefaultLocalizedNotificationRenderer implements LocalizedNotificati
     @Override
     public LocalizedNotificationContent render(
             NotificationTemplate template, String locale, Map<String, String> variables) {
+        return render(template, locale, variables, true);
+    }
+
+    @Override
+    public LocalizedNotificationContent preview(
+            NotificationTemplate template, String locale, Map<String, String> variables) {
+        return render(template, locale, variables, false);
+    }
+
+    private LocalizedNotificationContent render(
+            NotificationTemplate template, String locale, Map<String, String> variables,
+            boolean requireActive) {
         NotificationTemplate requiredTemplate = Objects.requireNonNull(
                 template, "template is required");
-        if (requiredTemplate.getStatus() != TemplateStatus.ACTIVE) {
+        if (requireActive && requiredTemplate.getStatus() != TemplateStatus.ACTIVE) {
             throw new IllegalStateException("notification template is inactive");
         }
         String normalizedLocale = normalizeLocale(locale);

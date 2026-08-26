@@ -2,11 +2,15 @@ package com.ikal.ops.file.integration;
 
 import io.minio.BucketExistsArgs;
 import io.minio.GetPresignedObjectUrlArgs;
+import io.minio.GetObjectArgs;
 import io.minio.MinioClient;
+import io.minio.PutObjectArgs;
+import io.minio.RemoveObjectArgs;
 import io.minio.StatObjectArgs;
 import io.minio.StatObjectResponse;
 import io.minio.http.Method;
 import java.net.URI;
+import java.io.InputStream;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -82,7 +86,8 @@ public class DevMinioObjectStorageConfig {
     }
 
     static final class DevMinioObjectStorageAdapter
-            implements PrivateUploadUrlSigner, PrivateDownloadUrlSigner, PrivateObjectMetadataReader {
+            implements PrivateUploadUrlSigner, PrivateDownloadUrlSigner,
+            PrivateObjectMetadataReader, PrivateObjectContentReader, PrivateObjectStorage {
         private final MinioClient publicClient;
         private final MinioClient internalClient;
         private final String bucket;
@@ -117,6 +122,53 @@ public class DevMinioObjectStorageConfig {
                 return new PrivateObjectMetadata(response.contentType(), response.size());
             } catch (Exception exception) {
                 throw new IllegalStateException("development object metadata lookup failed", exception);
+            }
+        }
+
+        @Override
+        public void storePrivate(String storageKey, String contentType, long sizeBytes, InputStream content) {
+            try {
+                internalClient.putObject(PutObjectArgs.builder()
+                        .bucket(bucket)
+                        .object(requiredStorageKey(storageKey))
+                        .stream(content, sizeBytes, -1)
+                        .contentType(contentType)
+                        .build());
+            } catch (Exception exception) {
+                throw new IllegalStateException("development object store failed", exception);
+            }
+        }
+
+        @Override
+        public void deletePrivate(String storageKey) {
+            try {
+                internalClient.removeObject(RemoveObjectArgs.builder()
+                        .bucket(bucket)
+                        .object(requiredStorageKey(storageKey))
+                        .build());
+            } catch (Exception exception) {
+                throw new IllegalStateException("development object delete failed", exception);
+            }
+        }
+
+        @Override
+        public byte[] readPrivate(String storageKey, long maximumBytes) {
+            if (maximumBytes <= 0) {
+                throw new IllegalArgumentException("maximumBytes must be positive");
+            }
+            try (InputStream input = internalClient.getObject(GetObjectArgs.builder()
+                    .bucket(bucket)
+                    .object(requiredStorageKey(storageKey))
+                    .build())) {
+                byte[] content = input.readNBytes(Math.toIntExact(maximumBytes + 1));
+                if (content.length > maximumBytes) {
+                    throw new IllegalArgumentException("private object exceeds the permitted size");
+                }
+                return content;
+            } catch (IllegalArgumentException exception) {
+                throw exception;
+            } catch (Exception exception) {
+                throw new IllegalStateException("development object content read failed", exception);
             }
         }
 

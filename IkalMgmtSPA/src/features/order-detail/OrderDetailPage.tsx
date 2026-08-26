@@ -1,12 +1,19 @@
 import { formatRiyadhInstant } from "@shared/api/adapters/date-time";
 import { formatMoney } from "@shared/api/adapters/money";
+import { useState } from "react";
 import type { CurrentScope } from "@shared/scope/current-scope";
 import { PageMeta } from "@shared/ui/PageMeta";
+import { navigateTo } from "@routes/navigation";
 import {
   maskOrderCustomerId,
+  orderDetailAccess,
   orderDetailQueryKey,
   permittedOrderDetailActions,
+  type OrderAuditEventViewModel,
+  type OrderDeliveryViewModel,
   type OrderDetailAction,
+  type OrderPaymentAggregateViewModel,
+  type OrderPaymentEventViewModel,
   type OrderDetailState,
 } from "./model";
 import {
@@ -24,6 +31,17 @@ export function OrderDetailPage({
   onAction,
   onActionRejected,
   reloadLatest = () => Promise.resolve(),
+  history = [],
+  onRefund,
+  onRejectRefund,
+  onApproveRefund,
+  onVerifyPayment,
+  onRetryPayment,
+  onAssignDelivery,
+  paymentAggregate,
+  paymentEvents = [],
+  delivery = null,
+  auditEvents = [],
 }: {
   readonly orderId: string;
   readonly locale: "ar" | "en";
@@ -39,8 +57,20 @@ export function OrderDetailPage({
   ) => Promise<void>;
   readonly onActionRejected?: (error: unknown) => void;
   readonly reloadLatest?: () => Promise<void>;
+  readonly history?: readonly Record<string, unknown>[];
+  readonly onRefund?: () => Promise<void>;
+  readonly onRejectRefund?: (reason: string) => Promise<void>;
+  readonly onApproveRefund?: (reason: string) => Promise<void>;
+  readonly onVerifyPayment?: (paymentId: string) => Promise<void>;
+  readonly onRetryPayment?: (paymentId: string) => Promise<void>;
+  readonly onAssignDelivery?: (courierId: string) => Promise<void>;
+  readonly paymentAggregate?: OrderPaymentAggregateViewModel | null;
+  readonly paymentEvents?: readonly OrderPaymentEventViewModel[];
+  readonly delivery?: OrderDeliveryViewModel | null;
+  readonly auditEvents?: readonly OrderAuditEventViewModel[];
 }) {
   const ar = locale === "ar";
+  const access = orderDetailAccess(effectivePermissions);
   const [submitting, setSubmitting] = useState(false);
   const [transitionFailure, setTransitionFailure] =
     useState<OrderTransitionFailure | null>(null);
@@ -89,33 +119,58 @@ export function OrderDetailPage({
         }
         title={ar ? "تفاصيل الطلب" : "Order Detail"}
       />
-      <h1 id="order-detail-title">{ar ? "تفاصيل الطلب" : "Order Detail"}</h1>
+      <header className="order-detail-header">
+        <h1 id="order-detail-title">{ar ? "تفاصيل الطلب" : "Order Detail"}</h1>
+        <button
+          className="order-detail-return"
+          onClick={() => {
+            navigateTo("/orders");
+          }}
+          type="button"
+        >
+          <span aria-hidden="true">{ar ? "→" : "←"}</span>
+          {ar ? "العودة" : "Return"}
+        </button>
+      </header>
       {state.kind === "success" ? (
         <div className="order-detail-layout">
           <article className="order-detail-summary">
             <h2>
-              <bdi>{state.order.id}</bdi>
+              <bdi>{state.order.displayOrderNumber}</bdi>
             </h2>
-            <span className="order-status-chip">{state.order.status}</span>
+            <span className="order-status-chip">
+              {readableCode(state.order.status, ar)}
+            </span>
             <dl>
               <div>
                 <dt>{ar ? "نوع التنفيذ" : "Fulfillment"}</dt>
-                <dd>{state.order.orderType}</dd>
+                <dd>{readableCode(state.order.orderType, ar)}</dd>
+              </div>
+              <div>
+                <dt>{ar ? "الكيان القانوني" : "Legal entity"}</dt>
+                <dd>{state.order.legalEntityName[locale]}</dd>
               </div>
               <div>
                 <dt>{ar ? "العلامة" : "Brand"}</dt>
-                <dd>
-                  <bdi>{state.order.brandId}</bdi>
-                </dd>
+                <dd>{state.order.brandName[locale]}</dd>
               </div>
               <div>
                 <dt>{ar ? "الفرع" : "Outlet"}</dt>
+                <dd>{state.order.outletName[locale]}</dd>
+              </div>
+              <div>
+                <dt>{ar ? "المطبخ" : "Kitchen"}</dt>
                 <dd>
-                  <bdi>{state.order.outletId}</bdi>
+                  {state.order.kitchenName?.[locale] ??
+                    (ar ? "غير معيّن" : "Unassigned")}
                 </dd>
               </div>
               <div>
-                <dt>{ar ? "العميل" : "Customer"}</dt>
+                <dt>{ar ? "قناة البيع" : "Sales channel"}</dt>
+                <dd>{state.order.salesChannelName[locale]}</dd>
+              </div>
+              <div>
+                <dt>{ar ? "مرجع العميل" : "Customer reference"}</dt>
                 <dd>
                   <bdi>{maskOrderCustomerId(state.order.customerId)}</bdi>
                 </dd>
@@ -139,8 +194,122 @@ export function OrderDetailPage({
               {state.order.customerNote ??
                 (ar ? "لا توجد ملاحظة" : "No customer note")}
             </p>
+            {state.order.orderType === "DELIVERY" ? (
+              <>
+                <h3>{ar ? "عنوان التوصيل" : "Delivery address"}</h3>
+                <address>
+                  {[
+                    state.order.deliveryAddressLabel,
+                    state.order.deliveryCity,
+                    state.order.deliveryDistrict,
+                    state.order.deliveryAddressLine,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ") || (ar ? "غير متاح" : "Unavailable")}
+                </address>
+              </>
+            ) : null}
             <h3>{ar ? "حالة الدفع" : "Payment state"}</h3>
-            <p>{ar ? "غير متاحة من الخادم" : "Unavailable from server"}</p>
+            {paymentAggregate === undefined ? (
+              <p>
+                {ar ? "الوصول إلى الدفع محدود" : "Payment access is limited"}
+              </p>
+            ) : paymentAggregate === null ? (
+              <p>{ar ? "لا توجد محاولات دفع" : "No payment attempts"}</p>
+            ) : (
+              <dl>
+                <div>
+                  <dt>{ar ? "أحدث حالة" : "Latest status"}</dt>
+                  <dd>
+                    {paymentAggregate.latestStatus === null
+                      ? "—"
+                      : readableCode(paymentAggregate.latestStatus, ar)}
+                  </dd>
+                </div>
+                <div>
+                  <dt>{ar ? "المحاولات" : "Attempts"}</dt>
+                  <dd>{paymentAggregate.attemptCount}</dd>
+                </div>
+                <div>
+                  <dt>{ar ? "المبلغ المحصل" : "Captured"}</dt>
+                  <dd>
+                    {formatMoney(paymentAggregate.capturedAmount, locale)}
+                  </dd>
+                </div>
+                <div>
+                  <dt>{ar ? "المسترد بالكامل" : "Fully refunded"}</dt>
+                  <dd>
+                    {formatMoney(paymentAggregate.fullyRefundedAmount, locale)}
+                  </dd>
+                </div>
+                <div>
+                  <dt>{ar ? "المطابقة" : "Reconciliation"}</dt>
+                  <dd>
+                    {paymentAggregate.reconciliationRequired
+                      ? ar
+                        ? "تتطلب مراجعة"
+                        : "Review required"
+                      : ar
+                        ? "متطابقة"
+                        : "Reconciled"}
+                  </dd>
+                </div>
+              </dl>
+            )}
+            <h3>{ar ? "سياق التسعير" : "Quote context"}</h3>
+            <dl>
+              <div>
+                <dt>{ar ? "المجموع الفرعي المحفوظ" : "Quoted subtotal"}</dt>
+                <dd>{formatMoney(state.order.quote.subtotal, locale)}</dd>
+              </div>
+              <div>
+                <dt>{ar ? "خصم العرض" : "Quoted discount"}</dt>
+                <dd>{formatMoney(state.order.quote.discountTotal, locale)}</dd>
+              </div>
+              <div>
+                <dt>{ar ? "الضريبة المحفوظة" : "Quoted tax"}</dt>
+                <dd>{formatMoney(state.order.quote.taxTotal, locale)}</dd>
+              </div>
+            </dl>
+            {state.order.quote.appliedOffers.length === 0 ? (
+              <p>{ar ? "لا عروض مطبقة" : "No applied offers"}</p>
+            ) : (
+              <ul>
+                {state.order.quote.appliedOffers.map((offer) => (
+                  <li key={offer.offerId}>
+                    <bdi>{offer.code}</bdi> —{" "}
+                    {formatMoney(offer.discountAmount, locale)}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <h3>{ar ? "أحداث الدفع" : "Payment events"}</h3>
+            {paymentEvents.length === 0 ? (
+              <p>{ar ? "لا توجد أحداث دفع" : "No payment events"}</p>
+            ) : (
+              <ol>
+                {paymentEvents.map((event) => (
+                  <li key={event.id}>
+                    <bdi>{readableCode(event.status, ar)}</bdi> —{" "}
+                    {formatMoney(event.amount, locale)}
+                    {event.provider === null
+                      ? null
+                      : ` · ${humanizeCode(event.provider)}`}
+                  </li>
+                ))}
+              </ol>
+            )}
+            <h3>{ar ? "التوصيل" : "Delivery"}</h3>
+            {delivery === null ? (
+              <p>{ar ? "لا يوجد سجل توصيل" : "No delivery record"}</p>
+            ) : (
+              <p>
+                {readableCode(delivery.status, ar)}
+                {delivery.courierId === null
+                  ? ""
+                  : ` · ${ar ? "مرجع المندوب" : "Courier reference"} ${maskOrderCustomerId(delivery.courierId)}`}
+              </p>
+            )}
           </article>
           <section aria-labelledby="order-items-title">
             <h2 id="order-items-title">{ar ? "العناصر" : "Items"}</h2>
@@ -156,13 +325,44 @@ export function OrderDetailPage({
                     <span>
                       {ar ? "الكمية" : "Quantity"}: {item.quantity}
                     </span>
+                    {item.kitchenId === null ? null : (
+                      <span>
+                        {ar ? "المطبخ" : "Kitchen"}:{" "}
+                        {item.kitchenName?.[locale] ??
+                          (ar ? "غير متاح" : "Unavailable")}
+                      </span>
+                    )}
                     <strong>{formatMoney(item.totalPrice, locale)}</strong>
+                    <p>
+                      {ar ? "الضريبة المحفوظة" : "Tax snapshot"}:{" "}
+                      {formatMoney(item.taxSnapshot, locale)}
+                    </p>
+                    <p>
+                      {ar ? "الخصم المحفوظ" : "Discount snapshot"}:{" "}
+                      {formatMoney(item.discountSnapshot, locale)}
+                    </p>
                     {item.modifiers.length > 0 ? (
                       <ul>
                         {item.modifiers.map((modifier) => (
                           <li key={modifier.id}>
                             {ar ? modifier.nameAr : modifier.nameEn} —{" "}
                             {formatMoney(modifier.priceDelta, locale)}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : null}
+                    {item.specifications.length > 0 ? (
+                      <ul>
+                        {item.specifications.map((specification) => (
+                          <li key={specification.id}>
+                            {ar
+                              ? specification.specificationNameAr
+                              : specification.specificationNameEn}
+                            :{" "}
+                            {ar
+                              ? specification.optionNameAr
+                              : specification.optionNameEn}{" "}
+                            — {formatMoney(specification.priceDelta, locale)}
                           </li>
                         ))}
                       </ul>
@@ -199,16 +399,50 @@ export function OrderDetailPage({
               </div>
             </dl>
             <h3>{ar ? "الخط الزمني للحالة" : "Status timeline"}</h3>
-            <p>{ar ? "غير متاح من الخادم" : "Unavailable from server"}</p>
+            {history.length === 0 ? (
+              <p>{ar ? "لا يوجد سجل انتقالات" : "No status history"}</p>
+            ) : (
+              <ol>
+                {history.map((entry, index) => (
+                  <li key={safeHistoryText(entry["id"], String(index))}>
+                    {readableCode(safeHistoryText(entry["fromStatus"]), ar)} →{" "}
+                    {readableCode(safeHistoryText(entry["toStatus"]), ar)}
+                    {safeHistoryText(entry["reason"])
+                      ? ` — ${safeHistoryText(entry["reason"])}`
+                      : ""}
+                  </li>
+                ))}
+              </ol>
+            )}
             <h3>{ar ? "مراجع التدقيق" : "Audit references"}</h3>
-            <p>{ar ? "غير متاحة من الخادم" : "Unavailable from server"}</p>
+            {auditEvents.length === 0 ? (
+              <p>
+                {ar ? "لا توجد أحداث تدقيق ظاهرة" : "No visible audit events"}
+              </p>
+            ) : (
+              <ol>
+                {auditEvents.map((event) => (
+                  <li key={event.id}>
+                    <bdi>{readableCode(event.action, ar)}</bdi>
+                  </li>
+                ))}
+              </ol>
+            )}
           </aside>
           {(() => {
             const actions = permittedOrderDetailActions(
               state.order.serverValidActions,
               effectivePermissions,
-            ).filter((action) => action !== "CANCEL");
-            return actions.length === 0 ? null : (
+            );
+            const latestPayment = paymentEvents[0];
+            const showFinancial =
+              onRefund !== undefined ||
+              (access.mayApproveRefund &&
+                state.order.status === "REFUND_REQUESTED") ||
+              (access.mayVerifyPayment && latestPayment !== undefined) ||
+              (access.mayAssignDelivery && delivery !== null);
+            if (actions.length === 0 && !showFinancial) return null;
+            return (
               <div
                 aria-label={ar ? "إجراءات الطلب" : "Order actions"}
                 className="order-detail-actions"
@@ -223,9 +457,89 @@ export function OrderDetailPage({
                     }}
                     type="button"
                   >
-                    {action}
+                    {orderDetailActionLabel(action, state.order.orderType, ar)}
                   </button>
                 ))}
+                {onRefund !== undefined ? (
+                  <button
+                    disabled={submitting}
+                    onClick={() => {
+                      void onRefund();
+                    }}
+                    type="button"
+                  >
+                    {ar ? "طلب استرداد" : "Request refund"}
+                  </button>
+                ) : null}
+                {access.mayApproveRefund &&
+                state.order.status === "REFUND_REQUESTED" &&
+                onApproveRefund !== undefined ? (
+                  <button
+                    disabled={submitting}
+                    onClick={() => {
+                      void onApproveRefund("Approved management refund");
+                    }}
+                    type="button"
+                  >
+                    {ar ? "اعتماد الاسترداد" : "Approve refund"}
+                  </button>
+                ) : null}
+                {access.mayApproveRefund &&
+                state.order.status === "REFUND_REQUESTED" &&
+                onRejectRefund !== undefined ? (
+                  <button
+                    disabled={submitting}
+                    onClick={() => {
+                      void onRejectRefund("Refund request rejected");
+                    }}
+                    type="button"
+                  >
+                    {ar ? "رفض الاسترداد" : "Reject refund"}
+                  </button>
+                ) : null}
+                {access.mayVerifyPayment &&
+                latestPayment?.validActions.includes("VERIFY") &&
+                onVerifyPayment !== undefined ? (
+                  <button
+                    disabled={submitting}
+                    onClick={() => {
+                      void onVerifyPayment(latestPayment.id);
+                    }}
+                    type="button"
+                  >
+                    {ar ? "تحقق من الدفع" : "Verify payment"}
+                  </button>
+                ) : null}
+                {access.mayVerifyPayment &&
+                latestPayment?.validActions.includes("RETRY") &&
+                onRetryPayment !== undefined ? (
+                  <button
+                    disabled={submitting}
+                    onClick={() => {
+                      void onRetryPayment(latestPayment.id);
+                    }}
+                    type="button"
+                  >
+                    {ar ? "إعادة محاولة الدفع" : "Retry payment"}
+                  </button>
+                ) : null}
+                {access.mayAssignDelivery &&
+                delivery !== null &&
+                delivery.validActions.includes("ASSIGN") &&
+                onAssignDelivery !== undefined ? (
+                  <button
+                    disabled={submitting}
+                    onClick={() => {
+                      const courierId = window.prompt(
+                        ar ? "معرّف المندوب" : "Courier id",
+                      );
+                      if (courierId) void onAssignDelivery(courierId);
+                    }}
+                    type="button"
+                  >
+                    {ar ? "تعيين مندوب" : "Assign courier"}
+                  </button>
+                ) : null}
               </div>
             );
           })()}
@@ -273,6 +587,29 @@ export function OrderDetailPage({
   );
 }
 
+function orderDetailActionLabel(
+  action: OrderDetailAction,
+  orderType: string,
+  ar: boolean,
+): string {
+  const delivery =
+    orderType === "DELIVERY" || orderType === "PLATFORM_DELIVERY";
+  const labels: Record<OrderDetailAction, readonly [string, string]> = {
+    ACCEPT: ["قبول الطلب", "Accept order"],
+    SEND_TO_KITCHEN: ["إرسال إلى المطبخ", "Send to kitchen"],
+    MARK_PREPARING: ["بدء التحضير", "Start preparing"],
+    MARK_READY: delivery
+      ? ["جاهز للتوصيل", "Ready for delivery"]
+      : ["جاهز للاستلام", "Ready for pickup"],
+    OUT_FOR_DELIVERY: ["خرج للتوصيل", "Out for delivery"],
+    COMPLETE: delivery
+      ? ["تم التوصيل", "Mark delivered"]
+      : ["تم الاستلام", "Mark collected"],
+    CANCEL: ["إلغاء الطلب", "Cancel order"],
+  };
+  return labels[action][ar ? 0 : 1];
+}
+
 function message(
   kind: Exclude<OrderDetailState["kind"], "success">,
   ar: boolean,
@@ -297,5 +634,54 @@ function message(
   return messages[kind][ar ? 0 : 1];
 }
 
+const readableCodes: Readonly<Record<string, readonly [string, string]>> = {
+  PICKUP: ["استلام من الفرع", "Pickup"],
+  DELIVERY: ["توصيل", "Delivery"],
+  DINE_IN: ["تناول في الفرع", "Dine in"],
+  DRIVE_THROUGH: ["استلام من السيارة", "Drive-through"],
+  PLATFORM_DELIVERY: ["توصيل عبر منصة", "Platform delivery"],
+  DRAFT: ["مسودة", "Draft"],
+  PLACED: ["تم إنشاء الطلب", "Placed"],
+  ACCEPTED: ["مقبول", "Accepted"],
+  SENT_TO_KITCHEN: ["أُرسل إلى المطبخ", "Sent to kitchen"],
+  PREPARING: ["قيد التحضير", "Preparing"],
+  READY: ["جاهز", "Ready"],
+  OUT_FOR_DELIVERY: ["خرج للتوصيل", "Out for delivery"],
+  COMPLETED: ["مكتمل", "Completed"],
+  CANCELLED: ["ملغي", "Cancelled"],
+  REFUND_REQUESTED: ["طُلب الاسترداد", "Refund requested"],
+  REFUNDED: ["مسترد", "Refunded"],
+  INITIATED: ["بدأت عملية الدفع", "Initiated"],
+  AUTHORIZED: ["تم التفويض", "Authorized"],
+  CAPTURED: ["تم التحصيل", "Captured"],
+  FAILED: ["فشل", "Failed"],
+  PARTIALLY_REFUNDED: ["مسترد جزئيًا", "Partially refunded"],
+  UNASSIGNED: ["غير معيّن", "Unassigned"],
+  PENDING: ["قيد الانتظار", "Pending"],
+  ASSIGNED: ["تم التعيين", "Assigned"],
+  "order.status.changed": ["تغيّرت حالة الطلب", "Order status changed"],
+} as const;
+
+function readableCode(value: string, ar: boolean): string {
+  const localized = readableCodes[value];
+  return localized?.[ar ? 0 : 1] ?? humanizeCode(value);
+}
+
+function humanizeCode(value: string): string {
+  const text = value
+    .replace(/[._-]+/gu, " ")
+    .trim()
+    .toLocaleLowerCase();
+  const firstCharacter = text.at(0);
+  return firstCharacter === undefined
+    ? "—"
+    : firstCharacter.toLocaleUpperCase() + text.slice(1);
+}
+
 export default OrderDetailPage;
-import { useState } from "react";
+
+function safeHistoryText(value: unknown, fallback = ""): string {
+  return typeof value === "string" || typeof value === "number"
+    ? String(value)
+    : fallback;
+}

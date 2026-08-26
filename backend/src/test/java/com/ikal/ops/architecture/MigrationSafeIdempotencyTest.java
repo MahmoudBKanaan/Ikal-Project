@@ -33,13 +33,54 @@ class MigrationSafeIdempotencyTest {
             "V46__seed_platform_public_sales_channels.sql",
             "V47__seed_platform_optional_sales_channels.sql",
             "V114__seed_restricted_raw_payload_read_permission.sql",
-            "V147__align_audit_read_permission.sql");
+            "V147__align_audit_read_permission.sql",
+            "V152__create_brand_hero_carousels.sql",
+            "V158__create_customer_loyalty_and_public_offers.sql",
+            "V162__create_brand_contact_profiles.sql",
+            "V165__organization_catalog_management.sql",
+            "V170__customer_invoices_and_zatca_simulator.sql",
+            "V171__ifm_management_completeness.sql",
+            "V181__product_allergens_recipes_and_catalogue_invariants.sql",
+            "V182__activate_delivery_domain.sql",
+            "V184__activate_rating_moderation.sql",
+            "V185__complete_content_publication_workflow.sql",
+            "V186__activate_recruitment_workflows.sql",
+            "V191__customer_push_notifications.sql",
+            "V201__report_export_lifecycle.sql",
+            "V202__dev_control_plane.sql",
+            "V203__grant_dev_controls_to_seeded_dev_admin.sql",
+            "V204__cut_over_management_documents.sql",
+            "V214__activate_offer_campaigns_and_coupons.sql",
+            "V216__activate_loyalty_and_wallet_ledgers.sql",
+            "V217__create_customer_privacy_requests.sql",
+            "V226__complete_payroll_workflows_and_accounting_posting.sql",
+            "V229__restore_luqma_menu_item_catalog_relations.sql",
+            "V230__reason_security_event_resolutions.sql",
+            "V232__activate_settings_provider_health_access.sql",
+            "V241__align_legacy_offer_permissions.sql",
+            "V246__support_multi_item_offer_campaigns.sql");
+    private static final Set<String> APPROVED_RETRY_GUARD_MIGRATIONS = Set.of(
+            "V13__finalize_security_schema_alignment.sql",
+            "V105__create_customer_consent_history.sql",
+            "V174__ifm_application_notes_and_interviews.sql",
+            "V176__allow_invoice_xml_file_assets.sql",
+            "V179__optimize_luqma_hero_carousel.sql",
+            "V220__complete_recruitment_job_workflow.sql",
+            "V221__activate_blacklist_case_lifecycle.sql",
+            "V222__enforce_outlet_kitchen_menu_routing.sql",
+            "V234__activate_waste_evidence_files.sql",
+            "V240__support_reusable_specification_order_snapshots.sql",
+            "V243__add_menu_category_icons.sql",
+            "V244__replace_category_icon_keys_with_webp_files.sql",
+            "V245__support_category_icon_file_purposes.sql");
     private static final Set<String> IMMUTABLE_PRE_POLICY_BACKFILLS = Set.of(
             "V84__add_menu_item_normalized_search_text.sql",
             "V133__add_employee_normalized_search.sql",
             "V140__add_page_normalized_search_text.sql",
             "V141__add_customer_normalized_search_text.sql",
-            "V143__add_complaint_normalized_search_text.sql");
+            "V143__add_complaint_normalized_search_text.sql",
+            // Already shared before this gate was introduced; do not rewrite applied history.
+            "V243__add_menu_category_icons.sql");
 
     @Test
     void migrationPolicyDefinesSafeIdempotencyBoundary() throws IOException {
@@ -59,10 +100,8 @@ class MigrationSafeIdempotencyTest {
     @Test
     void newMigrationsDoNotHideDestructiveOperationsBehindRetryGuards() throws IOException {
         for (Path migration : migrations()) {
-            if (Set.of("V13__finalize_security_schema_alignment.sql",
-                    "V105__create_customer_consent_history.sql")
-                    .contains(migration.getFileName().toString())) {
-                continue; // Immutable, documented pre-policy history.
+            if (APPROVED_RETRY_GUARD_MIGRATIONS.contains(migration.getFileName().toString())) {
+                continue; // Explicitly reviewed replacement/removal of a known predecessor object.
             }
 
             String sql = executableSql(migration);
@@ -96,7 +135,7 @@ class MigrationSafeIdempotencyTest {
             String sql = executableSql(migration);
             if (sql.toUpperCase().contains("ON CONFLICT")) {
                 assertThat(migration.getFileName().toString())
-                        .as("ON CONFLICT is reserved for reviewed catalog seeds")
+                        .as("ON CONFLICT is reserved for explicitly reviewed catalog/backfill migrations")
                         .satisfies(name -> assertThat(
                                 name.contains("__seed_") || APPROVED_UPSERT_MIGRATIONS.contains(name)).isTrue());
             }

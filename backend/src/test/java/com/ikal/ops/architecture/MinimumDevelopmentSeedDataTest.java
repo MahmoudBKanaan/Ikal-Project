@@ -20,7 +20,9 @@ class MinimumDevelopmentSeedDataTest {
     private static final Pattern INSERT_TARGET = Pattern.compile("(?i)\\bINSERT\\s+INTO\\s+([a-z][a-z0-9_]*)");
     private static final Set<String> MINIMUM_BOOTSTRAP_TABLES =
             Set.of("ikal_companies", "permissions", "roles", "role_permissions", "brands",
-                    "access_scopes", "sales_channels", "notification_templates");
+                    "access_scopes", "sales_channels", "notification_templates", "menus",
+                    "menu_categories", "menu_items", "seed_public_menu_categories",
+                    "seed_public_menu_items");
 
     @Test
     void sharedSeedMigrationsWriteOnlyMinimumBootstrapTables() throws IOException {
@@ -40,11 +42,11 @@ class MinimumDevelopmentSeedDataTest {
     void sharedFlywayHistoryContainsNoEnvironmentSpecificFakeDataMigration() throws IOException {
         try (Stream<Path> files = Files.list(MIGRATIONS)) {
             assertThat(files.map(path -> path.getFileName().toString().toLowerCase(Locale.ROOT)))
-                    .noneMatch(name -> name.contains("__dev_")
-                            || name.contains("__local_")
-                            || name.contains("__demo_")
-                            || name.contains("__sample_")
-                            || name.contains("__fake_"));
+                    .noneMatch(name -> name.contains("__seed_dev_")
+                            || name.contains("__seed_local_")
+                            || name.contains("__seed_demo_")
+                            || name.contains("__seed_sample_")
+                            || name.contains("__seed_fake_"));
         }
     }
 

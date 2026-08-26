@@ -6,12 +6,12 @@ import com.ikal.ops.hr.dto.EmployeeDocumentResponse;
 import com.ikal.ops.hr.service.EmployeeDocumentMetadataService;
 import com.ikal.ops.security.CurrentUser;
 import jakarta.validation.Valid;
+import io.swagger.v3.oas.annotations.Operation;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -31,7 +31,8 @@ public class EmployeeDocumentController {
 
     @GetMapping
     @PreAuthorize("hasAuthority('hr.employee.sensitive.read')")
-    public ApiResponse<List<EmployeeDocumentResponse>> list(
+    @Operation(operationId = "listEmployeeDocuments")
+    public ApiResponse<List<EmployeeDocumentResponse>> listEmployeeDocuments(
             @PathVariable UUID employeeId, CurrentUser currentUser) {
         return ApiResponse.success(documents.list(employeeId, currentUser));
     }
@@ -39,19 +40,12 @@ public class EmployeeDocumentController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasAuthority('hr.employee.sensitive.update')")
-    public ApiResponse<EmployeeDocumentResponse> create(
+    @Operation(operationId = "createEmployeeDocument")
+    public ApiResponse<EmployeeDocumentResponse> createEmployeeDocument(
             @PathVariable UUID employeeId,
             @Valid @RequestBody CreateEmployeeDocumentRequest request,
             CurrentUser currentUser) {
         return ApiResponse.success(documents.create(employeeId, request, currentUser));
     }
 
-    @DeleteMapping("/{documentId}")
-    @PreAuthorize("hasAuthority('hr.employee.sensitive.update')")
-    public ApiResponse<EmployeeDocumentResponse> revoke(
-            @PathVariable UUID employeeId,
-            @PathVariable UUID documentId,
-            CurrentUser currentUser) {
-        return ApiResponse.success(documents.revoke(employeeId, documentId, currentUser));
-    }
 }

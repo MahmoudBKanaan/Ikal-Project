@@ -1,5 +1,6 @@
 import {
   buildCareersJobList,
+  filterJobsByQuery,
   filterJobsByType,
   jobTypeOptionsFromList,
   paginateJobs,
@@ -45,6 +46,28 @@ describe('careers list model (Q-003–Q-007)', () => {
     expect(items[0]?.title).toBe('Cook');
     expect(filterJobsByType(items, 'FULL_TIME')).toHaveLength(2);
     expect(jobTypeOptionsFromList(items)).toEqual(['FULL_TIME', 'PART_TIME']);
+  });
+
+  it('matches partial and exact English job titles without case sensitivity', () => {
+    const items = buildCareersJobList([
+      { id: 'english', title: 'Restaurant Supervisor' },
+      { id: 'other', title: 'Barista' },
+    ]);
+
+    expect(filterJobsByQuery(items, 're').map((item) => item.id)).toEqual(['english']);
+    expect(filterJobsByQuery(items, 'RESTAURANT SUPERVISOR').map((item) => item.id)).toEqual([
+      'english',
+    ]);
+  });
+
+  it('matches partial Arabic titles across diacritics, tatweel, and alef variants', () => {
+    const items = buildCareersJobList([
+      { id: 'arabic', title: 'مُشرف إدارة المطعم' },
+      { id: 'other', title: 'باريستا' },
+    ]);
+
+    expect(filterJobsByQuery(items, 'مش').map((item) => item.id)).toEqual(['arabic']);
+    expect(filterJobsByQuery(items, 'مشرف اداره').map((item) => item.id)).toEqual(['arabic']);
   });
 
   it('Q-007: client paginate supports load-more windows', () => {

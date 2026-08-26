@@ -11,6 +11,7 @@ import {
 
 export type PublicCacheDomain =
   | 'page'
+  | 'hero'
   | 'brand'
   | 'brand-menu'
   | 'job'
@@ -47,6 +48,8 @@ export function cacheDomainForOperation(operationName: string): PublicCacheDomai
   switch (operationName) {
     case 'getPage':
       return 'page';
+    case 'listPublicHeroImages':
+      return 'hero';
     case 'listBrands':
     case 'getBrand':
       return 'brand';
@@ -113,7 +116,9 @@ export function publishedReadCachePolicy(
     staleTime: timings.staleTimeMs,
     gcTime: timings.gcTimeMs,
     retry: 1,
-    refetchOnWindowFocus: domain === 'legal' || control.mustRevalidate || control.noCache,
+    // React Query only refetches on focus once stale. This keeps navigation instant while
+    // ensuring backend changes are observed after the short freshness window.
+    refetchOnWindowFocus: true,
     persistence: 'forbidden',
   });
 }

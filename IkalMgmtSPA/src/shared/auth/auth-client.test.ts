@@ -1,20 +1,15 @@
 import type { ApiSuccess } from "@shared/api/contracts/api-response";
 import { AuthClient } from "./auth-client";
+
 const meta = {
   requestId: "r",
   timestamp: "2026-01-01T00:00:00Z",
   locale: "en",
   direction: "LTR",
 } as const;
-const login = {
-  userId: "u",
-  ikalCompanyId: "c",
-  userType: "INTERNAL",
-  mfaRequired: false,
-  passwordResetRequired: false,
-};
+
 describe("authentication client", () => {
-  it("routes every operation through the central transport", async () => {
+  it("uses only backend session, revocation, and reset contracts", async () => {
     const paths: string[] = [];
     const transport = {
       request: <T>(request: {
@@ -22,26 +17,22 @@ describe("authentication client", () => {
         parseData: (value: unknown) => T;
       }): Promise<ApiSuccess<T>> => {
         paths.push(request.path);
-        const raw =
-          request.path.endsWith("/login") || request.path.endsWith("/verify")
-            ? login
-            : request.path.endsWith("/session")
-              ? {
-                  ...login,
-                  status: "ACTIVE",
-                  mfaEnabled: true,
-                  effectivePermissions: [],
-                  resolvedScopes: [],
-                }
-              : request.path.endsWith("/logout")
-                ? { loggedOut: true }
-                : request.path.includes("password-reset/request")
-                  ? { accepted: true }
-                  : request.path.endsWith("/confirm")
-                    ? { confirmed: true }
-                    : request.path.includes("whatsapp/request")
-                      ? { verificationId: "v" }
-                      : { refreshToken: "opaque" };
+        const raw = request.path.endsWith("/session")
+          ? {
+              userId: "u",
+              ikalCompanyId: "c",
+              userType: "INTERNAL",
+              status: "ACTIVE",
+              mfaEnabled: true,
+              devControlsAvailable: false,
+              effectivePermissions: [],
+              resolvedScopes: [],
+            }
+          : request.path.includes("password-reset/request")
+            ? { accepted: true }
+            : request.path.endsWith("/confirm")
+              ? { confirmed: true }
+              : { revoked: true };
         return Promise.resolve({
           success: true,
           data: request.parseData(raw),
@@ -51,14 +42,15 @@ describe("authentication client", () => {
       },
     };
     const client = new AuthClient(transport, () => "en");
-    await client.login("a@b.test", "secret");
-    await client.refresh("opaque");
-    await client.logout();
+    await client.revokeSession();
     await client.requestPasswordReset("a@b.test");
-    await client.confirmPasswordReset("t", "password");
-    await client.requestWhatsAppOtp("+966");
-    await client.verifyWhatsAppOtp("v", "123456");
+    await client.confirmPasswordReset("a@b.test", "t", "password");
     await client.loadSession();
-    expect(paths).toHaveLength(8);
+    expect(paths).toEqual([
+      "/api/v1/auth/session/revoke-all",
+      "/api/v1/auth/password-reset/request",
+      "/api/v1/auth/password-reset/confirm",
+      "/api/v1/auth/session",
+    ]);
   });
 });

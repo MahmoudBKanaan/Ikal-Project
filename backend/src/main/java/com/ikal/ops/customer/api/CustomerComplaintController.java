@@ -3,9 +3,15 @@ package com.ikal.ops.customer.api;
 import com.ikal.ops.common.api.ApiResponse;
 import com.ikal.ops.common.api.PageResponse;
 import com.ikal.ops.common.api.PaginationRequest;
+import com.ikal.ops.complaint.dto.CustomerComplaintDetail;
+import com.ikal.ops.complaint.dto.CustomerComplaintMessage;
 import com.ikal.ops.complaint.dto.CustomerComplaintSummary;
 import com.ikal.ops.complaint.dto.CreateCustomerComplaintRequest;
 import com.ikal.ops.complaint.service.CustomerComplaintCreationService;
+import com.ikal.ops.complaint.service.CustomerComplaintDetailService;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.web.bind.annotation.PathVariable;
 import com.ikal.ops.common.context.ClientIpResolver;
 import com.ikal.ops.common.ratelimit.PublicFormRateLimits;
 import com.ikal.ops.customer.service.CustomerComplaintListService;
@@ -29,18 +35,22 @@ import org.springframework.web.bind.annotation.RestController;
 public class CustomerComplaintController {
     private final CustomerComplaintListService complaintListService;
     private final CustomerComplaintCreationService complaintCreationService;
+    private final CustomerComplaintDetailService complaintDetailService;
     private final PublicFormRateLimits rateLimits;
     private final ClientIpResolver clientIpResolver;
 
     public CustomerComplaintController(
             CustomerComplaintListService complaintListService,
             CustomerComplaintCreationService complaintCreationService,
+            CustomerComplaintDetailService complaintDetailService,
             PublicFormRateLimits rateLimits,
             ClientIpResolver clientIpResolver) {
         this.complaintListService = Objects.requireNonNull(
                 complaintListService, "complaintListService is required");
         this.complaintCreationService = Objects.requireNonNull(
                 complaintCreationService, "complaintCreationService is required");
+        this.complaintDetailService = Objects.requireNonNull(
+                complaintDetailService, "complaintDetailService is required");
         this.rateLimits = Objects.requireNonNull(rateLimits, "rateLimits is required");
         this.clientIpResolver = Objects.requireNonNull(clientIpResolver, "clientIpResolver is required");
     }
@@ -53,6 +63,20 @@ public class CustomerComplaintController {
             @RequestParam(required = false) Integer size) {
         return ApiResponse.success(complaintListService.list(
                 PaginationRequest.of(page, size), currentUser));
+    }
+
+    @GetMapping(value = "/{id}", produces = MediaType.APPLICATION_JSON_VALUE)
+    @PreAuthorize("isAuthenticated()")
+    public ApiResponse<CustomerComplaintDetail> get(
+            @PathVariable UUID id, CurrentUser currentUser) {
+        return ApiResponse.success(complaintDetailService.get(id, currentUser));
+    }
+
+    @GetMapping(value = "/{id}/messages", produces = MediaType.APPLICATION_JSON_VALUE)
+    @PreAuthorize("isAuthenticated()")
+    public ApiResponse<List<CustomerComplaintMessage>> messages(
+            @PathVariable UUID id, CurrentUser currentUser) {
+        return ApiResponse.success(complaintDetailService.messages(id, currentUser));
     }
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)

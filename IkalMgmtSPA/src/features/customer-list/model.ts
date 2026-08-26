@@ -1,15 +1,15 @@
-import {
-  extendedScopeQueryDimensions,
-  type CurrentScope,
-} from "@shared/scope/current-scope";
+import type { CurrentScope } from "@shared/scope/current-scope";
+import type { ApiLocale } from "@shared/api/contracts/api-response";
+import { createScopedQueryKeyFactory } from "@shared/api/query-key-factory";
+import { Permission } from "@shared/permissions/permission-catalogue";
 import {
   parseUtcInstant,
   type UtcInstant,
 } from "@shared/api/adapters/date-time";
 
 export const customerListPermissions = Object.freeze({
-  read: "customer.read",
-  export: "crm.customer.export",
+  read: Permission.CustomerRead,
+  export: Permission.CustomerExport,
 });
 
 export const customerListPrivacyPolicy = Object.freeze({
@@ -41,7 +41,7 @@ export interface CustomerListItemViewModel {
   readonly id: string;
   readonly fullName: string;
   readonly maskedPhone: string;
-  readonly email: string | null;
+  readonly maskedEmail: string | null;
   readonly status: string;
   readonly createdAt: UtcInstant;
 }
@@ -92,19 +92,21 @@ export function adaptCustomerListPage(
           throw new TypeError("Customer summary must be an object");
         }
         const record = item as Record<string, unknown>;
-        const email = record["email"];
+        const email = record["maskedEmail"];
         if (
           email !== null &&
           email !== undefined &&
           typeof email !== "string"
         ) {
-          throw new TypeError("Customer field email must be a string or null");
+          throw new TypeError(
+            "Customer field maskedEmail must be a string or null",
+          );
         }
         return Object.freeze({
           id: requiredString(record, "id"),
           fullName: requiredString(record, "fullName"),
-          maskedPhone: requiredString(record, "phone"),
-          email: email ?? null,
+          maskedPhone: requiredString(record, "maskedPhone"),
+          maskedEmail: email ?? null,
           status: requiredString(record, "status"),
           createdAt: parseUtcInstant(record["createdAt"]),
         });
@@ -153,22 +155,16 @@ export function customerListQueryKey(
     readonly status: string | null;
     readonly page: number;
     readonly size: number;
+    readonly sortBy: "createdAt" | "fullName" | "status";
+    readonly sortDirection: "ASC" | "DESC";
   },
+  locale: ApiLocale = "en",
 ) {
-  return [
-    "customers",
-    "list",
-    scope.company?.id ?? null,
-    scope.legalEntity?.id ?? null,
-    scope.brand?.id ?? null,
-    scope.outlet?.id ?? null,
-    scope.kitchen?.id ?? null,
-    ...extendedScopeQueryDimensions(scope),
-    filters.query,
-    filters.status,
-    filters.page,
-    filters.size,
-  ] as const;
+  return createScopedQueryKeyFactory("customers", "list")(scope, {
+    locale,
+    resourceId: null,
+    filters,
+  });
 }
 
 export type CustomerListState =

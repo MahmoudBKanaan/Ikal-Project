@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { SecurityEventsPage } from "./SecurityEventsPage";
+import { Permission } from "@shared/permissions/permission-catalogue";
 import {
   adaptSecurityEvent,
   securityEventAccess,
@@ -45,7 +46,9 @@ describe("Security Events foundation", () => {
   });
 
   it("keeps read and resolve permissions independent", () => {
-    expect(securityEventAccess(new Set(["audit.security.read"]))).toEqual({
+    expect(
+      securityEventAccess(new Set([Permission.AuditSecurityRead])),
+    ).toEqual({
       mayRead: true,
       mayResolve: false,
     });

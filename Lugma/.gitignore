@@ -6,7 +6,10 @@ coverage/
 .env
 .env.local
 *.log
-android/
+/android/
+# Local Expo modules are source code, even though their platform folder is named android.
+!modules/luqma-downloads/android/
+modules/luqma-downloads/android/build/
 Luqma.apk
 
 # @generated expo-cli sync-2b81b286409207a5da26e14c78851eb30d8ccbdb

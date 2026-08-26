@@ -34,7 +34,7 @@ class SeedBrandsDatabaseRecordsOnlyTest {
     @Test
     void currentBrandIdentitiesAreNotHardCodedInNonMigrationRuntimeResources() throws IOException {
         for (Path resource : regularFilesUnder(MAIN_RESOURCES)) {
-            if (!resource.startsWith(MIGRATIONS)) {
+            if (!resource.startsWith(MIGRATIONS) && isTextResource(resource)) {
                 assertNoPortfolioIdentity(resource);
             }
         }
@@ -72,6 +72,13 @@ class SeedBrandsDatabaseRecordsOnlyTest {
         try (Stream<Path> files = Files.walk(root)) {
             return files.filter(Files::isRegularFile).toList();
         }
+    }
+
+    private static boolean isTextResource(Path path) {
+        String name = path.getFileName().toString().toLowerCase(Locale.ROOT);
+        return Stream.of(".yml", ".yaml", ".properties", ".json", ".html", ".css", ".js",
+                        ".xml", ".md", ".txt")
+                .anyMatch(name::endsWith);
     }
 
     private static String executableSql(Path migration) {

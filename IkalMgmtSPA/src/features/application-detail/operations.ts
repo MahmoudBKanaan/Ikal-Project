@@ -6,6 +6,7 @@ import {
 import {
   adaptApplicationStatusChangeResult,
   createApplicationStatusChangeRequest,
+  statusChangeNotifiesApplicant,
   type ApplicationStatus,
   type ApplicationStatusChangeResult,
 } from "./model";
@@ -35,4 +36,18 @@ export async function changeApplicationStatus(
   return adaptApplicationStatusChangeResult(
     await dependencies.changeStatus(applicationId, request),
   );
+}
+
+export function statusChangeConsequence(
+  status: ApplicationStatus,
+  ar: boolean,
+): string {
+  if (statusChangeNotifiesApplicant(status)) {
+    return ar
+      ? "سيحاول الخادم إشعار المتقدم. التسليم ملك للخادم ولا يُؤكد من هذه الشاشة."
+      : "The backend will attempt to notify the applicant. Delivery is server-owned and is not confirmed here.";
+  }
+  return ar
+    ? "سيتم تغيير الحالة على الخادم دون إشعار ظاهر للمتقدم لهذه الحالة."
+    : "The backend will change status without an applicant-visible notification for this status.";
 }

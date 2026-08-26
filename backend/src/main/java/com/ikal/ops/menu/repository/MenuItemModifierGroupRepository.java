@@ -1,6 +1,7 @@
 package com.ikal.ops.menu.repository;
 
 import com.ikal.ops.menu.domain.MenuItemModifierGroup;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -28,6 +29,15 @@ public interface MenuItemModifierGroupRepository
             @Param("menuItemId") UUID menuItemId);
 
     @Query("""
+            select link from MenuItemModifierGroup link
+            where link.menuItemId in :menuItemIds
+              and link.deletedAt is null
+            order by link.menuItemId asc, link.sortOrder asc, link.id asc
+            """)
+    List<MenuItemModifierGroup> findAccessibleByMenuItemIds(
+            @Param("menuItemIds") Collection<UUID> menuItemIds);
+
+    @Query("""
             select link
             from MenuItemModifierGroup link
             where link.menuItemId = :menuItemId
@@ -35,6 +45,16 @@ public interface MenuItemModifierGroupRepository
               and link.deletedAt is null
             """)
     Optional<MenuItemModifierGroup> findAccessibleByMenuItemIdAndModifierGroupId(
+            @Param("menuItemId") UUID menuItemId,
+            @Param("modifierGroupId") UUID modifierGroupId);
+
+    @Query("""
+            select link
+            from MenuItemModifierGroup link
+            where link.menuItemId = :menuItemId
+              and link.modifierGroupId = :modifierGroupId
+            """)
+    Optional<MenuItemModifierGroup> findAnyByMenuItemIdAndModifierGroupId(
             @Param("menuItemId") UUID menuItemId,
             @Param("modifierGroupId") UUID modifierGroupId);
 }

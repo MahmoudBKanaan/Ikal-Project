@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { BidiValue } from "@shared/localization/BidiText";
 
 export function KpiCard({
   label,
@@ -48,7 +49,10 @@ export function Timeline({
     <ol className="timeline">
       {events.map((event) => (
         <li key={`${event.time}-${event.label}`}>
-          <time>{event.time}</time> {event.label}
+          <time>
+            <BidiValue kind="code">{event.time}</BidiValue>
+          </time>{" "}
+          {event.label}
         </li>
       ))}
     </ol>
@@ -69,19 +73,27 @@ export function AuditDetailViewer({
     <dl className="audit-detail">
       <div>
         <dt>Actor</dt>
-        <dd>{actor}</dd>
+        <dd>
+          <BidiValue kind="mixed-name">{actor}</BidiValue>
+        </dd>
       </div>
       <div>
         <dt>Action</dt>
-        <dd>{action}</dd>
+        <dd>
+          <BidiValue kind="code">{action}</BidiValue>
+        </dd>
       </div>
       <div>
         <dt>Time</dt>
-        <dd>{timestamp}</dd>
+        <dd>
+          <BidiValue kind="code">{timestamp}</BidiValue>
+        </dd>
       </div>
       <div>
         <dt>Request ID</dt>
-        <dd>{requestId}</dd>
+        <dd>
+          <BidiValue kind="id">{requestId}</BidiValue>
+        </dd>
       </div>
     </dl>
   );

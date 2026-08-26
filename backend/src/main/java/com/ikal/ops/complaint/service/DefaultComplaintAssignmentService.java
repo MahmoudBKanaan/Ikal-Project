@@ -81,7 +81,7 @@ public class DefaultComplaintAssignmentService implements ComplaintAssignmentSer
         brandRepository.findAccessibleById(complaint.getBrandId())
                 .filter(brand -> brand.belongsToIkalCompany(user.ikalCompanyId()))
                 .orElseThrow(() -> NotFoundOrAccessDeniedException.forResource("complaint"));
-        if (!user.allowedBrandIds().isEmpty()) {
+        if (ComplaintBrandAccess.requiresBrandScope(user)) {
             permissionService.require(user, "complaint.manage",
                     RequiredScope.brand(complaint.getBrandId()));
         }

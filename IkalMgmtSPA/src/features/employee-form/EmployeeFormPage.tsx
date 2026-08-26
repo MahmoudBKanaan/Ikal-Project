@@ -4,6 +4,12 @@ import { PageMeta } from "@shared/ui/PageMeta";
 import type { EmployeeFormState, EmployeeFormViewModel } from "./model";
 import { parseDateOnly } from "@shared/api/adapters/date-time";
 import type { EmployeeRelationshipOptions } from "./relationship-options";
+import { EmployeeCreationStepper } from "./EmployeeCreationStepper";
+import type {
+  EmployeeCreationCommand,
+  EmployeeCreationOrchestrationResult,
+} from "./orchestration";
+import type { UploadLifecycleState } from "@shared/files/upload-flow";
 
 export function EmployeeFormPage({
   employeeId,
@@ -13,10 +19,18 @@ export function EmployeeFormPage({
     legalEntities: [],
     brands: [],
     outlets: [],
+    departments: [],
+    costCentres: [],
+    roles: [],
+    accessScopes: [],
   },
   scope,
   state = { kind: "disabled" },
   onSave,
+  onOrchestrate,
+  onUploadDocument,
+  orchestrationResult = null,
+  submitting = false,
 }: {
   readonly employeeId: string;
   readonly locale: "ar" | "en";
@@ -25,6 +39,13 @@ export function EmployeeFormPage({
   readonly scope: CurrentScope;
   readonly state?: EmployeeFormState;
   readonly onSave?: (employee: EmployeeFormViewModel) => Promise<void>;
+  readonly onOrchestrate?: (command: EmployeeCreationCommand) => Promise<void>;
+  readonly onUploadDocument?: (
+    file: File,
+    onState: (state: UploadLifecycleState) => void,
+  ) => Promise<string>;
+  readonly orchestrationResult?: EmployeeCreationOrchestrationResult | null;
+  readonly submitting?: boolean;
 }) {
   const ar = locale === "ar";
   const creating = mode === "create";
@@ -72,156 +93,209 @@ export function EmployeeFormPage({
       >
         <h2>{message(state.kind, ar)}</h2>
         {state.kind === "success" ? (
-          <form
-            autoComplete="off"
-            onSubmit={(event) => {
-              event.preventDefault();
-              const data = new FormData(event.currentTarget);
-              const optional = (key: string) => {
-                const value = data.get(key);
-                return typeof value === "string" && value !== "" ? value : null;
-              };
-              const required = (key: string) => {
-                const value = data.get(key);
-                return typeof value === "string" ? value : "";
-              };
-              void onSave?.({
-                id: state.employee.id,
-                employeeNumber: required("employeeNumber"),
-                fullNameEn: required("fullNameEn"),
-                fullNameAr: required("fullNameAr"),
-                phone: required("phone"),
-                email: optional("email"),
-                hireDate: parseDateOnly(required("hireDate")),
-                legalEntityId: optional("legalEntityId"),
-                brandId: optional("brandId"),
-              });
-            }}
-          >
-            <label>
-              {ar ? "الرقم الوظيفي" : "Employee number"}
-              <input
-                id="employee-number"
-                defaultValue={state.employee.employeeNumber}
-                maxLength={100}
-                name="employeeNumber"
-                readOnly={!creating || !state.canSave}
-                required
-              />
-            </label>
-            <fieldset>
-              <legend>{ar ? "الاسم ثنائي اللغة" : "Bilingual name"}</legend>
+          creating ? (
+            <EmployeeCreationStepper
+              canSave={state.canSave}
+              employee={state.employee}
+              locale={locale}
+              {...(onOrchestrate === undefined
+                ? {}
+                : { onSubmit: onOrchestrate })}
+              {...(onUploadDocument === undefined ? {} : { onUploadDocument })}
+              options={relationshipOptions}
+              result={orchestrationResult}
+              submitting={submitting}
+            />
+          ) : (
+            <form
+              autoComplete="off"
+              onSubmit={(event) => {
+                event.preventDefault();
+                const data = new FormData(event.currentTarget);
+                const optional = (key: string) => {
+                  const value = data.get(key);
+                  return typeof value === "string" && value !== ""
+                    ? value
+                    : null;
+                };
+                const required = (key: string) => {
+                  const value = data.get(key);
+                  return typeof value === "string" ? value : "";
+                };
+                void onSave?.({
+                  id: state.employee.id,
+                  employeeNumber: required("employeeNumber"),
+                  fullNameEn: required("fullNameEn"),
+                  fullNameAr: required("fullNameAr"),
+                  phone: required("phone"),
+                  email: optional("email"),
+                  hireDate: parseDateOnly(required("hireDate")),
+                  legalEntityId: optional("legalEntityId"),
+                  brandId: optional("brandId"),
+                });
+              }}
+            >
               <label>
-                الاسم بالعربية
+                {ar ? "الرقم الوظيفي" : "Employee number"}
                 <input
-                  id="employee-name-ar"
-                  defaultValue={state.employee.fullNameAr}
-                  dir="rtl"
-                  name="fullNameAr"
-                  maxLength={255}
-                  readOnly={!state.canSave}
+                  id="employee-number"
+                  defaultValue={state.employee.employeeNumber}
+                  maxLength={100}
+                  name="employeeNumber"
+                  readOnly={!creating || !state.canSave}
                   required
                 />
               </label>
+              <fieldset>
+                <legend>{ar ? "الاسم ثنائي اللغة" : "Bilingual name"}</legend>
+                <label>
+                  الاسم بالعربية
+                  <input
+                    id="employee-name-ar"
+                    defaultValue={state.employee.fullNameAr}
+                    dir="rtl"
+                    name="fullNameAr"
+                    maxLength={255}
+                    readOnly={!state.canSave}
+                    required
+                  />
+                </label>
+                <label>
+                  English name
+                  <input
+                    id="employee-name-en"
+                    defaultValue={state.employee.fullNameEn}
+                    dir="ltr"
+                    name="fullNameEn"
+                    maxLength={255}
+                    readOnly={!state.canSave}
+                    required
+                  />
+                </label>
+              </fieldset>
               <label>
-                English name
+                {ar ? "الهاتف" : "Phone"}
                 <input
-                  id="employee-name-en"
-                  defaultValue={state.employee.fullNameEn}
+                  id="employee-phone"
+                  defaultValue={state.employee.phone}
                   dir="ltr"
-                  name="fullNameEn"
-                  maxLength={255}
+                  name="phone"
+                  maxLength={50}
                   readOnly={!state.canSave}
                   required
                 />
               </label>
-            </fieldset>
-            <label>
-              {ar ? "الهاتف" : "Phone"}
-              <input
-                id="employee-phone"
-                defaultValue={state.employee.phone}
-                dir="ltr"
-                name="phone"
-                maxLength={50}
-                readOnly={!state.canSave}
-                required
-              />
-            </label>
-            <label>
-              {ar ? "البريد الإلكتروني" : "Email"}
-              <input
-                id="employee-email"
-                defaultValue={state.employee.email ?? ""}
-                dir="ltr"
-                name="email"
-                maxLength={255}
-                readOnly={!state.canSave}
-                type="email"
-              />
-            </label>
-            <label>
-              {ar ? "تاريخ التعيين" : "Hire date"}
-              <input
-                id="employee-hire-date"
-                defaultValue={state.employee.hireDate}
-                name="hireDate"
-                readOnly={!state.canSave}
-                required
-                type="date"
-              />
-            </label>
-            <label>
-              {ar ? "الكيان القانوني" : "Legal entity"}
-              <select
-                id="employee-legal-entity"
-                defaultValue={state.employee.legalEntityId ?? ""}
-                disabled={!state.canSave}
-                name="legalEntityId"
-              >
-                <option value="">
-                  {ar ? "بدون كيان قانوني" : "No legal entity"}
-                </option>
-                {relationshipOptions.legalEntities.map((option) => (
-                  <option
-                    disabled={!option.active}
-                    key={option.id}
-                    value={option.id}
-                  >
-                    {ar ? option.labelAr : option.labelEn}
+              <label>
+                {ar ? "البريد الإلكتروني" : "Email"}
+                <input
+                  id="employee-email"
+                  defaultValue={state.employee.email ?? ""}
+                  dir="ltr"
+                  name="email"
+                  maxLength={255}
+                  readOnly={!state.canSave}
+                  type="email"
+                />
+              </label>
+              <label>
+                {ar ? "تاريخ التعيين" : "Hire date"}
+                <input
+                  id="employee-hire-date"
+                  defaultValue={state.employee.hireDate}
+                  name="hireDate"
+                  readOnly={!state.canSave}
+                  required
+                  type="date"
+                />
+              </label>
+              <label>
+                {ar ? "الكيان القانوني" : "Legal entity"}
+                <select
+                  id="employee-legal-entity"
+                  defaultValue={state.employee.legalEntityId ?? ""}
+                  disabled={!state.canSave}
+                  name="legalEntityId"
+                >
+                  <option value="">
+                    {ar ? "بدون كيان قانوني" : "No legal entity"}
                   </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              {ar ? "العلامة التجارية" : "Brand"}
-              <select
-                id="employee-brand"
-                defaultValue={state.employee.brandId ?? ""}
-                disabled={!state.canSave}
-                name="brandId"
-              >
-                <option value="">{ar ? "بدون علامة" : "No brand"}</option>
-                {relationshipOptions.brands.map((option) => (
-                  <option
-                    disabled={!option.active}
-                    key={option.id}
-                    value={option.id}
-                  >
-                    {ar ? option.labelAr : option.labelEn}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button disabled={!state.canSave} type="submit">
-              {ar ? "حفظ" : "Save"}
-            </button>
-            <p className="employee-form-contract-note" role="note">
-              {ar
-                ? "الفرع والحالة وإنشاء الحساب وقائمة المستندات غير متاحة في عقد الموظف المعتمد."
-                : "Outlet, status, account creation, and document checklist are unavailable in the approved employee contract."}
-            </p>
-          </form>
+                  {relationshipOptions.legalEntities.map((option) => (
+                    <option
+                      disabled={!option.active}
+                      key={option.id}
+                      value={option.id}
+                    >
+                      {ar ? option.labelAr : option.labelEn}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                {ar ? "العلامة التجارية" : "Brand"}
+                <select
+                  id="employee-brand"
+                  defaultValue={state.employee.brandId ?? ""}
+                  disabled={!state.canSave}
+                  name="brandId"
+                >
+                  <option value="">{ar ? "بدون علامة" : "No brand"}</option>
+                  {relationshipOptions.brands.map((option) => (
+                    <option
+                      disabled={!option.active}
+                      key={option.id}
+                      value={option.id}
+                    >
+                      {ar ? option.labelAr : option.labelEn}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <fieldset>
+                <legend>{ar ? "الأقسام" : "Departments"}</legend>
+                {relationshipOptions.departments.length === 0 ? (
+                  <p>
+                    {ar
+                      ? "لا توجد أقسام في النطاق الحالي."
+                      : "No departments in the current scope."}
+                  </p>
+                ) : (
+                  <ul>
+                    {relationshipOptions.departments.map((option) => (
+                      <li key={option.id}>
+                        {ar ? option.labelAr : option.labelEn}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </fieldset>
+              <fieldset>
+                <legend>{ar ? "مراكز التكلفة" : "Cost centres"}</legend>
+                {relationshipOptions.costCentres.length === 0 ? (
+                  <p>
+                    {ar
+                      ? "لا توجد مراكز تكلفة في النطاق الحالي."
+                      : "No cost centres in the current scope."}
+                  </p>
+                ) : (
+                  <ul>
+                    {relationshipOptions.costCentres.map((option) => (
+                      <li key={option.id}>
+                        {ar ? option.labelAr : option.labelEn}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </fieldset>
+              <button disabled={!state.canSave} type="submit">
+                {ar ? "حفظ" : "Save"}
+              </button>
+              <p className="employee-form-contract-note" role="note">
+                {ar
+                  ? "حالة الموظف مملوكة للخادم؛ يستخدم إنشاء الموظف مسار التنسيق متعدد الخطوات."
+                  : "Employee status is server-owned; employee creation uses the multi-step orchestration workflow."}
+              </p>
+            </form>
+          )
         ) : (
           <p>
             {ar

@@ -101,17 +101,19 @@ class OrganizationControllerTest {
         UUID legalEntityId = UUID.randomUUID();
         UUID brandId = UUID.randomUUID();
         DepartmentResponse department = department(departmentId, companyId, legalEntityId, brandId);
-        CreateDepartmentRequest request = new CreateDepartmentRequest(companyId, legalEntityId, brandId, "Operations", "Operations AR");
+        CreateDepartmentRequest request = new CreateDepartmentRequest(
+                companyId, legalEntityId, brandId, null, "ops", "Operations", "Operations AR");
         when(organizationService.getDepartments()).thenReturn(List.of(department));
         when(organizationService.createDepartment(any(CreateDepartmentRequest.class))).thenReturn(department);
 
-        mockMvc.perform(get("/api/v1/departments"))
+        mockMvc.perform(get("/api/v1/organization/departments"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data[0].id").value(departmentId.toString()))
                 .andExpect(jsonPath("$.data[0].legalEntityId").value(legalEntityId.toString()))
-                .andExpect(jsonPath("$.data[0].brandId").value(brandId.toString()));
+                .andExpect(jsonPath("$.data[0].brandId").value(brandId.toString()))
+                .andExpect(jsonPath("$.data[0].code").value("ops"));
 
-        mockMvc.perform(post("/api/v1/departments")
+        mockMvc.perform(post("/api/v1/organization/departments")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated())
@@ -125,11 +127,11 @@ class OrganizationControllerTest {
     @Test
     void updatesDepartmentThroughOrganizationService() throws Exception {
         UUID departmentId = UUID.randomUUID();
-        UpdateDepartmentRequest request = new UpdateDepartmentRequest("Operations", "Operations AR", "ACTIVE");
+        UpdateDepartmentRequest request = new UpdateDepartmentRequest(null, "Operations", "Operations AR", "ACTIVE");
         when(organizationService.updateDepartment(eq(departmentId), any(UpdateDepartmentRequest.class)))
                 .thenReturn(department(departmentId, UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID()));
 
-        mockMvc.perform(patch("/api/v1/departments/{departmentId}", departmentId)
+        mockMvc.perform(patch("/api/v1/organization/departments/{id}", departmentId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
@@ -149,12 +151,12 @@ class OrganizationControllerTest {
         when(organizationService.getCostCenters()).thenReturn(List.of(costCenter));
         when(organizationService.createCostCenter(any(CreateCostCenterRequest.class))).thenReturn(costCenter);
 
-        mockMvc.perform(get("/api/v1/cost-centers"))
+        mockMvc.perform(get("/api/v1/organization/cost-centres"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data[0].id").value(costCenterId.toString()))
-                .andExpect(jsonPath("$.data[0].code").value("OPS"));
+                .andExpect(jsonPath("$.data[0].code").value("ops"));
 
-        mockMvc.perform(post("/api/v1/cost-centers")
+        mockMvc.perform(post("/api/v1/organization/cost-centres")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated())
@@ -172,7 +174,7 @@ class OrganizationControllerTest {
         when(organizationService.updateCostCenter(eq(costCenterId), any(UpdateCostCenterRequest.class)))
                 .thenReturn(costCenter(costCenterId, UUID.randomUUID(), UUID.randomUUID()));
 
-        mockMvc.perform(patch("/api/v1/cost-centers/{costCenterId}", costCenterId)
+        mockMvc.perform(patch("/api/v1/organization/cost-centres/{id}", costCenterId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
@@ -180,6 +182,49 @@ class OrganizationControllerTest {
 
         verify(organizationService).updateCostCenter(costCenterId, request);
         verify(auditService).recordSensitiveWrite("cost_center", costCenterId);
+    }
+
+    @Test
+    void readsAndActivatesDepartmentsThroughCanonicalLifecyclePaths() throws Exception {
+        UUID departmentId = UUID.randomUUID();
+        DepartmentResponse department = department(
+                departmentId, UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID());
+        when(organizationService.getDepartment(departmentId)).thenReturn(department);
+        when(organizationService.activateDepartment(departmentId)).thenReturn(department);
+        when(organizationService.deactivateDepartment(departmentId)).thenReturn(department);
+
+        mockMvc.perform(get("/api/v1/organization/departments/{id}", departmentId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.id").value(departmentId.toString()));
+        mockMvc.perform(post("/api/v1/organization/departments/{id}/activate", departmentId))
+                .andExpect(status().isOk());
+        mockMvc.perform(post("/api/v1/organization/departments/{id}/deactivate", departmentId))
+                .andExpect(status().isOk());
+
+        verify(organizationService).getDepartment(departmentId);
+        verify(organizationService).activateDepartment(departmentId);
+        verify(organizationService).deactivateDepartment(departmentId);
+    }
+
+    @Test
+    void readsAndActivatesCostCentresThroughCanonicalLifecyclePaths() throws Exception {
+        UUID costCenterId = UUID.randomUUID();
+        CostCenterResponse costCenter = costCenter(costCenterId, UUID.randomUUID(), UUID.randomUUID());
+        when(organizationService.getCostCenter(costCenterId)).thenReturn(costCenter);
+        when(organizationService.activateCostCenter(costCenterId)).thenReturn(costCenter);
+        when(organizationService.deactivateCostCenter(costCenterId)).thenReturn(costCenter);
+
+        mockMvc.perform(get("/api/v1/organization/cost-centres/{id}", costCenterId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.id").value(costCenterId.toString()));
+        mockMvc.perform(post("/api/v1/organization/cost-centres/{id}/activate", costCenterId))
+                .andExpect(status().isOk());
+        mockMvc.perform(post("/api/v1/organization/cost-centres/{id}/deactivate", costCenterId))
+                .andExpect(status().isOk());
+
+        verify(organizationService).getCostCenter(costCenterId);
+        verify(organizationService).activateCostCenter(costCenterId);
+        verify(organizationService).deactivateCostCenter(costCenterId);
     }
 
     private static CompanyResponse company(UUID companyId) {
@@ -200,6 +245,8 @@ class OrganizationControllerTest {
                 companyId,
                 legalEntityId,
                 brandId,
+                null,
+                "ops",
                 "Operations",
                 "Operations AR",
                 "ACTIVE");
@@ -208,9 +255,10 @@ class OrganizationControllerTest {
     private static CostCenterResponse costCenter(UUID costCenterId, UUID legalEntityId, UUID brandId) {
         return new CostCenterResponse(
                 costCenterId,
+                UUID.randomUUID(),
                 legalEntityId,
                 brandId,
-                "OPS",
+                "ops",
                 "Operations",
                 "Operations AR",
                 "ACTIVE");

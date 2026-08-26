@@ -6,6 +6,8 @@ import com.ikal.ops.dashboard.service.DashboardService;
 import com.ikal.ops.security.CurrentUser;
 import java.util.Objects;
 import java.util.UUID;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -21,8 +23,9 @@ public class DashboardController {
     }
 
     @GetMapping
+    @Operation(operationId = "getManagementDashboard")
     public ApiResponse<DashboardResponse> get(
-            CurrentUser user,
+            @Parameter(hidden = true) CurrentUser user,
             @RequestParam(required = false) UUID legalEntityId,
             @RequestParam(required = false) UUID brandId,
             @RequestParam(required = false) UUID outletId,

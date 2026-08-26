@@ -13,4 +13,8 @@ describe("Arabic typography", () => {
       /:lang\(ar\)\s*{[^}]*font-family:\s*var\(--font-arabic\)/s,
     );
   });
+
+  it("increases the complete Arabic type scale by ten percent", () => {
+    expect(tokens).toMatch(/html:lang\(ar\)\s*{[^}]*font-size:\s*110%[^}]*}/s);
+  });
 });

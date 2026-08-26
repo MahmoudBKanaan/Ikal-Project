@@ -42,6 +42,37 @@ class CustomerRatingTest {
                 UUID.randomUUID(), UUID.randomUUID(), null, 4, " ");
         assertThat(rating.getMenuItemId()).isNull();
         assertThat(rating.getComment()).isNull();
+        assertThat(rating.getStatus()).isEqualTo(RatingStatus.APPROVED);
+    }
+
+    @Test
+    void acceptsStarOnlyRatingAutomatically() {
+        CustomerRating rating = rating(5, null);
+        assertThat(rating.getComment()).isNull();
+        assertThat(rating.getStatus()).isEqualTo(RatingStatus.APPROVED);
+    }
+
+    @Test
+    void removingCommentFromPendingRatingApprovesItAutomatically() {
+        CustomerRating rating = rating(3, "Needs review");
+        assertThat(rating.getStatus()).isEqualTo(RatingStatus.PENDING_MODERATION);
+
+        rating.update(4, "  ");
+
+        assertThat(rating.getRating()).isEqualTo(4);
+        assertThat(rating.getComment()).isNull();
+        assertThat(rating.getStatus()).isEqualTo(RatingStatus.APPROVED);
+    }
+
+    @Test
+    void removingCommentFromRejectedRatingApprovesItAutomatically() {
+        CustomerRating rating = rating(2, "Old");
+        rating.reject();
+
+        rating.update(5, null);
+
+        assertThat(rating.getComment()).isNull();
+        assertThat(rating.getStatus()).isEqualTo(RatingStatus.APPROVED);
     }
 
     @Test

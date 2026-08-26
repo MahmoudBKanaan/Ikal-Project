@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { HttpTransport } from "@shared/api/client/transport";
+import { generatedOperationPath } from "@shared/api/adapters/generated-operations";
 import { ScopesClient } from "./api";
 import {
   requireScopeAssignmentConfirmation,
@@ -17,11 +18,25 @@ describe("Permission Scopes API", () => {
       { request } as unknown as HttpTransport,
       () => "ar",
     );
+    await client.get(id);
     await client.list(" الرياض / Riyadh ");
-    expect(request).toHaveBeenCalledWith(
+    expect(request).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({
+        operationKey: "security.scopes.detail",
+        path: generatedOperationPath("getScope", { path: { id } }),
+        locale: "ar",
+        method: "GET",
+        retryMode: "safe-read",
+      }),
+    );
+    expect(request).toHaveBeenNthCalledWith(
+      2,
       expect.objectContaining({
         operationKey: "security.scopes.list",
-        path: "/api/v1/security/scopes?q=%D8%A7%D9%84%D8%B1%D9%8A%D8%A7%D8%B6%20%2F%20Riyadh",
+        path: generatedOperationPath("listAccessScopes", {
+          query: { q: "الرياض / Riyadh" },
+        }),
         locale: "ar",
         method: "GET",
         retryMode: "safe-read",
@@ -38,9 +53,29 @@ describe("Permission Scopes API", () => {
     await client.assignToUser("user/id", id);
     expect(request).toHaveBeenCalledWith(
       expect.objectContaining({
-        path: "/api/v1/security/users/user%2Fid/scopes",
+        path: generatedOperationPath("assignScope", {
+          path: { userId: "user/id" },
+        }),
         method: "POST",
         body: JSON.stringify({ accessScopeId: id }),
+        retryMode: "none",
+      }),
+    );
+  });
+
+  it("uses the exact user removal route without mutation retry", async () => {
+    const request = vi.fn().mockResolvedValue({});
+    const client = new ScopesClient(
+      { request } as unknown as HttpTransport,
+      () => "en",
+    );
+    await client.removeFromUser(targetId, id);
+    expect(request).toHaveBeenCalledWith(
+      expect.objectContaining({
+        path: generatedOperationPath("removeScope", {
+          path: { userId: targetId, scopeId: id },
+        }),
+        method: "DELETE",
         retryMode: "none",
       }),
     );
@@ -87,7 +122,7 @@ describe("Permission Scopes API", () => {
   it("records authoritative and unsupported behavior boundaries", () => {
     expect(scopeAssignmentPolicy).toMatchObject({
       authorization: "backend-final-never-selected-ui-scope",
-      hierarchy: "unsupported-no-relationship-projection",
+      hierarchy: "exact-scope-only-no-implicit-parent-inheritance",
       inheritedAccess: "implemented-effective-access-projection",
       removal: "implemented-delete-endpoint",
       companyWideBroadening: "separate-explicit-acknowledgement",

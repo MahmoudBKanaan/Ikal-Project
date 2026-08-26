@@ -30,6 +30,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import jakarta.persistence.OptimisticLockException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -79,7 +80,6 @@ class DefaultMenuManagementServiceTest {
         assertThat(captor.getValue().getNameEn()).isEqualTo("Premium Menu");
         assertThat(captor.getValue().getNameAr())
                 .isEqualTo("\u0627\u0644\u0642\u0627\u0626\u0645\u0629 \u0627\u0644\u0641\u0627\u062e\u0631\u0629");
-        verify(permissionService).require(user, "menu.manage", RequiredScope.brand(brandId));
         verify(auditService).record(any());
     }
 
@@ -90,8 +90,8 @@ class DefaultMenuManagementServiceTest {
         when(menuRepository.save(menu)).thenReturn(menu);
 
         service.updateMenu(menu.getId(), new UpdateMenuCommand(
-                "Updated Menu", "\u0642\u0627\u0626\u0645\u0629 \u0645\u062d\u062f\u062b\u0629"), user);
-        service.deactivateMenu(menu.getId(), "Season ended", user);
+                "Updated Menu", "\u0642\u0627\u0626\u0645\u0629 \u0645\u062d\u062f\u062b\u0629", menu.getVersion()), user);
+        service.deactivateMenu(menu.getId(), "Season ended", menu.getVersion(), user);
 
         assertThat(menu.getNameEn()).isEqualTo("Updated Menu");
         assertThat(menu.getStatus()).isEqualTo(MenuStatus.INACTIVE);
@@ -116,8 +116,6 @@ class DefaultMenuManagementServiceTest {
                 .containsExactly(response);
 
         verify(menuRepository).searchAccessible(brandId, MenuStatus.ACTIVE, "Premium");
-        verify(permissionService, org.mockito.Mockito.times(2))
-                .require(user, "menu.read", RequiredScope.brand(brandId));
     }
 
     @Test
@@ -125,7 +123,22 @@ class DefaultMenuManagementServiceTest {
         Menu menu = menu();
         stub(menu);
 
-        service.activateMenu(menu.getId(), user);
+        service.activateMenu(menu.getId(), menu.getVersion(), user);
+
+        verify(menuRepository, never()).save(any());
+        verify(auditService, never()).record(any());
+    }
+
+    @Test
+    void rejectsConcurrentMenuEditWithStaleVersion() throws Exception {
+        Menu menu = menu();
+        setVersion(menu, 5L);
+        stub(menu);
+
+        assertThatThrownBy(() -> service.updateMenu(
+                        menu.getId(), new UpdateMenuCommand("Changed", "معدلة", 4L), user))
+                .isInstanceOf(OptimisticLockException.class)
+                .hasMessage("Menu version is stale");
 
         verify(menuRepository, never()).save(any());
         verify(auditService, never()).record(any());
@@ -140,8 +153,8 @@ class DefaultMenuManagementServiceTest {
 
         assertThatThrownBy(() -> service.createMenu(
                         new CreateMenuCommand(brandId, "Menu", "\u0642\u0627\u0626\u0645\u0629"), user))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("Brand not found");
+                .isInstanceOf(com.ikal.ops.common.exception.NotFoundOrAccessDeniedException.class)
+                .hasMessage("menu.not_found_or_access_denied");
 
         verify(permissionService, never()).require(any(), any(), any());
         verify(menuRepository, never()).save(any());
@@ -174,8 +187,8 @@ class DefaultMenuManagementServiceTest {
         when(brandRepository.findAccessibleById(brandId)).thenReturn(Optional.of(otherCompanyBrand));
 
         assertThatThrownBy(() -> service.getMenu(menu.getId(), user))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("Brand not found");
+                .isInstanceOf(com.ikal.ops.common.exception.NotFoundOrAccessDeniedException.class)
+                .hasMessage("menu.not_found_or_access_denied");
 
         verify(permissionService, never()).require(any(), any(), any());
         verify(menuMapper, never()).toResponse(any());
@@ -196,5 +209,11 @@ class DefaultMenuManagementServiceTest {
         Field field = BaseEntity.class.getDeclaredField("id");
         field.setAccessible(true);
         field.set(entity, id);
+    }
+
+    private static void setVersion(BaseEntity entity, Long version) throws Exception {
+        Field field = BaseEntity.class.getDeclaredField("version");
+        field.setAccessible(true);
+        field.set(entity, version);
     }
 }

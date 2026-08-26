@@ -33,7 +33,8 @@ public class DefaultRestrictedRawPayloadReadService implements RestrictedRawPayl
         CurrentUser requiredUser = Objects.requireNonNull(user, "user is required");
         permissionService.require(requiredUser, RAW_PAYLOAD_READ,
                 RequiredScope.ikalCompany(requiredUser.ikalCompanyId()));
-        String raw = repository.findRestrictedRawPayloadById(requiredId)
+        String raw = repository.findRestrictedRawPayloadByIdAndCompanyId(
+                        requiredId, requiredUser.ikalCompanyId())
                 .orElseThrow(() -> new NoSuchElementException("platform payload not found"));
         auditService.recordSensitiveRead("platform_order_payload", requiredId);
         return raw;

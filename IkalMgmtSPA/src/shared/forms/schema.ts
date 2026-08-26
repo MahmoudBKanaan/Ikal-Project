@@ -6,8 +6,10 @@ export type FormFieldSchema =
   | {
       readonly kind: "string";
       readonly nullable: boolean;
+      readonly minimumCodePoints?: number;
       readonly maximumCodePoints: number;
       readonly normalize?: boolean;
+      readonly format?: "email";
     }
   | {
       readonly kind: "enum";
@@ -59,9 +61,27 @@ export function validateForm<T extends Record<string, FormScalar>>(
     }
     try {
       const normalized = normalizeUserText(value, field.maximumCodePoints);
-      values[key] = (
-        field.normalize === false ? value : normalized.value
-      ) as T[keyof T];
+      const checked = field.normalize === false ? value : normalized.value;
+      if (!field.nullable && checked.length === 0) {
+        errors[key] = "This field is required.";
+        continue;
+      }
+      if (
+        field.minimumCodePoints !== undefined &&
+        Array.from(checked).length < field.minimumCodePoints
+      ) {
+        errors[key] =
+          `Must contain at least ${String(field.minimumCodePoints)} characters.`;
+        continue;
+      }
+      if (
+        field.format === "email" &&
+        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/u.test(checked)
+      ) {
+        errors[key] = "Enter a valid email address.";
+        continue;
+      }
+      values[key] = checked as T[keyof T];
     } catch (error) {
       errors[key] =
         error instanceof RangeError

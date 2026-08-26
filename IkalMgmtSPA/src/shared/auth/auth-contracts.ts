@@ -1,37 +1,30 @@
 import { ApiContractError } from "@shared/api/contracts/api-response";
+import {
+  knownPermissionCodes,
+  type PermissionCode,
+} from "@shared/permissions/permission-catalogue";
+import {
+  parseScopeRecord,
+  type ScopeType,
+} from "@shared/scope/scope-catalogue";
 
-export type UserType =
-  "INTERNAL" | "CUSTOMER" | "EMPLOYEE" | "APPLICANT" | "SYSTEM";
 export type UserStatus = "ACTIVE" | "DISABLED";
 
-export interface LoginResponse {
-  readonly userId: string;
-  readonly ikalCompanyId: string;
-  readonly userType: UserType;
-  readonly mfaRequired: boolean;
-  readonly passwordResetRequired: boolean;
-}
-
 export interface SessionScope {
-  readonly type:
-    | "IKAL_COMPANY"
-    | "LEGAL_ENTITY"
-    | "BRAND"
-    | "OUTLET"
-    | "KITCHEN"
-    | "DEPARTMENT"
-    | "SALES_CHANNEL"
-    | "SELF";
+  readonly type: ScopeType;
   readonly resourceId: string;
 }
 
 export interface CurrentUserSession {
   readonly userId: string;
   readonly ikalCompanyId: string;
+  readonly ikalCompanyNameEn?: string;
+  readonly ikalCompanyNameAr?: string;
   readonly userType: "INTERNAL";
   readonly status: UserStatus;
   readonly mfaEnabled: boolean;
-  readonly effectivePermissions: readonly string[];
+  readonly devControlsAvailable?: boolean;
+  readonly effectivePermissions: readonly PermissionCode[];
   readonly resolvedScopes: readonly SessionScope[];
 }
 
@@ -52,35 +45,10 @@ const boolean = (value: unknown, name: string): boolean => {
     throw new ApiContractError(`${name} must be boolean`);
   return value;
 };
-
-export function parseLoginResponse(value: unknown): LoginResponse {
-  const data = record(value, "login");
-  const userType = string(data["userType"], "login.userType") as UserType;
-  if (
-    !["INTERNAL", "CUSTOMER", "EMPLOYEE", "APPLICANT", "SYSTEM"].includes(
-      userType,
-    )
-  ) {
-    throw new ApiContractError("login.userType is invalid");
-  }
-  return Object.freeze({
-    userId: string(data["userId"], "login.userId"),
-    ikalCompanyId: string(data["ikalCompanyId"], "login.ikalCompanyId"),
-    userType,
-    mfaRequired: boolean(data["mfaRequired"], "login.mfaRequired"),
-    passwordResetRequired: boolean(
-      data["passwordResetRequired"],
-      "login.passwordResetRequired",
-    ),
-  });
-}
-
-export function requireInternalLogin(login: LoginResponse): LoginResponse {
-  if (login.userType !== "INTERNAL") {
-    throw new ApiContractError("IFM requires an INTERNAL identity");
-  }
-  return login;
-}
+const optionalName = (value: unknown, name: string): string | undefined => {
+  if (value === undefined || value === null) return undefined;
+  return string(value, name);
+};
 
 export function parseCurrentUserSession(value: unknown): CurrentUserSession {
   const data = record(value, "session");
@@ -97,9 +65,19 @@ export function parseCurrentUserSession(value: unknown): CurrentUserSession {
   }
   if (!Array.isArray(scopes))
     throw new ApiContractError("session.resolvedScopes must be an array");
+  const ikalCompanyNameEn = optionalName(
+    data["ikalCompanyNameEn"],
+    "session.ikalCompanyNameEn",
+  );
+  const ikalCompanyNameAr = optionalName(
+    data["ikalCompanyNameAr"],
+    "session.ikalCompanyNameAr",
+  );
   return Object.freeze({
     userId: string(data["userId"], "session.userId"),
     ikalCompanyId: string(data["ikalCompanyId"], "session.ikalCompanyId"),
+    ...(ikalCompanyNameEn === undefined ? {} : { ikalCompanyNameEn }),
+    ...(ikalCompanyNameAr === undefined ? {} : { ikalCompanyNameAr }),
     userType: "INTERNAL",
     status:
       data["status"] === "ACTIVE"
@@ -110,29 +88,23 @@ export function parseCurrentUserSession(value: unknown): CurrentUserSession {
               throw new ApiContractError("session.status is invalid");
             })(),
     mfaEnabled: boolean(data["mfaEnabled"], "session.mfaEnabled"),
-    effectivePermissions: Object.freeze(permissions as string[]),
+    devControlsAvailable:
+      data["devControlsAvailable"] === undefined
+        ? false
+        : boolean(
+            data["devControlsAvailable"],
+            "session.devControlsAvailable",
+          ),
+    effectivePermissions: knownPermissionCodes(permissions as string[]),
     resolvedScopes: Object.freeze(
       scopes.map((item) => {
-        const scope = record(item, "session.scope");
-        const type = string(scope["type"], "session.scope.type");
-        if (
-          ![
-            "IKAL_COMPANY",
-            "LEGAL_ENTITY",
-            "BRAND",
-            "OUTLET",
-            "KITCHEN",
-            "DEPARTMENT",
-            "SALES_CHANNEL",
-            "SELF",
-          ].includes(type)
-        ) {
-          throw new ApiContractError("session.scope.type is invalid");
+        try {
+          return parseScopeRecord(record(item, "session.scope"));
+        } catch (error) {
+          throw new ApiContractError(
+            error instanceof Error ? error.message : "session.scope is invalid",
+          );
         }
-        return Object.freeze({
-          type: type as SessionScope["type"],
-          resourceId: string(scope["resourceId"], "session.scope.resourceId"),
-        });
       }),
     ),
   });

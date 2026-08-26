@@ -7,6 +7,8 @@ import com.ikal.ops.legalentity.domain.LegalEntityStatus;
 import com.ikal.ops.legalentity.dto.CreateLegalEntityRequest;
 import com.ikal.ops.legalentity.dto.LegalEntityResponse;
 import com.ikal.ops.legalentity.dto.LegalEntitySearchRequest;
+import com.ikal.ops.legalentity.dto.LegalEntitySummary;
+import com.ikal.ops.legalentity.dto.LifecycleReasonRequest;
 import com.ikal.ops.legalentity.dto.UpdateLegalEntityRequest;
 import com.ikal.ops.legalentity.service.LegalEntityService;
 import com.ikal.ops.security.CurrentUser;
@@ -38,14 +40,15 @@ public class LegalEntityController {
 
     @GetMapping
     @PreAuthorize("hasAuthority('legal_entity.read')")
-    public ApiResponse<List<LegalEntityResponse>> searchLegalEntities(
+    public ApiResponse<List<LegalEntitySummary>> searchLegalEntities(
             CurrentUser currentUser,
             @RequestParam UUID ikalCompanyId,
             @RequestParam(required = false) UUID brandId,
             @RequestParam(required = false) LegalEntityStatus status,
             @RequestParam(required = false) String query) {
         LegalEntitySearchRequest request = new LegalEntitySearchRequest(ikalCompanyId, brandId, status, query);
-        return success(legalEntityService.searchLegalEntities(request.toQuery(), currentUser));
+        return success(legalEntityService.searchLegalEntities(request.toQuery(), currentUser).stream()
+                .map(LegalEntitySummary::from).toList());
     }
 
     @GetMapping("/{id}")
@@ -71,6 +74,21 @@ public class LegalEntityController {
             @Valid @RequestBody UpdateLegalEntityRequest request) {
         LegalEntityResponse response = legalEntityService.updateLegalEntity(id, request.toCommand(), currentUser);
         return success(response);
+    }
+
+    @PostMapping("/{id}/activate")
+    @PreAuthorize("hasAuthority('legal_entity.manage')")
+    public ApiResponse<LegalEntityResponse> activateLegalEntity(@PathVariable UUID id, CurrentUser currentUser) {
+        return success(legalEntityService.activateLegalEntity(id, currentUser));
+    }
+
+    @PostMapping("/{id}/deactivate")
+    @PreAuthorize("hasAuthority('legal_entity.manage')")
+    public ApiResponse<LegalEntityResponse> deactivateLegalEntity(
+            @PathVariable UUID id,
+            CurrentUser currentUser,
+            @Valid @RequestBody LifecycleReasonRequest request) {
+        return success(legalEntityService.deactivateLegalEntity(id, request.reason(), currentUser));
     }
 
     private static <T> ApiResponse<T> success(T data) {

@@ -1,23 +1,29 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
-
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { MemoryRouter } from "react-router-dom";
+import { Permission } from "@shared/permissions/permission-catalogue";
 import { EmployeeDetailPage } from "./EmployeeDetailPage";
 import {
+  adaptEmployeeAssignments,
+  adaptEmployeeAttendance,
   adaptEmployeeDetail,
+  adaptEmployeeDocuments,
+  adaptEmployeeLifecycle,
+  adaptEmployeePayrollSummaries,
   employeeDetailAccess,
-  employeeDetailContract,
-  employeeDetailDisplayPolicy,
-  employeeDetailSections,
-  employeeDetailActionPolicy,
-  employeeDetailActions,
   employeeDetailAuditPolicy,
+  employeeDetailCacheEvictionPolicy,
+  employeeDetailContract,
   employeeDetailPrivacyPolicy,
   employeeDetailQueryKey,
+  employeeDetailSectionAccess,
+  type EmployeeDetailState,
 } from "./model";
 
 const id = "00000000-0000-4000-8000-000000000001";
 const legalId = "00000000-0000-4000-8000-000000000002";
 const brandId = "00000000-0000-4000-8000-000000000003";
+const fileId = "00000000-0000-4000-8000-000000000004";
 const scope = {
   company: { id: "company", label: "Company" },
   legalEntity: { id: "legal", label: "Legal" },
@@ -38,39 +44,142 @@ const payload = {
   status: "ACTIVE",
 };
 
-describe("Employee Detail foundation", () => {
-  it("strictly adapts the restricted backend projection", () => {
-    expect(adaptEmployeeDetail(payload)).toEqual({
-      id,
-      legalEntityId: legalId,
-      brandId,
-      employeeNumber: "EMP-001",
-      fullNameEn: "Test Employee",
-      fullNameAr: "موظف اختبار",
+function successState(): Extract<EmployeeDetailState, { kind: "success" }> {
+  return {
+    kind: "success",
+    employee: adaptEmployeeDetail(payload),
+    assignments: {
+      kind: "success",
+      items: adaptEmployeeAssignments([
+        {
+          id,
+          legalEntityId: legalId,
+          brandId,
+          outletId: null,
+          departmentId: null,
+          positionTitleEn: "Chef",
+          positionTitleAr: "طاهٍ",
+          startDate: "2026-01-15",
+          endDate: null,
+          status: "ACTIVE",
+        },
+      ]),
+    },
+    documents: {
+      kind: "success",
+      items: adaptEmployeeDocuments([
+        {
+          id,
+          employeeId: id,
+          fileId,
+          type: "IQAMA",
+          status: "ACTIVE",
+          expiresAt: "2027-01-15",
+        },
+      ]),
+    },
+    attendance: {
+      kind: "success",
+      items: adaptEmployeeAttendance([
+        {
+          id,
+          status: "CHECKED_IN",
+          nameEn: "Morning shift",
+          nameAr: "الفترة الصباحية",
+          issuedAt: "2026-08-23T05:00:00Z",
+        },
+      ]),
+    },
+    hrRequests: {
+      kind: "success",
+      items: [
+        {
+          id,
+          type: "ANNUAL_LEAVE",
+          title: "Leave request",
+          status: "PENDING",
+          createdAt: "2026-08-23T05:00:00Z" as never,
+        },
+      ],
+    },
+    payroll: {
+      kind: "success",
+      items: adaptEmployeePayrollSummaries([
+        {
+          id,
+          employeeId: id,
+          currency: "SAR",
+          baseSalary: 5000,
+          allowances: "500.0000",
+          deductions: 100,
+          effectiveFrom: "2026-01-15",
+          effectiveTo: null,
+          status: "ACTIVE",
+        },
+      ]),
+    },
+    lifecycle: {
+      kind: "success",
+      items: adaptEmployeeLifecycle(
+        [
+          {
+            id,
+            employeeId: id,
+            status: "ACTIVE",
+            activatedAt: "2026-01-15T05:00:00Z",
+          },
+        ],
+        [],
+        id,
+      ),
+    },
+  };
+}
+
+describe("Employee Detail", () => {
+  it("strictly adapts the restricted base and six section projections", () => {
+    expect(adaptEmployeeDetail(payload)).toMatchObject({
       maskedPhone: "***0000",
       maskedEmail: "e***@example.invalid",
-      hireDate: "2026-01-15",
-      status: "ACTIVE",
     });
-    expect(
-      adaptEmployeeDetail({ ...payload, email: null, brandId: null }),
-    ).toMatchObject({ maskedEmail: null, brandId: null });
+    expect(adaptEmployeeDetail(payload)).not.toHaveProperty("phone");
+    expect(adaptEmployeeAssignments([])).toEqual([]);
+    expect(successState().documents).toMatchObject({
+      items: [{ fileId, type: "IQAMA", status: "ACTIVE" }],
+    });
+    expect(successState().payroll).toMatchObject({
+      items: [{ baseSalary: "5000", allowances: "500.0000" }],
+    });
     expect(() =>
-      adaptEmployeeDetail({ ...payload, status: "UNKNOWN" }),
+      adaptEmployeeDocuments([
+        { id, fileId, type: "UNKNOWN", status: "ACTIVE" },
+      ]),
     ).toThrow();
   });
 
-  it("requires exact sensitive-read permission", () => {
-    expect(
-      employeeDetailAccess(new Set(["hr.employee.sensitive.read"])),
-    ).toEqual({ mayLoad: true });
-    expect(employeeDetailAccess(new Set(["hr.employee.read"]))).toEqual({
-      mayLoad: false,
+  it("derives every section permission independently", () => {
+    const permissions = new Set([
+      Permission.HrEmployeeSensitiveRead,
+      Permission.AttendanceLogRead,
+      Permission.HrRequestRead,
+      Permission.PayrollSalaryProfileRead,
+      Permission.FileSensitiveDownload,
+    ]);
+    expect(employeeDetailAccess(permissions)).toEqual({ mayLoad: true });
+    expect(employeeDetailSectionAccess(permissions)).toEqual({
+      assignments: false,
+      documents: true,
+      documentDownload: true,
+      documentRevoke: false,
+      attendance: true,
+      hrRequests: true,
+      payroll: true,
+      lifecycle: false,
     });
   });
 
-  it("keys all five scopes and employee ID", () => {
-    expect(employeeDetailQueryKey(scope, id)).toEqual([
+  it("keys exact scopes, employee, and access signature for eviction", () => {
+    expect(employeeDetailQueryKey(scope, id, "session-v2")).toEqual([
       "hr",
       "employee-detail",
       "company",
@@ -79,123 +188,116 @@ describe("Employee Detail foundation", () => {
       "outlet",
       "kitchen",
       id,
+      "session-v2",
     ]);
+    expect(employeeDetailCacheEvictionPolicy).toMatchObject({
+      routeExit: "cancel-and-clear",
+      logout: "cancel-and-clear",
+      scopeChange: "cancel-and-clear",
+      resourceKeyIncludesSessionPermissionsAndExactScopes: true,
+    });
   });
 
-  it("records audited scope and privacy boundaries", () => {
+  it("records the signed-download, audit, and concealment boundaries", () => {
     expect(employeeDetailContract).toMatchObject({
-      permission: "hr.employee.sensitive.read",
-      authorizedScope: "legal-entity-or-brand",
+      authorizedScope: "exact-legal-entity-or-brand",
       concealedNotFound: true,
-      sensitiveReadServerAudited: true,
-      documentHttpContract: false,
-      explicitRevealContract: false,
+      subordinateReadsAfterBaseAuthorizationOnly: true,
+      separatelyPermissionedSections: true,
     });
-    expect(employeeDetailSections).toMatchObject({
-      identity: "base-detail",
-      contact: "base-detail-masked",
-      documents: "http-contract-required",
-      auditTrail: "contract-required",
-    });
-    expect(employeeDetailActionPolicy).toMatchObject({
-      editPermission: "hr.employee.sensitive.update",
-      editRouteAvailable: false,
-      hirePermission: null,
-      terminationPermission: null,
+    expect(employeeDetailAuditPolicy).toMatchObject({
+      employeeDocumentDownloadEvent: "file.sensitive.downloaded",
+      employeeDocumentRevokeEvent: "hr.employee.document.revoked",
+      signedGrantConsumedImmediately: true,
+      visibleServerAuditAcknowledgement: true,
     });
     expect(employeeDetailPrivacyPolicy).toMatchObject({
       persistentCacheAllowed: false,
-      prefetchAllowed: false,
       browserStorageAllowed: false,
-      opaqueEmployeeIdOnlyInUrl: true,
-      contactAllowedInUrl: false,
-      contactAllowedInTelemetryOrSupportBreadcrumbs: false,
-      screenshotsMayContainRealEmployeeData: false,
-    });
-    expect(employeeDetailDisplayPolicy).toEqual({
-      directionSource: "locale-and-backend-meta",
-      bilingualNames: true,
-      bidiIsolation: true,
-      hireDateIsDateOnly: true,
-      timeZone: "Asia/Riyadh",
-      timeZoneConversionAppliedToHireDate: false,
-      currency: "not-applicable-no-money-field",
+      signedUrlsAllowed: false,
+      signedUrlsMayBeConsumedEphemerally: true,
     });
   });
 
-  it("removes raw contact and fails unsupported actions closed", () => {
-    const employee = adaptEmployeeDetail(payload);
-    expect(employee).not.toHaveProperty("phone");
-    expect(employee).not.toHaveProperty("email");
-    expect(
-      employeeDetailActions(
-        new Set(["hr.employee.sensitive.update", "hr.employee.manage"]),
-      ),
-    ).toEqual({ mayEdit: false, mayHire: false, mayTerminate: false });
-  });
-
-  it("records server audit evidence without duplicating sensitive values", () => {
-    expect(employeeDetailAuditPolicy).toEqual({
-      profileReadEvent: "hr.employee.sensitive_data.read",
-      profileReadEvidence: "server-recorded-after-authorization",
-      profileAuditIncludesSensitiveValues: false,
-      employeeDocumentDownloadEvent: "file.sensitive.downloaded",
-      employeeDocumentPurpose: "EMPLOYEE_DOCUMENT",
-      documentAuditIncludesMetadataOrContent: false,
-      documentDownloadAuditedAfterAuthorizationAndScan: true,
-      frontendIsAuditAuthority: false,
-      documentDownloadFrontendReachable: false,
-      blocker: "IFM-BE-029",
-    });
-  });
-
-  it("does not render sensitive payloads outside success", () => {
+  it("omits independently denied sections instead of treating them as empty", () => {
+    const state = successState();
     render(
       <EmployeeDetailPage
         employeeId={id}
         locale="en"
         scope={scope}
-        state={{ kind: "permission-limited" }}
+        state={{
+          ...state,
+          assignments: { kind: "permission-limited" },
+          payroll: { kind: "permission-limited" },
+          lifecycle: { kind: "permission-limited" },
+        }}
       />,
     );
-    expect(screen.queryByText(payload.phone)).not.toBeInTheDocument();
-    expect(screen.queryByText(payload.email)).not.toBeInTheDocument();
-    expect(screen.queryByText(payload.fullNameEn)).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Assignments" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Payroll summary" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Documents" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Attendance" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "HR requests" })).toBeVisible();
   });
 
-  it("renders equivalent bilingual sensitive detail", () => {
-    const employee = adaptEmployeeDetail(payload);
+  it("invokes signed download and revoke separately and shows server audit acknowledgement", async () => {
+    const onDownload = vi.fn().mockResolvedValue(undefined);
+    const onRevoke = vi.fn().mockResolvedValue(undefined);
     const { rerender } = render(
+      <MemoryRouter>
+        <EmployeeDetailPage
+          canDownloadDocuments
+          canRevokeDocuments
+          employeeId={id}
+          locale="en"
+          scope={scope}
+          state={successState()}
+          onDownloadDocument={onDownload}
+          onRevokeDocument={onRevoke}
+        />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Secure download" }));
+    fireEvent.click(screen.getByRole("button", { name: "Revoke document" }));
+    await waitFor(() => {
+      expect(onDownload).toHaveBeenCalledWith(fileId);
+      expect(onRevoke).toHaveBeenCalledWith(id);
+    });
+    rerender(
+      <MemoryRouter>
+        <EmployeeDetailPage
+          auditAcknowledgement="download"
+          employeeId={id}
+          locale="en"
+          scope={scope}
+          state={successState()}
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText(/server recorded the audit event/u)).toBeVisible();
+  });
+
+  it("conceals all payloads outside success", () => {
+    render(
       <EmployeeDetailPage
         employeeId={id}
         locale="en"
         scope={scope}
-        state={{ kind: "success", employee }}
+        state={{ kind: "not-found" }}
       />,
     );
-    expect(
-      screen.getByRole("heading", { name: "Employee detail" }),
-    ).toBeVisible();
-    expect(screen.getByText("e***@example.invalid").tagName).toBe("BDI");
-    expect(screen.queryByText(payload.phone)).not.toBeInTheDocument();
-    expect(screen.getByText(/Documents, HR requests/u)).toBeVisible();
-    rerender(
-      <EmployeeDetailPage
-        employeeId={id}
-        locale="ar"
-        scope={scope}
-        state={{ kind: "success", employee }}
-      />,
-    );
-    expect(
-      screen.getByRole("heading", { name: "تفاصيل الموظف" }),
-    ).toBeVisible();
+    expect(screen.queryByText(payload.fullNameEn)).not.toBeInTheDocument();
+    expect(screen.queryByText(payload.email)).not.toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("Page unavailable");
   });
 
   it.each([
     ["loading", "Loading employee", "status", "true"],
-    ["empty", "No employee detail", "status", null],
-    ["filtered-empty", "No matching employee", "status", null],
     ["permission-limited", "Employee access is unavailable", "status", null],
     ["validation", "Employee validation failed", "alert", null],
     ["conflict", "Employee changed on the server", "alert", null],
@@ -216,6 +318,6 @@ describe("Employee Detail foundation", () => {
     );
     const region = screen.getByRole(role);
     expect(region).toHaveTextContent(label);
-    if (busy) expect(region).toHaveAttribute("aria-busy", busy);
+    if (busy !== null) expect(region).toHaveAttribute("aria-busy", busy);
   });
 });

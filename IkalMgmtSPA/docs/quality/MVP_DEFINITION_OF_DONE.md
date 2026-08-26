@@ -1,5 +1,17 @@
 # IFM MVP Definition of Done and Launch Gate
 
+> **HISTORICAL (local-dev implementation scope) — not current implementation scope.**
+>
+> DONE-007 and any criterion that treats a v3.1 capability as post-MVP / out of IFM
+> record the pre-v3.1 split. Knowledge Base **v3.1** is the sole implementation scope
+> for local-dev operationality. See
+> [repository KB authority](../../../docs/governance/KB_AUTHORITY.md) and
+> [ADR-049](../decisions/ADR-049-adopt-kb-v3-1.md).
+>
+> Production launch evidence in this file remains a future production-hardening
+> gate (KB Part XIV). It must not be used to exclude a v3.1 capability from local-dev
+> work.
+
 ## Gate policy
 
 This document defines mandatory P0 completion criteria for the Ikal Foods Management
@@ -183,7 +195,7 @@ owner, or recovery depends on an untested assumption.
 ## DONE-007: Post-MVP isolation or complete activation
 
 **Priority:** P0  
-**Status:** Incomplete
+**Status:** HISTORICAL for local-dev implementation scope (ADR-049). Production launch isolation evidence remains a Part XIV concern and is Incomplete until a production candidate exists.
 
 Post-MVP routes are either fully implemented against explicitly activated backend
 modules or hidden behind the documented feature flags and excluded from MVP acceptance.
@@ -206,7 +218,10 @@ or launched without its backend module and operational dependencies.
 ## Evidence register
 
 Populate this table for each release candidate. Do not replace evidence with
-unverifiable statements.
+unverifiable statements. **Vitest, Storybook, and `pnpm test:e2e:synthetic` cannot
+satisfy any DONE-* row.** Client DoD rows require executed `pnpm test:e2e:real`
+evidence classified in
+[IFM_CLIENT_DOD_EVIDENCE.md](IFM_CLIENT_DOD_EVIDENCE.md).
 
 | Criterion | Status     | Evidence | Reviewer | Date |
 | --------- | ---------- | -------- | -------- | ---- |

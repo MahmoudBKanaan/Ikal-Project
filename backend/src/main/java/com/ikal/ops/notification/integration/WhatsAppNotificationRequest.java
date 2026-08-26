@@ -7,8 +7,8 @@ import java.util.regex.Pattern;
 
 /** Provider-neutral WhatsApp request; provider template IDs and secrets stay in the adapter. */
 public record WhatsAppNotificationRequest(
-        UUID notificationId,
-        UUID recipientUserId,
+        UUID messageId,
+        UUID recipientReferenceId,
         String destination,
         String templateCode,
         String locale,
@@ -17,8 +17,8 @@ public record WhatsAppNotificationRequest(
     private static final Pattern TEMPLATE_CODE = Pattern.compile("[A-Z][A-Z0-9_]{0,99}");
 
     public WhatsAppNotificationRequest {
-        Objects.requireNonNull(notificationId, "notificationId is required");
-        Objects.requireNonNull(recipientUserId, "recipientUserId is required");
+        Objects.requireNonNull(messageId, "messageId is required");
+        Objects.requireNonNull(recipientReferenceId, "recipientReferenceId is required");
         destination = requireDestination(destination);
         templateCode = requireTemplateCode(templateCode);
         locale = requireLocale(locale);

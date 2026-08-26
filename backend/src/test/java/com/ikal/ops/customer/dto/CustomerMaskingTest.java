@@ -32,7 +32,8 @@ class CustomerMaskingTest {
                 new BigDecimal("24.713600"), new BigDecimal("46.675300"), true);
 
         ManagementCustomerAddressResponse response =
-                ManagementCustomerAddressResponse.from(address, false);
+                ManagementCustomerAddressResponse.from(
+                        address, false, null, null, null, null);
 
         assertThat(response.city()).isEqualTo("***");
         assertThat(response.district()).isEqualTo("***");

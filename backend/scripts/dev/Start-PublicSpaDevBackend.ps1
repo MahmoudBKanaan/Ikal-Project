@@ -21,10 +21,43 @@ foreach ($line in Get-Content -LiteralPath $environmentPath) {
 }
 
 $env:SPRING_PROFILES_ACTIVE = 'dev'
+$javaExecutable = if ($env:JAVA_HOME) {
+    Join-Path $env:JAVA_HOME 'bin\java.exe'
+} else {
+    $null
+}
+if (-not $javaExecutable -or -not (Test-Path -LiteralPath $javaExecutable -PathType Leaf)) {
+    throw 'JAVA_HOME must point to the project Java 21 installation.'
+}
+$runtimeRoot = Join-Path ([System.IO.Path]::GetTempPath()) (
+    'ikal-backend-dev-runtime-' + [System.Guid]::NewGuid().ToString('N')
+)
 Push-Location $backendRoot
 try {
-    & .\mvnw.cmd spring-boot:run
+    # Compile and package production code without compiling unrelated tests.
+    # The running JVM must not use target/classes directly: another Maven
+    # invocation can replace those files and permanently poison the active
+    # classloader with NoClassDefFoundError until the service is restarted.
+    & .\mvnw.cmd '-Dmaven.test.skip=true' package
+    if ($LASTEXITCODE -ne 0) { throw "Backend packaging exited with code $LASTEXITCODE." }
+
+    $applicationJar = Get-ChildItem -LiteralPath (Join-Path $backendRoot 'target') -File -Filter '*.jar' |
+        Where-Object { $_.Name -notlike '*.original' } |
+        Sort-Object LastWriteTime -Descending |
+        Select-Object -First 1
+    if (-not $applicationJar) {
+        throw 'Packaged backend application JAR was not found.'
+    }
+
+    New-Item -ItemType Directory -Path $runtimeRoot | Out-Null
+    $runtimeJar = Join-Path $runtimeRoot 'ikal-ops-backend.jar'
+    Copy-Item -LiteralPath $applicationJar.FullName -Destination $runtimeJar
+
+    & $javaExecutable -jar $runtimeJar
     if ($LASTEXITCODE -ne 0) { throw "Backend exited with code $LASTEXITCODE." }
 } finally {
     Pop-Location
+    if (Test-Path -LiteralPath $runtimeRoot) {
+        Remove-Item -LiteralPath $runtimeRoot -Recurse -Force
+    }
 }

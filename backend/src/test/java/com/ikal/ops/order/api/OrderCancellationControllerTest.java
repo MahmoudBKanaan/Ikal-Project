@@ -49,21 +49,24 @@ class OrderCancellationControllerTest {
     void cancelsOrderThroughSkbRoute() throws Exception {
         UUID orderId = UUID.randomUUID();
         Instant changedAt = Instant.parse("2026-07-14T12:00:00Z");
-        when(service.cancelOrder(orderId, user)).thenReturn(
+        when(service.cancelOrder(orderId, user, "Customer request")).thenReturn(
                 new OrderTransitionResult(orderId, OrderStatus.CANCELLED, changedAt));
-        mockMvc.perform(post("/api/v1/orders/{id}/cancel", orderId))
+        mockMvc.perform(post("/api/v1/orders/{id}/cancel", orderId)
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .content("{\"reason\":\"Customer request\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data.orderId").value(orderId.toString()))
                 .andExpect(jsonPath("$.data.status").value("CANCELLED"))
                 .andExpect(jsonPath("$.data.changedAt").value(changedAt.toString()));
-        verify(service).cancelOrder(orderId, user);
+        verify(service).cancelOrder(orderId, user, "Customer request");
     }
 
     @Test
     void endpointRequiresAuthentication() throws Exception {
         PreAuthorize annotation = OrderCancellationController.class
-                .getDeclaredMethod("cancel", UUID.class, CurrentUser.class)
+                .getDeclaredMethod("cancel", UUID.class,
+                        com.ikal.ops.order.dto.OrderCancelRequest.class, CurrentUser.class)
                 .getAnnotation(PreAuthorize.class);
         assertThat(annotation).isNotNull();
         assertThat(annotation.value()).isEqualTo("hasAuthority('orders.order.cancel')");

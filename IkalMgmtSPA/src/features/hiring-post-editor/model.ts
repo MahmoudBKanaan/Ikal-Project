@@ -2,12 +2,13 @@ import {
   extendedScopeQueryDimensions,
   type CurrentScope,
 } from "@shared/scope/current-scope";
+import { Permission } from "@shared/permissions/permission-catalogue";
 import {
   parseUtcInstant,
   type UtcInstant,
 } from "@shared/api/adapters/date-time";
 
-export const hiringPostPermission = "recruitment.manage";
+export const hiringPostPermission = Permission.RecruitmentJobManage;
 
 export function hiringPostAccess(permissions: ReadonlySet<string>) {
   return Object.freeze({
@@ -23,7 +24,15 @@ const jobTypes = [
   "INTERNSHIP",
   "TEMPORARY",
 ] as const;
-const statuses = ["DRAFT", "PUBLISHED", "CLOSED"] as const;
+const statuses = ["DRAFT", "PUBLISHED", "CLOSED", "ARCHIVED"] as const;
+const actions = ["EDIT", "PREVIEW", "PUBLISH", "CLOSE", "ARCHIVE"] as const;
+const responseTypes = [
+  "SHORT_TEXT",
+  "LONG_TEXT",
+  "SINGLE_CHOICE",
+  "MULTIPLE_CHOICE",
+  "BOOLEAN",
+] as const;
 
 export interface HiringPostEditorViewModel {
   readonly id: string;
@@ -35,6 +44,42 @@ export interface HiringPostEditorViewModel {
   readonly status: (typeof statuses)[number];
   readonly publishedAt: UtcInstant | null;
   readonly closedAt: UtcInstant | null;
+  readonly archivedAt: UtcInstant | null;
+  readonly brandId: string | null;
+  readonly departmentId: string | null;
+  readonly outletId: string | null;
+  readonly applicationsOpenAt: UtcInstant;
+  readonly applicationsCloseAt: UtcInstant;
+  readonly version: number;
+  readonly allowedActions: readonly (typeof actions)[number][];
+}
+
+export interface JobQuestionViewModel {
+  readonly id: string;
+  readonly jobPostId: string;
+  readonly promptEn: string;
+  readonly promptAr: string;
+  readonly responseType: (typeof responseTypes)[number];
+  readonly required: boolean;
+  readonly options: readonly string[];
+  readonly sortOrder: number;
+  readonly version: number;
+}
+
+export interface HiringPostPreviewViewModel {
+  readonly id: string;
+  readonly title: string;
+  readonly description: string;
+  readonly requirements: string;
+  readonly jobType: (typeof jobTypes)[number];
+  readonly questions: readonly Readonly<{
+    id: string;
+    prompt: string;
+    responseType: (typeof responseTypes)[number];
+    required: boolean;
+    options: readonly string[];
+    sortOrder: number;
+  }>[];
 }
 
 export function adaptHiringPost(value: unknown): HiringPostEditorViewModel {
@@ -49,6 +94,81 @@ export function adaptHiringPost(value: unknown): HiringPostEditorViewModel {
     status: enumValue(value["status"], statuses, "status"),
     publishedAt: nullableInstant(value["publishedAt"], "publishedAt"),
     closedAt: nullableInstant(value["closedAt"], "closedAt"),
+    archivedAt: nullableInstant(value["archivedAt"], "archivedAt"),
+    brandId: nullableUuid(value["brandId"], "brandId"),
+    departmentId: nullableUuid(value["departmentId"], "departmentId"),
+    outletId: nullableUuid(value["outletId"], "outletId"),
+    applicationsOpenAt: parseUtcInstant(
+      value["applicationsOpenAt"] ??
+        value["publishedAt"] ??
+        "1970-01-01T00:00:00Z",
+    ),
+    applicationsCloseAt: parseUtcInstant(
+      value["applicationsCloseAt"] ?? "9999-12-31T23:59:59Z",
+    ),
+    version:
+      value["version"] === undefined ? 0 : integer(value["version"], "version"),
+    allowedActions: (value["allowedActions"] === undefined
+      ? []
+      : array(value["allowedActions"], "allowedActions")
+    ).map((action) => enumValue(action, actions, "allowedAction")),
+  });
+}
+
+export function adaptJobQuestions(
+  value: unknown,
+): readonly JobQuestionViewModel[] {
+  return array(value, "questions")
+    .map((item) => {
+      if (!record(item)) throw new Error("Invalid question");
+      return Object.freeze({
+        id: uuid(item["id"], "id"),
+        jobPostId: uuid(item["jobPostId"], "jobPostId"),
+        promptEn: text(item["promptEn"], "promptEn"),
+        promptAr: text(item["promptAr"], "promptAr"),
+        responseType: enumValue(
+          item["responseType"],
+          responseTypes,
+          "responseType",
+        ),
+        required: item["required"] === true,
+        options: array(item["options"], "options").map((option) =>
+          text(option, "option"),
+        ),
+        sortOrder: integer(item["sortOrder"], "sortOrder"),
+        version: integer(item["version"], "version"),
+      });
+    })
+    .sort((left, right) => left.sortOrder - right.sortOrder);
+}
+
+export function adaptHiringPostPreview(
+  value: unknown,
+): HiringPostPreviewViewModel {
+  if (!record(value)) throw new Error("Invalid job preview");
+  return Object.freeze({
+    id: uuid(value["id"], "id"),
+    title: text(value["title"], "title"),
+    description: text(value["description"], "description"),
+    requirements: text(value["requirements"], "requirements"),
+    jobType: enumValue(value["jobType"], jobTypes, "jobType"),
+    questions: array(value["questions"], "questions").map((item) => {
+      if (!record(item)) throw new Error("Invalid preview question");
+      return Object.freeze({
+        id: uuid(item["id"], "id"),
+        prompt: text(item["prompt"], "prompt"),
+        responseType: enumValue(
+          item["responseType"],
+          responseTypes,
+          "responseType",
+        ),
+        required: item["required"] === true,
+        options: array(item["options"], "options").map((option) =>
+          text(option, "option"),
+        ),
+        sortOrder: integer(item["sortOrder"], "sortOrder"),
+      });
+    }),
   });
 }
 
@@ -73,12 +193,14 @@ export const hiringPostContract = Object.freeze({
   jobType: true,
   serverOwnedStatus: true,
   serverOwnedLifecycleInstants: true,
-  location: false,
+  location: true,
   privacyNoticeLink: false,
   applicantCount: false,
-  publishAction: false,
-  closeAction: false,
-  optimisticVersion: false,
+  publishAction: true,
+  closeAction: true,
+  optimisticVersion: true,
+  questionUpdate: true,
+  questionReorder: true,
 });
 
 export const hiringPostPrivacyPolicy = Object.freeze({
@@ -161,4 +283,19 @@ function nullableInstant(value: unknown, field: string): UtcInstant | null {
   } catch {
     throw new Error(`Invalid ${field}`);
   }
+}
+
+function nullableUuid(value: unknown, field: string): string | null {
+  return value == null ? null : uuid(value, field);
+}
+
+function integer(value: unknown, field: string): number {
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0)
+    throw new Error(`Invalid ${field}`);
+  return value;
+}
+
+function array(value: unknown, field: string): readonly unknown[] {
+  if (!Array.isArray(value)) throw new Error(`Invalid ${field}`);
+  return value;
 }

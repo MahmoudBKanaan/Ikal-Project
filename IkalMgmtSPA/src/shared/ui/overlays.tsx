@@ -13,7 +13,7 @@ export function Modal({
   const titleId = useId();
   const dialogRef = useFocusLayer<HTMLDialogElement>(onClose);
   return (
-    <dialog aria-labelledby={titleId} open ref={dialogRef}>
+    <dialog aria-labelledby={titleId} aria-modal="true" open ref={dialogRef}>
       <h2 id={titleId}>{title}</h2>
       {children}
       <button onClick={onClose} type="button">
@@ -36,7 +36,7 @@ export function ConfirmationDialog({
   const titleId = useId();
   const dialogRef = useFocusLayer<HTMLDialogElement>(onCancel);
   return (
-    <dialog aria-labelledby={titleId} open ref={dialogRef}>
+    <dialog aria-labelledby={titleId} aria-modal="true" open ref={dialogRef}>
       <h2 id={titleId}>{title}</h2>
       <p>{message}</p>
       <button onClick={onCancel} type="button">
@@ -67,6 +67,9 @@ export function Drawer({
       role="dialog"
       tabIndex={-1}
     >
+      <button onClick={onClose} type="button">
+        Close
+      </button>
       {children}
     </div>
   );
@@ -90,6 +93,9 @@ export function BottomSheet({
       role="dialog"
       tabIndex={-1}
     >
+      <button onClick={onClose} type="button">
+        Close
+      </button>
       {children}
     </div>
   );
@@ -155,9 +161,18 @@ export function Tabs({
 }) {
   const [active, setActive] = useState(0);
   const instanceId = useId();
+  if (labels.length === 0 || labels.length !== panels.length)
+    throw new TypeError("Tabs require matching non-empty labels and panels");
+  const activate = (index: number) => {
+    const next = (index + labels.length) % labels.length;
+    setActive(next);
+    queueMicrotask(() => {
+      document.getElementById(`${instanceId}-tab-${String(next)}`)?.focus();
+    });
+  };
   return (
-    <div>
-      <div role="tablist">
+    <div className="tabs">
+      <div aria-label="Sections" role="tablist">
         {labels.map((label, index) => (
           <button
             aria-controls={`${instanceId}-panel-${String(index)}`}
@@ -167,7 +182,20 @@ export function Tabs({
             onClick={() => {
               setActive(index);
             }}
+            onKeyDown={(event) => {
+              const rtl =
+                getComputedStyle(event.currentTarget).direction === "rtl";
+              if (event.key === "Home") activate(0);
+              else if (event.key === "End") activate(labels.length - 1);
+              else if (event.key === "ArrowRight")
+                activate(index + (rtl ? -1 : 1));
+              else if (event.key === "ArrowLeft")
+                activate(index + (rtl ? 1 : -1));
+              else return;
+              event.preventDefault();
+            }}
             role="tab"
+            tabIndex={active === index ? 0 : -1}
             type="button"
           >
             {label}

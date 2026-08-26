@@ -17,13 +17,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { ServiceCardItem } from '@entities/content/services-projection';
 
-function ServiceCardGrid({
-  cards,
-  testId,
-}: {
-  cards: readonly ServiceCardItem[];
-  testId: string;
-}) {
+function ServiceCardGrid({ cards, testId }: { cards: readonly ServiceCardItem[]; testId: string }) {
   // O-010: never render an empty grid container
   if (cards.length === 0) return null;
   return (
@@ -37,7 +31,6 @@ function ServiceCardGrid({
           externalHref={card.externalHref}
           icon={card.icon}
           key={card.id}
-          qualifier={card.qualifier}
           title={card.title}
         />
       ))}
@@ -71,12 +64,11 @@ export function ServicesRoute() {
   const projection = pageOk ? buildServicesProjection(pageResult.data) : null;
 
   const documentTitle = useMemo(() => {
-    const pageTitle =
-      pageMissing
-        ? t('routes.unavailable.title')
-        : pageOk && pageResult.data.title
-          ? pageResult.data.title
-          : t('routes.services.title');
+    const pageTitle = pageMissing
+      ? t('routes.unavailable.title')
+      : pageOk && pageResult.data.title
+        ? pageResult.data.title
+        : t('routes.services.title');
     return `${pageTitle} · ${t('foundation.title')}`;
   }, [pageMissing, pageOk, pageResult, t]);
 
@@ -95,7 +87,6 @@ export function ServicesRoute() {
     id: projection?.careersCard?.id ?? 'business-careers',
     title: projection?.careersCard?.title ?? t('chrome.careers'),
     description: projection?.careersCard?.description,
-    qualifier: projection?.careersCard?.qualifier,
     icon: 'work',
     ctaLabel: projection?.careersCard?.ctaLabel ?? t('chrome.careers'),
     ctaTo: '/careers',
@@ -106,7 +97,6 @@ export function ServicesRoute() {
     id: projection?.contactCard?.id ?? 'business-contact',
     title: projection?.contactCard?.title ?? t('chrome.contact'),
     description: projection?.contactCard?.description,
-    qualifier: projection?.contactCard?.qualifier,
     icon: 'contact',
     ctaLabel: projection?.contactCard?.ctaLabel ?? t('chrome.contact'),
     ctaTo: '/contact',
@@ -126,7 +116,11 @@ export function ServicesRoute() {
           aria-label={t('network.loading')}
           className="services-route__section"
         >
-          <Skeleton className="services-route__hero-skeleton" height="12rem" variant="rectangular" />
+          <Skeleton
+            className="services-route__hero-skeleton"
+            height="12rem"
+            variant="rectangular"
+          />
           <div className="services-route__card-grid">
             <Skeleton variant="card" />
             <Skeleton variant="card" />
@@ -198,8 +192,7 @@ export function ServicesRoute() {
       ) : null}
 
       {/* O-010: digital section only when guidance or cards exist */}
-      {projection &&
-      (projection.digitalChannels.length > 0 || projection.digitalGuidance) ? (
+      {projection && (projection.digitalChannels.length > 0 || projection.digitalGuidance) ? (
         <section
           aria-labelledby="services-digital-heading"
           className="services-route__section"
@@ -235,7 +228,6 @@ export function ServicesRoute() {
               ctaTo="/careers"
               description={careersAction.description}
               icon="work"
-              qualifier={careersAction.qualifier}
               title={careersAction.title}
             />
             <ServiceCard
@@ -244,7 +236,6 @@ export function ServicesRoute() {
               ctaTo="/contact"
               description={contactAction.description}
               icon="contact"
-              qualifier={contactAction.qualifier}
               title={contactAction.title}
             />
           </div>

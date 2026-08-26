@@ -1,7 +1,6 @@
 import { classNames } from '@shared/ui/class-names';
 import { Icon } from '@shared/ui/Icon/Icon';
 import { IconButton } from '@shared/ui/IconButton/IconButton';
-import { useId } from 'react';
 
 export type JobSearchFieldProps = {
   className?: string;
@@ -15,7 +14,7 @@ export type JobSearchFieldProps = {
 };
 
 /**
- * Labeled careers search with clear action (M-016).
+ * Careers search with an accessible name and clear action (M-016).
  * Query values must stay non-PII allowlisted filters only.
  */
 export function JobSearchField({
@@ -28,8 +27,6 @@ export function JobSearchField({
   placeholder,
   value,
 }: JobSearchFieldProps) {
-  const id = useId();
-
   return (
     <form
       className={classNames('job-search', className)}
@@ -39,14 +36,11 @@ export function JobSearchField({
       }}
       role="search"
     >
-      <label className="m3-field__label" htmlFor={id}>
-        {label}
-      </label>
       <div className="job-search__control m3-field__control-wrap">
         <Icon className="job-search__icon" decorative name="search" />
         <input
+          aria-label={label}
           className="m3-field__control job-search__input"
-          id={id}
           onChange={(event) => {
             onChange(event.target.value);
           }}

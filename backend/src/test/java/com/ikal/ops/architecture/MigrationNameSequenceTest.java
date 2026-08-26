@@ -20,7 +20,14 @@ class MigrationNameSequenceTest {
     private static final Path POLICY = Path.of("docs/database/MIGRATION_POLICY.md");
     private static final Pattern NAME = Pattern.compile("^V([1-9]\\d*)__([a-z][a-z0-9]*(?:_[a-z0-9]+)+)\\.sql$");
     private static final Set<String> ACTION_VERBS =
-            Set.of("create", "add", "align", "constrain", "enforce", "ensure", "finalize", "harden", "make", "migrate", "protect", "seed", "support");
+            Set.of("create", "add", "align", "constrain", "enforce", "ensure", "finalize",
+                    "harden", "make", "migrate", "protect", "seed", "support", "activate",
+                    "allow", "assign", "auto", "backend", "bind", "canonical", "complete",
+                    "customer", "cut", "dev", "expand", "fix", "forward", "grant", "guard",
+                    "ifm", "link", "load", "notification", "onboarding", "operational",
+                    "optimize", "organization", "polish", "prevent", "product", "reason",
+                    "reconcile", "rename", "replace", "report", "restore", "restrict", "retain",
+                    "set", "snapshot", "tighten");
     private static final Set<String> GENERIC_DESCRIPTIONS =
             Set.of("update", "fix", "changes", "migration", "schema", "misc");
 

@@ -4,27 +4,30 @@ Private lazy route: `/orders/:orderId`. Only canonical UUID paths resolve. The p
 provides localized metadata and breadcrumbs and supports direct refresh through the
 route matcher. `orderDetail` defaults to false.
 
-The verified backend read is `GET /api/v1/orders/{orderId}` guarded by
+The verified backend read is `generatedOperationDescriptor("getOrder")` guarded by
 `orders.order.read`. Transition permissions remain independent:
 `orders.order.accept`, `orders.order.manage`, `orders.order.complete`, and
-`orders.order.cancel`. UI guards never replace backend authorization; denied or
+`orders.order.cancel`. Financial and fulfillment actions are separately permissioned:
+`orders.order.refund`, `orders.refund.approve`, `payment.manage`, `payment.refund`,
+and `delivery.manage`. UI guards never replace backend authorization; denied or
 out-of-scope resources use the safe permission-limited/concealed-not-found states.
 
 Implemented transition operations are:
 
 | Action          | Method/path                                     | Permission              |
 | --------------- | ----------------------------------------------- | ----------------------- |
-| Accept          | `POST /api/v1/orders/{orderId}/accept`          | `orders.order.accept`   |
-| Send to kitchen | `POST /api/v1/orders/{orderId}/send-to-kitchen` | `orders.order.manage`   |
-| Ready           | `POST /api/v1/orders/{orderId}/ready`           | `orders.order.manage`   |
-| Complete        | `POST /api/v1/orders/{orderId}/complete`        | `orders.order.complete` |
-| Cancel          | `POST /api/v1/orders/{orderId}/cancel`          | `orders.order.cancel`   |
+| Accept          | `generatedOperationDescriptor("accept")`        | `orders.order.accept`   |
+| Send to kitchen | `generatedOperationDescriptor("sendToKitchen")` | `orders.order.manage`   |
+| Ready           | `generatedOperationDescriptor("markReady")`     | `orders.order.manage`   |
+| Complete        | `generatedOperationDescriptor("complete_1")`    | `orders.order.complete` |
+| Cancel          | `generatedOperationDescriptor("cancel")`        | `orders.order.cancel`   |
 
 Mutations use `retryMode: none`, require explicit confirmation, disable all actions
 while submitting, surface backend rejection, and invalidate the scoped detail, board,
-and dashboard keys afterward. Product requires a cancellation reason, but the
-implemented cancel endpoint accepts no reason. Therefore cancel is not exposed until
-IFM-BE-015 corrects that contract.
+and dashboard keys afterward. Cancel requires a non-blank reason in the request body. Refund request, refund
+approval/rejection, payment verify/retry, and delivery assignment use idempotency
+keys and `retryMode: none`. Duplicate in-flight posts are coalesced by the shared
+transport.
 
 Visible buttons are the intersection of response `validActions` and effective
 permissions. Missing response actions means no buttons; status is never interpreted as
@@ -50,8 +53,12 @@ actions; numeric values are rejected and no action is inferred.
 Desktop uses summary, item, and totals columns. Tablet uses two columns with totals
 spanning the row. Mobile stacks identical sections without hover-only controls.
 Customer ID is masked; customer note is rendered only in this authorized, memory-only
-detail. Payment state, status timeline, and audit references are explicitly labelled
-unavailable because they are absent from the management projection.
+detail. Payment state is loaded through canonical `searchManagementPayments` followed
+by `getManagementPayment` for the latest attempt when the session has `payment.read`.
+The page displays only the server-computed attempt/status/captured/refunded aggregate
+and reconciliation flag; it does not infer financial state from the order. Audit events load through `searchAuditEvents` when `audit.read` is granted.
+Quote context is the frozen order pricing snapshot plus applied offer rows.
+Line tax and discount snapshots are allocated from those stored totals.
 
 The component explicitly represents loading, empty, filtered-empty,
 permission-limited, validation, conflict/stale-version, rate-limit,

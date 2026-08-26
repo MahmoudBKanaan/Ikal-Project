@@ -1,5 +1,15 @@
 # IFM Project Board
 
+> **HISTORICAL (post-MVP / BLOCKED-as-out-of-scope rows) — not current implementation scope.**
+>
+> Rows that treat a v3.1 capability as post-MVP, quarantined, or out of IFM record the
+> pre-v3.1 split. Knowledge Base **v3.1** is the sole implementation scope. See
+> [repository KB authority](../../../docs/governance/KB_AUTHORITY.md) and
+> [ADR-049](../decisions/ADR-049-adopt-kb-v3-1.md).
+>
+> Board IDs and evidence links remain traceability. A historical post-MVP label is not
+> a license to skip the corresponding v3.1 screen.
+
 ## Board rules
 
 - Task IDs are immutable and remain traceable in branches, commits, pull requests,

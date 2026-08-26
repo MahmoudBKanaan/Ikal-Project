@@ -53,18 +53,18 @@ class ContactMessageManagementControllerTest {
         UUID id = UUID.randomUUID();
         Instant submittedAt = Instant.parse("2026-07-15T08:00:00Z");
         when(messages.search(ContactMessageStatus.NEW, "Ahmed", actor)).thenReturn(List.of(
-                new ManagementContactMessageSummary(id, "Ahmed", "+966501234567",
-                        "ahmed@example.com", "Help", "أحتاج إلى المساعدة", "/contact",
-                        null, ContactMessageStatus.NEW, submittedAt, submittedAt)));
+                new ManagementContactMessageSummary(id, "/contact", null, ContactMessageStatus.NEW,
+                        submittedAt)));
 
         mockMvc.perform(get("/api/v1/content/contact-messages")
                         .param("status", "NEW").param("query", "Ahmed"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data[0].id").value(id.toString()))
-                .andExpect(jsonPath("$.data[0].senderName").value("Ahmed"))
-                .andExpect(jsonPath("$.data[0].senderEmail").value("ahmed@example.com"))
-                .andExpect(jsonPath("$.data[0].messageBody").value("أحتاج إلى المساعدة"))
-                .andExpect(jsonPath("$.data[0].status").value("NEW"));
+                .andExpect(jsonPath("$.data[0].sourcePage").value("/contact"))
+                .andExpect(jsonPath("$.data[0].status").value("NEW"))
+                .andExpect(jsonPath("$.data[0].senderName").doesNotExist())
+                .andExpect(jsonPath("$.data[0].senderEmail").doesNotExist())
+                .andExpect(jsonPath("$.data[0].messageBody").doesNotExist());
         verify(messages).search(ContactMessageStatus.NEW, "Ahmed", actor);
     }
 
@@ -81,7 +81,7 @@ class ContactMessageManagementControllerTest {
     @Test
     void endpointRequiresDedicatedContactMessageReadAuthority() throws Exception {
         Method search = ContactMessageManagementController.class.getMethod(
-                "search", CurrentUser.class, ContactMessageStatus.class, String.class);
+                "searchContactMessages", CurrentUser.class, ContactMessageStatus.class, String.class);
 
         PreAuthorize authorization = search.getAnnotation(PreAuthorize.class);
         assertThat(authorization).isNotNull();

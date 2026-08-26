@@ -7,6 +7,7 @@ import com.ikal.ops.order.domain.OrderStatus;
 import com.ikal.ops.order.domain.OrderStatusHistory;
 import com.ikal.ops.order.repository.OrderRepository;
 import com.ikal.ops.order.repository.OrderStatusHistoryRepository;
+import com.ikal.ops.order.service.OfferRedemptionLifecycleService;
 import com.ikal.ops.payment.command.ApprovePaymentRefundCommand;
 import com.ikal.ops.payment.domain.Payment;
 import com.ikal.ops.payment.domain.PaymentStatus;
@@ -27,7 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class DefaultPaymentRefundApprovalService implements PaymentRefundApprovalService {
-    private static final String REFUND_APPROVE = "orders.refund.approve";
+    private static final String REFUND_APPROVE = "payment.manage";
 
     private final PaymentRepository paymentRepository;
     private final OrderRepository orderRepository;
@@ -35,27 +36,47 @@ public class DefaultPaymentRefundApprovalService implements PaymentRefundApprova
     private final PaymentProviderRegistry providerRegistry;
     private final PermissionService permissionService;
     private final AuditService auditService;
+    private final OfferRedemptionLifecycleService offerRedemptions;
     private final Clock clock;
 
     @org.springframework.beans.factory.annotation.Autowired
     public DefaultPaymentRefundApprovalService(PaymentRepository paymentRepository,
             OrderRepository orderRepository, OrderStatusHistoryRepository historyRepository,
             PaymentProviderRegistry providerRegistry, PermissionService permissionService,
+            AuditService auditService, OfferRedemptionLifecycleService offerRedemptions) {
+        this(paymentRepository, orderRepository, historyRepository, providerRegistry,
+                permissionService, auditService, offerRedemptions, Clock.systemUTC());
+    }
+
+    public DefaultPaymentRefundApprovalService(PaymentRepository paymentRepository,
+            OrderRepository orderRepository, OrderStatusHistoryRepository historyRepository,
+            PaymentProviderRegistry providerRegistry, PermissionService permissionService,
             AuditService auditService) {
         this(paymentRepository, orderRepository, historyRepository, providerRegistry,
-                permissionService, auditService, Clock.systemUTC());
+                permissionService, auditService, OfferRedemptionLifecycleService.NONE,
+                Clock.systemUTC());
     }
 
     DefaultPaymentRefundApprovalService(PaymentRepository paymentRepository,
             OrderRepository orderRepository, OrderStatusHistoryRepository historyRepository,
             PaymentProviderRegistry providerRegistry, PermissionService permissionService,
             AuditService auditService, Clock clock) {
+        this(paymentRepository, orderRepository, historyRepository, providerRegistry,
+                permissionService, auditService, OfferRedemptionLifecycleService.NONE, clock);
+    }
+
+    DefaultPaymentRefundApprovalService(PaymentRepository paymentRepository,
+            OrderRepository orderRepository, OrderStatusHistoryRepository historyRepository,
+            PaymentProviderRegistry providerRegistry, PermissionService permissionService,
+            AuditService auditService, OfferRedemptionLifecycleService offerRedemptions,
+            Clock clock) {
         this.paymentRepository = Objects.requireNonNull(paymentRepository);
         this.orderRepository = Objects.requireNonNull(orderRepository);
         this.historyRepository = Objects.requireNonNull(historyRepository);
         this.providerRegistry = Objects.requireNonNull(providerRegistry);
         this.permissionService = Objects.requireNonNull(permissionService);
         this.auditService = Objects.requireNonNull(auditService);
+        this.offerRedemptions = Objects.requireNonNull(offerRedemptions);
         this.clock = Objects.requireNonNull(clock);
     }
 
@@ -123,6 +144,7 @@ public class DefaultPaymentRefundApprovalService implements PaymentRefundApprova
             order.markRefunded();
             order.markUpdated(user.userId());
             orderRepository.save(order);
+            offerRedemptions.reverseForOrder(order.getId());
             historyRepository.save(new OrderStatusHistory(order.getId(),
                     OrderStatus.REFUND_REQUESTED, OrderStatus.REFUNDED,
                     user.userId(), "Approved payment refund", changedAt));

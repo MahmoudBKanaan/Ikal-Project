@@ -282,7 +282,8 @@ Useful local endpoints are:
 - Liveness: `http://localhost:8080/actuator/health/liveness`
 - Readiness: `http://localhost:8080/actuator/health/readiness`
 - Swagger UI: `http://localhost:8080/swagger-ui.html`
-- OpenAPI JSON: `http://localhost:8080/api-docs`
+- OpenAPI JSON: `http://localhost:8080/api-docs` (authenticated except the public group)
+- Checked-in exact contract: `contracts/openapi/ikal-api.yaml` (Springdoc group `ikal-api-v1`, SHA-256 in `ikal-api.meta.json`). Regenerate with `node scripts/contracts/export-ikal-openapi.mjs`.
 
 Public endpoints may be anonymous, but customer and management endpoints require a JWT
 from the configured issuer with the required audience, permissions, and scopes.

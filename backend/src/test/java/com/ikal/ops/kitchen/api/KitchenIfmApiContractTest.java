@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ikal.ops.kitchen.dto.BrandKitchenResponse;
 import com.ikal.ops.kitchen.dto.KitchenResponse;
+import com.ikal.ops.kitchen.dto.KitchenSummary;
 import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -35,9 +36,10 @@ class KitchenIfmApiContractTest {
 
     @Test
     void ifmKitchenProjectionContainsBilingualOperationalFields() {
-        assertThat(Arrays.stream(KitchenResponse.class.getRecordComponents())
+        assertThat(Arrays.stream(KitchenSummary.class.getRecordComponents())
                 .map(component -> component.getName()))
-                .contains("id", "ikalCompanyId", "outletId", "nameEn", "nameAr",
+                .contains("id", "ikalCompanyId", "outletId", "brandId",
+                        "brandNameEn", "brandNameAr", "city", "nameEn", "nameAr",
                         "kitchenType", "capacityLevel", "status");
         assertThat(Arrays.stream(BrandKitchenResponse.class.getRecordComponents())
                 .map(component -> component.getName()))

@@ -1,5 +1,9 @@
 import { apiRequest } from "@shared/api/client/request";
 import type { ApiLocale } from "@shared/api/contracts/api-response";
+import {
+  generatedOperationPath,
+  type GeneratedSchema,
+} from "@shared/api/adapters/generated-operations";
 import type { CurrentScope } from "@shared/scope/current-scope";
 import type { DashboardProjectionViewModel } from "./dashboard-model";
 import { parseUtcInstant } from "@shared/api/adapters/date-time";
@@ -14,11 +18,12 @@ export async function loadDashboard(
   if (scope.brand) parameters.set("brandId", scope.brand.id);
   if (scope.outlet) parameters.set("outletId", scope.outlet.id);
   if (scope.kitchen) parameters.set("kitchenId", scope.kitchen.id);
-  const query = parameters.toString();
   return (
     await apiRequest({
       operationKey: "dashboard.get",
-      path: `/api/v1/dashboard${query === "" ? "" : `?${query}`}`,
+      path: generatedOperationPath("getManagementDashboard", {
+        query: parameters,
+      }),
       locale,
       parseData: adaptDashboard,
       retryMode: "safe-read",
@@ -27,8 +32,11 @@ export async function loadDashboard(
   ).data;
 }
 
-function adaptDashboard(value: unknown): DashboardProjectionViewModel {
-  const record = asRecord(value, "dashboard");
+type DashboardContract = GeneratedSchema<"DashboardResponse">;
+
+export function adaptDashboard(value: unknown): DashboardProjectionViewModel {
+  const contract = value as DashboardContract;
+  const record = asRecord(contract, "dashboard");
   const stagesValue = record["orderStages"];
   const stages =
     stagesValue === null
@@ -43,6 +51,11 @@ function adaptDashboard(value: unknown): DashboardProjectionViewModel {
   if (!Array.isArray(quickActions)) {
     throw new TypeError("dashboard.quickActions must be an array");
   }
+  const financeValue = record["finance"];
+  const finance =
+    financeValue == null
+      ? null
+      : adaptFinance(asRecord(financeValue, "dashboard.finance"));
   return Object.freeze({
     state: "success",
     generatedAt: parseUtcInstant(record["generatedAt"]),
@@ -57,6 +70,8 @@ function adaptDashboard(value: unknown): DashboardProjectionViewModel {
     unresolvedComplaints: optionalNumber(record["unresolvedComplaints"]),
     openApplications: optionalNumber(record["openApplications"]),
     pendingHrRequests: optionalNumber(record["pendingHrRequests"]),
+    inventoryItems: optionalNumber(record["inventoryItems"]),
+    finance,
     securityAlerts: optionalNumber(record["unresolvedSecurityAlerts"]),
     quickActions: Object.freeze(
       quickActions.map((item) => {
@@ -65,9 +80,26 @@ function adaptDashboard(value: unknown): DashboardProjectionViewModel {
           action["code"],
           "dashboard.quickAction.code",
         );
-        return Object.freeze({ code, label: code, enabled: true });
+        const route =
+          typeof action["route"] === "string" ? action["route"] : "";
+        return Object.freeze({
+          code,
+          label: code,
+          enabled: true,
+          ...(route.startsWith("/") ? { href: route } : {}),
+        });
       }),
     ),
+  }) satisfies DashboardProjectionViewModel & {
+    readonly state: "success";
+  };
+}
+
+function adaptFinance(record: Record<string, unknown>) {
+  return Object.freeze({
+    purchaseOrders: optionalNumber(record["purchaseOrders"]),
+    payrollRuns: optionalNumber(record["payrollRuns"]),
+    unpostedJournals: optionalNumber(record["unpostedJournals"]),
   });
 }
 
@@ -88,5 +120,5 @@ function requiredNumber(value: unknown, name: string): number {
   return value;
 }
 function optionalNumber(value: unknown): number | null {
-  return value === null ? null : requiredNumber(value, "dashboard count");
+  return value == null ? null : requiredNumber(value, "dashboard count");
 }

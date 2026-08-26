@@ -1,5 +1,6 @@
 /**
- * Platform-order ingestion: restricted raw payload capture and idempotent external-order
- * processing keyed by sales channel, integration account, and external order id (SKB 29.2).
+ * Platform-order ingestion and restricted operations. Every provider event is retained by
+ * provider event identity. External-order duplicates and out-of-order sequences remain visible
+ * but cannot create orders; valid failures may be explicitly reprocessed with idempotency.
  */
 package com.ikal.ops.platformorder;

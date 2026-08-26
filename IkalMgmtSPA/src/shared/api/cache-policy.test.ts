@@ -37,6 +37,23 @@ describe("cache and mutation policy", () => {
       persistence: "forbidden",
     });
     expect(isSensitiveDomain("signed-urls")).toBe(true);
+    for (const domain of [
+      "pii",
+      "hr",
+      "payroll",
+      "complaints",
+      "applicants",
+      "audit",
+      "security",
+      "signed-urls",
+    ] as const) {
+      expect(cachePolicyFor(domain)).toMatchObject({
+        staleTime: 0,
+        gcTime: 0,
+        retry: false,
+        persistence: "forbidden",
+      });
+    }
   });
 
   it("clears sensitive and scope-specific data on permission refresh", async () => {
@@ -59,6 +76,29 @@ describe("cache and mutation policy", () => {
     await evictForSecurityEvent("route-exit");
     expect(queryClient.getQueryCache().getAll()).toHaveLength(0);
   });
+
+  it.each(["route-exit", "logout", "scope-change"] as const)(
+    "cancels and evicts employee detail on %s",
+    async (event) => {
+      const queryKey = [
+        "hr",
+        "employee-detail",
+        "company",
+        "legal-entity",
+        "brand",
+        "outlet",
+        "kitchen",
+        "employee",
+        "session-permission-signature",
+      ];
+      queryClient.setQueryData(queryKey, { private: true });
+
+      await evictForSecurityEvent(event);
+
+      expect(queryClient.getQueryData(queryKey)).toBeUndefined();
+      expect(queryClient.getQueryCache().getAll()).toHaveLength(0);
+    },
+  );
 
   it("blocks offline mutations and reverts only approved optimistic updates", async () => {
     expect(() => {

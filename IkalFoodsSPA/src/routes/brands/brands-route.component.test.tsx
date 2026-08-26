@@ -41,9 +41,18 @@ const fiveBrands: PublicBrandResponse[] = [
   },
 ];
 
-const successResult = (
-  data: PublicBrandResponse[],
-): PublicApiResult<PublicBrandResponse[]> => ({
+const portfolioBrands: PublicBrandResponse[] = [
+  { brandCode: 'SHHALA', displayName: "SH'Hala", imageUrl: '/catalog/v1/brands/shhala.webp' },
+  { brandCode: 'SHABAB', displayName: 'SHabab', imageUrl: '/catalog/v1/brands/shabab.webp' },
+  {
+    brandCode: 'CHEESYPAL',
+    displayName: 'CheesyPal',
+    imageUrl: '/catalog/v1/brands/cheesypal.webp',
+  },
+  { brandCode: 'LUQMA', displayName: 'Luqma', imageUrl: '/catalog/v1/brands/luqma.webp' },
+];
+
+const successResult = (data: PublicBrandResponse[]): PublicApiResult<PublicBrandResponse[]> => ({
   ok: true,
   data,
   meta: {
@@ -62,11 +71,13 @@ const brandsState = vi.hoisted(() => ({
   isPending: false,
   refetch: vi.fn(),
   search: { type: undefined as string | undefined, positioning: undefined as string | undefined },
-  navigate: vi.fn((opts: { search?: { type?: string; positioning?: string }; replace?: boolean }) => {
-    brandsState.search = opts.search
-      ? { type: opts.search.type, positioning: opts.search.positioning }
-      : { type: undefined, positioning: undefined };
-  }),
+  navigate: vi.fn(
+    (opts: { search?: { type?: string; positioning?: string }; replace?: boolean }) => {
+      brandsState.search = opts.search
+        ? { type: opts.search.type, positioning: opts.search.positioning }
+        : { type: undefined, positioning: undefined };
+    },
+  ),
 }));
 
 vi.mock('@entities/brand/use-public-brands', () => ({
@@ -142,29 +153,30 @@ describe('BrandsRoute P-001–P-015', () => {
   it('P-004: brand detail destinations are accessible links', () => {
     renderBrands();
     const destinations = screen.getAllByTestId('brand-card-destinations');
-    expect(destinations[0]?.querySelector('[data-destination-kind="brand-detail"]')).toHaveAttribute(
-      'href',
-      '/brands/one',
-    );
+    expect(
+      destinations[0]?.querySelector('[data-destination-kind="brand-detail"]'),
+    ).toHaveAttribute('href', '/brands/one');
   });
 
-  it('P-005/P-014: filter chips write URL search state', async () => {
-    const user = userEvent.setup();
+  it('renders the complete portfolio without a filter card', () => {
     renderBrands();
-    expect(screen.getByTestId('brands-filters')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /drive through cafe/i }));
-    expect(brandsState.navigate).toHaveBeenCalled();
-    const lastCall = brandsState.navigate.mock.calls.at(-1)?.[0] as {
-      search?: { type?: string };
-    };
-    expect(lastCall.search?.type).toBe('DRIVE_THROUGH_CAFE');
+    expect(screen.queryByTestId('brands-filters')).not.toBeInTheDocument();
+    expect(screen.getByTestId('brands-grid')).toHaveAttribute('data-brand-count', '5');
+    expect(document.querySelector('[data-state-preserved="scroll"]')).toBeInTheDocument();
   });
 
-  it('P-014: applying search filters reduces the grid', () => {
-    brandsState.search = { type: 'DRIVE_THROUGH_CAFE', positioning: undefined };
+  it('renders the approved image for each current portfolio brand', () => {
+    brandsState.result = successResult(portfolioBrands);
     renderBrands();
-    expect(screen.getByTestId('brands-grid')).toHaveAttribute('data-brand-count', '2');
-    expect(document.querySelector('[data-state-preserved="search-and-scroll"]')).toBeInTheDocument();
+
+    for (const brand of portfolioBrands) {
+      const card = document.querySelector(`[data-brand-code="${brand.brandCode}"]`);
+      expect(card).not.toBeNull();
+      expect(card?.querySelector('img')?.getAttribute('src')).toMatch(/\.webp$/u);
+    }
+
+    const lugmaImage = document.querySelector('[data-brand-code="LUQMA"] img');
+    expect(lugmaImage).toHaveAttribute('src', '/catalog/v1/brands/luqma.webp');
   });
 
   it('P-006: zero brands empty state with contact CTA', () => {
@@ -205,7 +217,9 @@ describe('BrandsRoute P-001–P-015', () => {
 
   it('P-008: revalidation with shorter list removes deactivated brand', () => {
     const { rerender } = render(
-      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      >
         <BrandsRoute />
       </QueryClientProvider>,
     );
@@ -213,7 +227,9 @@ describe('BrandsRoute P-001–P-015', () => {
 
     brandsState.result = successResult(fiveBrands.filter((brand) => brand.brandCode !== 'five'));
     rerender(
-      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      >
         <BrandsRoute />
       </QueryClientProvider>,
     );

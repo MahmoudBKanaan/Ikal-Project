@@ -21,7 +21,8 @@ class MenuIfmApiContractTest {
 
     @Test
     void exposesCompleteSkbIfmMenuAndMenuItemRouteSurface() {
-        assertBase(MenuManagementController.class, "/api/v1/menu");
+        assertBase(MenuManagementController.class, "/api/v1/menus");
+        assertBase(MenuCategoryManagementController.class, "/api/v1/menus/{id}/categories");
         assertBase(MenuItemAdminController.class, "/api/v1/menu/items");
         assertBase(MenuItemPricingController.class, "/api/v1/menu/items");
         assertBase(MenuItemAvailabilityController.class, "/api/v1/menu/items");
@@ -30,23 +31,39 @@ class MenuIfmApiContractTest {
         assertRoute(MenuManagementController.class, "createMenu", PostMapping.class, "", "menu.manage");
         assertRoute(MenuManagementController.class, "getMenu", GetMapping.class, "/{id}", "menu.read");
         assertRoute(MenuManagementController.class, "updateMenu", PatchMapping.class, "/{id}", "menu.manage");
-        assertRoute(MenuManagementController.class, "searchItems", GetMapping.class, "/items", "menu.read");
-        assertRoute(MenuManagementController.class, "createItem", PostMapping.class, "/items", "menu.manage");
-        assertRoute(MenuManagementController.class, "getItem", GetMapping.class, "/items/{id}", "menu.read");
-        assertRoute(MenuManagementController.class, "updateItem", PatchMapping.class, "/items/{id}", "menu.manage");
-        assertRoute(MenuManagementController.class, "activateItem", PostMapping.class, "/items/{id}/activate", "menu.manage");
+        assertRoute(MenuCategoryManagementController.class, "searchMenuCategories", GetMapping.class, "", "menu.read");
+        assertRoute(MenuCategoryManagementController.class, "createMenuCategory", PostMapping.class, "", "menu.manage");
+        assertRoute(MenuCategoryManagementController.class, "getMenuCategory", GetMapping.class, "/{categoryId}", "menu.read");
+        assertRoute(MenuCategoryManagementController.class, "updateMenuCategory", PatchMapping.class, "/{categoryId}", "menu.manage");
+        assertRoute(MenuCategoryManagementController.class, "reorderMenuCategories", PostMapping.class, "/reorder", "menu.manage");
+        assertRoute(MenuCategoryManagementController.class, "activateMenuCategory", PostMapping.class, "/{categoryId}/activate", "menu.manage");
+        assertRoute(MenuCategoryManagementController.class, "deactivateMenuCategory", PostMapping.class, "/{categoryId}/deactivate", "menu.manage");
+        assertRoute(MenuItemAdminController.class, "searchItems", GetMapping.class, "", "menu.read");
+        assertRoute(MenuItemAdminController.class, "createItem", PostMapping.class, "", "menu.manage");
+        assertRoute(MenuItemAdminController.class, "getItem", GetMapping.class, "/{id}", "menu.read");
+        assertRoute(MenuItemAdminController.class, "previewMenuItem", GetMapping.class, "/{id}/preview", "menu.manage");
+        assertRoute(MenuItemAdminController.class, "updateItem", PatchMapping.class, "/{id}", "menu.manage");
+        assertRoute(MenuItemAdminController.class, "activateItem", PostMapping.class, "/{id}/activate", "menu.manage");
         assertRoute(MenuItemAdminController.class, "markInactive", PostMapping.class, "/{id}/deactivate", "menu.manage");
-        assertRoute(MenuItemPricingController.class, "createPrice", PostMapping.class, "/{id}/prices", "menu.manage");
-        assertRoute(MenuItemAvailabilityController.class, "setAvailability", PostMapping.class, "/{id}/availability", "menu.manage");
+        assertRoute(MenuItemPricingController.class, "createPrice", PostMapping.class, "/{id}/prices", "menu.price.manage");
+        assertRoute(MenuItemPricingController.class, "listPrices", GetMapping.class, "/{id}/prices", "menu.price.manage");
+        assertRoute(MenuItemPricingController.class, "listPriceHistory", GetMapping.class, "/{id}/prices/history", "menu.price.manage");
+        assertRoute(MenuItemPricingController.class, "getPriceContext", GetMapping.class, "/{id}/prices/context", "menu.price.manage");
+        assertRoute(MenuItemPricingController.class, "effectivePrice", GetMapping.class, "/{id}/prices/effective", "menu.price.manage");
+        assertRoute(MenuItemPricingController.class, "getPrice", GetMapping.class, "/prices/{priceId}", "menu.price.manage");
+        assertRoute(MenuItemPricingController.class, "updatePrice", PatchMapping.class, "/prices/{priceId}", "menu.price.manage");
+        assertRoute(MenuItemPricingController.class, "deactivatePrice", PostMapping.class, "/prices/{priceId}/deactivate", "menu.price.manage");
+        assertRoute(MenuItemAvailabilityController.class, "setAvailability", PostMapping.class, "/{id}/availability", "menu.availability.manage");
     }
 
     @Test
     void ifmMenuProjectionsContainBilingualOperationalFields() {
-        assertThat(componentNames(MenuResponse.class)).contains("id", "brandId", "nameEn", "nameAr", "status");
+        assertThat(componentNames(MenuResponse.class))
+                .contains("id", "brandId", "nameEn", "nameAr", "status", "version");
         assertThat(componentNames(MenuItemResponse.class))
                 .contains("id", "brandId", "menuId", "menuCategoryId",
                         "displayNameEn", "displayNameAr", "descriptionEn", "descriptionAr",
-                        "status");
+                        "productVariantId", "status", "version");
     }
 
     @Test
@@ -55,8 +72,8 @@ class MenuIfmApiContractTest {
         String itemService = source("menu/service/DefaultMenuItemManagementService.java");
         String listBoundary = source("common/api/ManagementListPaginationAdvice.java");
 
-        assertThat(menuService).contains("RequiredScope.brand", "permissionService.require");
-        assertThat(itemService).contains("RequiredScope.brand", "permissions.require");
+        assertThat(menuService).contains("ScopeType.BRAND", "requireVersion");
+        assertThat(itemService).contains("ScopeType.BRAND", "validateImage", "requireVersion");
         assertThat(listBoundary).contains("PaginationRequest.of", "SAFE_SORTS", "SAFE_FILTERS");
     }
 

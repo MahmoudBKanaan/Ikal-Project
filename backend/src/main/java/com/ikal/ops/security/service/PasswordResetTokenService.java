@@ -3,6 +3,7 @@ package com.ikal.ops.security.service;
 import com.ikal.ops.security.domain.PasswordResetToken;
 import com.ikal.ops.security.domain.PasswordResetTokenStatus;
 import com.ikal.ops.security.repository.PasswordResetTokenRepository;
+import com.ikal.ops.security.exception.PasswordResetException;
 import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
@@ -39,7 +40,14 @@ public class PasswordResetTokenService {
     @Transactional
     public PasswordResetToken consume(String rawToken, Instant usedAt) {
         PasswordResetToken token = repository.findLockedByTokenHash(hashService.hash(rawToken))
-                .orElseThrow(() -> new IllegalArgumentException("Password reset token is not registered"));
+                .orElseThrow(PasswordResetException::invalidOrExpired);
+        if (token.getStatus() == PasswordResetTokenStatus.USED) {
+            throw PasswordResetException.alreadyUsed();
+        }
+        if (!token.isUsableAt(usedAt)) {
+            token.expire(usedAt);
+            throw PasswordResetException.invalidOrExpired();
+        }
         token.use(usedAt);
         return repository.save(token);
     }

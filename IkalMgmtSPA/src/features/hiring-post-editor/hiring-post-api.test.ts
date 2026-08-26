@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { HttpTransport } from "@shared/api/client/transport";
+import { generatedOperationPath } from "@shared/api/adapters/generated-operations";
 import { HiringPostClient } from "./api";
 import {
   hiringPostLifecyclePolicy,
@@ -37,7 +38,7 @@ describe("Hiring Post API and safety", () => {
     await client.update("job/id", input);
     expect(request.mock.calls[0]?.[0]).toEqual(
       expect.objectContaining({
-        path: "/api/v1/recruitment/jobs",
+        path: generatedOperationPath("createRecruitmentJob"),
         method: "POST",
         body: JSON.stringify(input),
         retryMode: "none",
@@ -45,7 +46,9 @@ describe("Hiring Post API and safety", () => {
     );
     expect(request.mock.calls[1]?.[0]).toEqual(
       expect.objectContaining({
-        path: "/api/v1/recruitment/jobs/job%2Fid",
+        path: generatedOperationPath("updateRecruitmentJob", {
+          path: { id: "job/id" },
+        }),
         method: "PATCH",
         retryMode: "none",
       }),
@@ -71,16 +74,17 @@ describe("Hiring Post API and safety", () => {
   it("records server-owned lifecycle and protected-preview boundaries", () => {
     expect(hiringPostLifecyclePolicy).toMatchObject({
       createStatus: "server-owned-DRAFT",
-      updateLifecycleFields: "unsupported-content-only-request",
-      publish: "unsupported-no-explicit-endpoint",
-      close: "unsupported-no-explicit-endpoint",
-      closeActiveApplicationWarning: "blocked-no-applicant-count-or-preview",
+      updateLifecycleFields: "content-scope-dates-questions-with-version",
+      publish: "dedicated-versioned-endpoint",
+      close: "dedicated-versioned-endpoint",
+      archive: "dedicated-versioned-endpoint",
+      closeActiveApplicationWarning: "confirmed-explicit-lifecycle-transition",
     });
     expect(hiringPostPreviewPolicy).toEqual({
-      draftSource: "current-management-form-only",
+      draftSource: "protected-server-public-projection",
       anonymousDraftRequest: false,
       publicEndpoint: "published-only",
-      managementProtectedPreviewEndpoint: "absent",
+      managementProtectedPreviewEndpoint: "present",
       previewLabel: "management-preview-not-public",
       mobileAndDesktopEquivalent: true,
     });

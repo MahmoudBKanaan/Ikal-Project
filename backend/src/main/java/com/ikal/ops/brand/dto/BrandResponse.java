@@ -24,7 +24,8 @@ public record BrandResponse(
         BrandPositioning positioning,
         String descriptionEn,
         String descriptionAr,
-        BrandStatus status
+        BrandStatus status,
+        Long version
 ) {
 
     public static BrandResponse from(Brand brand) {
@@ -39,6 +40,7 @@ public record BrandResponse(
                 brand.getPositioning(),
                 brand.getDescriptionEn(),
                 brand.getDescriptionAr(),
-                brand.getStatus());
+                brand.getStatus(),
+                brand.getVersion());
     }
 }

@@ -5,14 +5,14 @@ describe("createEnvironment", () => {
     const result = createEnvironment({
       apiBaseUrl: "https://api.example.test",
       appEnvironment: "staging",
-      authMode: "disabled",
+      authMode: "oidc",
       dataSource: "backend",
       releaseId: "release-1",
     });
 
     expect(result.apiBaseUrl.href).toBe("https://api.example.test/");
     expect(result.appEnvironment).toBe("staging");
-    expect(result.authMode).toBe("disabled");
+    expect(result.authMode).toBe("oidc");
     expect(result.dataSource).toBe("backend");
     expect(result.releaseId).toBe("release-1");
     expect(Object.isFrozen(result)).toBe(true);
@@ -23,7 +23,7 @@ describe("createEnvironment", () => {
       createEnvironment({
         apiBaseUrl: " ",
         appEnvironment: "local",
-        authMode: "local-cookie",
+        authMode: "test-adapter",
         dataSource: "backend",
         releaseId: "test",
       }),
@@ -35,7 +35,7 @@ describe("createEnvironment", () => {
       createEnvironment({
         apiBaseUrl: "https://api.example.test",
         appEnvironment: "preview",
-        authMode: "disabled",
+        authMode: "oidc",
         dataSource: "backend",
         releaseId: "test",
       }),
@@ -47,38 +47,59 @@ describe("createEnvironment", () => {
       createEnvironment({
         apiBaseUrl: "/api",
         appEnvironment: "local",
-        authMode: "local-cookie",
+        authMode: "test-adapter",
         dataSource: "backend",
         releaseId: "test",
       }),
     ).toThrow("VITE_API_BASE_URL must be an absolute URL");
   });
 
-  it("rejects runtime mock or fixture data sources", () => {
+  it("fails closed for insecure remote API URLs and malformed releases", () => {
     expect(() =>
       createEnvironment({
-        apiBaseUrl: "http://localhost:8080",
-        appEnvironment: "development",
-        authMode: "local-cookie",
-        dataSource: "mock",
-        releaseId: "test",
+        apiBaseUrl: "http://api.example.test",
+        appEnvironment: "production",
+        authMode: "oidc",
+        dataSource: "backend",
+        releaseId: "release-1",
       }),
-    ).toThrow(
-      "VITE_DATA_SOURCE must be backend; runtime mocks and fallback datasets are prohibited",
-    );
-  });
-
-  it("rejects local cookie authentication outside local/development", () => {
+    ).toThrow("must use HTTPS");
     expect(() =>
       createEnvironment({
         apiBaseUrl: "https://api.example.test",
         appEnvironment: "production",
-        authMode: "local-cookie",
+        authMode: "oidc",
+        dataSource: "backend",
+        releaseId: "release id with spaces",
+      }),
+    ).toThrow("VITE_RELEASE_ID is invalid");
+  });
+
+  it("rejects runtime mock or fixture data sources", () => {
+    for (const dataSource of ["mock", "msw", "fixture", "vite", ""]) {
+      expect(() =>
+        createEnvironment({
+          apiBaseUrl: "http://localhost:8080",
+          appEnvironment: "development",
+          authMode: "oidc",
+          dataSource,
+          releaseId: "test",
+        }),
+      ).toThrow(/VITE_DATA_SOURCE/u);
+    }
+  });
+
+  it("restricts the isolated test adapter to local environments", () => {
+    expect(() =>
+      createEnvironment({
+        apiBaseUrl: "https://api.example.test",
+        appEnvironment: "production",
+        authMode: "test-adapter",
         dataSource: "backend",
         releaseId: "test",
       }),
     ).toThrow(
-      "Local cookie authentication is restricted to local/development environments",
+      "The isolated authentication test adapter is restricted to local test environments",
     );
   });
 });

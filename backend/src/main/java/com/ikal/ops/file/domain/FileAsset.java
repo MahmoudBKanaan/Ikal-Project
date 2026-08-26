@@ -38,6 +38,9 @@ public class FileAsset extends IkalScopedEntity {
     @Column(name = "size_bytes", nullable = false)
     private long sizeBytes;
 
+    @Column(name = "sha256", length = 64)
+    private String sha256;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "purpose", nullable = false, length = 50)
     private FilePurpose purpose;
@@ -92,6 +95,42 @@ public class FileAsset extends IkalScopedEntity {
         this.uploadedAt = Instant.now();
         this.scanStatus = FileScanStatus.PENDING;
         this.status = FileStatus.PENDING;
+    }
+
+    /** Marks a server-generated trusted artifact as immediately usable. */
+    public static FileAsset trustedGenerated(
+            UUID ikalCompanyId,
+            UUID legalEntityId,
+            UUID brandId,
+            String originalFilename,
+            String safeDisplayFilename,
+            String storageKey,
+            String contentType,
+            long sizeBytes,
+            FilePurpose purpose,
+            UUID actorId,
+            String sha256) {
+        FileAsset asset = new FileAsset(
+                ikalCompanyId, legalEntityId, brandId, originalFilename, safeDisplayFilename,
+                storageKey, contentType, sizeBytes, purpose, actorId);
+        asset.sha256 = requireSha256(sha256);
+        asset.markClean();
+        return asset;
+    }
+
+    public void assignSha256(String sha256) {
+        this.sha256 = requireSha256(sha256);
+    }
+
+    public String getSha256() {
+        return sha256;
+    }
+
+    private static String requireSha256(String value) {
+        if (value == null || !value.matches("[0-9a-f]{64}")) {
+            throw new IllegalArgumentException("sha256 must be a 64-character hex digest");
+        }
+        return value;
     }
 
     public void markClean() {

@@ -3,10 +3,12 @@ import { useBackendRefresh } from "./use-backend-refresh";
 
 function RefreshProbe({
   intervalMs = 1_000,
+  maximumAttempts = 120,
 }: {
   readonly intervalMs?: number;
+  readonly maximumAttempts?: number;
 }) {
-  const generation = useBackendRefresh(intervalMs);
+  const generation = useBackendRefresh(intervalMs, maximumAttempts);
   return <output aria-label="refresh generation">{generation}</output>;
 }
 
@@ -19,22 +21,21 @@ describe("automatic backend refresh", () => {
     vi.useRealTimers();
   });
 
-  it("refreshes visible screens on a bounded interval", () => {
+  it("refreshes visible screens on a bounded interval", async () => {
     render(<RefreshProbe />);
 
-    act(() => {
-      vi.advanceTimersByTime(3_000);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3_000);
     });
 
     expect(screen.getByLabelText("refresh generation")).toHaveTextContent("3");
   });
 
-  it("refreshes immediately after focus and network restoration", () => {
-    render(<RefreshProbe />);
+  it("stops after the configured maximum attempt count", async () => {
+    render(<RefreshProbe maximumAttempts={2} />);
 
-    act(() => {
-      window.dispatchEvent(new Event("focus"));
-      window.dispatchEvent(new Event("online"));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5_000);
     });
 
     expect(screen.getByLabelText("refresh generation")).toHaveTextContent("2");

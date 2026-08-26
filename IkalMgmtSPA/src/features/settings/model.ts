@@ -1,48 +1,88 @@
+import { generatedOperationDescriptor } from "@shared/api/adapters/generated-operations";
+import {
+  Permission,
+  type PermissionCode,
+} from "@shared/permissions/permission-catalogue";
 import {
   extendedScopeQueryDimensions,
   type CurrentScope,
 } from "@shared/scope/current-scope";
 
 export type SettingsSectionCode =
-  "profile" | "notifications" | "sessions" | "company";
+  | "profile"
+  | "company"
+  | "notifications"
+  | "identity"
+  | "providerHealth"
+  | "integrations"
+  | "printers";
 
 export interface SettingsSectionViewModel {
   readonly code: SettingsSectionCode;
   readonly operation: string | null;
-  readonly readPermission: string | null;
-  readonly managePermission: string | null;
+  readonly readPermission: PermissionCode | null;
+  readonly managePermission: PermissionCode | null;
   readonly enabled: boolean;
 }
 
 export const settingsSections: readonly SettingsSectionViewModel[] =
   Object.freeze([
-    section("profile", "GET /api/v1/auth/session", null, null, true),
+    section(
+      "profile",
+      generatedOperationDescriptor("current"),
+      null,
+      null,
+      true,
+    ),
+    section(
+      "company",
+      generatedOperationDescriptor("company"),
+      Permission.OrganizationRead,
+      Permission.OrganizationManage,
+      true,
+    ),
     section(
       "notifications",
-      "GET /api/v1/notifications/templates",
-      "notification.read",
-      "notification.manage",
+      generatedOperationDescriptor("searchNotificationTemplates"),
+      Permission.NotificationRead,
+      Permission.NotificationManage,
       true,
     ),
     section(
-      "sessions",
-      "POST /api/v1/auth/session/revoke-all",
-      null,
+      "identity",
+      generatedOperationDescriptor("authPolicy"),
+      Permission.SecurityRead,
       null,
       true,
     ),
-    // No company-settings controller or OpenAPI operation exists yet.
-    // Keep the requested panel explicit but non-functional.
-    section("company", null, null, null, false),
+    section(
+      "providerHealth",
+      generatedOperationDescriptor("getIntegrationProviderHealth"),
+      Permission.IntegrationRead,
+      null,
+      true,
+    ),
+    section(
+      "integrations",
+      generatedOperationDescriptor("searchIntegrationAccounts"),
+      Permission.IntegrationRead,
+      Permission.IntegrationManage,
+      true,
+    ),
+    section(
+      "printers",
+      null,
+      Permission.ConfigRead,
+      Permission.ConfigManage,
+      true,
+    ),
   ]);
 
 export function visibleSettingsSections(
   permissions: ReadonlySet<string>,
 ): readonly SettingsSectionViewModel[] {
   return settingsSections.filter(
-    (item) =>
-      item.enabled &&
-      (item.readPermission === null || permissions.has(item.readPermission)),
+    (item) => settingsSectionAccess(item.code, permissions).mayRead,
   );
 }
 
@@ -52,14 +92,35 @@ export function settingsSectionAccess(
 ) {
   const item = settingsSections.find(({ code }) => code === sectionCode);
   if (item === undefined) throw new Error("Unknown settings section");
+  const companyRead =
+    sectionCode === "company" &&
+    (permissions.has(Permission.OrganizationDepartmentRead) ||
+      permissions.has(Permission.AccountingCostCenterRead));
+  const companyManage =
+    sectionCode === "company" &&
+    (permissions.has(Permission.OrganizationDepartmentManage) ||
+      permissions.has(Permission.AccountingCostCenterManage));
+  const integrationManage =
+    (sectionCode === "providerHealth" || sectionCode === "integrations") &&
+    permissions.has(Permission.IntegrationManage);
+  const printerManage =
+    sectionCode === "printers" && permissions.has(Permission.KitchenManage);
   return Object.freeze({
     mayRead:
       item.enabled &&
-      (item.readPermission === null || permissions.has(item.readPermission)),
+      (item.readPermission === null ||
+        permissions.has(item.readPermission) ||
+        (item.managePermission !== null &&
+          permissions.has(item.managePermission)) ||
+        companyRead ||
+        integrationManage ||
+        printerManage),
     mayManage:
       item.enabled &&
-      item.managePermission !== null &&
-      permissions.has(item.managePermission),
+      ((item.managePermission !== null &&
+        permissions.has(item.managePermission)) ||
+        companyManage ||
+        printerManage),
   });
 }
 
@@ -124,7 +185,7 @@ export const settingsPrivacyPolicy = Object.freeze({
 });
 
 export const currentUserSettingsContract = Object.freeze({
-  endpoint: "GET /api/v1/auth/session",
+  endpoint: generatedOperationDescriptor("current"),
   exposes: [
     "userId",
     "ikalCompanyId",
@@ -139,9 +200,9 @@ export const currentUserSettingsContract = Object.freeze({
 });
 
 export const integrationHealthPolicy = Object.freeze({
-  endpoint: null,
-  enabled: false,
-  status: "unavailable",
+  endpoint: generatedOperationDescriptor("getIntegrationProviderHealth"),
+  enabled: true,
+  status: "server-authoritative",
   secretsVisible: false,
   tokensVisible: false,
   senderCredentialsVisible: false,
@@ -158,10 +219,10 @@ export const settingsLanguagePolicy = Object.freeze({
 });
 
 export const settingsSessionPolicy = Object.freeze({
-  currentSessionEndpoint: "GET /api/v1/auth/session",
-  logoutEndpoint: "POST /api/v1/auth/logout",
+  currentSessionEndpoint: generatedOperationDescriptor("current"),
+  logoutEndpoint: generatedOperationDescriptor("logout_1"),
   inventoryEndpoint: null,
-  revocationEndpoint: "POST /api/v1/auth/session/revoke-all",
+  revocationEndpoint: generatedOperationDescriptor("revokeAll"),
   logoutClearsQueries: true,
   logoutClearsSensitiveRuntimeState: true,
   logoutClearsSignedUrls: true,
@@ -199,8 +260,8 @@ export type SettingsState =
 function section(
   code: SettingsSectionCode,
   operation: string | null,
-  readPermission: string | null,
-  managePermission: string | null,
+  readPermission: PermissionCode | null,
+  managePermission: PermissionCode | null,
   enabled: boolean,
 ): SettingsSectionViewModel {
   return Object.freeze({

@@ -3,7 +3,7 @@ import { vi } from "vitest";
 import { HttpTransport } from "./transport";
 import { HttpTransportError, statusToFailureKind } from "./transport-state";
 import type { SessionTransportStrategy } from "./session-strategy";
-import { cookieSessionStrategy } from "./session-strategy";
+import { testCookieAuthAdapter } from "@shared/auth/test-cookie-auth-adapter";
 
 const meta = {
   requestId: "00000000-0000-4000-8000-000000000001",
@@ -131,7 +131,7 @@ describe("HttpTransport", () => {
     const transport = new HttpTransport({
       baseUrl: new URL("http://localhost:8080/"),
       fetch: fetchMock,
-      session: cookieSessionStrategy,
+      session: testCookieAuthAdapter,
     });
 
     await transport.request(requestOptions({ method: "PATCH" }));
@@ -148,7 +148,7 @@ describe("HttpTransport", () => {
     const transport = new HttpTransport({
       baseUrl: new URL("http://localhost:8080/"),
       fetch: fetchMock,
-      session: cookieSessionStrategy,
+      session: testCookieAuthAdapter,
     });
 
     await transport.request(requestOptions());

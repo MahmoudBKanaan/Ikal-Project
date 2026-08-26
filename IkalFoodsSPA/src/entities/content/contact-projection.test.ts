@@ -46,4 +46,14 @@ describe('contact projection (R-001–R-002)', () => {
     });
     expect(empty.channels).toHaveLength(0);
   });
+
+  it('suppresses local synthetic placeholder heroes', () => {
+    const projection = buildContactProjection({
+      ...sample,
+      contentBlocks: [
+        { blockKey: 'hero', type: 'HERO', sortOrder: 0, content: 'Synthetic Contact intro.' },
+      ],
+    });
+    expect(projection.hero).toBeNull();
+  });
 });

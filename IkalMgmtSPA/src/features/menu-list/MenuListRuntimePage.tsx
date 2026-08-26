@@ -1,3 +1,4 @@
+import { requestTextInput } from "@shared/ui/confirmation-flow";
 import { useEffect, useState } from "react";
 import type { CurrentUserSession } from "@shared/auth/auth-contracts";
 import type { CurrentScope } from "@shared/scope/current-scope";
@@ -6,6 +7,8 @@ import { MenuListPage } from "./MenuListPage";
 import { changeMenuStatus, createMenu, loadMenus, updateMenu } from "./api";
 import type { MenuListState } from "./model";
 import { useBackendRefresh } from "@shared/api/use-backend-refresh";
+import { Permission } from "@shared/permissions/permission-catalogue";
+import { sessionHasPermission } from "@shared/permissions/permission-set";
 
 export function MenuListRuntimePage(props: {
   readonly locale: "ar" | "en";
@@ -30,9 +33,10 @@ export function MenuListRuntimePage(props: {
             : {
                 kind: "success",
                 menus,
-                canManage:
-                  props.session?.effectivePermissions.includes("menu.manage") ??
-                  false,
+                canManage: sessionHasPermission(
+                  props.session,
+                  Permission.MenuManage,
+                ),
               },
         );
       })
@@ -62,14 +66,20 @@ export function MenuListRuntimePage(props: {
       setState({ kind: mutationFailure(error) });
     }
   };
-  const promptNames = (menuId?: string) => {
+  const promptNames = async (menuId?: string) => {
     const current =
       state.kind === "success"
         ? state.menus.find((menu) => menu.id === menuId)
         : undefined;
-    const nameEn = window.prompt("English name", current?.name.en ?? "");
+    const nameEn = await requestTextInput(
+      "English name",
+      current?.name.en ?? "",
+    );
     if (nameEn === null || nameEn.trim() === "") return null;
-    const nameAr = window.prompt("الاسم بالعربية", current?.name.ar ?? "");
+    const nameAr = await requestTextInput(
+      "الاسم بالعربية",
+      current?.name.ar ?? "",
+    );
     if (nameAr === null || nameAr.trim() === "") return null;
     return { nameEn: nameEn.trim(), nameAr: nameAr.trim() };
   };
@@ -79,24 +89,57 @@ export function MenuListRuntimePage(props: {
       scope={props.scope}
       state={state}
       onCreate={() => {
-        const names = promptNames();
-        const brandId = props.scope.brand?.id;
-        if (names && brandId)
-          void mutate(() => createMenu(props.locale, { brandId, ...names }));
+        void (async () => {
+          const names = await promptNames();
+          const brandId = props.scope.brand?.id;
+          if (names && brandId)
+            await mutate(() => createMenu(props.locale, { brandId, ...names }));
+        })();
       }}
       onUpdate={(menuId) => {
-        const names = promptNames(menuId);
-        if (names) void mutate(() => updateMenu(props.locale, menuId, names));
+        void (async () => {
+          const names = await promptNames(menuId);
+          const menu =
+            state.kind === "success"
+              ? state.menus.find((candidate) => candidate.id === menuId)
+              : undefined;
+          if (names && menu !== undefined)
+            await mutate(() =>
+              updateMenu(props.locale, menuId, {
+                ...names,
+                version: menu.version,
+              }),
+            );
+        })();
       }}
-      onActivate={(menuId) =>
-        void mutate(() => changeMenuStatus(props.locale, menuId, true))
-      }
-      onDeactivate={(menuId) => {
-        const reason = window.prompt("Deactivation reason");
-        if (reason?.trim())
+      onActivate={(menuId) => {
+        const menu =
+          state.kind === "success"
+            ? state.menus.find((candidate) => candidate.id === menuId)
+            : undefined;
+        if (menu !== undefined)
           void mutate(() =>
-            changeMenuStatus(props.locale, menuId, false, reason.trim()),
+            changeMenuStatus(props.locale, menuId, true, menu.version),
           );
+      }}
+      onDeactivate={(menuId) => {
+        void (async () => {
+          const reason = await requestTextInput("Deactivation reason");
+          const menu =
+            state.kind === "success"
+              ? state.menus.find((candidate) => candidate.id === menuId)
+              : undefined;
+          if (reason?.trim() && menu !== undefined)
+            await mutate(() =>
+              changeMenuStatus(
+                props.locale,
+                menuId,
+                false,
+                menu.version,
+                reason.trim(),
+              ),
+            );
+        })();
       }}
     />
   );

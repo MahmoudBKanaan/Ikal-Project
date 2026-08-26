@@ -109,16 +109,32 @@ class AuthRepositoryTest extends BaseIntegrationTest {
         entityManager.clear();
 
         assertThat(appUserRepository.findCustomerLoginCandidates(
-                        "CUSTOMER-LOGIN@EXAMPLE.COM", null, "customer-login@example.com"))
+                        "CUSTOMER-LOGIN@EXAMPLE.COM", null, null))
                 .extracting(AppUser::getId).containsExactly(customer.getId());
         assertThat(appUserRepository.findCustomerLoginCandidates(
-                        "+966551234567", "+966551234567", "+966551234567"))
+                        "+966551234567", "+966551234567", null))
                 .extracting(AppUser::getId).containsExactly(customer.getId());
         assertThat(appUserRepository.findCustomerLoginCandidates(
                         "عميل لقمة", null, "عميل لقمه"))
                 .extracting(AppUser::getId).containsExactly(customer.getId());
         assertThat(identityRepository.existsByUserIdAndProviderAndVerifiedTrue(
                 customer.getId(), LoginProvider.LOCAL_PASSWORD)).isTrue();
+    }
+
+    @Test
+    void emailLoginDoesNotCollideWithAnotherCustomersDisplayName() {
+        UUID companyId = createCompany();
+        AppUser emailOwner = appUserRepository.save(new AppUser(
+                companyId, "reset-owner@example.com", "Reset Owner", UserType.CUSTOMER));
+        appUserRepository.save(new AppUser(
+                companyId, "other-customer@example.com", "reset-owner@example.com", UserType.CUSTOMER));
+        entityManager.flush();
+        entityManager.clear();
+
+        assertThat(appUserRepository.findCustomerLoginCandidates(
+                        "reset-owner@example.com", null, null))
+                .extracting(AppUser::getId)
+                .containsExactly(emailOwner.getId());
     }
 
     @Test

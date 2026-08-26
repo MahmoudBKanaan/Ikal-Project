@@ -15,7 +15,7 @@ class EmployeeDetailSecurityTest {
     void employeeDetailRequiresSensitiveReadAtHttpAndMethodBoundaries() throws Exception {
         String security = Files.readString(Path.of("src", "main", "java", "com", "ikal", "ops",
                 "security", "SecurityConfig.java"));
-        var method = EmployeeDetailController.class.getDeclaredMethod("get", java.util.UUID.class,
+        var method = EmployeeDetailController.class.getDeclaredMethod("getEmployee", java.util.UUID.class,
                 com.ikal.ops.security.CurrentUser.class);
 
         assertThat(security)

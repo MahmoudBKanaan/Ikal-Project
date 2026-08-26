@@ -45,6 +45,7 @@ class AccountDisableServiceTest {
     @Mock private CurrentUserResolver currentUserResolver;
     @Mock private PermissionService permissionService;
     @Mock private AuditService auditService;
+    @Mock private CustomerBiometricDeviceService biometricDeviceService;
 
     private AccountDisableService service;
 
@@ -56,6 +57,7 @@ class AccountDisableServiceTest {
                 currentUserResolver,
                 permissionService,
                 auditService,
+                biometricDeviceService,
                 Clock.fixed(NOW, ZoneOffset.UTC));
         when(currentUserResolver.currentUser())
                 .thenReturn(new CurrentUser(ACTOR_ID, COMPANY_ID, "admin", Set.of(), Set.of()));

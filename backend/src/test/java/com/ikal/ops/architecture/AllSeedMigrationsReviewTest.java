@@ -147,6 +147,13 @@ class AllSeedMigrationsReviewTest {
         seeds.put("V136__seed_hr_employee_sensitive_update_permission.sql", Set.of("permissions"));
         seeds.put("V138__seed_contact_message_read_permission.sql", Set.of("permissions", "role_permissions"));
         seeds.put("V144__seed_security_ceo_new_business_permissions.sql", Set.of("role_permissions"));
+        seeds.put(
+                "V206__seed_canonical_customer_management_permissions.sql",
+                Set.of("permissions", "role_permissions"));
+        seeds.put(
+                "V207__seed_public_brand_menus.sql",
+                Set.of("seed_public_menu_categories", "seed_public_menu_items", "menus",
+                        "menu_categories", "menu_items"));
         return Collections.unmodifiableMap(seeds);
     }
 

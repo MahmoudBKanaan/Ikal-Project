@@ -242,6 +242,8 @@ class ServicesMustEnforcePermissionsAndScopeTest {
                 || source.contains("uploadCompletionService.")
                 || source.contains("downloadUrlService.")
                 || source.contains("deletionService.")
+                || (source.contains("ManagementOrderDetailService")
+                    && source.contains("details.getOrder("))
                 || source.contains("CurrentUserResolver");
     }
 

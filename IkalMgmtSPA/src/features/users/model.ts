@@ -1,12 +1,16 @@
+import { Permission } from "@shared/permissions/permission-catalogue";
 import {
   extendedScopeQueryDimensions,
   type CurrentScope,
 } from "@shared/scope/current-scope";
+import { isScopeType, type ScopeType } from "@shared/scope/scope-catalogue";
+import { maskPii } from "@shared/privacy/pii";
+import { isTechnicalRoleCode } from "./privilege-policy";
 
 export const usersPermissions = Object.freeze({
-  read: "security.user.read",
-  manage: "security.user.manage",
-  scopeManage: "security.scope.manage",
+  read: Permission.SecurityUserRead,
+  manage: Permission.SecurityUserManage,
+  scopeManage: Permission.SecurityScopeManage,
 });
 
 export function usersAccess(permissions: ReadonlySet<string>) {
@@ -26,6 +30,12 @@ const userTypes = [
 ] as const;
 const userStatuses = ["ACTIVE", "DISABLED"] as const;
 
+export interface UserAssignedScopeViewModel {
+  readonly id: string;
+  readonly type: ScopeType;
+  readonly resourceId: string;
+}
+
 export interface UserDirectoryRow {
   readonly id: string;
   readonly companyId: string;
@@ -35,6 +45,12 @@ export interface UserDirectoryRow {
   readonly userType: (typeof userTypes)[number];
   readonly status: (typeof userStatuses)[number];
   readonly mfaEnabled: boolean | null;
+  readonly lastLoginAt: string | null;
+  readonly accountLocked: boolean;
+  readonly activeSessionCount: number;
+  readonly roleCodes: readonly string[];
+  readonly assignedScopes: readonly UserAssignedScopeViewModel[];
+  readonly technicalRole: boolean;
 }
 
 export interface InternalUserProvisioningResult {
@@ -48,20 +64,38 @@ export interface InternalUserProvisioningResult {
 
 export function adaptUserDirectoryRow(value: unknown): UserDirectoryRow {
   if (!record(value)) throw new Error("Invalid user");
+  if ("identities" in value && Array.isArray(value["identities"])) {
+    for (const identity of value["identities"]) {
+      if (record(identity) && "providerSubject" in identity) {
+        throw new Error("Identity subjects are forbidden");
+      }
+    }
+  }
+  const roleCodes = optionalStringList(value["roleCodes"]);
   return Object.freeze({
     id: uuid(value["id"], "id"),
     companyId: uuid(value["ikalCompanyId"], "ikalCompanyId"),
     displayName: text(value["displayName"], "displayName"),
-    maskedEmail:
-      value["email"] == null ? null : maskEmail(text(value["email"], "email")),
-    maskedPhone:
-      value["phone"] == null ? null : maskPhone(text(value["phone"], "phone")),
+    maskedEmail: maskedContact(value, "maskedEmail", "email", "email"),
+    maskedPhone: maskedContact(value, "maskedPhone", "phone", "phone"),
     userType: enumValue(value["userType"], userTypes, "userType"),
     status: enumValue(value["status"], userStatuses, "status"),
     mfaEnabled:
       value["mfaEnabled"] == null
         ? null
         : booleanValue(value["mfaEnabled"], "mfaEnabled"),
+    lastLoginAt:
+      value["lastLoginAt"] == null
+        ? null
+        : text(value["lastLoginAt"], "lastLoginAt"),
+    accountLocked:
+      value["accountLocked"] == null
+        ? false
+        : booleanValue(value["accountLocked"], "accountLocked"),
+    activeSessionCount: optionalCount(value["activeSessionCount"]),
+    roleCodes,
+    assignedScopes: optionalAssignedScopes(value["assignedScopes"]),
+    technicalRole: roleCodes.some(isTechnicalRoleCode),
   });
 }
 
@@ -72,7 +106,7 @@ export function adaptInternalUserProvisioningResult(
   return Object.freeze({
     userId: uuid(value["userId"], "userId"),
     companyId: uuid(value["ikalCompanyId"], "ikalCompanyId"),
-    maskedEmail: maskEmail(text(value["email"], "email")),
+    maskedEmail: maskPii(text(value["email"], "email"), "email"),
     userType: enumValue(value["userType"], userTypes, "userType"),
     passwordResetRequired: booleanValue(
       value["passwordResetRequired"],
@@ -89,6 +123,29 @@ export interface DisableUserResult {
   readonly userId: string;
   readonly status: "DISABLED";
   readonly revokedRefreshTokens: number;
+}
+
+export interface UserSessionRow {
+  readonly id: string;
+  readonly issuedAt: string;
+  readonly expiresAt: string;
+  readonly lastUsedAt: string | null;
+  readonly active: boolean;
+}
+
+export function adaptUserSession(value: unknown): UserSessionRow {
+  if (!record(value)) throw new Error("Invalid user session");
+  if ("tokenHash" in value) throw new Error("Session secrets are forbidden");
+  return Object.freeze({
+    id: uuid(value["id"], "id"),
+    issuedAt: text(value["issuedAt"], "issuedAt"),
+    expiresAt: text(value["expiresAt"], "expiresAt"),
+    lastUsedAt:
+      value["lastUsedAt"] == null
+        ? null
+        : text(value["lastUsedAt"], "lastUsedAt"),
+    active: booleanValue(value["active"], "active"),
+  });
 }
 
 export function adaptDisableUserResult(value: unknown): DisableUserResult {
@@ -140,13 +197,15 @@ export const usersDisplayPolicy = Object.freeze({
 });
 
 export const usersDirectoryContract = Object.freeze({
-  maskedContact: "frontend-derived-from-authorized-response",
+  maskedContact: "server-masked-or-frontend-derived",
   userType: true,
   status: true,
   mfa: true,
-  roles: false,
-  scopes: false,
-  lastLogin: false,
+  roles: true,
+  scopes: true,
+  lastLogin: true,
+  accountLocked: true,
+  activeSessionCount: true,
   serverSearch: false,
   serverFilters: false,
 });
@@ -165,17 +224,6 @@ export type UsersState =
   | { readonly kind: "submitting" }
   | { readonly kind: "not-found" }
   | { readonly kind: "success"; readonly users: readonly UserDirectoryRow[] };
-
-function maskEmail(value: string): string {
-  const at = value.lastIndexOf("@");
-  if (at < 1) return "***";
-  return `${value[0] ?? "*"}***${value.slice(at)}`;
-}
-
-function maskPhone(value: string): string {
-  const digits = value.replace(/\D/gu, "");
-  return digits.length < 4 ? "***" : `***${digits.slice(-4)}`;
-}
 
 function record(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -211,4 +259,51 @@ function enumValue<T extends string>(
   if (typeof value !== "string" || !allowed.includes(value as T))
     throw new Error(`Invalid ${field}`);
   return value as T;
+}
+
+function maskedContact(
+  value: Record<string, unknown>,
+  maskedField: string,
+  rawField: string,
+  kind: "email" | "phone",
+): string | null {
+  const masked = value[maskedField];
+  if (typeof masked === "string" && masked.trim() !== "") return masked;
+  if (value[rawField] == null) return null;
+  return maskPii(text(value[rawField], rawField), kind);
+}
+
+function optionalCount(value: unknown): number {
+  if (value == null) return 0;
+  if (typeof value !== "number" || !Number.isInteger(value) || value < 0) {
+    throw new Error("Invalid activeSessionCount");
+  }
+  return value;
+}
+
+function optionalStringList(value: unknown): readonly string[] {
+  if (value == null) return Object.freeze([]);
+  if (!Array.isArray(value) || value.some((item) => typeof item !== "string")) {
+    throw new Error("Invalid roleCodes");
+  }
+  return Object.freeze(value as string[]);
+}
+
+function optionalAssignedScopes(value: unknown): readonly UserAssignedScopeViewModel[] {
+  if (value == null) return Object.freeze([]);
+  if (!Array.isArray(value)) throw new Error("Invalid assignedScopes");
+  return Object.freeze(
+    value.map((item) => {
+      if (!record(item)) throw new Error("Invalid assigned scope");
+      const type = item["type"];
+      if (typeof type !== "string" || !isScopeType(type)) {
+        throw new Error("Invalid assigned scope type");
+      }
+      return Object.freeze({
+        id: uuid(item["id"], "assignedScope.id"),
+        type,
+        resourceId: uuid(item["resourceId"], "assignedScope.resourceId"),
+      });
+    }),
+  );
 }

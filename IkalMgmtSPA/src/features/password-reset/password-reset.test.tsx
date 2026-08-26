@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
+import { MemoryRouter } from "react-router-dom";
 
 import { HttpTransportError } from "@shared/api/client/transport-state";
 import { PasswordResetPage } from "./PasswordResetPage";
@@ -26,12 +27,14 @@ it("requests and confirms reset without putting the token in a URL", async () =>
   const confirmReset = vi.fn().mockResolvedValue(true);
   const onCompleted = vi.fn();
   render(
-    <PasswordResetPage
-      confirmReset={confirmReset}
-      locale="en"
-      onCompleted={onCompleted}
-      requestReset={requestReset}
-    />,
+    <MemoryRouter>
+      <PasswordResetPage
+        confirmReset={confirmReset}
+        locale="en"
+        onCompleted={onCompleted}
+        requestReset={requestReset}
+      />
+    </MemoryRouter>,
   );
   await user.type(
     screen.getByLabelText("Email address"),
@@ -46,7 +49,11 @@ it("requests and confirms reset without putting the token in a URL", async () =>
   await user.type(screen.getByLabelText("New password"), "TEST_PASSWORD");
   await user.type(screen.getByLabelText("Confirm password"), "TEST_PASSWORD");
   await user.click(screen.getByRole("button", { name: "Update password" }));
-  expect(confirmReset).toHaveBeenCalledWith("TEST_TOKEN", "TEST_PASSWORD");
+  expect(confirmReset).toHaveBeenCalledWith(
+    "reset@example.invalid",
+    "TEST_TOKEN",
+    "TEST_PASSWORD",
+  );
   expect(onCompleted).toHaveBeenCalledOnce();
   expect(screen.getByRole("status")).toHaveTextContent("Password updated");
 }, 15_000);

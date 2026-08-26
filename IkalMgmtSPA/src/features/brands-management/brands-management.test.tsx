@@ -1,12 +1,16 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { BrandsManagementPage } from "./BrandsManagementPage";
+import { Permission } from "@shared/permissions/permission-catalogue";
 import {
+  adaptBrandContact,
   adaptManagedBrand,
   brandsManagementAccess,
   brandsManagementDisplayPolicy,
   brandsManagementPrivacyPolicy,
   brandsManagementQueryKey,
+  isAllowedBrandDestinationUrl,
+  validateBrandContactDraft,
 } from "./model";
 const id = "00000000-0000-4000-8000-000000000001";
 const scope = {
@@ -17,6 +21,12 @@ const scope = {
   kitchen: { id: "kitchen", label: "Kitchen" },
 } as const;
 describe("Brands Management foundation", () => {
+  it("allows only HTTPS and the allowlisted app deep-link scheme", () => {
+    expect(isAllowedBrandDestinationUrl("WEBSITE", "https://example.test")).toBe(true);
+    expect(isAllowedBrandDestinationUrl("APP_DEEP_LINK", "ikal://brands/example")).toBe(true);
+    expect(isAllowedBrandDestinationUrl("WEBSITE", "ikal://brands/example")).toBe(false);
+    expect(isAllowedBrandDestinationUrl("OTHER", "javascript:alert(1)")).toBe(false);
+  });
   it("adapts dynamic backend records", () => {
     expect(
       adaptManagedBrand({
@@ -36,7 +46,9 @@ describe("Brands Management foundation", () => {
   });
   it("separates permissions and keys every scope", () => {
     expect(
-      brandsManagementAccess(new Set(["brand.read", "outlet.read"])),
+      brandsManagementAccess(
+        new Set([Permission.BrandRead, Permission.OutletRead]),
+      ),
     ).toEqual({
       mayRead: true,
       mayManage: false,
@@ -123,5 +135,73 @@ describe("Brands Management foundation", () => {
     );
     expect(screen.getByText("علامة ديناميكية")).toBeVisible();
     expect(screen.getByText("BRAND-X/2026").tagName).toBe("BDI");
+  });
+
+  it("adapts backend-owned brand contact destinations", () => {
+    expect(
+      adaptBrandContact({
+        id,
+        brandId: "00000000-0000-0000-0000-000000000104",
+        brandCode: "LUQMA",
+        phone: "+966172268400",
+        email: "hello.luqma@ikal.sa",
+        googleMapsUrl:
+          "https://www.google.com/maps/search/?api=1&query=Luqma+Abha",
+        instagramUrl: "https://www.instagram.com/luqma.ikal",
+        tiktokUrl: "https://www.tiktok.com/@luqma.ikal",
+        snapchatUrl: "https://www.snapchat.com/add/luqma.ikal",
+        version: 0,
+      }),
+    ).toMatchObject({
+      brandCode: "LUQMA",
+      brandId: "00000000-0000-0000-0000-000000000104",
+      phone: "+966172268400",
+      email: "hello.luqma@ikal.sa",
+    });
+    expect(
+      adaptBrandContact({
+        id: null,
+        brandId: id,
+        brandCode: "LUQMA",
+        phone: null,
+        email: null,
+        googleMapsUrl: null,
+        instagramUrl: null,
+        tiktokUrl: null,
+        snapchatUrl: null,
+        version: null,
+      }).phone,
+    ).toBeNull();
+  });
+
+  it("rejects placeholder contact drafts before save", () => {
+    const valid = {
+      phone: "+966172268400",
+      email: "hello.luqma@ikal.sa",
+      googleMapsUrl:
+        "https://www.google.com/maps/search/?api=1&query=Luqma+Abha",
+      instagramUrl: "https://www.instagram.com/luqma.ikal",
+      tiktokUrl: "https://www.tiktok.com/@luqma.ikal",
+      snapchatUrl: "https://www.snapchat.com/add/luqma.ikal",
+    };
+    expect(validateBrandContactDraft(valid)).toBeNull();
+    expect(validateBrandContactDraft({ ...valid, phone: "+15555550100" })).toBe(
+      "phone",
+    );
+    expect(
+      validateBrandContactDraft({ ...valid, email: "hello@example.com" }),
+    ).toBeNull();
+    expect(
+      validateBrandContactDraft({
+        ...valid,
+        googleMapsUrl: "https://example.com/maps",
+      }),
+    ).toBe("googleMapsUrl");
+    expect(
+      validateBrandContactDraft({
+        ...valid,
+        instagramUrl: "http://instagram.com/luqma.ikal",
+      }),
+    ).toBe("instagramUrl");
   });
 });

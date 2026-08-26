@@ -19,8 +19,12 @@ const scope: CurrentScope = {
 const outlet = {
   id: "o",
   ikalCompanyId: "c",
-  legalEntityId: null,
+  legalEntityId: "le",
+  legalEntityNameEn: "Ikal Foods LLC",
+  legalEntityNameAr: "شركة إكال للأغذية",
   brandId: "b",
+  brandNameEn: "Brand",
+  brandNameAr: "علامة",
   nameEn: "Outlet",
   nameAr: "فرع",
   outletType: "PHYSICAL",
@@ -30,11 +34,23 @@ const outlet = {
   latitude: "1.0",
   longitude: "2.0",
   status: "ACTIVE",
+  weeklyHours: [
+    {
+      dayOfWeek: "SUNDAY",
+      closed: false,
+      openTime: "08:00:00",
+      closeTime: "22:00:00",
+    },
+  ],
 };
 const kitchen = {
   id: "k",
   ikalCompanyId: "c",
   outletId: "o",
+  brandId: "b",
+  brandNameEn: "Brand",
+  brandNameAr: "علامة",
+  city: "Riyadh",
   nameEn: "Kitchen",
   nameAr: "مطبخ",
   kitchenType: "CENTRAL",
@@ -51,11 +67,20 @@ describe("Branch Selector", () => {
     expect(result.outlets[0]).toMatchObject({
       name: { ar: "فرع", en: "Outlet" },
       city: "Riyadh",
-      brandName: null,
+      brandName: { ar: "علامة", en: "Brand" },
+      weeklyHours: [
+        {
+          dayOfWeek: "SUNDAY",
+          closed: false,
+          openTime: "08:00:00",
+          closeTime: "22:00:00",
+        },
+      ],
     });
     expect(result.kitchens[0]).toMatchObject({
       outletId: "o",
       name: { ar: "مطبخ", en: "Kitchen" },
+      capacityLevel: 2,
     });
     expect(JSON.stringify(result)).not.toContain("PRIVATE");
     expect(JSON.stringify(result)).not.toContain("latitude");
@@ -83,14 +108,18 @@ describe("Branch Selector", () => {
           outlets: adaptOutletList([outlet]),
           kitchens: adaptKitchenList([kitchen]),
           selectedOutletId: "o",
-          selectedKitchenId: "k",
         }}
       />,
     );
     expect(screen.getByText("فرع")).toBeInTheDocument();
     expect(screen.getByText("مطبخ")).toBeInTheDocument();
+    expect(screen.getByText("k")).toHaveAttribute("dir", "ltr");
+    expect(screen.getByText(/08:00:00/)).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "النطاق الحالي" }),
+    ).toBeInTheDocument();
     expect(screen.getByText("CENTRAL")).toHaveAttribute("dir", "auto");
-    expect(screen.getAllByRole("button")).toHaveLength(2);
+    expect(screen.getAllByRole("button")).toHaveLength(1);
   });
 
   it.each([
@@ -121,13 +150,12 @@ describe("Branch Selector", () => {
           outlets: adaptOutletList([outlet]),
           kitchens: adaptKitchenList([kitchen]),
           selectedOutletId: null,
-          selectedKitchenId: null,
         }}
       />,
     );
-    await user.type(screen.getByLabelText("Search outlets"), "missing");
+    await user.type(screen.getByLabelText("Search branches"), "missing");
     expect(screen.getByRole("status")).toHaveTextContent(
-      "No outlets match the search",
+      "No branches match the search",
     );
     expect(screen.queryByText("Outlet")).not.toBeInTheDocument();
   });
@@ -151,7 +179,7 @@ describe("Branch Selector", () => {
       />,
     );
     expect(screen.getByRole("status")).toHaveTextContent(
-      "No outlets are available",
+      "No branches are available",
     );
   });
 });

@@ -50,14 +50,26 @@ public class JdbcCustomerOrderReadRepository implements CustomerOrderReadReposit
         pageParameters.add(pagination.size());
         pageParameters.add(pagination.offset());
         String pageSql = """
-                SELECT id, brand_id, outlet_id, order_type, status,
-                       grand_total, currency, placed_at
+                SELECT orders.id, orders.order_number, orders.brand_id, orders.outlet_id,
+                       orders.order_type, orders.status, orders.grand_total, orders.currency,
+                       orders.placed_at, first_item.menu_item_id AS first_item_menu_item_id,
+                       first_item.image_file_id AS first_item_image_file_id
                 FROM orders
-                """ + where + "\nORDER BY placed_at DESC NULLS LAST, created_at DESC, id DESC\n" + """
+                LEFT JOIN LATERAL (
+                    SELECT order_items.menu_item_id, menu_items.image_file_id
+                    FROM order_items
+                    LEFT JOIN menu_items ON menu_items.id = order_items.menu_item_id
+                    WHERE order_items.order_id = orders.id
+                      AND order_items.deleted_at IS NULL
+                    ORDER BY order_items.created_at, order_items.id
+                    LIMIT 1
+                ) first_item ON TRUE
+                """ + where + "\nORDER BY orders.placed_at DESC NULLS LAST, orders.created_at DESC, orders.id DESC\n" + """
                 LIMIT ? OFFSET ?
                 """;
         List<CustomerOrderSummary> orders = jdbcTemplate.query(pageSql, (result, row) -> new CustomerOrderSummary(
                         result.getObject("id", UUID.class),
+                        result.getString("order_number"),
                         result.getObject("brand_id", UUID.class),
                         result.getObject("outlet_id", UUID.class),
                         result.getString("order_type"),
@@ -65,7 +77,9 @@ public class JdbcCustomerOrderReadRepository implements CustomerOrderReadReposit
                         result.getBigDecimal("grand_total"),
                         result.getString("currency"),
                         result.getTimestamp("placed_at") == null
-                                ? null : result.getTimestamp("placed_at").toInstant()),
+                                ? null : result.getTimestamp("placed_at").toInstant(),
+                        result.getObject("first_item_menu_item_id", UUID.class),
+                        result.getString("first_item_image_file_id")),
                 pageParameters.toArray());
         return PageResponse.of(orders, pagination, total == null ? 0 : total);
     }

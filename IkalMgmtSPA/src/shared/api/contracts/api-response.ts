@@ -75,15 +75,25 @@ function stringArray(value: unknown, path: string): readonly string[] {
   return Object.freeze(entries as string[]);
 }
 
+function parseLocale(value: unknown): ApiLocale {
+  const locale = requireString(value, "meta.locale")
+    .trim()
+    .toLowerCase()
+    .replaceAll("_", "-");
+  const language = locale.split("-", 1)[0];
+
+  if (language !== "ar" && language !== "en") {
+    throw new ApiContractError("meta.locale must use the ar or en language");
+  }
+  return language;
+}
+
 function parseMeta(value: unknown): ApiMeta {
   const meta = requireRecord(value, "meta");
-  const locale = requireString(meta["locale"], "meta.locale");
+  const locale = parseLocale(meta["locale"]);
   const direction = requireString(meta["direction"], "meta.direction");
   const timestamp = requireString(meta["timestamp"], "meta.timestamp");
 
-  if (locale !== "ar" && locale !== "en") {
-    throw new ApiContractError("meta.locale must be ar or en");
-  }
   if (direction !== "RTL" && direction !== "LTR") {
     throw new ApiContractError("meta.direction must be RTL or LTR");
   }

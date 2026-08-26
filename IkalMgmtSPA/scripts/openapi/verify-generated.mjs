@@ -1,21 +1,34 @@
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { pathToFileURL } from "node:url";
 
-import openapiTS, { astToString } from "openapi-typescript";
-import SwaggerParser from "@apidevtools/swagger-parser";
+import { buildGeneratedArtifacts, generatedDirectory } from "./artifacts.mjs";
+import { assertOpenApiBaselineExists } from "./baseline.mjs";
 
-const snapshot = resolve(
-  process.env.IFM_OPENAPI_SNAPSHOT ?? "contracts/openapi/staging-v1.json",
-);
-const generated = resolve("src/shared/api/generated/schema.d.ts");
-await SwaggerParser.validate(snapshot);
-const nodes = await openapiTS(pathToFileURL(snapshot));
-const expected = astToString(nodes);
-const actual = await readFile(generated, "utf8");
-if (actual !== expected) {
-  throw new Error(
-    "Generated OpenAPI types drifted. Run pnpm api:generate and review the contract change.",
-  );
+await assertOpenApiBaselineExists();
+const outputDirectory = generatedDirectory();
+const { files } = await buildGeneratedArtifacts();
+const actualNames = new Set(await readdir(outputDirectory));
+const expectedNames = new Set(Object.keys(files));
+
+for (const name of expectedNames) {
+  if (!actualNames.has(name)) {
+    throw new Error(
+      `Missing generated artifact src/shared/api/generated/${name}`,
+    );
+  }
+  const actual = await readFile(resolve(outputDirectory, name), "utf8");
+  if (actual !== files[name]) {
+    throw new Error(
+      `Generated OpenAPI artifact drifted: src/shared/api/generated/${name}. Run pnpm api:generate.`,
+    );
+  }
 }
-console.log("Generated OpenAPI types match the versioned snapshot.");
+for (const name of actualNames) {
+  if (!expectedNames.has(name)) {
+    throw new Error(
+      `Unexpected file src/shared/api/generated/${name}. Only pnpm api:generate may write this directory.`,
+    );
+  }
+}
+
+console.log("Generated OpenAPI types and clients match the snapshot.");

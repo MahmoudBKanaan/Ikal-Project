@@ -18,8 +18,9 @@ export async function initializeI18n(): Promise<AppLocale> {
   const saved = await AsyncStorage.getItem(LANGUAGE_KEY);
   const locale = normalizeLocale(saved ?? Localization.getLocales()[0]?.languageCode);
   await appI18n.use(initReactI18next).init({ resources, lng: locale, fallbackLng: 'ar', interpolation: { escapeValue: false } });
+  const shouldRtl = locale === 'ar';
   I18nManager.allowRTL(true);
-  I18nManager.forceRTL(locale === 'ar');
+  if (I18nManager.isRTL !== shouldRtl) I18nManager.forceRTL(shouldRtl);
   return locale;
 }
 

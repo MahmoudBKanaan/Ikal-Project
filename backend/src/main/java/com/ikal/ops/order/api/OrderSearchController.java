@@ -9,6 +9,7 @@ import com.ikal.ops.order.dto.ManagementOrderSummary;
 import com.ikal.ops.order.dto.OrderSearchQuery;
 import com.ikal.ops.order.service.ManagementOrderSearchService;
 import com.ikal.ops.security.CurrentUser;
+import io.swagger.v3.oas.annotations.Operation;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
@@ -29,6 +30,7 @@ public class OrderSearchController {
     }
 
     @GetMapping
+    @Operation(operationId = "searchOrders")
     @PreAuthorize("hasAuthority('orders.order.read')")
     public ApiResponse<PageResponse<ManagementOrderSummary>> search(
             CurrentUser currentUser,
@@ -39,6 +41,7 @@ public class OrderSearchController {
             @RequestParam(required = false) UUID customerId,
             @RequestParam(required = false) UUID salesChannelId,
             @RequestParam(required = false) OrderStatus status,
+            @RequestParam(defaultValue = "false") boolean operational,
             @RequestParam(required = false) OrderType orderType,
             @RequestParam(required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant placedFrom,
@@ -49,7 +52,7 @@ public class OrderSearchController {
             @RequestParam(required = false) Integer size) {
         return ApiResponse.success(searchService.search(new OrderSearchQuery(
                 legalEntityId, brandId, outletId, kitchenId, customerId, salesChannelId,
-                status, orderType, placedFrom, placedTo, customerQuery,
+                status, operational, orderType, placedFrom, placedTo, customerQuery,
                 PaginationRequest.of(page, size)),
                 currentUser));
     }

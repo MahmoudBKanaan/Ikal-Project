@@ -9,6 +9,8 @@ public record ProductVariantResponse(
         String nameEn,
         String nameAr,
         String sku,
+        String barcode,
+        String unit,
         ProductVariantStatus status
 ) {
 }

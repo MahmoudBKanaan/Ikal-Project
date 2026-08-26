@@ -5,11 +5,11 @@ Route: `/recruitment/jobs/:jobId/edit` (private, UUID-only, lazy-loaded).
 The route is gated by `hiringPostEditor`, default `false`; navigation and API traffic
 remain absent pending ADR-029.
 
-| Operation                   | Path                                  | Permission           |
-| --------------------------- | ------------------------------------- | -------------------- |
-| Authorized list/read source | `GET /api/v1/recruitment/jobs`        | `recruitment.manage` |
-| Create                      | `POST /api/v1/recruitment/jobs`       | `recruitment.manage` |
-| Update content              | `PATCH /api/v1/recruitment/jobs/{id}` | `recruitment.manage` |
+| Operation                   | Path                 | Permission           |
+| --------------------------- | -------------------- | -------------------- |
+| Authorized list/read source | generated `list_1`   | `recruitment.manage` |
+| Create                      | generated `create_1` | `recruitment.manage` |
+| Update content              | generated `update_1` | `recruitment.manage` |
 
 Create/update clients use exact backend fields and never retry mutations. Validation
 mirrors required bilingual values, Unicode code-point limits, prohibited control

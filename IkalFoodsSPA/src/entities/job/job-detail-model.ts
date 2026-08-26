@@ -1,3 +1,5 @@
+import { jobTypeLabel } from './job-type-label';
+
 import type { PublicJobResponse } from '@shared/api/generated/types.gen';
 
 /**
@@ -47,15 +49,15 @@ function paragraphsFromText(text: string | undefined): string[] {
     .filter(Boolean)
     .flatMap((block) => {
       // Also split single newlines that look like list-ish lines when short
-      const lines = block.split(/\r?\n/u).map((line) => line.trim()).filter(Boolean);
+      const lines = block
+        .split(/\r?\n/u)
+        .map((line) => line.trim())
+        .filter(Boolean);
       return lines.length > 1 && lines.every((line) => line.length < 160) ? lines : [block];
     });
 }
 
-function readOptionalLabel(
-  job: PublicJobResponse,
-  keys: readonly string[],
-): string | undefined {
+function readOptionalLabel(job: PublicJobResponse, keys: readonly string[]): string | undefined {
   const record = job as PublicJobResponse & Record<string, unknown>;
   for (const key of keys) {
     if (FORBIDDEN_INVENTION_KEYS.test(key)) continue;
@@ -75,6 +77,7 @@ export function isJobCurrentlyApplicable(job: PublicJobResponse): boolean {
 
 export function buildJobDetailProjection(
   job: PublicJobResponse,
+  locale = 'en',
 ): JobDetailProjection | null {
   const id = job.id?.trim();
   const title = job.title?.trim();
@@ -106,7 +109,7 @@ export function buildJobDetailProjection(
     id,
     title,
     jobType: job.jobType,
-    jobTypeLabel: job.jobType?.replaceAll('_', ' ').toLowerCase(),
+    jobTypeLabel: jobTypeLabel(job.jobType, locale),
     publishedAt: job.publishedAt,
     locationLabel: readOptionalLabel(job, ['locationLabel', 'location', 'city']),
     contextLabel: readOptionalLabel(job, ['brandName', 'context', 'department']),

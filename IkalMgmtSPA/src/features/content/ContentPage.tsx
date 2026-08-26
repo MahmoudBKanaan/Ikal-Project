@@ -1,39 +1,39 @@
+import { requestConfirmation } from "@shared/ui/confirmation-flow";
 import type { CurrentScope } from "@shared/scope/current-scope";
 import { PageMeta } from "@shared/ui/PageMeta";
+import { SpaLink } from "@shared/ui/SpaLink";
 import { formatRiyadhInstant } from "@shared/api/adapters/date-time";
-import {
-  pageTypes,
-  type ContactMessageTriageItem,
-  type PublicContentState,
-} from "./model";
-import type { ContentPageWriteRequest } from "./api";
+import type { PublicContentState } from "./model";
+import { BrandContactManager } from "@features/brands-management/BrandContactManager";
 
 export function PublicContentPage({
   locale,
   scope,
   state = { kind: "disabled" },
-  contactMessages = [],
   canManage = false,
+  canPreview = false,
+  canPublish = false,
+  canReadContactMessages = false,
+  canReadBrand = false,
+  canManageBrand = false,
   submitting = false,
-  onCreate,
-  onUpdate,
   onPublish,
+  onUnpublish,
 }: {
   readonly locale: "ar" | "en";
   readonly scope: CurrentScope;
   readonly state?: PublicContentState;
-  readonly contactMessages?: readonly ContactMessageTriageItem[];
   readonly canManage?: boolean;
+  readonly canPreview?: boolean;
+  readonly canPublish?: boolean;
+  readonly canReadContactMessages?: boolean;
+  readonly canReadBrand?: boolean;
+  readonly canManageBrand?: boolean;
   readonly submitting?: boolean;
-  readonly onCreate?: (request: ContentPageWriteRequest) => Promise<void>;
-  readonly onUpdate?: (
-    pageId: string,
-    request: ContentPageWriteRequest,
-  ) => Promise<void>;
   readonly onPublish?: (pageId: string) => Promise<void>;
+  readonly onUnpublish?: (pageId: string) => Promise<void>;
 }) {
   const ar = locale === "ar";
-  void scope;
   return (
     <section aria-labelledby="content-title" className="public-content-page">
       <PageMeta
@@ -45,156 +45,137 @@ export function PublicContentPage({
       <h1 id="content-title">
         {ar ? "محرر المحتوى العام" : "Public Content Editor"}
       </h1>
-      {canManage && onCreate !== undefined ? (
-        <button
-          disabled={submitting}
-          onClick={() => {
-            const slug = window.prompt(ar ? "المعرّف النصي" : "Slug");
-            const titleEn = window.prompt("English title");
-            const titleAr = window.prompt("العنوان العربي");
-            const requestedType = window.prompt(
-              ar ? "نوع الصفحة" : "Page type",
-              pageTypes[0],
-            );
-            const pageType = pageTypes.find(
-              (candidate) => candidate === requestedType,
-            );
-            if (
-              slug?.trim() &&
-              titleEn?.trim() &&
-              titleAr?.trim() &&
-              pageType !== undefined
-            ) {
-              void onCreate({
-                slug: slug.trim(),
-                titleEn: titleEn.trim(),
-                titleAr: titleAr.trim(),
-                pageType,
-              });
-            }
-          }}
-          type="button"
-        >
-          {ar ? "إنشاء صفحة" : "Create page"}
-        </button>
+      <nav aria-label={ar ? "أقسام المحتوى" : "Content sections"}>
+        {canManage ? (
+          <SpaLink href="/content/pages/new">
+            {ar ? "إنشاء صفحة" : "Create page"}
+          </SpaLink>
+        ) : null}
+        {" · "}
+        <SpaLink href="/content/banners">{ar ? "البنرات" : "Banners"}</SpaLink>
+        {" · "}
+        <SpaLink href="/content/faqs">{ar ? "الأسئلة الشائعة" : "FAQs"}</SpaLink>
+        {" · "}
+        <SpaLink href="/content/legal">
+          {ar ? "المستندات القانونية" : "Legal documents"}
+        </SpaLink>
+        {canReadContactMessages ? (
+          <>
+            {" · "}
+            <SpaLink href="/content/contact-messages">
+              {ar ? "رسائل التواصل" : "Contact messages"}
+            </SpaLink>
+          </>
+        ) : null}
+        {canManage ? (
+          <>
+            {" · "}
+            <SpaLink href="/content/hero">
+              {ar ? "عارض الصور" : "Hero carousel"}
+            </SpaLink>
+          </>
+        ) : null}
+      </nav>
+      {canReadBrand || canManageBrand ? (
+        <BrandContactManager
+          brandId={scope.brand?.id ?? null}
+          canManage={canManageBrand}
+          canRead={canReadBrand || canManageBrand}
+          locale={locale}
+        />
       ) : null}
-      <div className="public-content-layout">
-        <section
-          aria-busy={state.kind === "loading" || state.kind === "submitting"}
-          role={isErrorState(state.kind) ? "alert" : "status"}
-        >
-          <h2>{stateMessage(state.kind, ar)}</h2>
-          {state.kind === "success" ? (
-            <ul className="public-content-list">
-              {state.pages.map((page) => (
-                <li key={page.id}>
-                  <span>{ar ? page.titleAr : page.titleEn}</span>
-                  <dl>
+      <section
+        aria-busy={state.kind === "loading" || state.kind === "submitting"}
+        role={isErrorState(state.kind) ? "alert" : "status"}
+      >
+        <h2>{stateMessage(state.kind, ar)}</h2>
+        {state.kind === "success" ? (
+          <ul className="public-content-list">
+            {state.pages.map((page) => (
+              <li key={page.id}>
+                <SpaLink href={`/content/pages/${page.id}`}>
+                  {ar ? page.titleAr : page.titleEn}
+                </SpaLink>
+                <dl>
+                  <div>
+                    <dt>{ar ? "المعرّف" : "Slug"}</dt>
+                    <dd>
+                      <bdi>{page.slug}</bdi>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>{ar ? "الحالة" : "Status"}</dt>
+                    <dd>{page.status}</dd>
+                  </div>
+                  {page.publishedAt === null ? null : (
                     <div>
-                      <dt>{ar ? "المعرّف" : "Slug"}</dt>
+                      <dt>{ar ? "نُشر" : "Published"}</dt>
                       <dd>
-                        <bdi>{page.slug}</bdi>
+                        <time dateTime={page.publishedAt}>
+                          {formatRiyadhInstant(page.publishedAt, locale)}
+                        </time>
                       </dd>
                     </div>
-                    <div>
-                      <dt>{ar ? "الحالة" : "Status"}</dt>
-                      <dd>{page.status}</dd>
-                    </div>
-                    {page.publishedAt === null ? null : (
-                      <div>
-                        <dt>{ar ? "نُشر" : "Published"}</dt>
-                        <dd>
-                          <time dateTime={page.publishedAt}>
-                            {formatRiyadhInstant(page.publishedAt, locale)}
-                          </time>
-                        </dd>
-                      </div>
-                    )}
-                  </dl>
+                  )}
+                </dl>
+                <div className="content-page-actions">
                   {canManage ? (
-                    <div className="content-page-actions">
-                      <button
-                        disabled={submitting || onUpdate === undefined}
-                        onClick={() => {
-                          const titleEn = window.prompt(
-                            "English title",
-                            page.titleEn,
-                          );
-                          const titleAr = window.prompt(
-                            "العنوان العربي",
-                            page.titleAr,
-                          );
-                          if (titleEn?.trim() && titleAr?.trim()) {
-                            void onUpdate?.(page.id, {
-                              slug: page.slug,
-                              titleEn: titleEn.trim(),
-                              titleAr: titleAr.trim(),
-                              pageType: page.pageType,
-                            });
-                          }
-                        }}
-                        type="button"
-                      >
-                        {ar ? "تعديل" : "Edit"}
-                      </button>
-                      {page.status === "PUBLISHED" ? null : (
-                        <button
-                          disabled={submitting || onPublish === undefined}
-                          onClick={() => {
-                            if (
-                              window.confirm(
-                                ar ? "نشر الصفحة؟" : "Publish this page?",
-                              )
-                            )
-                              void onPublish?.(page.id);
-                          }}
-                          type="button"
-                        >
-                          {ar ? "نشر" : "Publish"}
-                        </button>
-                      )}
-                    </div>
+                    <SpaLink href={`/content/pages/${page.id}/edit`}>
+                      {ar ? "تعديل" : "Edit"}
+                    </SpaLink>
                   ) : null}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p>
-              {ar
-                ? "لا يتم تحميل المسودات أو رسائل التواصل حتى اعتماد العقد والصلاحيات."
-                : "Drafts and contact messages are not loaded until contracts and permissions are approved."}
-            </p>
-          )}
-        </section>
-        <aside aria-label={ar ? "حالة التفعيل" : "Activation status"}>
-          <h2>{ar ? "حالة الوحدة" : "Module status"}</h2>
-          <p>{ar ? "موقوفة بأمان" : "Safely disabled"}</p>
-          <section aria-labelledby="contact-message-queue-title">
-            <h3 id="contact-message-queue-title">
-              {ar ? "رسائل التواصل" : "Contact messages"}
-            </h3>
-            {contactMessages.length === 0 ? (
-              <p>
-                {ar ? "لا توجد رسائل متاحة" : "No contact messages available"}
-              </p>
-            ) : (
-              <ul>
-                {contactMessages.map((message) => (
-                  <li key={message.id}>
-                    <bdi>{message.id}</bdi> — {message.status} —{" "}
-                    {formatRiyadhInstant(message.submittedAt, locale)}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
+                  {canPreview ? (
+                    <SpaLink href={`/content/pages/${page.id}`}>
+                      {ar ? "معاينة" : "Preview"}
+                    </SpaLink>
+                  ) : null}
+                  {canPublish && page.status === "PUBLISHED" ? (
+                    <button
+                      disabled={submitting || onUnpublish === undefined}
+                      onClick={() => {
+                        void requestConfirmation({
+                          title: ar ? "إلغاء النشر" : "Unpublish page",
+                          consequence: ar
+                            ? "ستُسحب الصفحة من الموقع العام والتطبيق."
+                            : "The page will be withdrawn from the public website and app.",
+                        }).then((confirmed) => {
+                          if (confirmed) void onUnpublish?.(page.id);
+                        });
+                      }}
+                      type="button"
+                    >
+                      {ar ? "إلغاء النشر" : "Unpublish"}
+                    </button>
+                  ) : canPublish ? (
+                    <button
+                      disabled={submitting || onPublish === undefined}
+                      onClick={() => {
+                        void requestConfirmation({
+                          title: ar ? "نشر الصفحة" : "Publish page",
+                          consequence: ar
+                            ? "ستظهر الصفحة المنشورة للزوار بعد إعادة التحقق من الذاكرة المؤقتة."
+                            : "The published page will be visible to visitors after cache revalidation.",
+                        }).then((confirmed) => {
+                          if (confirmed) void onPublish?.(page.id);
+                        });
+                      }}
+                      type="button"
+                    >
+                      {ar ? "نشر" : "Publish"}
+                    </button>
+                  ) : null}
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : state.kind === "disabled" ? (
           <p>
             {ar
-              ? "قراءات الكتل واللافتات والأسئلة الشائعة والمستندات القانونية غير متاحة في عقد الإدارة الحالي؛ لذلك تظل أدواتها مخفية."
-              : "Management reads for blocks, banners, FAQs, and legal documents are absent from the current contract, so those editors remain hidden."}
+              ? "لا يتم تحميل المسودات أو رسائل التواصل حتى اعتماد العقد والصلاحيات."
+              : "Drafts and contact messages are not loaded until contracts and permissions are approved."}
           </p>
-        </aside>
-      </div>
+        ) : null}
+      </section>
     </section>
   );
 }

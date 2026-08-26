@@ -1,6 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { MemoryRouter } from "react-router-dom";
 import { CustomerListPage } from "./CustomerListPage";
+import { Permission } from "@shared/permissions/permission-catalogue";
 import {
   adaptCustomerListPage,
   customerDirectoryPolicy,
@@ -26,8 +28,8 @@ const payload = {
     {
       id: "00000000-0000-4000-8000-000000000001",
       fullName: "عميل تجريبي",
-      phone: "******1234",
-      email: null,
+      maskedPhone: "******1234",
+      maskedEmail: "c***@example.test",
       status: "ACTIVE",
       createdAt: "2026-07-30T10:00:00Z",
     },
@@ -45,7 +47,7 @@ describe("Customer List verified projection", () => {
       id: "00000000-0000-4000-8000-000000000001",
       fullName: "عميل تجريبي",
       maskedPhone: "******1234",
-      email: null,
+      maskedEmail: "c***@example.test",
       status: "ACTIVE",
       createdAt: "2026-07-30T10:00:00Z",
     });
@@ -66,38 +68,57 @@ describe("Customer List verified projection", () => {
 
   it("separates read and export permissions", () => {
     expect(customerListPermissions).toEqual({
-      read: "customer.read",
-      export: "crm.customer.export",
+      read: Permission.CustomerRead,
+      export: Permission.CustomerExport,
     });
-    expect(customerListAccess(new Set(["customer.read"]))).toEqual({
+    expect(customerListAccess(new Set([Permission.CustomerRead]))).toEqual({
       mayLoad: true,
       mayExport: false,
     });
     expect(
-      customerListAccess(new Set(["customer.read", "crm.customer.export"])),
+      customerListAccess(
+        new Set([Permission.CustomerRead, Permission.CustomerExport]),
+      ),
     ).toEqual({ mayLoad: true, mayExport: true });
   });
 
   it("keys reads by every scope and server-supported filter", () => {
     expect(
-      customerListQueryKey(scope, {
-        query: "بحث",
-        status: "ACTIVE",
-        page: 0,
-        size: 20,
-      }),
+      customerListQueryKey(
+        scope,
+        {
+          query: "بحث",
+          status: "ACTIVE",
+          page: 0,
+          size: 20,
+          sortBy: "createdAt",
+          sortDirection: "DESC",
+        },
+        "ar",
+      ),
     ).toEqual([
       "customers",
       "list",
-      "company",
-      "legal",
-      "brand",
-      "outlet",
-      "kitchen",
-      "بحث",
-      "ACTIVE",
-      0,
-      20,
+      {
+        companyId: "company",
+        legalEntityId: "legal",
+        brandId: "brand",
+        outletId: "outlet",
+        kitchenId: "kitchen",
+        departmentId: null,
+        salesChannelId: null,
+        selfId: null,
+      },
+      "ar",
+      null,
+      {
+        page: 0,
+        query: "بحث",
+        size: 20,
+        sortBy: "createdAt",
+        sortDirection: "DESC",
+        status: "ACTIVE",
+      },
     ]);
   });
 
@@ -126,6 +147,25 @@ describe("Customer List verified projection", () => {
     );
     expect(screen.getByRole("heading", { name: "العملاء" })).toBeVisible();
     expect(screen.getByRole("button", { name: "تصدير" })).toBeVisible();
+    expect(screen.queryByRole("link")).toBeNull();
+  });
+
+  it("links the directory card to customer detail when the route is available", () => {
+    const page = adaptCustomerListPage(payload);
+    render(
+      <MemoryRouter>
+        <CustomerListPage
+          canOpenDetail
+          locale="en"
+          scope={scope}
+          state={{ kind: "success", page, canExport: false }}
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("link", { name: "عميل تجريبي" })).toHaveAttribute(
+      "href",
+      "/customers/00000000-0000-4000-8000-000000000001",
+    );
   });
 
   it("prohibits persistent or observable customer payload storage", () => {
@@ -149,7 +189,7 @@ describe("Customer List verified projection", () => {
 
   it("fails export closed without permission, approved policy, and confirmation", () => {
     expect(customerExportPolicy).toEqual({
-      permission: "crm.customer.export",
+      permission: Permission.CustomerExport,
       confirmationRequired: true,
       progressRequired: true,
       serverFilenameRequired: true,
@@ -159,14 +199,14 @@ describe("Customer List verified projection", () => {
     });
     expect(
       mayStartCustomerExport({
-        effectivePermissions: new Set(["crm.customer.export"]),
+        effectivePermissions: new Set([Permission.CustomerExport]),
         exportPolicyApproved: false,
         confirmed: true,
       }),
     ).toBe(false);
     expect(
       mayStartCustomerExport({
-        effectivePermissions: new Set(["crm.customer.export"]),
+        effectivePermissions: new Set([Permission.CustomerExport]),
         exportPolicyApproved: true,
         confirmed: true,
       }),
@@ -176,13 +216,13 @@ describe("Customer List verified projection", () => {
   it("does not expose a detail link until its route and permission exist", () => {
     expect(
       mayLinkCustomerDetail({
-        effectivePermissions: new Set(["customer.read"]),
+        effectivePermissions: new Set([Permission.CustomerRead]),
         detailRouteAvailable: false,
       }),
     ).toBe(false);
     expect(
       mayLinkCustomerDetail({
-        effectivePermissions: new Set(["customer.read"]),
+        effectivePermissions: new Set([Permission.CustomerRead]),
         detailRouteAvailable: true,
       }),
     ).toBe(true);

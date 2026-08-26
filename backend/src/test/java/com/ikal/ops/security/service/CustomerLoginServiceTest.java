@@ -81,7 +81,7 @@ class CustomerLoginServiceTest {
 
         assertThat(response).isEqualTo(new CustomerLoginResponse(userId, customerId, companyId, false));
         verify(userRepository).findCustomerLoginCandidates(
-                "customer@example.com", null, "customer@example.com");
+                "customer@example.com", null, null);
         verify(user).recordLogin(NOW);
         verify(userRepository).save(user);
         verify(loginAttemptThrottle).recordSuccess("customer@example.com");
@@ -111,14 +111,14 @@ class CustomerLoginServiceTest {
         service.login(new CustomerPasswordLoginRequest("+966551234567", "correct password"));
 
         verify(userRepository).findCustomerLoginCandidates(
-                "+966551234567", "+966551234567", "+966551234567");
+                "+966551234567", "+966551234567", null);
         verify(loginAttemptThrottle).recordSuccess("+966551234567");
     }
 
     @Test
     void reportsAnUnregisteredEmailWithItsStableErrorCode() {
         when(userRepository.findCustomerLoginCandidates(
-                "missing@example.com", null, "missing@example.com")).thenReturn(List.of());
+                "missing@example.com", null, null)).thenReturn(List.of());
 
         assertThatThrownBy(() -> service.login(
                         new CustomerPasswordLoginRequest("missing@example.com", "password")))
@@ -145,7 +145,7 @@ class CustomerLoginServiceTest {
     void reportsAnUnregisteredMobileWithItsStableErrorCode() {
         when(phoneNormalizer.normalizePhone("+966551111111")).thenReturn("966551111111");
         when(userRepository.findCustomerLoginCandidates(
-                "+966551111111", "+966551111111", "+966551111111")).thenReturn(List.of());
+                "+966551111111", "+966551111111", null)).thenReturn(List.of());
 
         assertThatThrownBy(() -> service.login(
                         new CustomerPasswordLoginRequest("+966551111111", "password")))
@@ -251,7 +251,7 @@ class CustomerLoginServiceTest {
             CustomerStatus customerStatus) {
         when(phoneNormalizer.normalizePhone(anyString())).thenReturn(null);
         when(userRepository.findCustomerLoginCandidates(
-                anyString(), nullable(String.class), anyString())).thenReturn(List.of(user));
+                anyString(), nullable(String.class), nullable(String.class))).thenReturn(List.of(user));
         when(user.getId()).thenReturn(userId);
         when(identityRepository.existsByUserIdAndProviderAndVerifiedTrue(
                 userId, LoginProvider.LOCAL_PASSWORD)).thenReturn(true);

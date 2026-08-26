@@ -100,6 +100,7 @@ class CustomerRatingControllerTest {
                         .content("{\"rating\":4}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.data.rating").value(4))
+                .andExpect(jsonPath("$.data.status").value("APPROVED"))
                 .andExpect(jsonPath("$.data.menuItemId").doesNotExist());
     }
 

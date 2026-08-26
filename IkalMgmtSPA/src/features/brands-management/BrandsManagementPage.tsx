@@ -1,11 +1,21 @@
+import { useState } from "react";
 import type { CurrentScope } from "@shared/scope/current-scope";
 import { PageMeta } from "@shared/ui/PageMeta";
+import {
+  LifecycleConfirmDialog,
+  ManagementFormDialog,
+} from "@shared/ui/management-workspace";
+import { optionalText, textValue } from "@shared/ui/management-workspace-utils";
 import type { BrandsManagementState } from "./model";
 import type { BrandWriteRequest } from "./api";
+import { BrandContactManager } from "./BrandContactManager";
+import { BrandDestinationsManager } from "./BrandDestinationsManager";
+import { BrandsAdministrationNav } from "./BrandsAdministrationNav";
 export function BrandsManagementPage({
   locale,
   scope,
   state = { kind: "disabled" },
+  canRead = false,
   canManage = false,
   onCreate,
   onUpdate,
@@ -15,6 +25,7 @@ export function BrandsManagementPage({
   readonly locale: "ar" | "en";
   readonly scope: CurrentScope;
   readonly state?: BrandsManagementState;
+  readonly canRead?: boolean;
   readonly canManage?: boolean;
   readonly onCreate?: (request: BrandWriteRequest) => Promise<void>;
   readonly onUpdate?: (id: string, request: BrandWriteRequest) => Promise<void>;
@@ -22,12 +33,19 @@ export function BrandsManagementPage({
   readonly onDeactivate?: (id: string, reason: string) => Promise<void>;
 }) {
   const ar = locale === "ar";
+  const [editor, setEditor] = useState<"create" | { id: string } | null>(null);
+  const [deactivating, setDeactivating] = useState<string | null>(null);
+  const editingBrand =
+    editor !== null && editor !== "create" && state.kind === "success"
+      ? state.brands.find((brand) => brand.id === editor.id)
+      : undefined;
   void scope;
   return (
     <section
       className="brands-management-page"
       aria-labelledby="brands-management-title"
     >
+      <BrandsAdministrationNav locale={locale} />
       <PageMeta
         breadcrumbs={
           ar ? ["الرئيسية", "إدارة العلامات"] : ["Home", "Brands management"]
@@ -40,20 +58,7 @@ export function BrandsManagementPage({
       {canManage && onCreate !== undefined ? (
         <button
           onClick={() => {
-            const nameEn = window.prompt("English name");
-            const nameAr = window.prompt("الاسم العربي");
-            const brandCode = window.prompt(ar ? "رمز العلامة" : "Brand code");
-            if (nameEn?.trim() && nameAr?.trim() && brandCode?.trim()) {
-              void onCreate({
-                nameEn: nameEn.trim(),
-                nameAr: nameAr.trim(),
-                brandCode: brandCode.trim(),
-                brandType: "RESTAURANT",
-                positioning: "CORE",
-                descriptionEn: null,
-                descriptionAr: null,
-              });
-            }
+            setEditor("create");
           }}
           type="button"
         >
@@ -89,31 +94,17 @@ export function BrandsManagementPage({
                       </dd>
                     </div>
                   </dl>
+                  <BrandDestinationsManager
+                    brandId={brand.id}
+                    canManage={canManage}
+                    locale={locale}
+                  />
                   {canManage ? (
                     <div className="brand-actions">
                       <button
                         disabled={onUpdate === undefined}
                         onClick={() => {
-                          const nameEn = window.prompt(
-                            "English name",
-                            brand.name.en,
-                          );
-                          const nameAr = window.prompt(
-                            "الاسم العربي",
-                            brand.name.ar,
-                          );
-                          if (nameEn?.trim() && nameAr?.trim()) {
-                            void onUpdate?.(brand.id, {
-                              nameEn: nameEn.trim(),
-                              nameAr: nameAr.trim(),
-                              brandType: brand.type,
-                              positioning: brand.positioning,
-                              descriptionEn: brand.description.en,
-                              descriptionAr: brand.description.ar,
-                              legalEntityId: brand.legalEntityId,
-                              status: brand.status,
-                            });
-                          }
+                          setEditor({ id: brand.id });
                         }}
                         type="button"
                       >
@@ -123,17 +114,7 @@ export function BrandsManagementPage({
                         <button
                           disabled={onDeactivate === undefined}
                           onClick={() => {
-                            const reason = window.prompt(
-                              ar ? "سبب التعطيل" : "Deactivation reason",
-                            );
-                            if (
-                              reason?.trim() &&
-                              window.confirm(
-                                ar ? "تأكيد التعطيل؟" : "Confirm deactivation?",
-                              )
-                            ) {
-                              void onDeactivate?.(brand.id, reason.trim());
-                            }
+                            setDeactivating(brand.id);
                           }}
                           type="button"
                         >
@@ -142,14 +123,7 @@ export function BrandsManagementPage({
                       ) : (
                         <button
                           disabled={onActivate === undefined}
-                          onClick={() => {
-                            if (
-                              window.confirm(
-                                ar ? "تأكيد التفعيل؟" : "Confirm activation?",
-                              )
-                            )
-                              void onActivate?.(brand.id);
-                          }}
+                          onClick={() => void onActivate?.(brand.id)}
                           type="button"
                         >
                           {ar ? "تفعيل" : "Activate"}
@@ -157,22 +131,154 @@ export function BrandsManagementPage({
                       )}
                     </div>
                   ) : null}
+                  {canRead || canManage ? (
+                    <BrandContactManager
+                      brandId={brand.id}
+                      canManage={canManage}
+                      canRead={canRead || canManage}
+                      locale={locale}
+                    />
+                  ) : null}
                 </li>
               ))}
             </ul>
-          ) : (
+          ) : state.kind === "disabled" ? (
             <p>
               {ar
                 ? "لا يتم تحميل بيانات العلامات حتى اعتماد العقد والصلاحيات."
                 : "Brand data is not loaded until contracts and permissions are approved."}
             </p>
-          )}
+          ) : null}
         </section>
         <aside aria-label={ar ? "حالة التفعيل" : "Activation status"}>
           <h2>{ar ? "حالة الوحدة" : "Module status"}</h2>
-          <p>{ar ? "موقوفة بأمان" : "Safely disabled"}</p>
+          <p>
+            {state.kind === "disabled"
+              ? ar
+                ? "موقوفة بأمان"
+                : "Safely disabled"
+              : ar
+                ? "متصلة بالخادم"
+                : "Backend connected"}
+          </p>
         </aside>
       </div>
+      {editor === null ? null : (
+        <ManagementFormDialog
+          locale={locale}
+          onCancel={() => {
+            setEditor(null);
+          }}
+          onSubmit={(data) => {
+            const request: BrandWriteRequest = {
+              nameEn: textValue(data, "nameEn"),
+              nameAr: textValue(data, "nameAr"),
+              ...(editor === "create"
+                ? { brandCode: textValue(data, "brandCode") }
+                : editingBrand
+                  ? { brandCode: editingBrand.code }
+                  : {}),
+              brandType: textValue(data, "brandType") || "RESTAURANT",
+              positioning: optionalText(data, "positioning"),
+              descriptionEn: optionalText(data, "descriptionEn"),
+              descriptionAr: optionalText(data, "descriptionAr"),
+              legalEntityId: optionalText(data, "legalEntityId"),
+            };
+            if (editor === "create") void onCreate?.(request);
+            else void onUpdate?.(editor.id, request);
+            setEditor(null);
+          }}
+          title={
+            editor === "create"
+              ? ar
+                ? "إنشاء علامة"
+                : "Create brand"
+              : ar
+                ? "تعديل العلامة"
+                : "Edit brand"
+          }
+        >
+          <label>
+            English name
+            <input
+              defaultValue={editingBrand?.name.en}
+              name="nameEn"
+              required
+            />
+          </label>
+          <label>
+            الاسم العربي
+            <input
+              defaultValue={editingBrand?.name.ar}
+              name="nameAr"
+              required
+            />
+          </label>
+          <label>
+            {ar ? "رمز العلامة" : "Brand code"}
+            <input
+              defaultValue={editingBrand?.code}
+              disabled={editor !== "create"}
+              name="brandCode"
+              required={editor === "create"}
+            />
+          </label>
+          <label>
+            {ar ? "النوع" : "Type"}
+            <input
+              defaultValue={editingBrand?.type ?? "RESTAURANT"}
+              name="brandType"
+            />
+          </label>
+          <label>
+            {ar ? "التموضع" : "Positioning"}
+            <input
+              defaultValue={editingBrand?.positioning ?? "CORE"}
+              name="positioning"
+            />
+          </label>
+          <label>
+            {ar ? "الكيان القانوني" : "Legal entity"}
+            <input
+              defaultValue={editingBrand?.legalEntityId ?? ""}
+              name="legalEntityId"
+            />
+          </label>
+          <label>
+            Description EN
+            <textarea
+              defaultValue={editingBrand?.description.en ?? ""}
+              name="descriptionEn"
+            />
+          </label>
+          <label>
+            الوصف العربي
+            <textarea
+              defaultValue={editingBrand?.description.ar ?? ""}
+              name="descriptionAr"
+            />
+          </label>
+        </ManagementFormDialog>
+      )}
+      {deactivating === null ? null : (
+        <LifecycleConfirmDialog
+          consequence={
+            ar
+              ? "تعطيل العلامة يخفيها من القنوات العامة ويحفظ السجلات التاريخية."
+              : "Deactivating a brand hides it from public channels and preserves historical records."
+          }
+          locale={locale}
+          onCancel={() => {
+            setDeactivating(null);
+          }}
+          onConfirm={(reason) => {
+            void onDeactivate?.(deactivating, reason);
+            setDeactivating(null);
+          }}
+          requireReason
+          title={ar ? "تعطيل العلامة" : "Deactivate brand"}
+        />
+      )}
     </section>
   );
 }

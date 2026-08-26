@@ -69,6 +69,20 @@ class PublicContentControllerTest {
     }
 
     @Test
+    void exposesPublishedLegalDocumentCatalogWithoutInternalStatus() throws Exception {
+        when(legalDocuments.listPublished("en"))
+                .thenReturn(java.util.List.of(legalDocument("Privacy policy", "<p>English policy</p>")));
+
+        mockMvc.perform(get("/api/v1/public/legal-documents"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].type").value("PRIVACY_POLICY"))
+                .andExpect(jsonPath("$.data[0].title").value("Privacy policy"))
+                .andExpect(jsonPath("$.data[0].status").doesNotExist())
+                .andExpect(jsonPath("$.data[0].titleEn").doesNotExist());
+        verify(legalDocuments).listPublished("en");
+    }
+
+    @Test
     void exposesCurrentLocalizedLegalDocumentByTypeWithoutInternalStatus() throws Exception {
         when(legalDocuments.getByType("PRIVACY_POLICY", "en"))
                 .thenReturn(legalDocument("Privacy policy", "<p>English policy</p>"));

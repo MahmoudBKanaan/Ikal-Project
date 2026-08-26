@@ -1,29 +1,32 @@
 # Item Editor
 
-The private, lazy route is `/menu/items/:itemId/edit`. It is a child of the Menu
-navigation area and does not add a second sidebar entry. Direct refresh accepts a UUID
-only.
+The private, lazy routes are `/menu/items/new` and `/menu/items/:itemId/edit`.
+They are children of the Menu navigation area and do not add a second sidebar entry.
+The create action from menu detail opens the dedicated editor instead of posting a
+placeholder item.
 
 The backend build verifies:
 
-- `GET /api/v1/menu/items/{id}` requires `menu.read`.
-- `PATCH /api/v1/menu/items/{id}` requires `menu.manage`.
-- `POST /api/v1/menu/items/{id}/activate` requires `menu.manage`.
-- `POST /api/v1/menu/items/{id}/deactivate` requires `menu.manage`.
-- `POST /api/v1/menu/items/{id}/availability` requires `menu.manage`.
-- `POST /api/v1/menu/items/{id}/clarifications` requires `menu.manage`.
+- generated `getItem` requires `menu.read`.
+- generated `updateItem` requires `menu.manage`.
+- generated `activateItem` requires `menu.manage`.
+- generated `markInactive` requires `menu.manage`.
+- generated `setAvailability` requires `menu.manage`.
+- generated `clarify` requires `menu.manage`.
+- generated `previewMenuItem` requires `menu.manage`.
 - file upload request/completion requires `file.manage`.
-- `DELETE /api/v1/files/{id}` is backend-authorized and deactivates old metadata.
+- generated file delete is backend-authorized and deactivates old metadata.
 
 The handwritten adapter exposes only the editor projection. The query key contains the
 item ID and company, legal-entity, brand, outlet, and kitchen scope IDs. The shared
 scope transition cancels requests, clears server state, closes the detail route, and
 returns to `/`.
 
-`itemEditor` defaults to false. Keep the route non-functional until the frozen OpenAPI
-baseline, current-user permission/scope projection, P0D-009 hierarchy, and production
-file workflow dependencies are approved. A safe unavailable response performs no
-request or prefetch.
+The route loads menus, active menu categories, reusable products, active SKU variants,
+and product/SKU allergen assignments through generated operations. UUIDs remain option
+values and are never presented as editable text. Preparation station is constrained to
+the generated menu contract enum. Product selectors are omitted when the session lacks
+`product.read`.
 
 The responsive form uses the shared bilingual field group: side by side at desktop and
 stacked at the shared mobile breakpoint. Every action is a labeled keyboard/touch
@@ -38,28 +41,26 @@ The exact action permissions are `menu.read`, `menu.manage`, and `file.manage`;
 no role name grants an action.
 
 Image orchestration requests `MENU_IMAGE`, directly uploads to the private one-time
-signed target with browser credentials omitted, then completes the ticket. Completion
-is treated as scan-pending. A replacement is attached and the old file deactivated
-only if the completion receipt is already `CLEAN`/`ACTIVE`; otherwise both operations
-remain blocked. The backend currently exposes no authenticated file-status read
-operation, so asynchronous scan polling cannot be invented.
+signed target with browser credentials omitted, completes the ticket, and polls the
+generated scan-status operation with a bounded shared lifecycle. The item receives the
+file ID only after `CLEAN`/`ACTIVE`; rejected, quarantined, infected, failed, deleted, or
+timed-out files cannot be attached or previewed. A replaced file is deactivated only
+after the item mutation succeeds.
 
-Category/product IDs are present on the item response, but approved management routes
-for those editors do not exist. Modifier/specification DTOs exist without management
-assignment endpoints. These controls remain visibly unavailable. Outlet availability
-and clarification mutations are verified but stay disabled until the screen receives
-effective `menu.manage` and activated scope/session transport.
+Modifier/specification DTOs exist without management assignment endpoints, so those
+assignment controls remain visibly unavailable. Outlet availability is enabled only
+with an outlet scope and effective `menu.manage`.
 
 Dirty drafts install the browser unload guard and internal navigation must call
 `allowItemEditorNavigation`. A 409 recovery compares only the approved editor field
 allowlist, loads the latest server representation, and reapplies only fields explicitly
-selected by the user. Blind replay is prohibited. The current item response exposes no
-optimistic version, so live conflict recovery remains gated by IFM-BE-006.
+selected by the user. Blind replay is prohibited. Item responses now expose an
+optimistic version and updates require that version.
 
-The backend exposes a public active-item projection, but no protected draft preview
-that guarantees the same customer projection rules. The editor therefore shows
-Preview unavailable and never sends draft identifiers or unpublished content through
-the public endpoint.
+The protected `GET /api/v1/menu/items/{id}/preview` operation builds the customer
+projection on the server, including for inactive drafts, while retaining exact brand
+scope enforcement. The editor renders only that projection and does not infer whether
+an item is publishable. Anonymous public reads continue to require active publication.
 
 Loading, missing/empty, filtered-empty, permission-limited, validation, conflict,
 rate-limit, integration-error, offline, disabled, submitting, and success presentations
@@ -71,10 +72,10 @@ values, image identifiers, descriptions, and scope data are never written to URL
 parameters, browser storage, logs, analytics, screenshots, or persistent caches.
 
 Fixtures are handwritten backend-shaped objects containing synthetic names and opaque
-IDs only—no production payloads or signed URLs. Acceptance evidence:
-`item-editor.test.tsx`, route configuration tests, feature-flag tests,
-`e2e/item-editor.spec.ts`, and the repository `pnpm check` gate. Product, backend,
-security/privacy, accessibility, and QA sign-off remain outstanding.
+IDs only—no production payloads or signed URLs. Automated acceptance covers creation,
+selectors, Unicode round-trip, pending/clean/infected scan behavior, invalid hierarchy,
+exact scope concealment, protected preview, route configuration, and generated
+controller contracts.
 
 | Required sign-off | Status  | Evidence                                             |
 | ----------------- | ------- | ---------------------------------------------------- |

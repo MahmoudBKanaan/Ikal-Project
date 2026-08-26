@@ -39,6 +39,15 @@ public class OutboxEvent extends BaseEntity {
     @Column(name = "next_attempt_at")
     private Instant nextAttemptAt;
 
+    @Column(name = "last_error", length = 1000)
+    private String lastError;
+
+    @Column(name = "dead_lettered_at")
+    private Instant deadLetteredAt;
+
+    @Column(name = "dead_letter_reason", length = 500)
+    private String deadLetterReason;
+
     protected OutboxEvent() { }
 
     public OutboxEvent(String aggregateType, UUID aggregateId, String eventType,
@@ -74,6 +83,7 @@ public class OutboxEvent extends BaseEntity {
         requireProcessing();
         status = OutboxStatus.PUBLISHED;
         nextAttemptAt = null;
+        lastError = null;
     }
 
     public void scheduleRetry(Instant nextAttemptAt) {
@@ -89,12 +99,34 @@ public class OutboxEvent extends BaseEntity {
         }
         this.status = OutboxStatus.FAILED;
         this.nextAttemptAt = retryAt;
+        this.lastError = "Provider publication failed";
     }
 
     public void markDeadLetter() {
-        requireProcessing();
+        deadLetter("Delivery attempts exhausted", Instant.now());
+    }
+
+    public void retryNow(Instant now) {
+        Instant timestamp = Objects.requireNonNull(now, "now is required");
+        if (status != OutboxStatus.FAILED && status != OutboxStatus.DEAD_LETTER) {
+            throw new IllegalStateException("only failed or dead-letter events can be retried");
+        }
+        status = OutboxStatus.PENDING;
+        nextAttemptAt = timestamp;
+        lastError = null;
+        deadLetteredAt = null;
+        deadLetterReason = null;
+    }
+
+    public void deadLetter(String reason, Instant now) {
+        if (status == OutboxStatus.PUBLISHED || status == OutboxStatus.DEAD_LETTER) {
+            throw new IllegalStateException("outbox event cannot be dead-lettered from " + status);
+        }
+        String safeReason = requireReason(reason);
         status = OutboxStatus.DEAD_LETTER;
         nextAttemptAt = null;
+        deadLetteredAt = Objects.requireNonNull(now, "now is required");
+        deadLetterReason = safeReason;
     }
 
     public boolean isTerminal() {
@@ -108,6 +140,9 @@ public class OutboxEvent extends BaseEntity {
     public OutboxStatus getStatus() { return status; }
     public Integer getAttemptCount() { return attemptCount; }
     public Instant getNextAttemptAt() { return nextAttemptAt; }
+    public String getLastError() { return lastError; }
+    public Instant getDeadLetteredAt() { return deadLetteredAt; }
+    public String getDeadLetterReason() { return deadLetterReason; }
 
     private void requireProcessing() {
         if (status != OutboxStatus.PROCESSING) {
@@ -129,5 +164,13 @@ public class OutboxEvent extends BaseEntity {
             throw new IllegalArgumentException("payloadJson is required");
         }
         return value;
+    }
+
+    private static String requireReason(String value) {
+        if (value == null || value.isBlank() || value.trim().length() > 500
+                || value.codePoints().anyMatch(Character::isISOControl)) {
+            throw new IllegalArgumentException("dead-letter reason is invalid");
+        }
+        return value.trim();
     }
 }

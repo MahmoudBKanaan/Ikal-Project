@@ -54,12 +54,14 @@ class ManagementContactMessageSearchServiceTest {
                 actor.ikalCompanyId(), ContactMessageStatus.NEW, "Ahmed");
         assertThat(result).singleElement().satisfies(summary -> {
             assertThat(summary.id()).isEqualTo(message.getId());
-            assertThat(summary.senderName()).isEqualTo("Ahmed");
-            assertThat(summary.senderPhone()).isEqualTo("+966501234567");
-            assertThat(summary.senderEmail()).isEqualTo("ahmed@example.com");
-            assertThat(summary.messageBody()).isEqualTo("أحتاج إلى المساعدة");
+            assertThat(summary.sourcePage()).isEqualTo("/contact");
+            assertThat(summary.sourceApp()).isNull();
             assertThat(summary.status()).isEqualTo(ContactMessageStatus.NEW);
+            assertThat(summary.submittedAt()).isEqualTo(message.getSubmittedAt());
         });
+        String serialized = result.get(0).toString();
+        assertThat(serialized).doesNotContain("Ahmed", "ahmed@example.com", "+966501234567",
+                "أحتاج إلى المساعدة", "Help");
     }
 
     @Test

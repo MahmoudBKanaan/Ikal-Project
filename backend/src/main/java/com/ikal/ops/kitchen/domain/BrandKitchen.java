@@ -34,13 +34,21 @@ public class BrandKitchen extends BaseEntity {
     @Column(name = "status", nullable = false, length = 50)
     private BrandKitchenStatus status;
 
+    @Column(name = "priority", nullable = false)
+    private int priority;
+
     protected BrandKitchen() {
     }
 
     public BrandKitchen(UUID brandId, UUID kitchenId) {
+        this(brandId, kitchenId, 0);
+    }
+
+    public BrandKitchen(UUID brandId, UUID kitchenId, int priority) {
         this.brandId = Objects.requireNonNull(brandId, "brandId is required");
         this.kitchenId = Objects.requireNonNull(kitchenId, "kitchenId is required");
         this.status = BrandKitchenStatus.ACTIVE;
+        changePriority(priority);
     }
 
     public void activate() {
@@ -77,6 +85,13 @@ public class BrandKitchen extends BaseEntity {
 
     public BrandKitchenStatus getStatus() {
         return status;
+    }
+
+    public int getPriority() { return priority; }
+
+    public void changePriority(int priority) {
+        if (priority < 0) throw new IllegalArgumentException("priority must be non-negative");
+        this.priority = priority;
     }
 
     private static String requireText(String value, String message) {

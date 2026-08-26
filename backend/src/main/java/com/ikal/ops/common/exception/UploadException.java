@@ -91,6 +91,10 @@ public class UploadException extends RuntimeException {
         return of(UploadFailureReason.DOWNLOAD_DENIED);
     }
 
+    public static UploadException expired() {
+        return of(UploadFailureReason.EXPIRED);
+    }
+
     public Optional<UploadFailureReason> reason() {
         return Optional.ofNullable(reason);
     }
@@ -153,7 +157,8 @@ public class UploadException extends RuntimeException {
         SCAN_PENDING("upload.file.scan_pending"),
         NAME_INVALID("upload.file.name_invalid"),
         STORAGE_FAILED("upload.file.storage_failed"),
-        DOWNLOAD_DENIED("upload.file.download_denied");
+        DOWNLOAD_DENIED("upload.file.download_denied"),
+        EXPIRED("upload.file.expired");
 
         private final String messageKey;
 

@@ -1,19 +1,21 @@
 export { default, HireWorkflowPage } from "./HireWorkflowPage";
 export {
+  actionIsExecutable,
+  adaptHireCase,
+  adaptHireCaseList,
   hireWorkflowAccess,
-  hireWorkflowActivationGate,
-  hireWorkflowApprovalAuditPolicy,
   hireWorkflowContract,
-  hireWorkflowDisplayPolicy,
   hireWorkflowPermissions,
   hireWorkflowPrivacyPolicy,
   hireWorkflowProgressPolicy,
   hireWorkflowQueryKey,
-  hireWorkflowRecoveryPolicy,
-  hireWorkflowRequiredSteps,
   hireWorkflowScopePolicy,
-  hireWorkflowSensitiveTransitions,
-  hireWorkflowStepStateContract,
-  inactiveHireWorkflow,
+  onboardingActions,
 } from "./model";
-export type { HireWorkflowState, HireWorkflowViewModel } from "./model";
+export type {
+  HireCase,
+  HireWorkflowState,
+  OnboardingAction,
+  OnboardingChecklistEntry,
+  OnboardingOrchestrationResult,
+} from "./model";

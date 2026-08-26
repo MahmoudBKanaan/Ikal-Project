@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { JobDetailRoute } from './JobDetailRoute';
@@ -57,31 +57,6 @@ vi.mock('@entities/job/use-public-job', () => ({
   }),
 }));
 
-vi.mock('@entities/legal-document/use-public-legal-document', () => ({
-  usePublicLegalDocument: () => ({
-    data: {
-      ok: true,
-      data: {
-        type: 'APPLICANT_PRIVACY_NOTICE',
-        title: 'Applicant Privacy Notice',
-        version: '1.0',
-        body: 'Published notice body.',
-        publishedAt: '2026-01-01T00:00:00Z',
-      },
-      meta: {
-        requestId: '10000000-0000-4000-8000-000000000051',
-        timestamp: '2026-08-02T12:00:00Z',
-        locale: 'en',
-        direction: 'ltr',
-      },
-      status: 200,
-      supportIds: {},
-    },
-    isLoading: false,
-    isPending: false,
-  }),
-}));
-
 function success(data: PublicJobResponse): PublicApiResult<PublicJobResponse> {
   return {
     ok: true,
@@ -116,7 +91,7 @@ describe('JobDetailRoute Q-009–Q-015', () => {
       id: jobState.jobId,
       title: 'Barista',
       description: 'Serve guests with care.',
-      requirements: 'Food safety certificate',
+      requirements: 'Food safety certificate\nGuest-focused communication',
       jobType: 'FULL_TIME',
       publishedAt: '2026-06-01T00:00:00Z',
     });
@@ -127,7 +102,10 @@ describe('JobDetailRoute Q-009–Q-015', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Barista' })).toBeInTheDocument();
     expect(screen.getByTestId('job-detail-summary')).toBeInTheDocument();
     expect(screen.getByTestId('job-detail-section-overview')).toBeInTheDocument();
-    expect(screen.getByTestId('job-detail-section-requirements')).toBeInTheDocument();
+    const requirements = screen.getByTestId('job-detail-section-requirements');
+    expect(requirements).toBeInTheDocument();
+    expect(within(requirements).getByRole('list').tagName).toBe('OL');
+    expect(within(requirements).getAllByRole('listitem')).toHaveLength(2);
     expect(screen.queryByText(/salary|visa|sponsor|guaranteed/i)).not.toBeInTheDocument();
   });
 
@@ -172,18 +150,9 @@ describe('JobDetailRoute Q-009–Q-015', () => {
     );
   });
 
-  it('Q-014/S-018: renders applicant privacy access from published notice', () => {
+  it('does not render the applicant privacy notice card on job information', () => {
     renderDetail();
-    expect(screen.getByTestId('applicant-privacy-access')).toHaveAttribute(
-      'data-notice-state',
-      'published-with-body',
-    );
-    expect(screen.getByTestId('applicant-privacy-access')).toHaveTextContent(
-      'Applicant Privacy Notice',
-    );
-    expect(screen.getByTestId('applicant-privacy-body')).toHaveTextContent(
-      'Published notice body.',
-    );
+    expect(screen.queryByTestId('applicant-privacy-access')).not.toBeInTheDocument();
   });
 
   it('transport error allows retry', async () => {

@@ -11,8 +11,9 @@ import org.springframework.stereotype.Component;
 public class CustomerManagementPermissionPolicy {
     public static final String READ = "customer.read";
     public static final String MANAGE = "customer.manage";
-    public static final String EXPORT = "crm.customer.export";
-    public static final String SENSITIVE_READ = "crm.customer.sensitive.read";
+    public static final String EXPORT = "customer.export";
+    public static final String SENSITIVE_READ = "customer.sensitive.read";
+    public static final String PRIVACY_MANAGE = "customer.privacy.manage";
 
     private final PermissionService permissionService;
 
@@ -31,6 +32,10 @@ public class CustomerManagementPermissionPolicy {
 
     public void requireExport(CurrentUser user) {
         require(user, EXPORT);
+    }
+
+    public void requirePrivacyManage(CurrentUser user) {
+        require(user, PRIVACY_MANAGE);
     }
 
     public boolean canReadSensitive(CurrentUser user) {

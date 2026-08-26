@@ -8,6 +8,15 @@ import { defineConfig, loadEnv } from 'vite';
 const sourceAlias = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 
 export default defineConfig(({ mode }) => {
+  const publicEnvironment = loadEnv(mode, '.', ['VITE_']);
+  const configured = publicEnvironment.VITE_DATA_SOURCE;
+  const dataSource = configured === '' ? 'backend' : configured;
+  if (dataSource !== 'backend') {
+    throw new Error(
+      `VITE_DATA_SOURCE must be backend for Vite mode "${mode}"; MSW and Vite synthetic business APIs are prohibited outside isolated tests.`,
+    );
+  }
+
   const serverEnvironment = loadEnv(mode, '.', ['DEV_BACKEND_ORIGIN']);
   const backendOrigin = serverEnvironment.DEV_BACKEND_ORIGIN || 'http://127.0.0.1:8080';
   const parsedBackendOrigin = new URL(backendOrigin);
@@ -16,6 +25,9 @@ export default defineConfig(({ mode }) => {
   }
 
   return {
+    define: {
+      'import.meta.env.VITE_DATA_SOURCE': JSON.stringify(dataSource),
+    },
     plugins: [react()],
     resolve: {
       alias: {
@@ -37,9 +49,28 @@ export default defineConfig(({ mode }) => {
       host: '127.0.0.1',
       port: 6001,
       strictPort: true,
+      // Pre-transform lazy route entry points to avoid the first-navigation dev waterfall.
+      warmup: {
+        clientFiles: [
+          './src/main.tsx',
+          './src/app/router.tsx',
+          './src/routes/home/FoundationRoute.tsx',
+          './src/routes/about/AboutRoute.tsx',
+          './src/routes/brands/BrandsRoute.tsx',
+          './src/routes/brands/BrandDetailRoute.tsx',
+          './src/routes/services/ServicesRoute.tsx',
+          './src/routes/contact/ContactRoute.tsx',
+          './src/routes/careers/CareersRoute.tsx',
+          './src/routes/careers/JobDetailRoute.tsx',
+          './src/routes/careers/JobApplicationRoute.tsx',
+          './src/routes/legal/LegalRoutes.tsx',
+          './src/routes/faq/FaqRoute.tsx',
+        ],
+      },
       proxy: {
         '/actuator': { target: parsedBackendOrigin.origin },
         '/api': { target: parsedBackendOrigin.origin },
+        '/catalog': { target: parsedBackendOrigin.origin },
       },
     },
     test: {
@@ -47,6 +78,7 @@ export default defineConfig(({ mode }) => {
       env: {
         VITE_API_DIAGNOSTICS_ENABLED: 'true',
         VITE_APP_ENV: 'test',
+        VITE_DATA_SOURCE: 'backend',
       },
       globals: true,
       setupFiles: ['./src/test/setup.ts'],

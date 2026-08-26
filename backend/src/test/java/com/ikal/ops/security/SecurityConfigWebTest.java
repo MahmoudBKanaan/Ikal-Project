@@ -85,6 +85,17 @@ class SecurityConfigWebTest {
     }
 
     @Test
+    void publishesRuntimeConfigAnonymouslyWithoutSecrets() throws Exception {
+        mockMvc.perform(get("/api/v1/runtime-config"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.managementClientId").value("ikal-management-spa"))
+                .andExpect(jsonPath("$.data.pkceMethod").value("S256"))
+                .andExpect(jsonPath("$.data.availableModules").isArray())
+                .andExpect(jsonPath("$.data.clientSecret").doesNotExist());
+    }
+
+    @Test
     void addsStrictSecurityHeadersToHttpsResponses() throws Exception {
         mockMvc.perform(get("/actuator/health").secure(true))
                 .andExpect(status().isOk())
@@ -113,6 +124,14 @@ class SecurityConfigWebTest {
     }
 
     @Test
+    void allowsPublicCategoryIconsToBeEmbeddedByTheSpa() throws Exception {
+        mockMvc.perform(get(
+                        "/api/v1/public/menu-categories/00000000-0000-0000-0000-000000000001/icon"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Cross-Origin-Resource-Policy", "cross-origin"));
+    }
+
+    @Test
     void addsSecurityHeadersToUnauthorizedResponses() throws Exception {
         assertRequiredSecurityHeaders(mockMvc.perform(
                 get("/api/v1/security-test").secure(true)))
@@ -136,10 +155,12 @@ class SecurityConfigWebTest {
         List<String> publicReads = List.of(
                 "/api/v1/public/brands",
                 "/api/v1/public/brands/LUQMA",
+                "/api/v1/public/brands/LUQMA/contact",
                 "/api/v1/public/brands/LUQMA/menu",
                 "/api/v1/public/menu-items/00000000-0000-0000-0000-000000000001",
                 "/catalog/luqma/images/01.webp",
                 "/api/v1/public/pages/about",
+                "/api/v1/public/legal-documents",
                 "/api/v1/public/legal-documents/PRIVACY_POLICY",
                 "/api/v1/public/jobs",
                 "/api/v1/public/jobs/00000000-0000-0000-0000-000000000001");
@@ -185,6 +206,8 @@ class SecurityConfigWebTest {
         mockMvc.perform(post("/api/v1/auth/password-reset/confirm")).andExpect(status().isOk());
         mockMvc.perform(post("/api/v1/auth/refresh")).andExpect(status().isOk());
         mockMvc.perform(post("/api/v1/auth/logout")).andExpect(status().isOk());
+        mockMvc.perform(post("/api/v1/auth/biometric/challenge")).andExpect(status().isOk());
+        mockMvc.perform(post("/api/v1/auth/biometric/login")).andExpect(status().isOk());
     }
 
     @Test
@@ -214,7 +237,9 @@ class SecurityConfigWebTest {
                 "/api/v1/auth/password-reset/request",
                 "/api/v1/auth/password-reset/confirm",
                 "/api/v1/auth/refresh",
-                "/api/v1/auth/logout");
+                "/api/v1/auth/logout",
+                "/api/v1/auth/biometric/challenge",
+                "/api/v1/auth/biometric/login");
 
         for (String endpoint : anonymousAuthEndpoints) {
             for (HttpMethod method : List.of(HttpMethod.GET, HttpMethod.PUT,
@@ -280,6 +305,16 @@ class SecurityConfigWebTest {
                 .andExpect(status().isUnauthorized());
         mockMvc.perform(post("/api/v1/customer/complaints")
                         .contentType("application/json").content("{}"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void customerAccountScreensRejectAnonymousDataRequests() throws Exception {
+        mockMvc.perform(get("/api/v1/customer/profile"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/v1/customer/orders"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/v1/customer/loyalty"))
                 .andExpect(status().isUnauthorized());
     }
 
@@ -446,6 +481,14 @@ class SecurityConfigWebTest {
         mockMvc.perform(post("/api/v1/security/users/00000000-0000-0000-0000-000000000001/scopes")
                         .with(jwt().authorities(new SimpleGrantedAuthority("security.scope.manage"))))
                 .andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/v1/security/roles/00000000-0000-0000-0000-000000000001/activate")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("security.role.manage"))))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/v1/security/scopes/00000000-0000-0000-0000-000000000201")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("security.scope.read"))))
+                .andExpect(status().isOk());
     }
 
     @Test
@@ -472,12 +515,33 @@ class SecurityConfigWebTest {
     }
 
     @Test
-    void deniesAuditEndpointsWhenJwtLacksRequiredPermission() throws Exception {
-        mockMvc.perform(get("/api/v1/audit/events")
-                        .with(jwt().authorities(new SimpleGrantedAuthority("security.user.read"))))
+    void protectsRoleLifecycleAndScopeDetailWithRequiredAuthorities() throws Exception {
+        String roleId = "00000000-0000-0000-0000-000000000001";
+        String scopeId = "00000000-0000-0000-0000-000000000201";
+        mockMvc.perform(post("/api/v1/security/roles/" + roleId + "/activate")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("security.role.read"))))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/v1/security/roles/" + roleId + "/deactivate")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("security.role.read"))))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/v1/security/scopes/" + scopeId)
+                        .with(jwt().authorities(new SimpleGrantedAuthority("security.role.read"))))
                 .andExpect(status().isForbidden());
 
-        mockMvc.perform(post("/api/v1/audit/events/search")
+        mockMvc.perform(post("/api/v1/security/roles/" + roleId + "/activate")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("security.role.manage"))))
+                .andExpect(status().isOk());
+        mockMvc.perform(post("/api/v1/security/roles/" + roleId + "/deactivate")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("security.role.manage"))))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/v1/security/scopes/" + scopeId)
+                        .with(jwt().authorities(new SimpleGrantedAuthority("security.scope.read"))))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void deniesAuditEndpointsWhenJwtLacksRequiredPermission() throws Exception {
+        mockMvc.perform(get("/api/v1/audit/events")
                         .with(jwt().authorities(new SimpleGrantedAuthority("security.user.read"))))
                 .andExpect(status().isForbidden());
 
@@ -497,10 +561,6 @@ class SecurityConfigWebTest {
     @Test
     void allowsAuditEndpointsWithRequiredPermission() throws Exception {
         mockMvc.perform(get("/api/v1/audit/events")
-                        .with(jwt().authorities(new SimpleGrantedAuthority("audit.read"))))
-                .andExpect(status().isOk());
-
-        mockMvc.perform(post("/api/v1/audit/events/search")
                         .with(jwt().authorities(new SimpleGrantedAuthority("audit.read"))))
                 .andExpect(status().isOk());
 
@@ -527,19 +587,19 @@ class SecurityConfigWebTest {
                         .with(jwt().authorities(new SimpleGrantedAuthority("organization.company.read"))))
                 .andExpect(status().isForbidden());
 
-        mockMvc.perform(get("/api/v1/departments")
+        mockMvc.perform(get("/api/v1/organization/departments")
                         .with(jwt().authorities(new SimpleGrantedAuthority("organization.company.read"))))
                 .andExpect(status().isForbidden());
 
-        mockMvc.perform(post("/api/v1/departments")
+        mockMvc.perform(post("/api/v1/organization/departments")
                         .with(jwt().authorities(new SimpleGrantedAuthority("organization.department.read"))))
                 .andExpect(status().isForbidden());
 
-        mockMvc.perform(get("/api/v1/cost-centers")
+        mockMvc.perform(get("/api/v1/organization/cost-centres")
                         .with(jwt().authorities(new SimpleGrantedAuthority("organization.department.read"))))
                 .andExpect(status().isForbidden());
 
-        mockMvc.perform(post("/api/v1/cost-centers")
+        mockMvc.perform(post("/api/v1/organization/cost-centres")
                         .with(jwt().authorities(new SimpleGrantedAuthority("accounting.cost_center.read"))))
                 .andExpect(status().isForbidden());
     }
@@ -554,27 +614,31 @@ class SecurityConfigWebTest {
                         .with(jwt().authorities(new SimpleGrantedAuthority("organization.company.manage"))))
                 .andExpect(status().isOk());
 
-        mockMvc.perform(get("/api/v1/departments")
+        mockMvc.perform(get("/api/v1/organization/departments")
                         .with(jwt().authorities(new SimpleGrantedAuthority("organization.department.read"))))
                 .andExpect(status().isOk());
 
-        mockMvc.perform(post("/api/v1/departments")
+        mockMvc.perform(post("/api/v1/organization/departments")
                         .with(jwt().authorities(new SimpleGrantedAuthority("organization.department.manage"))))
                 .andExpect(status().isOk());
 
-        mockMvc.perform(patch("/api/v1/departments/00000000-0000-0000-0000-000000000001")
+        mockMvc.perform(patch("/api/v1/organization/departments/00000000-0000-0000-0000-000000000001")
                         .with(jwt().authorities(new SimpleGrantedAuthority("organization.department.manage"))))
                 .andExpect(status().isOk());
 
-        mockMvc.perform(get("/api/v1/cost-centers")
+        mockMvc.perform(post("/api/v1/organization/departments/00000000-0000-0000-0000-000000000001/activate")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("organization.department.manage"))))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/v1/organization/cost-centres")
                         .with(jwt().authorities(new SimpleGrantedAuthority("accounting.cost_center.read"))))
                 .andExpect(status().isOk());
 
-        mockMvc.perform(post("/api/v1/cost-centers")
+        mockMvc.perform(post("/api/v1/organization/cost-centres")
                         .with(jwt().authorities(new SimpleGrantedAuthority("accounting.cost_center.manage"))))
                 .andExpect(status().isOk());
 
-        mockMvc.perform(patch("/api/v1/cost-centers/00000000-0000-0000-0000-000000000001")
+        mockMvc.perform(patch("/api/v1/organization/cost-centres/00000000-0000-0000-0000-000000000001")
                         .with(jwt().authorities(new SimpleGrantedAuthority("accounting.cost_center.manage"))))
                 .andExpect(status().isOk());
     }
@@ -674,19 +738,23 @@ class SecurityConfigWebTest {
                 new Endpoint(HttpMethod.GET, "/api/v1/security/permissions"),
                 new Endpoint(HttpMethod.POST, "/api/v1/security/roles"),
                 new Endpoint(HttpMethod.PATCH, "/api/v1/security/roles/00000000-0000-0000-0000-000000000001"),
+                new Endpoint(HttpMethod.POST, "/api/v1/security/roles/00000000-0000-0000-0000-000000000001/activate"),
+                new Endpoint(HttpMethod.POST, "/api/v1/security/roles/00000000-0000-0000-0000-000000000001/deactivate"),
+                new Endpoint(HttpMethod.GET, "/api/v1/security/scopes"),
+                new Endpoint(HttpMethod.GET, "/api/v1/security/scopes/00000000-0000-0000-0000-000000000201"),
                 new Endpoint(HttpMethod.GET, "/api/v1/audit/events"),
-                new Endpoint(HttpMethod.POST, "/api/v1/audit/events/search"),
                 new Endpoint(HttpMethod.GET, "/api/v1/audit/events/00000000-0000-0000-0000-000000000001"),
                 new Endpoint(HttpMethod.POST, "/api/v1/audit/security-events/search"),
                 new Endpoint(HttpMethod.POST, "/api/v1/audit/security-events/00000000-0000-0000-0000-000000000001/resolve"),
                 new Endpoint(HttpMethod.GET, "/api/v1/ikal/company"),
                 new Endpoint(HttpMethod.PATCH, "/api/v1/ikal/company"),
-                new Endpoint(HttpMethod.GET, "/api/v1/departments"),
-                new Endpoint(HttpMethod.POST, "/api/v1/departments"),
-                new Endpoint(HttpMethod.PATCH, "/api/v1/departments/00000000-0000-0000-0000-000000000001"),
-                new Endpoint(HttpMethod.GET, "/api/v1/cost-centers"),
-                new Endpoint(HttpMethod.POST, "/api/v1/cost-centers"),
-                new Endpoint(HttpMethod.PATCH, "/api/v1/cost-centers/00000000-0000-0000-0000-000000000001"),
+                new Endpoint(HttpMethod.GET, "/api/v1/organization/departments"),
+                new Endpoint(HttpMethod.POST, "/api/v1/organization/departments"),
+                new Endpoint(HttpMethod.PATCH, "/api/v1/organization/departments/00000000-0000-0000-0000-000000000001"),
+                new Endpoint(HttpMethod.POST, "/api/v1/organization/departments/00000000-0000-0000-0000-000000000001/activate"),
+                new Endpoint(HttpMethod.GET, "/api/v1/organization/cost-centres"),
+                new Endpoint(HttpMethod.POST, "/api/v1/organization/cost-centres"),
+                new Endpoint(HttpMethod.PATCH, "/api/v1/organization/cost-centres/00000000-0000-0000-0000-000000000001"),
                 new Endpoint(HttpMethod.GET, "/actuator/metrics"));
     }
 
@@ -721,6 +789,7 @@ class SecurityConfigWebTest {
             com.ikal.ops.common.i18n.MessageService.class,
             MfaEnforcementFilter.class,
             HealthEndpointAutoConfiguration.class,
+            com.ikal.ops.common.api.RuntimeConfigController.class,
             TestController.class
     })
     static class TestApplication {
@@ -790,6 +859,15 @@ class SecurityConfigWebTest {
         @PostMapping("/api/v1/customer/complaints")
         String createCustomerComplaint() { return "ok"; }
 
+        @GetMapping("/api/v1/customer/profile")
+        String customerProfile() { return "ok"; }
+
+        @GetMapping("/api/v1/customer/orders")
+        String customerOrders() { return "ok"; }
+
+        @GetMapping("/api/v1/customer/loyalty")
+        String customerLoyalty() { return "ok"; }
+
         @PostMapping("/api/v1/auth/customer/login")
         String customerLogin() {
             return "ok";
@@ -829,12 +907,21 @@ class SecurityConfigWebTest {
         @PostMapping("/api/v1/auth/logout")
         String logout() { return "ok"; }
 
+        @PostMapping("/api/v1/auth/biometric/challenge")
+        String biometricChallenge() { return "ok"; }
+
+        @PostMapping("/api/v1/auth/biometric/login")
+        String biometricLogin() { return "ok"; }
+
         @GetMapping({
                 "/api/v1/public/brands",
                 "/api/v1/public/brands/{code}",
+                "/api/v1/public/brands/{code}/contact",
                 "/api/v1/public/brands/{code}/menu",
                 "/api/v1/public/menu-items/{id}",
+                "/api/v1/public/menu-categories/{id}/icon",
                 "/api/v1/public/pages/{slug}",
+                "/api/v1/public/legal-documents",
                 "/api/v1/public/legal-documents/{type}",
                 "/api/v1/public/jobs",
                 "/api/v1/public/jobs/{id}"
@@ -899,13 +986,28 @@ class SecurityConfigWebTest {
             return "ok";
         }
 
-        @PostMapping("/api/v1/audit/events/search")
-        String searchAuditEvents() {
+        @PostMapping("/api/v1/security/roles/{id}/activate")
+        String activateRole() {
+            return "ok";
+        }
+
+        @PostMapping("/api/v1/security/roles/{id}/deactivate")
+        String deactivateRole() {
+            return "ok";
+        }
+
+        @GetMapping("/api/v1/security/scopes")
+        String listScopes() {
+            return "ok";
+        }
+
+        @GetMapping("/api/v1/security/scopes/{id}")
+        String getScope() {
             return "ok";
         }
 
         @GetMapping("/api/v1/audit/events")
-        String listAuditEvents() {
+        String searchAuditEvents() {
             return "ok";
         }
 
@@ -934,33 +1036,38 @@ class SecurityConfigWebTest {
             return "ok";
         }
 
-        @GetMapping("/api/v1/departments")
+        @GetMapping("/api/v1/organization/departments")
         String getDepartments() {
             return "ok";
         }
 
-        @PostMapping("/api/v1/departments")
+        @PostMapping("/api/v1/organization/departments")
         String createDepartment() {
             return "ok";
         }
 
-        @PatchMapping("/api/v1/departments/{departmentId}")
+        @PatchMapping("/api/v1/organization/departments/{id}")
         String updateDepartment() {
             return "ok";
         }
 
-        @GetMapping("/api/v1/cost-centers")
-        String getCostCenters() {
+        @PostMapping("/api/v1/organization/departments/{id}/activate")
+        String activateDepartment() {
             return "ok";
         }
 
-        @PostMapping("/api/v1/cost-centers")
-        String createCostCenter() {
+        @GetMapping("/api/v1/organization/cost-centres")
+        String getCostCentres() {
             return "ok";
         }
 
-        @PatchMapping("/api/v1/cost-centers/{costCenterId}")
-        String updateCostCenter() {
+        @PostMapping("/api/v1/organization/cost-centres")
+        String createCostCentre() {
+            return "ok";
+        }
+
+        @PatchMapping("/api/v1/organization/cost-centres/{id}")
+        String updateCostCentre() {
             return "ok";
         }
 

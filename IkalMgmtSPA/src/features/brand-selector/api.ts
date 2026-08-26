@@ -1,5 +1,6 @@
 import { apiRequest } from "@shared/api/client/request";
 import type { ApiLocale } from "@shared/api/contracts/api-response";
+import { generatedOperationPath } from "@shared/api/adapters/generated-operations";
 import { adaptBrandList } from "./model";
 import { collectionContent } from "@shared/api/adapters/collection";
 
@@ -14,7 +15,7 @@ export async function loadBrandChoices(
   return (
     await apiRequest({
       operationKey: "brands.search",
-      path: `/api/v1/brands?${parameters.toString()}`,
+      path: generatedOperationPath("searchBrands", { query: parameters }),
       locale,
       parseData: (data) => adaptBrandList(collectionContent(data)),
       retryMode: "safe-read",

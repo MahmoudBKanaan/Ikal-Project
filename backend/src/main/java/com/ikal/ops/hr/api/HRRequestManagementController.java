@@ -6,6 +6,7 @@ import com.ikal.ops.hr.dto.HRRequestResponse;
 import com.ikal.ops.hr.service.HRRequestListingService;
 import com.ikal.ops.security.CurrentUser;
 import java.util.List;
+import io.swagger.v3.oas.annotations.Operation;
 import java.util.Objects;
 import java.util.UUID;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -25,7 +26,8 @@ public class HRRequestManagementController {
 
     @GetMapping
     @PreAuthorize("hasAuthority('hr.request.read')")
-    public ApiResponse<List<HRRequestResponse>> list(CurrentUser actor,
+    @Operation(operationId = "searchHRRequests")
+    public ApiResponse<List<HRRequestResponse>> searchHRRequests(CurrentUser actor,
             @RequestParam(required = false) UUID employeeId,
             @RequestParam(required = false) HRRequestStatus status) {
         return ApiResponse.success(requests.list(employeeId, status, actor));

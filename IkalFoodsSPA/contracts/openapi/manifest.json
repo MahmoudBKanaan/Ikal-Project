@@ -1,9 +1,9 @@
-﻿{
-    "schemaVersion":  1,
-    "contract":  "ikal-public-api-v1",
-    "sourceUrl":  "http://127.0.0.1:8080/api-docs/ikal-public-api-v1",
-    "backendCommit":  "0f0172b6cd6717d45586241c27d5989d4190af5b",
-    "backendWorkingTreeDirty":  true,
-    "sha256":  "1373efc166411c4407dabb08eff3611997054cc06f7c013573e02458b940a2fa",
-    "capturedAtUtc":  "2026-08-02T14:28:04.3729946Z"
+{
+  "schemaVersion": 1,
+  "contract": "ikal-public-api-v1",
+  "sourceUrl": "http://127.0.0.1:8080/api-docs/ikal-public-api-v1",
+  "backendCommit": "8d8414c2b503a21df0ab39f5f31ca7cd75334e79",
+  "backendWorkingTreeDirty": true,
+  "sha256": "57010e43613cb6f05a99d72bdb7b56f9d093e327c7b8eb682ab5718d7620f345",
+  "capturedAtUtc": "2026-08-25T18:00:21.6414890Z"
 }

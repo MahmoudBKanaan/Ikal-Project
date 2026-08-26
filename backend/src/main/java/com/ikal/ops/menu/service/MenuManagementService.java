@@ -13,9 +13,9 @@ public interface MenuManagementService {
 
     MenuResponse updateMenu(UUID id, UpdateMenuCommand command, CurrentUser user);
 
-    MenuResponse activateMenu(UUID id, CurrentUser user);
+    MenuResponse activateMenu(UUID id, Long version, CurrentUser user);
 
-    MenuResponse deactivateMenu(UUID id, String reason, CurrentUser user);
+    MenuResponse deactivateMenu(UUID id, String reason, Long version, CurrentUser user);
 
     MenuResponse getMenu(UUID id, CurrentUser user);
 

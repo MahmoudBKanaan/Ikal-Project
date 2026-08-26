@@ -22,12 +22,25 @@ public record OutletResponse(
         String nameAr,
         OutletType outletType,
         String city,
+        UUID cityId,
+        UUID neighborhoodId,
         String addressEn,
         String addressAr,
         BigDecimal latitude,
         BigDecimal longitude,
-        OutletStatus status
+        OutletStatus status,
+        boolean defaultOutlet,
+        Long version
 ) {
+    public OutletResponse(
+            UUID id, UUID ikalCompanyId, UUID legalEntityId, UUID brandId,
+            String nameEn, String nameAr, OutletType outletType, String city,
+            String addressEn, String addressAr, BigDecimal latitude, BigDecimal longitude,
+            OutletStatus status, boolean defaultOutlet, Long version) {
+        this(id, ikalCompanyId, legalEntityId, brandId, nameEn, nameAr, outletType,
+                city, null, null, addressEn, addressAr, latitude, longitude,
+                status, defaultOutlet, version);
+    }
 
     public static OutletResponse from(Outlet outlet) {
         return new OutletResponse(
@@ -39,10 +52,14 @@ public record OutletResponse(
                 outlet.getNameAr(),
                 outlet.getOutletType(),
                 outlet.getCity(),
+                outlet.getCityId(),
+                outlet.getNeighborhoodId(),
                 outlet.getAddressEn(),
                 outlet.getAddressAr(),
                 outlet.getLatitude(),
                 outlet.getLongitude(),
-                outlet.getStatus());
+                outlet.getStatus(),
+                outlet.isDefaultOutlet(),
+                outlet.getVersion());
     }
 }

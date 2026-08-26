@@ -5,6 +5,8 @@ import com.ikal.ops.common.api.ApiResponse;
 import com.ikal.ops.common.context.RequestContextHolder;
 import com.ikal.ops.security.PermissionService;
 import com.ikal.ops.security.CurrentUser;
+import com.ikal.ops.security.ResolvedScope;
+import com.ikal.ops.security.ScopeType;
 import com.ikal.ops.security.dto.AssignRoleRequest;
 import com.ikal.ops.security.dto.AssignScopeRequest;
 import com.ikal.ops.security.dto.AssignPermissionRequest;
@@ -20,12 +22,14 @@ import com.ikal.ops.security.dto.UpdateUserRequest;
 import com.ikal.ops.security.dto.UserResponse;
 import com.ikal.ops.security.dto.EffectiveAccessResponse;
 import com.ikal.ops.security.dto.RevokeSessionsResponse;
+import com.ikal.ops.security.dto.UserSessionResponse;
 import com.ikal.ops.security.service.SessionRevocationService;
 import com.ikal.ops.security.service.InternalUserCreationService;
 import com.ikal.ops.security.service.RoleService;
 import com.ikal.ops.security.service.UserAdminService;
 import jakarta.validation.Valid;
 import java.util.List;
+import java.util.LinkedHashSet;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -79,6 +83,29 @@ public class SecurityController {
     @PreAuthorize("hasAuthority('security.user.read')")
     public ApiResponse<List<UserResponse>> getUsers(CurrentUser currentUser) {
         return success(userAdminService.getUsers());
+    }
+
+    @GetMapping("/users/{id}")
+    @PreAuthorize("hasAuthority('security.user.read')")
+    public ApiResponse<UserResponse> getUser(@PathVariable UUID id, CurrentUser currentUser) {
+        return success(userAdminService.getUser(id));
+    }
+
+    @PostMapping("/users/{id}/activate")
+    @PreAuthorize("hasAuthority('security.user.manage')")
+    public ApiResponse<UserResponse> activateUser(@PathVariable UUID id, CurrentUser currentUser) {
+        return success(userAdminService.activateUser(id));
+    }
+
+    @GetMapping("/users/{id}/sessions")
+    @PreAuthorize("hasAuthority('security.user.manage')")
+    public ApiResponse<List<UserSessionResponse>> listUserSessions(
+            @PathVariable UUID id, CurrentUser currentUser) {
+        if (sessionRevocationService == null) {
+            throw new IllegalStateException("Session revocation service is unavailable");
+        }
+        userAdminService.getUser(id);
+        return success(sessionRevocationService.listSessions(id));
     }
 
     @PostMapping("/users")
@@ -147,11 +174,17 @@ public class SecurityController {
     @PreAuthorize("hasAuthority('security.user.read')")
     public ApiResponse<EffectiveAccessResponse> effectiveAccess(
             @PathVariable UUID userId, CurrentUser currentUser) {
-        userAdminService.getUser(userId);
+        UserResponse targetUser = userAdminService.getUser(userId);
+        LinkedHashSet<ResolvedScope> effectiveScopes =
+                new LinkedHashSet<>(permissionService.getResolvedScopes(userId));
+        // Company and SELF are effective identity boundaries, not delegable parent scopes.
+        // Include them in the preview without storing or implying descendant inheritance.
+        effectiveScopes.add(new ResolvedScope(ScopeType.IKAL_COMPANY, targetUser.ikalCompanyId()));
+        effectiveScopes.add(new ResolvedScope(ScopeType.SELF, targetUser.id()));
         return success(new EffectiveAccessResponse(
                 userId,
                 permissionService.getEffectivePermissions(userId),
-                permissionService.getResolvedScopes(userId)));
+                effectiveScopes));
     }
 
     @PostMapping("/users/{userId}/sessions/revoke-all")
@@ -200,6 +233,18 @@ public class SecurityController {
             @Valid @RequestBody UpdateRoleRequest request) {
         RoleResponse response = roleService.updateRole(id, request);
         return success(response);
+    }
+
+    @PostMapping("/roles/{id}/activate")
+    @PreAuthorize("hasAuthority('security.role.manage')")
+    public ApiResponse<RoleResponse> activateRole(@PathVariable UUID id, CurrentUser currentUser) {
+        return success(roleService.activateRole(id));
+    }
+
+    @PostMapping("/roles/{id}/deactivate")
+    @PreAuthorize("hasAuthority('security.role.manage')")
+    public ApiResponse<RoleResponse> deactivateRole(@PathVariable UUID id, CurrentUser currentUser) {
+        return success(roleService.deactivateRole(id));
     }
 
     @PostMapping("/roles/{id}/permissions")

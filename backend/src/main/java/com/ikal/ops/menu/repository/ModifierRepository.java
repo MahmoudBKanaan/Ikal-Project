@@ -2,6 +2,7 @@ package com.ikal.ops.menu.repository;
 
 import com.ikal.ops.menu.domain.Modifier;
 import com.ikal.ops.menu.domain.ModifierStatus;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -13,6 +14,16 @@ public interface ModifierRepository extends JpaRepository<Modifier, UUID> {
 
     @Query("select modifier from Modifier modifier where modifier.id = :id and modifier.deletedAt is null")
     Optional<Modifier> findAccessibleById(@Param("id") UUID id);
+
+    @Query("""
+            select modifier from Modifier modifier
+            where modifier.modifierGroupId in :modifierGroupIds
+              and modifier.deletedAt is null
+              and modifier.status = com.ikal.ops.menu.domain.ModifierStatus.ACTIVE
+            order by modifier.modifierGroupId asc, modifier.nameEn asc
+            """)
+    List<Modifier> findActiveAccessibleByModifierGroupIds(
+            @Param("modifierGroupIds") Collection<UUID> modifierGroupIds);
 
     @Query("""
             select modifier

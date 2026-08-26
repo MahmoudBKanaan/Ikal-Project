@@ -3,43 +3,26 @@
 Private lazy route `/hr/employees`, guarded by `hr.employee.read` and the
 default-false `employeeList` flag.
 
-The authoritative operation is `GET /api/v1/hr/employees`. It supports
-`legalEntityId`, `brandId`, `status`, and normalized Arabic/English `q` filters and
-returns privacy-minimal `EmployeeSummary` rows. The strict UI model includes only
-opaque IDs, employee number, bilingual names, date-only hire date, and status.
-The page visibly marks contact, identity, salary, banking, document, address, and
-emergency-contact fields as restricted. They are neither requested nor represented
-in the row model.
+The authoritative generated operation is `searchEmployees`. It returns a bounded,
+server-paged, privacy-minimal `EmployeeSummary`: opaque scope IDs, employee number,
+bilingual display names, date-only hire date, status, and aggregate document-expiry
+state. Contact, identity, salary, banking, document content, address, and emergency
+contact fields are neither requested nor represented in the row model.
 
-The current projection does not contain outlet assignment or document-expiry
-indicators. Those fields remain unavailable pending IFM-BE-028. Search input is
-validated, bounded to 200 characters, kept in memory, and never synchronized
-to the browser URL. Although the backend supports GET `q`, employee search text may
-contain sensitive personal data; it is not sent until an approved URL-safe search
-contract exists.
+The backend owns legal-entity, department, brand, outlet, status, document-expiry,
+and normalized Arabic/English text filters. Page size is limited to 100; the UI
+renders server totals and navigation flags without simulating client pagination.
+Exact assigned scope sets are enforced independently and do not imply access to
+descendant scope types.
 
-The query key includes company, legal entity, brand, outlet, kitchen, and every
-filter. Scope/logout/permission changes cancel and clear the non-persistent HR
-query. Hire date remains date-only without timezone conversion; IDs and employee
-numbers use bidi isolation. Currency is not applicable.
+Search is bounded to 200 characters, held only in component memory, and kept out of
+the browser route URL. It is sent only to the canonical API query when filters are
+applied. Employee payloads are excluded from browser storage and persistent caches,
+and synthetic identifiers are used in tests.
 
-Employee payloads and search text are prohibited from URLs, browser storage,
-persistent caches, logs, analytics, screenshots, and real-data fixtures. Tests use
-synthetic identifiers only and verify fail-closed storage state.
+Hire dates and expiry dates remain date-only without timezone conversion. IDs and
+employee numbers use bidi isolation. Detail and create controls remain independently
+permission-gated by `hr.employee.sensitive.read` and `hr.employee.manage`.
 
-The backend currently authorizes the search at company scope and returns an
-unbounded list. Activation therefore remains blocked by P0D-009, P0D-012, frozen
-OpenAPI, session scope integration, and IFM-BE-028. The frontend does not pretend
-client pagination or narrower scope authorization is authoritative.
-
-Detail navigation requires the independent `hr.employee.sensitive.read` permission
-and an activated Employee Detail route. Add Employee requires `hr.employee.manage`
-and an activated Employee Form route. Neither destination exists yet, so both
-controls fail closed and are absent; no dead navigation or fake action is rendered.
-The UUID-only detail-path helper is ready for SCR-31 activation.
-
-Unit/component evidence covers strict adaptation, filter validation, permission,
-five-scope keys, privacy/contract boundaries, all shared states, responsive content,
-and RTL/LTR. Playwright covers desktop/mobile direct URL, refresh, no API activity,
-and empty browser storage. Activated happy path, server denial, session expiry, and
-backend failure remain partial pending authentication and IFM-BE-028.
+Focused evidence covers strict privacy adaptation, every server filter, pagination
+and search, exact scope isolation, and expired-document indicators.

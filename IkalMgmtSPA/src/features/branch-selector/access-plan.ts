@@ -1,3 +1,5 @@
+import { Permission } from "@shared/permissions/permission-catalogue";
+
 export interface BranchSelectorReadPlan {
   readonly loadOutlets: boolean;
   readonly loadKitchens: boolean;
@@ -8,9 +10,9 @@ export function branchSelectorReadPlan(
   effectivePermissions: ReadonlySet<string>,
   assignmentReadContractAvailable = false,
 ): BranchSelectorReadPlan {
-  const canReadKitchens = effectivePermissions.has("kitchen.read");
+  const canReadKitchens = effectivePermissions.has(Permission.KitchenRead);
   return Object.freeze({
-    loadOutlets: effectivePermissions.has("outlet.read"),
+    loadOutlets: effectivePermissions.has(Permission.OutletRead),
     loadKitchens: canReadKitchens,
     loadBrandKitchenAssignments:
       canReadKitchens && assignmentReadContractAvailable,

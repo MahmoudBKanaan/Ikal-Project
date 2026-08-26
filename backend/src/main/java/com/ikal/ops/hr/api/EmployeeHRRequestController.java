@@ -1,0 +1,5 @@
+package com.ikal.ops.hr.api;
+import com.ikal.ops.common.api.ApiResponse; import com.ikal.ops.hr.dto.HRRequestResponse; import com.ikal.ops.hr.dto.HRWorkflowDtos.HRRequestSubmissionRequest; import com.ikal.ops.hr.service.EmployeeHRRequestSubmissionService; import com.ikal.ops.security.CurrentUser; import io.swagger.v3.oas.annotations.Operation; import jakarta.validation.Valid; import org.springframework.http.HttpStatus; import org.springframework.security.access.prepost.PreAuthorize; import org.springframework.web.bind.annotation.*;
+@RestController @RequestMapping("/api/v1/hr/requests")
+public class EmployeeHRRequestController {private final EmployeeHRRequestSubmissionService requests;public EmployeeHRRequestController(EmployeeHRRequestSubmissionService requests){this.requests=requests;}
+ @PostMapping("/self") @ResponseStatus(HttpStatus.CREATED) @PreAuthorize("isAuthenticated()") @Operation(operationId="submitOwnHRRequest") public ApiResponse<HRRequestResponse> submitOwnHRRequest(@Valid @RequestBody HRRequestSubmissionRequest command,CurrentUser actor){return ApiResponse.success(requests.submit(command,actor));}}

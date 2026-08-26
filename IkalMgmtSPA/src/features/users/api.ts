@@ -2,25 +2,27 @@ import type { ApiLocale } from "@shared/api/contracts/api-response";
 import type { HttpTransport } from "@shared/api/client/transport";
 import { apiRequest } from "@shared/api/client/request";
 import {
+  generatedOperationPath,
+  type GeneratedSchema,
+} from "@shared/api/adapters/generated-operations";
+import {
+  knownPermissionCodes,
+  type PermissionCode,
+} from "@shared/permissions/permission-catalogue";
+import {
+  parseScopeRecord,
+  type ScopeType,
+} from "@shared/scope/scope-catalogue";
+import {
   adaptDisableUserResult,
   adaptInternalUserProvisioningResult,
   adaptUserDirectoryRow,
+  adaptUserSession,
 } from "./model";
 
-export interface ProvisionInternalUserRequest {
-  readonly email: string;
-  readonly displayName: string;
-  readonly phone: string | null;
-  readonly userType: "INTERNAL" | "EMPLOYEE";
-  readonly temporaryPassword: string;
-}
-
-export interface UpdateUserRequest {
-  readonly displayName?: string;
-  readonly phone?: string | null;
-  readonly status?: "ACTIVE" | "DISABLED";
-  readonly mfaEnabled?: boolean;
-}
+export type ProvisionInternalUserRequest =
+  GeneratedSchema<"CreateInternalUserRequest">;
+export type UpdateUserRequest = GeneratedSchema<"UpdateUserRequest">;
 
 export class UsersClient {
   constructor(
@@ -30,7 +32,7 @@ export class UsersClient {
 
   provisionInternal(request: ProvisionInternalUserRequest) {
     return this.write(
-      "/api/v1/security/internal-users",
+      generatedOperationPath("createInternalUser"),
       "POST",
       request,
       "security.users.provision-internal",
@@ -40,7 +42,7 @@ export class UsersClient {
 
   update(userId: string, request: UpdateUserRequest) {
     return this.write(
-      `/api/v1/security/users/${encodeURIComponent(userId)}`,
+      generatedOperationPath("updateUser", { path: { userId } }),
       "PATCH",
       request,
       "security.users.update",
@@ -50,7 +52,7 @@ export class UsersClient {
 
   disable(userId: string, reason: string) {
     return this.write(
-      `/api/v1/security/users/${encodeURIComponent(userId)}/disable`,
+      generatedOperationPath("disable", { path: { userId } }),
       "POST",
       { reason },
       "security.users.disable",
@@ -58,9 +60,19 @@ export class UsersClient {
     );
   }
 
+  activate(userId: string) {
+    return this.write(
+      generatedOperationPath("activateUser", { path: { id: userId } }),
+      "POST",
+      undefined,
+      "security.users.activate",
+      adaptUserDirectoryRow,
+    );
+  }
+
   assignRole(userId: string, roleId: string) {
     return this.write(
-      `/api/v1/security/users/${encodeURIComponent(userId)}/roles`,
+      generatedOperationPath("assignRole", { path: { userId } }),
       "POST",
       { roleId },
       "security.users.assign-role",
@@ -70,7 +82,7 @@ export class UsersClient {
 
   assignScope(userId: string, accessScopeId: string) {
     return this.write(
-      `/api/v1/security/users/${encodeURIComponent(userId)}/scopes`,
+      generatedOperationPath("assignScope", { path: { userId } }),
       "POST",
       { accessScopeId },
       "security.users.assign-scope",
@@ -78,9 +90,44 @@ export class UsersClient {
     );
   }
 
+  removeRole(userId: string, roleId: string) {
+    return this.write(
+      generatedOperationPath("removeRole", { path: { userId, roleId } }),
+      "DELETE",
+      undefined,
+      "security.users.remove-role",
+      adaptUserDirectoryRow,
+    );
+  }
+
+  removeScope(userId: string, scopeId: string) {
+    return this.write(
+      generatedOperationPath("removeScope", { path: { userId, scopeId } }),
+      "DELETE",
+      undefined,
+      "security.users.remove-scope",
+      adaptUserDirectoryRow,
+    );
+  }
+
+  revokeSessions(userId: string) {
+    return this.write(
+      generatedOperationPath("revokeSessions", { path: { userId } }),
+      "POST",
+      undefined,
+      "security.users.revoke-sessions",
+      (value) => {
+        if (typeof value !== "object" || value === null) {
+          throw new Error("Invalid revocation");
+        }
+        return value as { revokedRefreshTokens: number; revokedAt: string };
+      },
+    );
+  }
+
   private write<T>(
     path: `/${string}`,
-    method: "POST" | "PATCH",
+    method: "POST" | "PATCH" | "DELETE",
     body: unknown,
     operationKey: string,
     parseData: (value: unknown) => T,
@@ -90,19 +137,61 @@ export class UsersClient {
       path,
       locale: this.locale(),
       method,
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
       parseData,
       retryMode: "none",
+      ...(body === undefined
+        ? {}
+        : {
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+          }),
     });
   }
 }
+
+export async function loadUser(locale: ApiLocale, userId: string) {
+  return (
+    await apiRequest({
+      operationKey: "security.users.detail",
+      path: generatedOperationPath("getUser", { path: { id: userId } }),
+      locale,
+      parseData: adaptUserDirectoryRow,
+      retryMode: "safe-read",
+    })
+  ).data;
+}
+
+export async function loadUserSessions(locale: ApiLocale, userId: string) {
+  return (
+    await apiRequest({
+      operationKey: "security.users.sessions",
+      path: generatedOperationPath("listUserSessions", {
+        path: { id: userId },
+      }),
+      locale,
+      parseData: (value) => {
+        if (!Array.isArray(value)) throw new Error("Invalid session list");
+        return Object.freeze(value.map(adaptUserSession));
+      },
+      retryMode: "safe-read",
+    })
+  ).data;
+}
+
+export const activateUser = (locale: ApiLocale, id: string) =>
+  write(
+    locale,
+    generatedOperationPath("activateUser", { path: { id } }),
+    "POST",
+    undefined,
+    parseUser,
+  );
 
 export async function loadUsers(locale: ApiLocale, signal?: AbortSignal) {
   return (
     await apiRequest({
       operationKey: "security.users.list",
-      path: "/api/v1/security/users",
+      path: generatedOperationPath("getUsers"),
       locale,
       parseData: (value) => {
         if (!Array.isArray(value)) throw new Error("Invalid user list");
@@ -145,7 +234,7 @@ export const createInternalUser = (
 ) =>
   write(
     locale,
-    "/api/v1/security/internal-users",
+    generatedOperationPath("createInternalUser"),
     "POST",
     body,
     adaptInternalUserProvisioningResult,
@@ -157,7 +246,7 @@ export const updateUser = (
 ) =>
   write(
     locale,
-    `/api/v1/security/users/${encodeURIComponent(id)}`,
+    generatedOperationPath("updateUser", { path: { userId: id } }),
     "PATCH",
     body,
     parseUser,
@@ -165,7 +254,7 @@ export const updateUser = (
 export const disableUser = (locale: ApiLocale, id: string, reason: string) =>
   write(
     locale,
-    `/api/v1/security/users/${encodeURIComponent(id)}/disable`,
+    generatedOperationPath("disable", { path: { userId: id } }),
     "POST",
     { reason },
     adaptDisableUserResult,
@@ -177,7 +266,7 @@ export const assignUserRole = (
 ) =>
   write(
     locale,
-    `/api/v1/security/users/${encodeURIComponent(userId)}/roles`,
+    generatedOperationPath("assignRole", { path: { userId } }),
     "POST",
     { roleId },
     parseUser,
@@ -189,7 +278,7 @@ export const removeUserRole = (
 ) =>
   write(
     locale,
-    `/api/v1/security/users/${encodeURIComponent(userId)}/roles/${encodeURIComponent(roleId)}`,
+    generatedOperationPath("removeRole", { path: { userId, roleId } }),
     "DELETE",
     undefined,
     parseUser,
@@ -201,7 +290,7 @@ export const assignUserScope = (
 ) =>
   write(
     locale,
-    `/api/v1/security/users/${encodeURIComponent(userId)}/scopes`,
+    generatedOperationPath("assignScope", { path: { userId } }),
     "POST",
     { accessScopeId },
     parseUser,
@@ -213,7 +302,7 @@ export const removeUserScope = (
 ) =>
   write(
     locale,
-    `/api/v1/security/users/${encodeURIComponent(userId)}/scopes/${encodeURIComponent(scopeId)}`,
+    generatedOperationPath("removeScope", { path: { userId, scopeId } }),
     "DELETE",
     undefined,
     parseUser,
@@ -221,9 +310,9 @@ export const removeUserScope = (
 
 export interface EffectiveAccess {
   readonly userId: string;
-  readonly effectivePermissions: readonly string[];
+  readonly effectivePermissions: readonly PermissionCode[];
   readonly resolvedScopes: readonly {
-    readonly type: string;
+    readonly type: ScopeType;
     readonly resourceId: string;
   }[];
 }
@@ -234,7 +323,7 @@ export async function loadEffectiveAccess(
   return (
     await apiRequest({
       operationKey: "security.users.effective-access",
-      path: `/api/v1/security/users/${encodeURIComponent(userId)}/effective-access`,
+      path: generatedOperationPath("effectiveAccess", { path: { userId } }),
       locale,
       parseData: (value) => {
         if (typeof value !== "object" || value === null)
@@ -248,20 +337,12 @@ export async function loadEffectiveAccess(
           throw new Error("Invalid effective access");
         return {
           userId: v["userId"],
-          effectivePermissions: v["effectivePermissions"].filter(
-            (x): x is string => typeof x === "string",
+          effectivePermissions: knownPermissionCodes(
+            v["effectivePermissions"].filter(
+              (x): x is string => typeof x === "string",
+            ),
           ),
-          resolvedScopes: v["resolvedScopes"].map((x) => {
-            if (typeof x !== "object" || x === null)
-              throw new Error("Invalid scope");
-            const s = x as Record<string, unknown>;
-            if (
-              typeof s["type"] !== "string" ||
-              typeof s["resourceId"] !== "string"
-            )
-              throw new Error("Invalid scope");
-            return { type: s["type"], resourceId: s["resourceId"] };
-          }),
+          resolvedScopes: v["resolvedScopes"].map((x) => parseScopeRecord(x)),
         };
       },
       retryMode: "safe-read",
@@ -271,7 +352,7 @@ export async function loadEffectiveAccess(
 export const revokeUserSessions = (locale: ApiLocale, userId: string) =>
   write(
     locale,
-    `/api/v1/security/users/${encodeURIComponent(userId)}/sessions/revoke-all`,
+    generatedOperationPath("revokeSessions", { path: { userId } }),
     "POST",
     undefined,
     (value) => {

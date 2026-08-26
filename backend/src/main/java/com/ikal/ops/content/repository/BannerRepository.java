@@ -15,4 +15,6 @@ public interface BannerRepository extends JpaRepository<Banner, UUID> {
 
     List<Banner> findAllByBrandIdIsNullAndStatusAndDeletedAtIsNullOrderByCreatedAtDesc(
             BannerStatus status);
+
+    List<Banner> findAllByDeletedAtIsNullOrderByCreatedAtDesc();
 }

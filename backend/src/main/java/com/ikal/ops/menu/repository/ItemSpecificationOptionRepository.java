@@ -1,6 +1,7 @@
 package com.ikal.ops.menu.repository;
 
 import com.ikal.ops.menu.domain.ItemSpecificationOption;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -16,6 +17,15 @@ public interface ItemSpecificationOptionRepository
             where option.id = :id and option.deletedAt is null
             """)
     Optional<ItemSpecificationOption> findAccessibleById(@Param("id") UUID id);
+
+    @Query("""
+            select option from ItemSpecificationOption option
+            where option.specificationId in :specificationIds
+              and option.deletedAt is null
+            order by option.specificationId asc, option.sortOrder asc, option.nameEn asc
+            """)
+    List<ItemSpecificationOption> findAccessibleBySpecificationIds(
+            @Param("specificationIds") Collection<UUID> specificationIds);
 
     @Query("""
             select option

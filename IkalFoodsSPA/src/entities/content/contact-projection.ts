@@ -6,9 +6,12 @@ import {
   resolveMediaUrl,
   restLines,
 } from './block-parsing';
-import { sortContentBlocks } from './public-page-model';
+import { isSyntheticPlaceholderHero, sortContentBlocks } from './public-page-model';
 
-import type { PublicContentBlockResponse, PublicPageResponse } from '@shared/api/generated/types.gen';
+import type {
+  PublicContentBlockResponse,
+  PublicPageResponse,
+} from '@shared/api/generated/types.gen';
 import type { HeroCta } from '@shared/ui/content/HeroSection';
 
 /**
@@ -49,11 +52,7 @@ const MAP_KEY = /map|location|address|directions|geo/iu;
 const SOCIAL_KEY = /social|twitter|x\.com|instagram|linkedin|youtube|facebook|tiktok/iu;
 const INTRO_KEY = /intro|about[-_]?contact|public[-_]?contact/iu;
 
-function classifyChannel(
-  key: string,
-  content: string,
-  href: string,
-): ContactChannelKind | null {
+function classifyChannel(key: string, content: string, href: string): ContactChannelKind | null {
   const hay = `${key} ${content} ${href}`.toLowerCase();
   if (href.startsWith('tel:') || PHONE_KEY.test(hay)) return 'phone';
   if (href.startsWith('mailto:') || EMAIL_KEY.test(hay)) return 'email';
@@ -173,6 +172,7 @@ function channelsFromBlock(block: PublicContentBlockResponse): ContactChannel[] 
 function selectHero(page: PublicPageResponse): ContactHeroView | null {
   const blocks = sortContentBlocks(page.contentBlocks);
   const heroBlock = blocks.find((block) => block.type === 'HERO' || HERO_KEY.test(blockKey(block)));
+  if (heroBlock && isSyntheticPlaceholderHero(heroBlock)) return null;
   const titleFromHero = heroBlock?.content?.trim();
   const title = titleFromHero ? firstLine(titleFromHero) : page.title?.trim();
   if (!title) return null;

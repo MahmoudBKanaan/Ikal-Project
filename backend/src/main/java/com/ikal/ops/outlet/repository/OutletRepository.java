@@ -23,13 +23,28 @@ public interface OutletRepository extends JpaRepository<Outlet, UUID>, JpaSpecif
     @Query("""
             select outlet
             from Outlet outlet
+            where outlet.legalEntityId = :legalEntityId
+              and outlet.deletedAt is null
+            order by outlet.nameEn asc
+            """)
+    List<Outlet> findAccessibleByLegalEntityId(@Param("legalEntityId") UUID legalEntityId);
+
+    @Query("""
+            select outlet
+            from Outlet outlet
             where outlet.id = :id
               and outlet.deletedAt is null
             """)
     Optional<Outlet> findAccessibleById(@Param("id") UUID id);
 
     default List<Outlet> searchAccessible(
-            UUID ikalCompanyId, UUID brandId, String outletType, String status, String query) {
+            UUID ikalCompanyId,
+            UUID brandId,
+            UUID legalEntityId,
+            String outletType,
+            String status,
+            String city,
+            String query) {
         return findAll((root, criteriaQuery, builder) -> {
             var predicate = builder.and(
                     builder.equal(root.get("ikalCompanyId"), ikalCompanyId),
@@ -37,12 +52,19 @@ public interface OutletRepository extends JpaRepository<Outlet, UUID>, JpaSpecif
             if (brandId != null) {
                 predicate = builder.and(predicate, builder.equal(root.get("brandId"), brandId));
             }
+            if (legalEntityId != null) {
+                predicate = builder.and(predicate, builder.equal(root.get("legalEntityId"), legalEntityId));
+            }
             if (outletType != null) {
                 predicate = builder.and(
                         predicate, builder.equal(root.get("outletType"), OutletType.valueOf(outletType)));
             }
             if (status != null) {
                 predicate = builder.and(predicate, builder.equal(root.get("status"), OutletStatus.valueOf(status)));
+            }
+            if (city != null) {
+                predicate = builder.and(
+                        predicate, builder.equal(builder.lower(root.get("city")), city.toLowerCase(Locale.ROOT)));
             }
             if (query != null) {
                 String pattern = "%" + query.toLowerCase(Locale.ROOT) + "%";

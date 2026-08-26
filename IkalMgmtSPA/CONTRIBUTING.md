@@ -3,7 +3,9 @@
 ## Before work starts
 
 - Read and follow the adopted
-  [IKAL Management SPA KB v1.0 authority policy](docs/governance/KB_AUTHORITY.md).
+  [Knowledge Base v3.1 authority policy](docs/governance/KB_AUTHORITY.md)
+  ([ADR-049](docs/decisions/ADR-049-adopt-kb-v3-1.md)). Older IFM scope documents are
+  [historical](docs/governance/HISTORICAL_IFM_SCOPE.md).
 - Choose an approved task from the project board.
 - Confirm its dependencies are complete and its owner/reviewer are assigned.
 - Do not implement a blocked product decision or invent a backend contract.

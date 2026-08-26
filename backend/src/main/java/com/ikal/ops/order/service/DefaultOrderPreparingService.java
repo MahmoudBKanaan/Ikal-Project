@@ -27,6 +27,7 @@ public class DefaultOrderPreparingService implements OrderPreparingService {
     private final PermissionService permissionService;
     private final AuditService auditService;
     private final OrderKitchenStatusTransitionHook kitchenStatusTransitionHook;
+    private final OrderPreparationTimingService preparationTiming;
     private final Clock clock;
 
     @org.springframework.beans.factory.annotation.Autowired
@@ -34,8 +35,10 @@ public class DefaultOrderPreparingService implements OrderPreparingService {
             OrderStatusHistoryRepository historyRepository,
             PermissionService permissionService,
             OrderKitchenStatusTransitionHook kitchenStatusTransitionHook,
+            OrderPreparationTimingService preparationTiming,
             AuditService auditService) {
-        this(orderRepository, historyRepository, permissionService, kitchenStatusTransitionHook, auditService,
+        this(orderRepository, historyRepository, permissionService, kitchenStatusTransitionHook,
+                preparationTiming, auditService,
                 Clock.systemUTC());
     }
 
@@ -45,6 +48,17 @@ public class DefaultOrderPreparingService implements OrderPreparingService {
             OrderKitchenStatusTransitionHook kitchenStatusTransitionHook,
             AuditService auditService,
             Clock clock) {
+        this(orderRepository, historyRepository, permissionService, kitchenStatusTransitionHook,
+                null, auditService, clock);
+    }
+
+    DefaultOrderPreparingService(OrderRepository orderRepository,
+            OrderStatusHistoryRepository historyRepository,
+            PermissionService permissionService,
+            OrderKitchenStatusTransitionHook kitchenStatusTransitionHook,
+            OrderPreparationTimingService preparationTiming,
+            AuditService auditService,
+            Clock clock) {
         this.orderRepository = Objects.requireNonNull(orderRepository, "orderRepository is required");
         this.historyRepository = Objects.requireNonNull(
                 historyRepository, "historyRepository is required");
@@ -52,6 +66,7 @@ public class DefaultOrderPreparingService implements OrderPreparingService {
                 permissionService, "permissionService is required");
         this.kitchenStatusTransitionHook = Objects.requireNonNull(
                 kitchenStatusTransitionHook, "kitchenStatusTransitionHook is required");
+        this.preparationTiming = preparationTiming;
         this.auditService = Objects.requireNonNull(auditService, "auditService is required");
         this.clock = Objects.requireNonNull(clock, "clock is required");
     }
@@ -67,17 +82,20 @@ public class DefaultOrderPreparingService implements OrderPreparingService {
         requireScope(order, user);
 
         OrderStatus previous = order.getStatus();
-        order.markPreparing();
+        Instant changedAt = clock.instant();
+        int duration = preparationTiming == null
+                ? 0 : preparationTiming.longestPreparationMinutes(orderId);
+        order.markPreparing(changedAt, duration);
         order.markUpdated(user.userId());
         orderRepository.save(order);
-        Instant changedAt = clock.instant();
         historyRepository.save(new OrderStatusHistory(orderId, previous,
                 OrderStatus.PREPARING, user.userId(), null, changedAt));
         auditService.recordOrderStatusChanged(order.getIkalCompanyId(), order.getLegalEntityId(),
                 order.getBrandId(), user.userId(), orderId, previous.name(),
                 OrderStatus.PREPARING.name(), "MANAGEMENT");
-        kitchenStatusTransitionHook.onTransition(new OrderKitchenStatusTransition(orderId,
-                order.getKitchenId(), previous, OrderStatus.PREPARING, user.userId(), changedAt));
+        if (order.getKitchenId() != null) kitchenStatusTransitionHook.onTransition(
+                new OrderKitchenStatusTransition(orderId, order.getKitchenId(), previous,
+                        OrderStatus.PREPARING, user.userId(), changedAt));
         return new OrderTransitionResult(orderId, OrderStatus.PREPARING, changedAt);
     }
 

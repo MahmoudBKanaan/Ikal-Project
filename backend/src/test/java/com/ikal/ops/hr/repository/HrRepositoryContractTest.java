@@ -4,11 +4,16 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ikal.ops.hr.domain.EmployeeStatus;
 import com.ikal.ops.hr.domain.HRRequestStatus;
+import com.ikal.ops.hr.dto.EmployeeDocumentExpiryIndicator;
+import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 @Tag("unit")
@@ -22,8 +27,11 @@ class HrRepositoryContractTest {
         assertReturnType(EmployeeRepository.class,
                 "findAllByIkalCompanyIdAndDeletedAtIsNullOrderByEmployeeNumberAsc", List.class,
                 UUID.class);
-        assertReturnType(EmployeeRepository.class, "searchAccessible", List.class,
-                UUID.class, UUID.class, UUID.class, EmployeeStatus.class, String.class);
+        assertReturnType(EmployeeRepository.class, "searchAccessible", Page.class,
+                UUID.class, UUID.class, UUID.class, UUID.class, UUID.class,
+                EmployeeStatus.class, EmployeeDocumentExpiryIndicator.class, String.class,
+                LocalDate.class, LocalDate.class, boolean.class, Collection.class,
+                Collection.class, Collection.class, Collection.class, Pageable.class);
     }
 
     @Test

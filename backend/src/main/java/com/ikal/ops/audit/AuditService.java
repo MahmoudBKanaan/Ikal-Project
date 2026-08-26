@@ -57,7 +57,7 @@ public class AuditService {
             "legalEntityId", "brandId", "employeeNumber", "fullNameEn", "fullNameAr",
             "phone", "email", "hireDate", "status");
     private static final Set<String> SKB_SENSITIVE_FILE_PURPOSES = Set.of(
-            "CV", "EMPLOYEE_DOCUMENT", "LEGAL_ENTITY_CERTIFICATE");
+            "CV", "EMPLOYEE_DOCUMENT", "LEGAL_ENTITY_CERTIFICATE", "COMPLAINT_ATTACHMENT");
     private static final Set<String> SKB_PUBLIC_CONTENT_RESOURCE_TYPES = Set.of(
             "PAGE", "CONTENT_BLOCK", "BANNER", "FAQ", "LEGAL_DOCUMENT");
     private static final Set<String> SKB_LEGAL_DOCUMENT_TYPES = Set.of(
@@ -97,7 +97,8 @@ public class AuditService {
                 command.resourceId());
 
         context.ifPresent(requestContext ->
-                event.attachRequest(requestContext.ipAddress(), requestContext.userAgent(), requestContext.requestId()));
+                event.attachRequest(requestContext.ipAddress(), requestContext.userAgent(),
+                        requestContext.requestId(), requestContext.correlationId()));
         event.attachDetails(command.detailsJson());
 
         return repository.save(event);
@@ -143,6 +144,31 @@ public class AuditService {
         return record(AuditCommand.of(
                         user.ikalCompanyId(), legalEntityId(scope), brandId(scope), user.userId(),
                         "security.ceo.broad_access", scope.type().name(), scope.resourceId())
+                .withDetails(jsonDetails(details)));
+    }
+
+    /**
+     * Records an authorized unmasked customer contact read. Phone, email, and address values
+     * must never be supplied to the audit trail.
+     */
+    @Transactional
+    public AuditEvent recordCustomerSensitiveDataRead(
+            UUID ikalCompanyId, UUID actorUserId, UUID customerId) {
+        Objects.requireNonNull(ikalCompanyId, "ikalCompanyId is required");
+        Objects.requireNonNull(actorUserId, "actorUserId is required");
+        Objects.requireNonNull(customerId, "customerId is required");
+        Map<String, String> details = new LinkedHashMap<>();
+        details.put("permissionCode", "customer.sensitive.read");
+        details.put("scopeType", ScopeType.IKAL_COMPANY.name());
+        details.put("scopeId", ikalCompanyId.toString());
+        details.put("sensitiveValuesIncluded", "false");
+        return record(AuditCommand.of(
+                        ikalCompanyId,
+                        null,
+                        actorUserId,
+                        "customer.sensitive_data.read",
+                        "CUSTOMER",
+                        customerId)
                 .withDetails(jsonDetails(details)));
     }
 
@@ -594,9 +620,9 @@ public class AuditService {
         Objects.requireNonNull(actorUserId, "actorUserId is required");
         Objects.requireNonNull(changedFields, "changedFields are required");
         Set<String> allowedFields = Set.of(
-                "menuCategoryId", "productId", "displayNameEn", "displayNameAr",
+                "menuCategoryId", "productId", "productVariantId", "displayNameEn", "displayNameAr",
                 "descriptionEn", "descriptionAr", "imageFileId", "estimatedPrepMinutes",
-                "preparationStation");
+                "preparationStation", "caloriesKcal", "kitchenRoutingKey");
         TreeSet<String> normalizedFields = new TreeSet<>();
         for (String field : changedFields) {
             if (field == null || !allowedFields.contains(field.trim())) {
@@ -779,6 +805,24 @@ public class AuditService {
         return recordForCurrentUser("security.scope.changed", "ACCESS_SCOPE", accessScopeId, jsonDetails(details));
     }
 
+    /** Records a successful company-scoped role removal. Identifiers only; no PII. */
+    @Transactional
+    public AuditEvent recordRoleRemoved(
+            UUID ikalCompanyId, UUID actorUserId, UUID targetUserId, UUID roleId) {
+        Objects.requireNonNull(ikalCompanyId, "ikalCompanyId is required");
+        Objects.requireNonNull(actorUserId, "actorUserId is required");
+        Objects.requireNonNull(targetUserId, "targetUserId is required");
+        Objects.requireNonNull(roleId, "roleId is required");
+        Map<String, String> details = new LinkedHashMap<>();
+        details.put("changeType", "user.role.removed");
+        details.put("roleId", roleId.toString());
+        details.put("targetUserId", targetUserId.toString());
+        return record(AuditCommand.of(
+                        ikalCompanyId, null, actorUserId,
+                        "security.role.changed", "ROLE", roleId)
+                .withDetails(jsonDetails(details)));
+    }
+
     /** Records a successful company-scoped access-scope assignment with explicit actor attribution. */
     @Transactional
     public AuditEvent recordScopeAssigned(
@@ -795,6 +839,41 @@ public class AuditService {
                         ikalCompanyId, null, actorUserId,
                         "security.scope.changed", "ACCESS_SCOPE", accessScopeId)
                 .withDetails(jsonDetails(details)));
+    }
+
+    /** Records a successful company-scoped access-scope removal. Identifiers only; no PII. */
+    @Transactional
+    public AuditEvent recordScopeRemoved(
+            UUID ikalCompanyId, UUID actorUserId, UUID targetUserId, UUID accessScopeId) {
+        Objects.requireNonNull(ikalCompanyId, "ikalCompanyId is required");
+        Objects.requireNonNull(actorUserId, "actorUserId is required");
+        Objects.requireNonNull(targetUserId, "targetUserId is required");
+        Objects.requireNonNull(accessScopeId, "accessScopeId is required");
+        Map<String, String> details = new LinkedHashMap<>();
+        details.put("changeType", "user.scope.removed");
+        details.put("accessScopeId", accessScopeId.toString());
+        details.put("targetUserId", targetUserId.toString());
+        return record(AuditCommand.of(
+                        ikalCompanyId, null, actorUserId,
+                        "security.scope.changed", "ACCESS_SCOPE", accessScopeId)
+                .withDetails(jsonDetails(details)));
+    }
+
+    /**
+     * Records administrative revoke-all of a target user's refresh sessions. Count and user id
+     * only; token hashes and contact data are excluded.
+     */
+    @Transactional
+    public AuditEvent recordSessionsRevoked(UUID targetUserId, int revokedRefreshTokens) {
+        Objects.requireNonNull(targetUserId, "targetUserId is required");
+        if (revokedRefreshTokens < 0) {
+            throw new IllegalArgumentException("revokedRefreshTokens must be non-negative");
+        }
+        Map<String, String> details = new LinkedHashMap<>();
+        details.put("targetUserId", targetUserId.toString());
+        details.put("revokedRefreshTokens", Integer.toString(revokedRefreshTokens));
+        return recordForCurrentUser(
+                "security.session.revoked", "USER", targetUserId, jsonDetails(details));
     }
 
     /**
@@ -1154,6 +1233,45 @@ public class AuditService {
         return record(AuditCommand.of(
                         ikalCompanyId, null, brandId, actorUserId,
                         "complaint.closed", "COMPLAINT", complaintId)
+                .withDetails(jsonDetails(details)));
+    }
+
+    /**
+     * Records an approved reopen of a resolved or rejected complaint into IN_REVIEW.
+     * Complaint text and reply bodies are never audited.
+     */
+    @Transactional
+    public AuditEvent recordComplaintReopened(
+            UUID ikalCompanyId,
+            UUID brandId,
+            UUID actorUserId,
+            UUID complaintId,
+            String previousStatus,
+            String newStatus,
+            String reason) {
+        Objects.requireNonNull(ikalCompanyId, "ikalCompanyId is required");
+        Objects.requireNonNull(brandId, "brandId is required");
+        Objects.requireNonNull(actorUserId, "actorUserId is required");
+        Objects.requireNonNull(complaintId, "complaintId is required");
+        String normalizedPrevious = requireComplaintStatus(previousStatus, "previousStatus");
+        String normalizedNew = requireComplaintStatus(newStatus, "newStatus");
+        if (!Set.of("RESOLVED", "REJECTED").contains(normalizedPrevious)) {
+            throw new IllegalArgumentException("only resolved or rejected complaints can be reopened");
+        }
+        if (!"IN_REVIEW".equals(normalizedNew)) {
+            throw new IllegalArgumentException("reopen target status must be IN_REVIEW");
+        }
+        if (reason == null || reason.isBlank()) {
+            throw new IllegalArgumentException("complaint reopen reason is required");
+        }
+        Map<String, String> details = new LinkedHashMap<>();
+        details.put("fromStatus", normalizedPrevious);
+        details.put("toStatus", normalizedNew);
+        details.put("reason", SensitiveLogSanitizer.redactAuthenticationSecrets(reason.trim()));
+        details.put("complaintTextIncluded", "false");
+        return record(AuditCommand.of(
+                        ikalCompanyId, null, brandId, actorUserId,
+                        "complaint.reopened", "COMPLAINT", complaintId)
                 .withDetails(jsonDetails(details)));
     }
 

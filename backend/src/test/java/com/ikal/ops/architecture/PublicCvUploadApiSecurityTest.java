@@ -23,8 +23,8 @@ class PublicCvUploadApiSecurityTest {
                 .contains("/api/v1/public/job-applications/cv/upload-request/*/complete")
                 .contains(".permitAll()");
         assertThat(fileController)
-                .contains("@GetMapping(\"/{id}/download-url\")")
-                .contains("@PreAuthorize(\"isAuthenticated()\")");
+                .contains("@PostMapping(\"/{id}/download-url\")")
+                .contains("@PreAuthorize(\"hasAnyAuthority('file.manage','file.sensitive.download')\")");
         assertThat(migration)
                 .contains("public_completion_token_hash VARCHAR(64)")
                 .contains("uploaded_by IS NULL")

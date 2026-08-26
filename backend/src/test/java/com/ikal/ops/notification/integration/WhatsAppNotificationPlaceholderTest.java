@@ -28,8 +28,8 @@ class WhatsAppNotificationPlaceholderTest {
                 template.getCode().toLowerCase(), " AR ", template.getBodyAr());
 
         assertThat(template.getChannel()).isEqualTo(NotificationChannel.WHATSAPP);
-        assertThat(request.notificationId()).isEqualTo(notificationId);
-        assertThat(request.recipientUserId()).isEqualTo(recipientId);
+        assertThat(request.messageId()).isEqualTo(notificationId);
+        assertThat(request.recipientReferenceId()).isEqualTo(recipientId);
         assertThat(request.destination()).isEqualTo("+966500000000");
         assertThat(request.templateCode()).isEqualTo("ORDER_READY_WHATSAPP");
         assertThat(request.locale()).isEqualTo("ar");

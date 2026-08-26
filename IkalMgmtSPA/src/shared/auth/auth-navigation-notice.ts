@@ -1,16 +1,15 @@
+import { navigateTo } from "@routes/navigation";
+
 const noticeKey = "password-reset-complete";
 
 export function navigateToLoginAfterPasswordReset(): void {
-  window.history.pushState({ authNotice: noticeKey }, "", "/auth/login");
-  window.dispatchEvent(new PopStateEvent("popstate"));
+  navigateTo("/auth/login", { state: { authNotice: noticeKey } });
 }
 
-export function consumePasswordResetNotice(): boolean {
-  const state: unknown = window.history.state;
-  const matched =
+export function isPasswordResetNotice(state: unknown): boolean {
+  return (
     typeof state === "object" &&
     state !== null &&
-    (state as Record<string, unknown>)["authNotice"] === noticeKey;
-  if (matched) window.history.replaceState(null, "", window.location.href);
-  return matched;
+    (state as Record<string, unknown>)["authNotice"] === noticeKey
+  );
 }

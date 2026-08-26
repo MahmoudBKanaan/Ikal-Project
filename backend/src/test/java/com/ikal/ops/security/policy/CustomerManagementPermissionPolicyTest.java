@@ -43,19 +43,21 @@ class CustomerManagementPermissionPolicyTest {
     void exposesOnlyDatabaseBackedCustomerPermissionCodes() {
         assertThat(CustomerManagementPermissionPolicy.READ).isEqualTo("customer.read");
         assertThat(CustomerManagementPermissionPolicy.MANAGE).isEqualTo("customer.manage");
-        assertThat(CustomerManagementPermissionPolicy.EXPORT).isEqualTo("crm.customer.export");
+        assertThat(CustomerManagementPermissionPolicy.EXPORT).isEqualTo("customer.export");
         assertThat(CustomerManagementPermissionPolicy.SENSITIVE_READ)
-                .isEqualTo("crm.customer.sensitive.read");
+                .isEqualTo("customer.sensitive.read");
+        assertThat(CustomerManagementPermissionPolicy.PRIVACY_MANAGE)
+                .isEqualTo("customer.privacy.manage");
     }
 
     @Test
     void exportPolicyRequiresExplicitExportPermissionWithinAuthenticatedCompany() {
-        CurrentUser user = manager("crm.customer.export");
+        CurrentUser user = manager("customer.export");
 
         new CustomerManagementPermissionPolicy(permissionService).requireExport(user);
 
         verify(permissionService).require(
-                user, "crm.customer.export", RequiredScope.ikalCompany(user.ikalCompanyId()));
+                user, "customer.export", RequiredScope.ikalCompany(user.ikalCompanyId()));
     }
 
     @Test
@@ -66,7 +68,7 @@ class CustomerManagementPermissionPolicyTest {
                 .canReadSensitive(user)).isFalse();
 
         verify(permissionService).hasPermission(
-                user, "crm.customer.sensitive.read",
+                user, "customer.sensitive.read",
                 RequiredScope.ikalCompany(user.ikalCompanyId()));
     }
 

@@ -1,5 +1,21 @@
 # IFM Release Milestones
 
+> **HISTORICAL (post-MVP scope lane) — not current implementation scope.**
+>
+> The post-MVP activation lane below recorded the pre-v3.1 IFM split. Knowledge Base
+> **v3.1** D-004 places those capabilities in local-dev implementation scope. See
+> [repository KB authority](../../../docs/governance/KB_AUTHORITY.md) and
+> [ADR-049](../decisions/ADR-049-adopt-kb-v3-1.md).
+>
+> Production promotion stages (dev → staging → pilot → production) remain process,
+> not a reason to exclude a v3.1 capability from local-dev work.
+>
+> **Local-dev delivery plan:** vertical slices with a demonstrable operator outcome
+> (backend + generated client + SPA workflow + real-backend E2E together). See
+> [VERTICAL_SLICE_MILESTONES.md](VERTICAL_SLICE_MILESTONES.md) and
+> [ADR-052](../decisions/ADR-052-vertical-slice-milestones.md). This file is not
+> that backlog.
+
 ## Separation rule
 
 MVP launch and post-MVP activation are separate release decisions. A post-MVP

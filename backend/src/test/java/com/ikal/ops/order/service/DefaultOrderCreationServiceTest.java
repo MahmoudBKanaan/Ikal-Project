@@ -17,9 +17,11 @@ import com.ikal.ops.menu.repository.MenuItemRepository;
 import com.ikal.ops.order.domain.Order;
 import com.ikal.ops.order.domain.OrderItem;
 import com.ikal.ops.order.domain.OrderItemModifier;
+import com.ikal.ops.order.domain.OrderItemSpecificationOption;
 import com.ikal.ops.order.domain.OrderStatus;
 import com.ikal.ops.order.domain.OrderType;
 import com.ikal.ops.order.domain.GuestOrderCustomerData;
+import com.ikal.ops.order.dto.AppliedOffer;
 import com.ikal.ops.order.dto.CreateOrderCommand;
 import com.ikal.ops.order.dto.CreateOrderItemCommand;
 import com.ikal.ops.order.dto.CreatePricedOrderRequest;
@@ -29,6 +31,7 @@ import com.ikal.ops.order.dto.ServerPricedOrderItem;
 import com.ikal.ops.order.dto.ServerResolvedTaxRule;
 import com.ikal.ops.order.repository.OrderItemModifierRepository;
 import com.ikal.ops.order.repository.OrderItemRepository;
+import com.ikal.ops.order.repository.OrderItemSpecificationOptionRepository;
 import com.ikal.ops.order.repository.OrderRepository;
 import com.ikal.ops.security.CurrentUser;
 import java.lang.reflect.Field;
@@ -55,6 +58,8 @@ class DefaultOrderCreationServiceTest {
     @Mock private OrderRepository orderRepository;
     @Mock private OrderItemRepository orderItemRepository;
     @Mock private OrderItemModifierRepository modifierRepository;
+    @Mock private OrderItemSpecificationOptionRepository specificationOptionRepository;
+    @Mock private OrderOfferSnapshotService offerSnapshots;
 
     private OrderCreationService service;
     private UUID companyId;
@@ -69,7 +74,8 @@ class DefaultOrderCreationServiceTest {
     @BeforeEach
     void setUp() {
         service = new DefaultOrderCreationService(pricingEngine, kitchenAvailabilityValidator,
-                menuItemRepository, orderRepository, orderItemRepository, modifierRepository);
+                menuItemRepository, orderRepository, orderItemRepository, modifierRepository,
+                specificationOptionRepository);
         companyId = UUID.randomUUID();
         brandId = UUID.randomUUID();
         outletId = UUID.randomUUID();
@@ -131,9 +137,53 @@ class DefaultOrderCreationServiceTest {
             assertThat(modifier.getPriceDeltaSnapshot()).isEqualByComparingTo("2.5000");
             assertThat(modifier.getCreatedBy()).isEqualTo(user.userId());
         });
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<OrderItemSpecificationOption>> specificationsCaptor =
+                ArgumentCaptor.forClass(List.class);
+        verify(specificationOptionRepository).saveAll(specificationsCaptor.capture());
+        assertThat(specificationsCaptor.getValue()).singleElement().satisfies(option -> {
+            assertThat(option.getSpecificationNameSnapshotEn()).isEqualTo("Size");
+            assertThat(option.getSpecificationNameSnapshotAr()).isEqualTo("الحجم");
+            assertThat(option.getOptionNameSnapshotEn()).isEqualTo("Large");
+            assertThat(option.getOptionNameSnapshotAr()).isEqualTo("كبير");
+            assertThat(option.getPriceDeltaSnapshot()).isEqualByComparingTo("1.0000");
+            assertThat(option.getCreatedBy()).isEqualTo(user.userId());
+        });
         verify(kitchenAvailabilityValidator).validate(
                 companyId, brandId, outletId, kitchenId);
         verify(pricingEngine).price(pricingRequest);
+    }
+
+    @Test
+    void persistsBackendEvaluatedOfferSnapshotsWithTheCreatedOrder() throws Exception {
+        CreateOrderCommand command = command();
+        OrderPricingRequest pricingRequest = pricingRequest(command);
+        AppliedOffer applied = new AppliedOffer(UUID.randomUUID(), "WRAP_21", "Wrap offer",
+                "عرض الراب", "FIXED_ITEM_PRICE", money("21.0000"), money("8.0000"), 1, false,
+                "Applied Wrap offer for a 8.0000 discount",
+                "تم تطبيق عرض الراب بخصم 8.0000", null, null);
+        OrderPricingResult pricing = new OrderPricingResult(
+                pricingResult().pricedItems(), pricingResult().modifierSelections(),
+                pricingResult().specificationSelections(), money("57.0000"), money("8.0000"),
+                money("0.0000"), money("0.0000"), money("49.0000"), "SAR", List.of(applied));
+        when(pricingEngine.price(pricingRequest)).thenReturn(pricing);
+        when(menuItemRepository.findAccessibleById(itemId))
+                .thenReturn(Optional.of(menuItem(companyId, brandId)));
+        when(orderRepository.saveAndFlush(org.mockito.ArgumentMatchers.any(Order.class)))
+                .thenAnswer(invocation -> withId(invocation.getArgument(0), UUID.randomUUID()));
+        when(orderItemRepository.saveAndFlush(org.mockito.ArgumentMatchers.any(OrderItem.class)))
+                .thenAnswer(invocation -> withId(invocation.getArgument(0), UUID.randomUUID()));
+        OrderCreationService offerService = new DefaultOrderCreationService(pricingEngine,
+                kitchenAvailabilityValidator, menuItemRepository, orderRepository,
+                orderItemRepository, modifierRepository, specificationOptionRepository,
+                offerSnapshots);
+
+        Order created = offerService.create(new CreatePricedOrderRequest(
+                pricingRequest, null, kitchenId, customerId));
+
+        assertThat(created.getDiscountTotal()).isEqualByComparingTo("8.0000");
+        verify(offerSnapshots).persist(created, customerId, List.of(applied));
     }
 
     @Test

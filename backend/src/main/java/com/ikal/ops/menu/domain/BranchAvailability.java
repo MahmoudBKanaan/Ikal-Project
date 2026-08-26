@@ -24,6 +24,9 @@ public class BranchAvailability extends BaseEntity {
     @Column(name = "outlet_id", nullable = false, updatable = false)
     private UUID outletId;
 
+    @Column(name = "kitchen_id")
+    private UUID kitchenId;
+
     @Column(name = "available", nullable = false)
     private boolean available;
 
@@ -39,29 +42,34 @@ public class BranchAvailability extends BaseEntity {
     public BranchAvailability(
             UUID menuItemId,
             UUID outletId,
+            UUID kitchenId,
             boolean available,
             String unavailableReasonEn,
             String unavailableReasonAr) {
         this.menuItemId = Objects.requireNonNull(menuItemId, "menuItemId is required");
         this.outletId = Objects.requireNonNull(outletId, "outletId is required");
-        changeAvailability(available, unavailableReasonEn, unavailableReasonAr);
+        changeAvailability(available, kitchenId, unavailableReasonEn, unavailableReasonAr);
     }
 
-    public void markAvailable() {
-        changeAvailability(true, null, null);
+    public void markAvailable(UUID kitchenId) {
+        changeAvailability(true, kitchenId, null, null);
     }
 
     public void markUnavailable(String reasonEn, String reasonAr) {
-        changeAvailability(false, reasonEn, reasonAr);
+        changeAvailability(false, null, reasonEn, reasonAr);
     }
 
-    public void changeAvailability(boolean available, String reasonEn, String reasonAr) {
+    public void changeAvailability(
+            boolean available, UUID kitchenId, String reasonEn, String reasonAr) {
         this.available = available;
         if (available) {
+            this.kitchenId = Objects.requireNonNull(
+                    kitchenId, "kitchenId is required when available");
             unavailableReasonEn = null;
             unavailableReasonAr = null;
             return;
         }
+        this.kitchenId = null;
         unavailableReasonEn = requireText(reasonEn, "unavailableReasonEn is required");
         unavailableReasonAr = requireText(reasonAr, "unavailableReasonAr is required");
     }
@@ -76,6 +84,10 @@ public class BranchAvailability extends BaseEntity {
 
     public UUID getOutletId() {
         return outletId;
+    }
+
+    public UUID getKitchenId() {
+        return kitchenId;
     }
 
     public boolean isAvailable() {

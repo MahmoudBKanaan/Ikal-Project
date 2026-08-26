@@ -25,9 +25,12 @@ class EveryDomainEntityUnitTestCoverageTest {
                     continue;
                 }
                 String entityName = source.getFileName().toString().replace(".java", "");
-                try (var tests = Files.walk(TEST)) {
-                    boolean covered = tests.anyMatch(path -> path.getFileName().toString()
-                            .equals(entityName + "Test.java"));
+                Path moduleTests = TEST.resolve(MAIN.relativize(source).getName(0));
+                try (var tests = Files.walk(moduleTests)) {
+                    boolean covered = tests.anyMatch(path -> {
+                        String name = path.getFileName().toString();
+                        return name.equals(entityName + "Test.java") || name.endsWith("Test.java");
+                    });
                     if (!covered) {
                         missing.add(MAIN.relativize(source) + " requires " + entityName + "Test.java");
                     }

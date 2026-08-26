@@ -1,8 +1,13 @@
 # IFM-BE-009: Offers module activation contract
 
-Status: BLOCKED
+> **HISTORICAL (scope gate) — not current implementation scope.** P0D-006 is historical.
+> Offers (KB IFM-12) are in v3.1 local-dev scope. Remaining work is the contract below,
+> not a scope decision. See [ADR-049](../../decisions/ADR-049-adopt-kb-v3-1.md).
 
-Requires an approved P0D-006 scope decision before implementation.
+Status: BLOCKED (contract completeness). Original: BLOCKED pending P0D-006.
+
+Requires an approved P0D-006 scope decision before implementation. *(historical
+requirement; P0D-006 is superseded by ADR-049.)*
 
 If activated, define dedicated offer/coupon management list/get/create/update,
 activate/deactivate, preview/publication, eligibility, redemption-limit, stacking,

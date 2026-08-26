@@ -71,12 +71,15 @@ public class BusinessRuleErrorLocalizer {
     public ApiError toApiError(BusinessRuleException exception, Locale locale) {
         Objects.requireNonNull(exception, "exception is required");
         String key = exception.resolvedMessageKey();
+        String code = "business.delivery.not_available".equals(key)
+                ? ErrorCodes.DELIVERY_ADDRESS_OUTSIDE_SERVICE_ZONE
+                : ErrorCodes.BUSINESS_RULE_VIOLATION;
         String message = resolveMessage(key, locale);
         List<FieldErrorDetail> fieldErrors = exception.field()
                 .map(field -> List.of(FieldErrorDetail.of(field, "AlreadyUsed", message)))
                 .orElseGet(List::of);
         return new ApiError(
-                ErrorCodes.BUSINESS_RULE_VIOLATION,
+                code,
                 message,
                 resolveMessage(key, ARABIC),
                 List.of(),

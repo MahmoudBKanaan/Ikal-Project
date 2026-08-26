@@ -48,6 +48,15 @@ jobs:
           test -f "IkalMgmtSPA/package.json"
           test -f "IkalMgmtSPA/pnpm-lock.yaml"
           test -d "Lugma"
+          test -f "contracts/traceability.yaml"
+          test -f "contracts/permissions.json"
+          test -f "contracts/scopes.json"
+          test -f "contracts/openapi/operation-index.json"
+          test -f "contracts/reports/management-operations.json"
+          test -f "contracts/reports/generic-completeness.json"
+          test -f "contracts/reports/ifm-dod-evidence.json"
+          test -f "contracts/openapi/ikal-api.yaml"
+          test -f "contracts/openapi/ikal-api.meta.json"
 
       - name: Record frontend implementation state
         shell: bash
@@ -64,6 +73,64 @@ jobs:
             done
             echo "- Lugma: React Native application manifest found; validated by mobile-verify"
           } >> "$GITHUB_STEP_SUMMARY"
+
+  contracts-verify:
+    name: Validate IFM traceability
+    needs: project-layout
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24.14.0
+
+      - name: Regenerate permission catalogue and OpenAPI operation index
+        run: |
+          node scripts/contracts/extract-permission-catalogue.mjs
+          node scripts/contracts/extract-scope-catalogue.mjs
+          node scripts/contracts/extract-openapi-operations.mjs
+
+      - name: Reject catalogue drift
+        run: git diff --exit-code -- contracts/permissions.json contracts/scopes.json contracts/openapi/operation-index.json
+
+      - name: Verify exported backend OpenAPI checksum and backend tree
+        run: node scripts/contracts/verify-ikal-openapi.mjs
+
+      - name: Regenerate IFM traceability
+        run: node scripts/contracts/generate-traceability.mjs
+
+      - name: Reject traceability drift
+        run: git diff --exit-code -- contracts/traceability.yaml IkalMgmtSPA/src/features
+
+      - name: Validate IFM-01–IFM-48 against OpenAPI and permission catalogue
+        run: node scripts/contracts/validate-traceability.mjs
+
+      - name: Classify IFM Client DoD evidence
+        run: node scripts/contracts/extract-ifm-dod-evidence.mjs
+
+      - name: Publish IFM Client DoD evidence summary
+        run: cat contracts/reports/ifm-dod-evidence.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Reconcile KB management operations with backend at this commit
+        run: node scripts/contracts/reconcile-management-operations.mjs
+
+      - name: Register generic completeness operations
+        run: node scripts/contracts/extract-generic-completeness.mjs
+
+      - name: Publish management-operations summary
+        run: |
+          node -e "
+            const r = require('./contracts/reports/management-operations.json');
+            console.log('commit=' + r.commitShort);
+            console.log(JSON.stringify(r.counts));
+            console.log('parsed=' + r.kb.parsedManagementFamilyCount);
+          " >> "$GITHUB_STEP_SUMMARY"
 
   public-spa-verify:
     name: Public SPA verification
@@ -168,37 +235,34 @@ jobs:
       - name: Run IFM quality gate
         run: pnpm check
 
-      - name: Publish API compatibility summary
-        run: cat reports/api-compatibility.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload route chunk and bundle-budget evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: ifm-route-chunk-budget
+          path: IkalMgmtSPA/reports/route-chunks.json
+          if-no-files-found: error
+          retention-days: 30
 
-      - name: Verify checked-in OpenAPI generation state
-        shell: bash
-        run: |
-          shopt -s nullglob
-          snapshots=(contracts/openapi/staging-v*.json)
-          if (( ${#snapshots[@]} == 0 )); then
-            test ! -f src/shared/api/generated/schema.d.ts
-            echo "Staging OpenAPI baseline remains explicitly blocked."
-          else
-            snapshot="$(printf '%s\n' "${snapshots[@]}" | sort -V | tail -n 1)"
-            IFM_OPENAPI_SNAPSHOT="$snapshot" pnpm api:verify
-          fi
+      - name: Verify generated OpenAPI client is current
+        run: pnpm api:verify
 
       - name: Reject unreviewed structural OpenAPI breaks
-        if: github.event_name == 'pull_request'
-        shell: bash
-        run: |
-          candidate="$(find contracts/openapi -maxdepth 1 -name 'staging-v*.json' -print | sort -V | tail -n 1)"
-          baseline="$(git ls-tree -r --name-only "${{ github.event.pull_request.base.sha }}" -- contracts/openapi |
-            grep -E '^contracts/openapi/staging-v[0-9]+\.json$' |
-            sort -V |
-            tail -n 1 || true)"
-          if [[ -n "$baseline" && -n "$candidate" && "$baseline" != "$candidate" ]]; then
-            git show "${{ github.event.pull_request.base.sha }}:$baseline" > "$RUNNER_TEMP/ifm-openapi-baseline.json"
-            node scripts/openapi/breaking-change-check.mjs \
-              "$RUNNER_TEMP/ifm-openapi-baseline.json" \
-              "$candidate"
-          fi
+        env:
+          IFM_OPENAPI_BASELINE_REF: ${{ github.event.pull_request.base.sha || github.event.before || github.sha }}
+        run: pnpm api:breaking
+
+      - name: Require OpenAPI baseline and reject compatibility drift
+        run: pnpm api:compatibility
+
+      - name: Verify generated permission constants match the catalogue
+        run: pnpm permissions:verify
+
+      - name: Verify generated scope constants match the catalogue
+        run: pnpm scopes:verify
+
+      - name: Publish API compatibility summary
+        if: always()
+        run: cat reports/api-compatibility.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Enforce IFM coverage thresholds
         run: pnpm test:coverage
@@ -206,8 +270,29 @@ jobs:
       - name: Install Playwright browser
         run: pnpm exec playwright install --with-deps chromium
 
-      - name: Run desktop/mobile browser tests
-        run: pnpm test:e2e
+      - name: Run synthetic IFM browser tests
+        run: pnpm test:e2e:synthetic
+
+      - name: Run mandatory accessibility smoke
+        run: pnpm test:e2e:a11y
+
+      - name: Stamp synthetic browser report as not Client DoD
+        if: always()
+        run: node ../scripts/contracts/stamp-ifm-suite-evidence.mjs synthetic reports/ifm-synthetic-browser.json
+
+      - name: Reject filing synthetic results as Client DoD
+        if: always()
+        run: |
+          node -e "
+            const fs = require('fs');
+            const path = 'reports/ifm-synthetic-browser.json';
+            if (!fs.existsSync(path)) process.exit(0);
+            const r = JSON.parse(fs.readFileSync(path, 'utf8'));
+            if (r.countsAsClientDod) {
+              console.error('Synthetic Playwright results cannot satisfy IFM Client Definition of Done');
+              process.exit(1);
+            }
+          "
 
       - name: Build component documentation
         run: pnpm storybook:build
@@ -218,12 +303,14 @@ jobs:
       - name: Enforce production dependency licenses
         run: pnpm dependency:licenses
 
-      - name: Upload browser test evidence
+      - name: Upload synthetic browser evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ifm-playwright-report
-          path: IkalMgmtSPA/playwright-report/
+          name: ifm-synthetic-playwright-report
+          path: |
+            IkalMgmtSPA/playwright-report-synthetic/
+            IkalMgmtSPA/reports/ifm-synthetic-browser.json
           if-no-files-found: ignore
           retention-days: 14
 
@@ -233,8 +320,151 @@ jobs:
         with:
           name: ifm-api-compatibility
           path: IkalMgmtSPA/reports/api-compatibility.*
-          if-no-files-found: warn
+          if-no-files-found: error
           retention-days: 30
+
+  management-spa-real-backend-e2e:
+    name: IFM real-backend E2E
+    needs: project-layout
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: IkalMgmtSPA
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          lfs: true
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11.9.0
+          run_install: false
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: IkalMgmtSPA/.node-version
+          cache: pnpm
+          cache-dependency-path: IkalMgmtSPA/pnpm-lock.yaml
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Start required local providers
+        working-directory: backend
+        run: |
+          docker compose -f docker-compose.dev-ephemeral.yml up -d
+          for attempt in $(seq 1 120); do
+            if docker exec ikal-ops-postgres-dev pg_isready -U ikal -d ikal_ops_dev >/dev/null 2>&1 &&
+               docker exec ikal-ops-redis-dev redis-cli ping | grep -q PONG &&
+               curl --fail --silent http://127.0.0.1:18080/realms/ikal-dev/.well-known/openid-configuration >/dev/null &&
+               curl --fail --silent http://127.0.0.1:10000/minio/health/live >/dev/null; then
+              break
+            fi
+            if [ "$attempt" = 120 ]; then docker compose -f docker-compose.dev-ephemeral.yml logs; exit 1; fi
+            sleep 2
+          done
+
+      - name: Start backend and seed integrated scenarios
+        working-directory: .
+        env:
+          SPRING_PROFILES_ACTIVE: local
+          DB_PORT: "5433"
+          DB_NAME: ikal_ops_dev
+          REDIS_PORT: "6380"
+          OIDC_ISSUER_URI: http://localhost:18080/realms/ikal-dev
+          OIDC_JWK_SET_URI: http://localhost:18080/realms/ikal-dev/protocol/openid-connect/certs
+          OBJECT_STORAGE_ENABLED: "true"
+          OBJECT_STORAGE_DIRECT_UPLOAD_ENABLED: "true"
+          OBJECT_STORAGE_ENDPOINT: http://localhost:10000
+          OBJECT_STORAGE_BUCKET: ikal-dev
+          OBJECT_STORAGE_ACCESS_KEY: ikal_dev_minio
+          OBJECT_STORAGE_SECRET_KEY: ikal_dev_minio_password
+          OBJECT_STORAGE_SIGNED_UPLOAD_TTL: PT5S
+          OBJECT_STORAGE_SIGNED_DOWNLOAD_TTL: PT5S
+          SMTP_PORT: "1025"
+        run: |
+          nohup ./backend/mvnw -f backend/pom.xml spring-boot:run > backend-real-e2e.log 2>&1 &
+          for attempt in $(seq 1 120); do
+            if curl --fail --silent http://127.0.0.1:8080/actuator/health >/dev/null; then break; fi
+            if [ "$attempt" = 120 ]; then cat backend-real-e2e.log; exit 1; fi
+            sleep 2
+          done
+          docker exec -i ikal-ops-postgres-dev psql -v ON_ERROR_STOP=1 -U ikal -d ikal_ops_dev < backend/scripts/dev/seed-dev-dataset.sql
+          docker exec -i ikal-ops-postgres-dev psql -v ON_ERROR_STOP=1 -U ikal -d ikal_ops_dev < backend/scripts/dev/seed-dev-complete-dataset.sql
+          docker exec -i ikal-ops-postgres-dev psql -v ON_ERROR_STOP=1 -U ikal -d ikal_ops_dev < backend/scripts/dev/seed-luqma-customer-catalog-orders.sql
+
+      - name: Install exact locked dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright browser
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Build reproducible Management SPA artifact
+        run: pnpm build
+
+      - name: Run real-backend integrated E2E
+        env:
+          IKAL_DEV_ADMIN_PASSWORD: ${{ secrets.IKAL_DEV_ADMIN_PASSWORD }}
+          IKAL_BACKEND_BASE_URL: http://127.0.0.1:8080
+          IKAL_IFM_BASE_URL: http://127.0.0.1:6002
+          IKAL_E2E_SIGNED_URL_EXPIRY_WAIT_MS: "6500"
+        run: pnpm test:e2e:real
+
+      - name: Stamp real-backend report
+        if: always()
+        run: node ../scripts/contracts/stamp-ifm-suite-evidence.mjs real-backend reports/ifm-real-backend-e2e.json
+
+      - name: Enforce IFM-01 through IFM-48 operational acceptance
+        run: pnpm acceptance:verify
+
+      - name: Create reproducible local integration snapshot
+        run: pnpm acceptance:snapshot
+
+      - name: Upload real-backend E2E evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ifm-real-backend-playwright-report
+          path: |
+            IkalMgmtSPA/playwright-report-real/
+            IkalMgmtSPA/reports/ifm-real-backend-e2e.json
+            IkalMgmtSPA/reports/ifm-real-backend-services.json
+            IkalMgmtSPA/reports/ifm-real-backend-performance.json
+            IkalMgmtSPA/reports/ifm-real-backend-seed-manifest.json
+            IkalMgmtSPA/reports/ifm-operational-acceptance.json
+            IkalMgmtSPA/reports/local-integration-snapshot/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Capture integrated service logs
+        if: always()
+        working-directory: .
+        run: |
+          docker compose -f backend/docker-compose.dev-ephemeral.yml logs --no-color > integrated-services.log 2>&1 || true
+
+      - name: Upload integrated service logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ifm-real-backend-service-logs
+          path: |
+            backend-real-e2e.log
+            integrated-services.log
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Stop integrated services
+        if: always()
+        working-directory: backend
+        run: docker compose -f docker-compose.dev-ephemeral.yml down --volumes --remove-orphans
 
   mobile-verify:
     name: Luqma mobile verification
@@ -265,6 +495,50 @@ jobs:
 
       - name: Run Luqma type, lint, unit, and component tests
         run: npm run validate
+
+  mobile-ios-verify:
+    name: Luqma iOS verification
+    needs: mobile-verify
+    runs-on: macos-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: Lugma
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.12.0
+          cache: npm
+          cache-dependency-path: Lugma/package-lock.json
+
+      - name: Install exact locked dependencies
+        run: npm ci
+
+      - name: Reject lockfile drift
+        run: git diff --exit-code -- package-lock.json
+
+      - name: Generate the native iOS project
+        run: npx expo prebuild --platform ios --no-install
+
+      - name: Install iOS pods
+        run: pod install --project-directory=ios
+
+      - name: Build the iOS simulator app
+        run: >-
+          xcodebuild
+          -workspace ios/Luqma.xcworkspace
+          -scheme Luqma
+          -configuration Debug
+          -sdk iphonesimulator
+          -destination 'generic/platform=iOS Simulator'
+          CODE_SIGNING_ALLOWED=NO
+          build
 
   backend-verify:
     name: Backend clean verification
@@ -466,10 +740,10 @@ jobs:
       - name: Verify Luqma entry and authentication contracts against the live backend
         working-directory: Lugma
         run: |
-            npm run integration:entry:local
-            npm run integration:auth:local
-            npm run integration:catalog:local
-            npm run integration:commerce:local
+          npm run integration:entry:local
+          npm run integration:auth:local
+          npm run integration:catalog:local
+          npm run integration:commerce:local
 
       - name: Run real-backend browser, accessibility, localization, and visual tests
         working-directory: IkalFoodsSPA
@@ -615,6 +889,67 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+  static-secret-license-security:
+    name: Static, secret, and license policy scan
+    needs: project-layout
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write
+      pull-requests: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Reject high-risk dependency and license changes
+        if: github.event_name == 'pull_request'
+        uses: actions/dependency-review-action@v4
+        with:
+          fail-on-severity: high
+          deny-licenses: AGPL-1.0-only, AGPL-1.0-or-later, AGPL-3.0-only, AGPL-3.0-or-later, GPL-2.0-only, GPL-3.0-only, SSPL-1.0
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: java-kotlin,javascript-typescript
+          build-mode: none
+          queries: security-extended
+
+      - name: Run CodeQL static analysis
+        uses: github/codeql-action/analyze@v3
+        with:
+          category: /language:multi
+
+      - name: Scan repository dependencies, secrets, and configuration
+        uses: aquasecurity/trivy-action@0.33.1
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,secret,misconfig,license
+          severity: HIGH,CRITICAL
+          ignore-unfixed: false
+          exit-code: 1
+          format: sarif
+          output: trivy-security.sarif
+
+      - name: Upload security scan evidence
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: trivy-security.sarif
+
+      - name: Retain security scan evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: static-secret-license-security
+          path: trivy-security.sarif
+          if-no-files-found: error
+          retention-days: 30
+
   backend-container:
     name: Backend package and container
     needs:
@@ -673,22 +1008,30 @@ jobs:
       - backend-verify
       - flyway-validation
       - dependency-security
+      - static-secret-license-security
       - backend-container
       - public-spa-verify
       - public-spa-integration
       - management-spa-verify
+      - management-spa-real-backend-e2e
       - mobile-verify
+      - mobile-ios-verify
+      - contracts-verify
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
       BACKEND_VERIFY_RESULT: ${{ needs.backend-verify.result }}
       FLYWAY_RESULT: ${{ needs.flyway-validation.result }}
       DEPENDENCY_SECURITY_RESULT: ${{ needs.dependency-security.result }}
+      STATIC_SECURITY_RESULT: ${{ needs.static-secret-license-security.result }}
       BACKEND_CONTAINER_RESULT: ${{ needs.backend-container.result }}
       PUBLIC_SPA_VERIFY_RESULT: ${{ needs.public-spa-verify.result }}
       PUBLIC_SPA_INTEGRATION_RESULT: ${{ needs.public-spa-integration.result }}
       MANAGEMENT_SPA_RESULT: ${{ needs.management-spa-verify.result }}
+      MANAGEMENT_REAL_E2E_RESULT: ${{ needs.management-spa-real-backend-e2e.result }}
       MOBILE_RESULT: ${{ needs.mobile-verify.result }}
+      MOBILE_IOS_RESULT: ${{ needs.mobile-ios-verify.result }}
+      CONTRACTS_RESULT: ${{ needs.contracts-verify.result }}
     steps:
       - name: Require every implemented component pipeline to pass
         shell: bash
@@ -699,11 +1042,15 @@ jobs:
             BACKEND_VERIFY_RESULT \
             FLYWAY_RESULT \
             DEPENDENCY_SECURITY_RESULT \
+            STATIC_SECURITY_RESULT \
             BACKEND_CONTAINER_RESULT \
             PUBLIC_SPA_VERIFY_RESULT \
             PUBLIC_SPA_INTEGRATION_RESULT \
             MANAGEMENT_SPA_RESULT \
-            MOBILE_RESULT; do
+            MANAGEMENT_REAL_E2E_RESULT \
+            MOBILE_RESULT \
+            MOBILE_IOS_RESULT \
+            CONTRACTS_RESULT; do
             result="${!result_name}"
             echo "${result_name}=${result}"
             if [[ "$result" != "success" ]]; then

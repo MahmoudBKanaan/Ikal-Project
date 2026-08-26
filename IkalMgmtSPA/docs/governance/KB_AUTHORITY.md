@@ -2,18 +2,31 @@
 
 ## Adopted authority
 
-`IKAL_Management_SPA_Knowledge_Base_v1.0.docx` is the adopted implementation
-authority for the Ikal Foods Management SPA (IFM).
+**IKAL Unified Canonical Knowledge Base v3.1**, including both v3.1 addenda, is the
+sole implementation authority for the Ikal Foods Management SPA (IFM).
 
-- Version: **1.0**
-- Repository path: `/IkalMgmtSPA/IKAL_Management_SPA_Knowledge_Base_v1.0.docx`
-- SHA-256: `7058e074837b7c59161abd6896a981bedf70e1010ca12dcb77f9ea4efda79d11`
-- Adoption decision: [ADR-046](../decisions/ADR-046-adopt-ifm-kb-v1.md)
-- Adoption date: **2026-08-01**
+- Version: **3.1**
+- Document date: **15 August 2026**
+- Canonical file: `/Knowledge Base.txt`
+- SHA-256: `4c892b3deb8825e7c0b0407014ed9ce57d0c50a0b34744b7ba8ff8b8a5fe965c`
+- Adoption decision: [ADR-049](../decisions/ADR-049-adopt-kb-v3-1.md)
+- Adoption date: **2026-08-19**
+- Repository record: [docs/governance/KB_AUTHORITY.md](../../../docs/governance/KB_AUTHORITY.md)
 
 The file is immutable evidence. Corrections or replacements require a new version,
 new digest, and an ADR that identifies the superseded version. Do not silently replace
-the DOCX while retaining the same version label.
+the text while retaining the same version label.
+
+IKAL Management SPA KB v1.0 and [ADR-046](../decisions/ADR-046-adopt-ifm-kb-v1.md) are
+historical. See [HISTORICAL_IFM_SCOPE.md](HISTORICAL_IFM_SCOPE.md).
+
+## v3.1 addenda in IFM scope
+
+- **Brand home hero carousels** (IFM-21 `/content`): 1–10 images, 4970:2297 ±1%,
+  PNG/JPEG/WebP, maximum 10 MB, after private upload and malware scan.
+- **Canonical Saudi city and neighborhood catalogue**: address writes require
+  `cityId` and `neighborhoodId`; delivery still requires coordinates and a service
+  area.
 
 ## Authority order
 
@@ -21,12 +34,22 @@ Implementers apply sources in this order:
 
 1. Approved Ikal business decisions and applicable professionally validated law,
    regulation, contracts, tax, employment, payment, privacy, and retention rules.
-2. IKAL Management SPA KB v1.0.
+2. Knowledge Base v3.1, including both addenda.
 3. Accepted ADRs that specialize or resolve an explicit KB conflict without weakening
    a higher authority.
 4. Implemented and tested backend behavior, migrations, and frozen OpenAPI contracts.
 5. Supporting backend documentation.
 6. UI prompts and visual sources, for visual intent only.
+
+## Local-dev scope
+
+Every IFM screen and module documented in v3.1 (section 37 IFM-01–IFM-48, plus the
+hero-carousel addendum on IFM-21) is in local-dev implementation scope. Older
+post-MVP / quarantine labels are historical. A missing contract is a defect, not an
+exclusion.
+
+Feature flags may fail closed while a contract is unimplemented. They must not be used
+to declare a v3.1 capability out of scope.
 
 ## Mandatory deviation process
 

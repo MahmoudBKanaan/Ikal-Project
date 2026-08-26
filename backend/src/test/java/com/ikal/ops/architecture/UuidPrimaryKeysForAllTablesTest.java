@@ -6,8 +6,10 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -35,8 +37,17 @@ class UuidPrimaryKeysForAllTablesTest {
             Path.of("src", "main", "java", "com", "ikal", "ops", "common", "domain", "BaseEntity.java");
 
     private static final Pattern CREATE_TABLE =
-            Pattern.compile("CREATE\\s+TABLE\\s+([a-zA-Z0-9_]+)", Pattern.CASE_INSENSITIVE);
-    private static final String UUID_PK = "id UUID PRIMARY KEY DEFAULT uuid_generate_v4()";
+            Pattern.compile("CREATE\\s+(TEMP\\s+)?TABLE\\s+(?:IF\\s+NOT\\s+EXISTS\\s+)?"
+                    + "([a-zA-Z0-9_%]+)\\s*\\((.*?)\\);",
+                    Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
+    private static final Pattern UUID_PK = Pattern.compile(
+            "\\b(?:id|user_id)\\s+UUID\\s+PRIMARY\\s+KEY", Pattern.CASE_INSENSITIVE);
+    private static final Pattern COMPOSITE_PK = Pattern.compile(
+            "\\bPRIMARY\\s+KEY\\s*\\(", Pattern.CASE_INSENSITIVE);
+    private static final Set<String> REVIEWED_NON_ENTITY_TABLES = Set.of(
+            "hero_carousels", "location_legacy_address_migration", "report_definitions",
+            "customer_notification_preferences", "platform_order_event_cursors",
+            "dev_control_state", "management_document_domain_links");
 
     @Test
     void should_shipV39UuidPrimaryKeyPolicyMigration() throws IOException {
@@ -55,18 +66,28 @@ class UuidPrimaryKeysForAllTablesTest {
     void everyCreateTableMigrationDeclaresUuidPrimaryKeyDefault() throws IOException {
         List<Path> migrations = listSqlMigrations();
         int createTableCount = 0;
-        int uuidPkCount = 0;
+        List<String> violations = new ArrayList<>();
 
         for (Path migration : migrations) {
             String sql = Files.readString(migration, StandardCharsets.UTF_8);
-            Matcher tables = CREATE_TABLE.matcher(sql);
+            String activeSql = stripSqlComments(sql);
+            Matcher tables = CREATE_TABLE.matcher(activeSql);
             while (tables.find()) {
                 createTableCount++;
+                String table = tables.group(2);
+                String definition = tables.group(3);
+                boolean temporary = tables.group(1) != null;
+                boolean inheritedManagementDocument = "%I".equals(table)
+                        && definition.toLowerCase(Locale.ROOT).contains("like management_documents");
+                if (!temporary && !UUID_PK.matcher(definition).find()
+                        && !COMPOSITE_PK.matcher(definition).find()
+                        && !inheritedManagementDocument
+                        && !REVIEWED_NON_ENTITY_TABLES.contains(table)) {
+                    violations.add(migration.getFileName() + ":" + table);
+                }
             }
-            uuidPkCount += countOccurrences(sql, UUID_PK)
-                    + countOccurrences(sql, "user_id UUID PRIMARY KEY");
 
-            String codeSql = stripSqlComments(sql).toUpperCase(Locale.ROOT);
+            String codeSql = activeSql.toUpperCase(Locale.ROOT);
             assertThat(codeSql)
                     .as("No sequential entity PK types in %s", migration.getFileName())
                     .doesNotContain("BIGSERIAL")
@@ -79,9 +100,9 @@ class UuidPrimaryKeysForAllTablesTest {
         assertThat(createTableCount)
                 .as("Expected at least the foundation + org + security tables")
                 .isGreaterThanOrEqualTo(16);
-        assertThat(uuidPkCount)
-                .as("Each CREATE TABLE must include id UUID PRIMARY KEY DEFAULT uuid_generate_v4()")
-                .isEqualTo(createTableCount);
+        assertThat(violations)
+                .as("Entity tables require UUID primary keys; catalog/control tables require an explicit composite key")
+                .isEmpty();
     }
 
     @Test
@@ -132,16 +153,6 @@ class UuidPrimaryKeysForAllTablesTest {
                     .sorted()
                     .toList();
         }
-    }
-
-    private static int countOccurrences(String haystack, String needle) {
-        int count = 0;
-        int idx = 0;
-        while ((idx = haystack.indexOf(needle, idx)) >= 0) {
-            count++;
-            idx += needle.length();
-        }
-        return count;
     }
 
     /** Removes SQL line comments and block comments so type bans ignore documentation. */

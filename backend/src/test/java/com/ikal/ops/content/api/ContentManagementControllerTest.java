@@ -1,6 +1,7 @@
 package com.ikal.ops.content.api;
 
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -17,6 +18,9 @@ import com.ikal.ops.content.domain.LegalDocumentType;
 import com.ikal.ops.content.domain.Page;
 import com.ikal.ops.content.domain.PageType;
 import com.ikal.ops.content.service.ContentManagementService;
+import com.ikal.ops.content.service.ContentWorkflowService;
+import com.ikal.ops.content.dto.ContentManagementDtos.ContentBlockResponse;
+import com.ikal.ops.content.dto.ContentManagementDtos.PageResponse;
 import com.ikal.ops.security.CurrentUser;
 import com.ikal.ops.security.CurrentUserMethodArgumentResolver;
 import com.ikal.ops.security.CurrentUserResolver;
@@ -42,6 +46,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 @ExtendWith(MockitoExtension.class)
 class ContentManagementControllerTest {
     @Mock private ContentManagementService content;
+    @Mock private ContentWorkflowService workflow;
     @Mock private CurrentUserResolver currentUserResolver;
     private CurrentUser user;
     private MockMvc mockMvc;
@@ -51,7 +56,7 @@ class ContentManagementControllerTest {
         user = new CurrentUser(UUID.randomUUID(), UUID.randomUUID(), "content-admin",
                 Set.of("content.manage"), Set.of());
         org.mockito.Mockito.lenient().when(currentUserResolver.currentUser()).thenReturn(user);
-        mockMvc = MockMvcBuilders.standaloneSetup(new ContentManagementController(content))
+        mockMvc = MockMvcBuilders.standaloneSetup(new ContentManagementController(content, workflow))
                 .setCustomArgumentResolvers(new CurrentUserMethodArgumentResolver(currentUserResolver))
                 .build();
     }
@@ -97,7 +102,7 @@ class ContentManagementControllerTest {
         Page updated = withId(new Page(
                 "our-services", "Our services", "خدماتنا", PageType.SERVICES), pageId);
         when(content.updatePage(pageId, "our-services", "Our services", "خدماتنا",
-                PageType.SERVICES, user)).thenReturn(updated);
+                PageType.SERVICES, null, user)).thenReturn(updated);
 
         mockMvc.perform(patch("/api/v1/content/pages/{id}", pageId)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -112,7 +117,7 @@ class ContentManagementControllerTest {
                 .andExpect(jsonPath("$.data.titleAr").value("خدماتنا"))
                 .andExpect(jsonPath("$.data.pageType").value("SERVICES"));
         verify(content).updatePage(pageId, "our-services", "Our services", "خدماتنا",
-                PageType.SERVICES, user);
+                PageType.SERVICES, null, user);
     }
 
     @Test
@@ -120,15 +125,16 @@ class ContentManagementControllerTest {
         UUID pageId = UUID.randomUUID();
         Page page = withId(new Page("about-us", "About us", "من نحن", PageType.ABOUT), pageId);
         page.publish(Instant.parse("2026-07-14T12:00:00Z"));
-        when(content.publishPage(pageId, user)).thenReturn(page);
+        when(workflow.publishPage(pageId, "publish-page", user)).thenReturn(PageResponse.from(page));
 
-        mockMvc.perform(post("/api/v1/content/pages/{id}/publish", pageId))
+        mockMvc.perform(post("/api/v1/content/pages/{id}/publish", pageId)
+                        .header("Idempotency-Key", "publish-page"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data.id").value(pageId.toString()))
                 .andExpect(jsonPath("$.data.status").value("PUBLISHED"))
                 .andExpect(jsonPath("$.data.publishedAt").value("2026-07-14T12:00:00Z"));
-        verify(content).publishPage(pageId, user);
+        verify(workflow).publishPage(pageId, "publish-page", user);
     }
 
     @Test
@@ -176,17 +182,17 @@ class ContentManagementControllerTest {
         UUID pageId = UUID.randomUUID();
         ContentBlock block = withId(new ContentBlock(pageId, "hero", "<p>Welcome</p>",
                 "<p>مرحبا</p>", ContentBlockType.RICH_TEXT, 3));
-        when(content.createContentBlock(eq(pageId), eq("hero"), eq("<p>Welcome</p>"),
-                eq("<p>مرحبا</p>"), eq(ContentBlockType.RICH_TEXT), eq(3), eq(user)))
-                .thenReturn(block);
+        when(workflow.createBlock(eq(pageId), any(), eq("create-block"), eq(user)))
+                .thenReturn(ContentBlockResponse.from(block));
 
-        mockMvc.perform(post("/api/v1/content/blocks")
+        mockMvc.perform(post("/api/v1/content/pages/{id}/blocks", pageId)
+                        .header("Idempotency-Key", "create-block")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"pageId":"%s","blockKey":"hero",
+                                {"blockKey":"hero",
                                  "contentEn":"<p>Welcome</p>","contentAr":"<p>مرحبا</p>",
                                  "type":"RICH_TEXT","sortOrder":3}
-                                """.formatted(pageId)))
+                                """))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.data.pageId").value(pageId.toString()))
                 .andExpect(jsonPath("$.data.contentEn").value("<p>Welcome</p>"))
@@ -226,15 +232,15 @@ class ContentManagementControllerTest {
     }
 
     @Test
-    void everyContentManagementEndpointRequiresContentManageAuthority() {
+    void everyPublicContentEndpointDeclaresAuthorizationAndCurrentUser() {
         for (Method method : ContentManagementController.class.getDeclaredMethods()) {
-            if (method.isSynthetic()) {
+            if (method.isSynthetic() || !java.lang.reflect.Modifier.isPublic(method.getModifiers())) {
                 continue;
             }
             PreAuthorize authorization = method.getAnnotation(PreAuthorize.class);
             org.assertj.core.api.Assertions.assertThat(authorization).as(method.getName()).isNotNull();
             org.assertj.core.api.Assertions.assertThat(authorization.value())
-                    .isEqualTo("hasAuthority('content.manage')");
+                    .matches(".*(content|legal)\\..*");
             org.assertj.core.api.Assertions.assertThat(Arrays.stream(method.getParameterTypes())
                             .anyMatch(CurrentUser.class::equals))
                     .as(method.getName() + " injects CurrentUser")

@@ -1,7 +1,9 @@
 package com.ikal.ops.menu.api;
 
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.verify;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -13,6 +15,7 @@ import com.ikal.ops.security.CurrentUser;
 import com.ikal.ops.security.CurrentUserMethodArgumentResolver;
 import com.ikal.ops.security.CurrentUserResolver;
 import java.lang.reflect.Method;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -74,7 +77,40 @@ class MenuItemAvailabilityControllerTest {
     }
 
     @Test
+    void listsConfiguredAvailabilityForTheEditedItem() throws Exception {
+        UUID itemId = UUID.randomUUID();
+        UUID outletId = UUID.randomUUID();
+        UUID kitchenId = UUID.randomUUID();
+        when(availabilityService.listItemAvailability(itemId, user)).thenReturn(List.of(
+                new com.ikal.ops.menu.dto.BranchAvailabilityResponse(
+                        UUID.randomUUID(), itemId, outletId, kitchenId, true, null, null, null)));
+
+        mockMvc.perform(get("/api/v1/menu/items/{id}/availability", itemId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].outletId").value(outletId.toString()))
+                .andExpect(jsonPath("$.data[0].kitchenId").value(kitchenId.toString()))
+                .andExpect(jsonPath("$.data[0].available").value(true));
+
+        verify(availabilityService).listItemAvailability(itemId, user);
+    }
+
+    @Test
     void permitsAvailableStateWithoutReasons() throws Exception {
+        UUID kitchenId = UUID.randomUUID();
+        mockMvc.perform(post("/api/v1/menu/items/{id}/availability", UUID.randomUUID())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "outletId":"%s",
+                                  "kitchenId":"%s",
+                                  "available":true
+                                }
+                                """.formatted(UUID.randomUUID(), kitchenId)))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void rejectsAvailableStateWithoutKitchen() throws Exception {
         mockMvc.perform(post("/api/v1/menu/items/{id}/availability", UUID.randomUUID())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -83,7 +119,7 @@ class MenuItemAvailabilityControllerTest {
                                   "available":true
                                 }
                                 """.formatted(UUID.randomUUID())))
-                .andExpect(status().isOk());
+                .andExpect(status().isBadRequest());
     }
 
     @Test
@@ -117,6 +153,6 @@ class MenuItemAvailabilityControllerTest {
 
         org.assertj.core.api.Assertions.assertThat(authorization).isNotNull();
         org.assertj.core.api.Assertions.assertThat(authorization.value())
-                .isEqualTo("hasAuthority('menu.manage')");
+                .isEqualTo("hasAuthority('menu.availability.manage')");
     }
 }

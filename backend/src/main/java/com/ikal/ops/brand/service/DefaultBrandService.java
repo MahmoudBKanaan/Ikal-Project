@@ -3,12 +3,18 @@ package com.ikal.ops.brand.service;
 import com.ikal.ops.audit.AuditCommand;
 import com.ikal.ops.audit.AuditService;
 import com.ikal.ops.brand.domain.Brand;
+import com.ikal.ops.brand.domain.BrandDestination;
 import com.ikal.ops.brand.domain.BrandStatus;
+import com.ikal.ops.brand.dto.BrandDestinationResponse;
 import com.ikal.ops.brand.dto.BrandResponse;
 import com.ikal.ops.brand.dto.BrandSearchQuery;
+import com.ikal.ops.brand.dto.BrandSummary;
 import com.ikal.ops.brand.dto.CreateBrandCommand;
 import com.ikal.ops.brand.dto.UpdateBrandCommand;
+import com.ikal.ops.brand.dto.UpsertBrandDestinationRequest;
 import com.ikal.ops.brand.mapper.BrandMapper;
+import com.ikal.ops.common.exception.NotFoundOrAccessDeniedException;
+import com.ikal.ops.brand.repository.BrandDestinationRepository;
 import com.ikal.ops.brand.repository.BrandRepository;
 import com.ikal.ops.legalentity.domain.LegalEntity;
 import com.ikal.ops.legalentity.repository.LegalEntityRepository;
@@ -31,6 +37,7 @@ public class DefaultBrandService implements BrandService {
     private static final String BRAND_MANAGE = "brand.manage";
 
     private final BrandRepository brandRepository;
+    private final BrandDestinationRepository destinationRepository;
     private final LegalEntityRepository legalEntityRepository;
     private final PermissionService permissionService;
     private final AuditService auditService;
@@ -38,11 +45,14 @@ public class DefaultBrandService implements BrandService {
 
     public DefaultBrandService(
             BrandRepository brandRepository,
+            BrandDestinationRepository destinationRepository,
             LegalEntityRepository legalEntityRepository,
             PermissionService permissionService,
             AuditService auditService,
             BrandMapper brandMapper) {
         this.brandRepository = Objects.requireNonNull(brandRepository, "brandRepository is required");
+        this.destinationRepository =
+                Objects.requireNonNull(destinationRepository, "destinationRepository is required");
         this.legalEntityRepository =
                 Objects.requireNonNull(legalEntityRepository, "legalEntityRepository is required");
         this.permissionService = Objects.requireNonNull(permissionService, "permissionService is required");
@@ -69,7 +79,8 @@ public class DefaultBrandService implements BrandService {
         // Ensure a brand can exist without legal entity data (null legalEntityId is valid).
         // Ensure Brand can link to a legal entity when needed (optional create-time link only).
         if (command.legalEntityId() != null) {
-            brand.assignLegalEntity(resolveLegalEntityForCompany(command.legalEntityId(), companyId).getId());
+            brand.assignLegalEntity(
+                    resolveLegalEntityForCompany(command.legalEntityId(), companyId).getId());
         }
 
         Brand saved = brandRepository.save(brand);
@@ -169,14 +180,27 @@ public class DefaultBrandService implements BrandService {
         permissionService.require(user, BRAND_READ, RequiredScope.ikalCompany(companyId));
 
         // Ensure one legal entity can own multiple brands — filter returns List, not single row.
-        return brandMapper.toResponses(
-                brandRepository.searchAccessible(
-                        companyId,
-                        query.legalEntityId(),
-                        query.brandType(),
-                        query.positioning(),
-                        query.status(),
-                        optionalText(query.query())));
+        return brandMapper.toResponses(brandRepository.searchAccessible(
+                        companyId, query.legalEntityId(), query.brandType(), query.positioning(),
+                        query.status(), optionalText(query.query())).stream()
+                .filter(brand -> hasReadScope(user, brand))
+                .toList());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<BrandSummary> searchBrandSummaries(BrandSearchQuery query, CurrentUser user) {
+        return searchBrands(query, user).stream()
+                .map(response -> {
+                    if (response.legalEntityId() == null) {
+                        return BrandSummary.from(response, null, null);
+                    }
+                    LegalEntity legalEntity = resolveLegalEntityForCompany(
+                            response.legalEntityId(), response.ikalCompanyId());
+                    return BrandSummary.from(
+                            response, legalEntity.getLegalNameEn(), legalEntity.getLegalNameAr());
+                })
+                .toList();
     }
 
     private LegalEntity resolveLegalEntityForCompany(UUID legalEntityId, UUID companyId) {
@@ -193,10 +217,109 @@ public class DefaultBrandService implements BrandService {
     }
 
     private void requireRead(CurrentUser user, Brand brand) {
-        if (permissionService.hasPermission(user, BRAND_READ, RequiredScope.ikalCompany(brand.getIkalCompanyId()))) {
-            return;
+        if (!hasReadScope(user, brand)) {
+            throw NotFoundOrAccessDeniedException.forResource("brand");
         }
-        permissionService.require(user, BRAND_READ, RequiredScope.brand(brand.getId()));
+    }
+
+    private boolean hasReadScope(CurrentUser user, Brand brand) {
+        return user.hasPermission(BRAND_READ)
+                && (hasExplicitCompanyScope(user, brand.getIkalCompanyId())
+                    || user.hasScope(com.ikal.ops.security.ScopeType.BRAND, brand.getId()));
+    }
+
+    private static boolean hasExplicitCompanyScope(CurrentUser user, UUID companyId) {
+        return user.isCeo() || user.scopes().stream()
+                .anyMatch(scope -> scope.type() == com.ikal.ops.security.ScopeType.IKAL_COMPANY
+                        && scope.resourceId().equals(companyId));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<BrandDestinationResponse> listDestinations(UUID brandId, CurrentUser user) {
+        Brand brand = loadReadableBrand(brandId, user);
+        return destinationRepository.findAccessibleByBrandId(brand.getId()).stream()
+                .map(BrandDestinationResponse::from)
+                .toList();
+    }
+
+    @Override
+    @Transactional
+    public BrandDestinationResponse createDestination(
+            UUID brandId, UpsertBrandDestinationRequest request, CurrentUser user) {
+        Brand brand = loadManagedBrand(brandId, user);
+        BrandDestination destination = new BrandDestination(
+                brand.getId(),
+                request.destinationType(),
+                request.url(),
+                request.labelEn(),
+                request.labelAr(),
+                request.sortOrder());
+        if (request.status() != null) {
+            destination.changeStatus(request.status());
+        }
+        destination.markCreated(user.userId());
+        BrandDestination saved = destinationRepository.save(destination);
+        audit(brand, user, "brand.destination.created");
+        return BrandDestinationResponse.from(saved);
+    }
+
+    @Override
+    @Transactional
+    public BrandDestinationResponse updateDestination(
+            UUID brandId, UUID destinationId, UpsertBrandDestinationRequest request, CurrentUser user) {
+        Brand brand = loadManagedBrand(brandId, user);
+        BrandDestination destination = destinationRepository
+                .findAccessibleById(destinationId)
+                .filter(found -> found.getBrandId().equals(brand.getId()))
+                .orElseThrow(() -> new IllegalArgumentException("Brand destination not found"));
+        if (request.version() != null && !Objects.equals(destination.getVersion(), request.version())) {
+            throw new jakarta.persistence.OptimisticLockException("Brand destination version is stale");
+        }
+        destination.replace(
+                request.destinationType(),
+                request.url(),
+                request.labelEn(),
+                request.labelAr(),
+                request.sortOrder());
+        if (request.status() != null) {
+            destination.changeStatus(request.status());
+        }
+        destination.markUpdated(user.userId());
+        return BrandDestinationResponse.from(destinationRepository.save(destination));
+    }
+
+    @Override
+    @Transactional
+    public void deleteDestination(UUID brandId, UUID destinationId, CurrentUser user) {
+        Brand brand = loadManagedBrand(brandId, user);
+        BrandDestination destination = destinationRepository
+                .findAccessibleById(destinationId)
+                .filter(found -> found.getBrandId().equals(brand.getId()))
+                .orElseThrow(() -> new IllegalArgumentException("Brand destination not found"));
+        destination.markDeleted(user.userId());
+        destinationRepository.save(destination);
+        audit(brand, user, "brand.destination.deleted");
+    }
+
+    private Brand loadReadableBrand(UUID id, CurrentUser user) {
+        requireUser(user);
+        Brand brand = brandRepository
+                .findAccessibleById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Brand not found"));
+        requireCompanyMembership(brand, user);
+        requireRead(user, brand);
+        return brand;
+    }
+
+    private Brand loadManagedBrand(UUID id, CurrentUser user) {
+        requireUser(user);
+        Brand brand = brandRepository
+                .findAccessibleById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Brand not found"));
+        requireCompanyMembership(brand, user);
+        requireManage(user, brand);
+        return brand;
     }
 
     private void requireManage(CurrentUser user, Brand brand) {

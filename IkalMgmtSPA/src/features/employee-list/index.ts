@@ -1,6 +1,7 @@
 export { default, EmployeeListPage } from "./EmployeeListPage";
 export {
   adaptEmployeeListItem,
+  adaptEmployeeListPage,
   employeeListAccess,
   employeeListContract,
   employeeListDisplayPolicy,
@@ -21,4 +22,5 @@ export type {
   EmployeeListItem,
   EmployeeListState,
   EmployeeStatus,
+  DocumentExpiryIndicator,
 } from "./model";

@@ -1,9 +1,11 @@
 package com.ikal.ops.file.service;
 
+import com.ikal.ops.common.exception.UploadException;
 import com.ikal.ops.file.domain.FileExtensionPolicy;
+import com.ikal.ops.file.domain.FilePurpose;
 import com.ikal.ops.file.domain.FileMimeTypePolicy;
-import com.ikal.ops.file.domain.UploadFilenameSanitizer;
 import com.ikal.ops.file.domain.FileUploadTicket;
+import com.ikal.ops.file.domain.UploadFilenameSanitizer;
 import com.ikal.ops.file.dto.CreateUploadRequest;
 import com.ikal.ops.file.dto.SignedUploadUrl;
 import com.ikal.ops.file.dto.UploadRequestResponse;
@@ -18,6 +20,7 @@ import org.springframework.stereotype.Service;
 /** Validates upload metadata and issues an optional private direct-upload target. */
 @Service
 public class FileUploadRequestService {
+    private static final long MAXIMUM_MENU_IMAGE_BYTES = 1024L * 1024L;
     private final SignedUploadService signedUploadService;
     private final PermissionService permissionService;
     private final FileUploadTicketRepository ticketRepository;
@@ -37,11 +40,20 @@ public class FileUploadRequestService {
         CurrentUser actor = Objects.requireNonNull(currentUser, "currentUser is required");
         permissionService.require(
                 actor, "file.manage", RequiredScope.ikalCompany(actor.ikalCompanyId()));
+        if ((request.purpose() == FilePurpose.MENU_IMAGE
+                || request.purpose() == FilePurpose.CATEGORY_ICON)
+                && request.sizeBytes() > MAXIMUM_MENU_IMAGE_BYTES) {
+            throw UploadException.tooLarge();
+        }
 
         String originalFilename = UploadFilenameSanitizer.sanitizeOriginal(request.originalFilename());
         String safeDisplayFilename = UploadFilenameSanitizer.sanitizeDisplay(request.originalFilename());
         FileExtensionPolicy.validateMatching(originalFilename, safeDisplayFilename);
         String contentType = normalizeContentType(request.contentType());
+        if (request.purpose() == FilePurpose.CATEGORY_ICON
+                && !"image/webp".equals(contentType)) {
+            throw new IllegalArgumentException("category icon must be a WebP image");
+        }
         FileMimeTypePolicy.validate(originalFilename, contentType);
         SignedUploadGrant grant = signedUploadService.createGrant(contentType, request.sizeBytes());
         FileUploadTicket ticket = ticketRepository.save(new FileUploadTicket(

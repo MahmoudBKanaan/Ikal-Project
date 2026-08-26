@@ -5,13 +5,14 @@ import com.ikal.ops.common.api.ApiResponse;
 import com.ikal.ops.common.context.RequestContextHolder;
 import com.ikal.ops.kitchen.domain.KitchenStatus;
 import com.ikal.ops.kitchen.domain.KitchenType;
-import com.ikal.ops.kitchen.dto.BrandKitchenResponse;
-import com.ikal.ops.kitchen.dto.CreateBrandKitchenRequest;
 import com.ikal.ops.kitchen.dto.CreateKitchenRequest;
 import com.ikal.ops.kitchen.dto.KitchenResponse;
 import com.ikal.ops.kitchen.dto.KitchenSearchQuery;
-import com.ikal.ops.kitchen.dto.UpdateBrandKitchenRequest;
+import com.ikal.ops.kitchen.dto.KitchenStationResponse;
+import com.ikal.ops.kitchen.dto.KitchenSummary;
+import com.ikal.ops.kitchen.dto.LifecycleReasonRequest;
 import com.ikal.ops.kitchen.dto.UpdateKitchenRequest;
+import com.ikal.ops.kitchen.dto.UpsertKitchenStationRequest;
 import com.ikal.ops.kitchen.service.KitchenService;
 import com.ikal.ops.security.CurrentUser;
 import jakarta.validation.Valid;
@@ -42,7 +43,7 @@ public class KitchenController {
 
     @GetMapping
     @PreAuthorize("hasAuthority('kitchen.read')")
-    public ApiResponse<List<KitchenResponse>> searchKitchens(
+    public ApiResponse<List<KitchenSummary>> searchKitchens(
             CurrentUser currentUser,
             @RequestParam UUID ikalCompanyId,
             @RequestParam(required = false) UUID outletId,
@@ -62,23 +63,6 @@ public class KitchenController {
         return success(kitchenService.createKitchen(request.toCommand(), currentUser));
     }
 
-    @PostMapping("/brand-assignments")
-    @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize("hasAuthority('kitchen.manage')")
-    public ApiResponse<BrandKitchenResponse> assignBrandToKitchen(
-            CurrentUser currentUser, @Valid @RequestBody CreateBrandKitchenRequest request) {
-        return success(kitchenService.linkBrandToKitchen(request.toCommand(), currentUser));
-    }
-
-    @PatchMapping("/brand-assignments/{id}")
-    @PreAuthorize("hasAuthority('kitchen.manage')")
-    public ApiResponse<BrandKitchenResponse> updateBrandKitchenAssignment(
-            @PathVariable UUID id,
-            CurrentUser currentUser,
-            @Valid @RequestBody UpdateBrandKitchenRequest request) {
-        return success(kitchenService.updateBrandKitchen(id, request.toCommand(), currentUser));
-    }
-
     @PatchMapping("/{id}")
     @PreAuthorize("hasAuthority('kitchen.manage')")
     public ApiResponse<KitchenResponse> updateKitchen(
@@ -92,6 +76,55 @@ public class KitchenController {
     @PreAuthorize("hasAuthority('kitchen.read')")
     public ApiResponse<KitchenResponse> getKitchen(@PathVariable UUID id, CurrentUser currentUser) {
         return success(kitchenService.getKitchen(id, currentUser));
+    }
+
+    @PostMapping("/{id}/activate")
+    @PreAuthorize("hasAuthority('kitchen.manage')")
+    public ApiResponse<KitchenResponse> activateKitchen(@PathVariable UUID id, CurrentUser currentUser) {
+        return success(kitchenService.activateKitchen(id, currentUser));
+    }
+
+    @PostMapping("/{id}/deactivate")
+    @PreAuthorize("hasAuthority('kitchen.manage')")
+    public ApiResponse<KitchenResponse> deactivateKitchen(
+            @PathVariable UUID id,
+            CurrentUser currentUser,
+            @Valid @RequestBody LifecycleReasonRequest request) {
+        return success(kitchenService.deactivateKitchen(id, request.reason(), currentUser));
+    }
+
+    @GetMapping("/{id}/stations")
+    @PreAuthorize("hasAuthority('kitchen.read')")
+    public ApiResponse<List<KitchenStationResponse>> listStations(
+            @PathVariable UUID id, CurrentUser currentUser) {
+        return success(kitchenService.listStations(id, currentUser));
+    }
+
+    @PostMapping("/{id}/stations")
+    @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasAuthority('kitchen.manage')")
+    public ApiResponse<KitchenStationResponse> createStation(
+            @PathVariable UUID id,
+            CurrentUser currentUser,
+            @Valid @RequestBody UpsertKitchenStationRequest request) {
+        return success(kitchenService.createStation(id, request, currentUser));
+    }
+
+    @PatchMapping("/{id}/stations/{stationId}")
+    @PreAuthorize("hasAuthority('kitchen.manage')")
+    public ApiResponse<KitchenStationResponse> updateStation(
+            @PathVariable UUID id,
+            @PathVariable UUID stationId,
+            CurrentUser currentUser,
+            @Valid @RequestBody UpsertKitchenStationRequest request) {
+        return success(kitchenService.updateStation(id, stationId, request, currentUser));
+    }
+
+    @PostMapping("/{id}/stations/{stationId}/deactivate")
+    @PreAuthorize("hasAuthority('kitchen.manage')")
+    public ApiResponse<KitchenStationResponse> deactivateStation(
+            @PathVariable UUID id, @PathVariable UUID stationId, CurrentUser currentUser) {
+        return success(kitchenService.deactivateStation(id, stationId, currentUser));
     }
 
     private static <T> ApiResponse<T> success(T data) {

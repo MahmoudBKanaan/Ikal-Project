@@ -26,6 +26,7 @@ Development-only passwords in `.env.dev.example` are **conspicuously fake** for 
 |---|---|---|---|---|
 | `VITE_APP_ENV` | Public | Yes | `local` | Environment label: `local` \| `development` \| `test` \| `staging` \| `production` |
 | `VITE_API_BASE_URL` | Public | Yes | `/` | API base; `/` = same-origin + Vite proxy (recommended local) |
+| `VITE_DATA_SOURCE` | Public | Yes | `backend` | Mandatory. Must be `backend`. MSW/Vite synthetic business APIs are prohibited outside isolated tests. |
 | `VITE_PUBLIC_ASSET_ORIGIN` | Public | No | empty | Optional CDN/public asset origin |
 | `VITE_API_DIAGNOSTICS_ENABLED` | Public | No | `true` in example | Local diagnostics panel; forced off when `VITE_APP_ENV=production` |
 | `VITE_COOKIE_CONSENT_ENABLED` | Public | No | `false` | Enables cookie route/banner when true |

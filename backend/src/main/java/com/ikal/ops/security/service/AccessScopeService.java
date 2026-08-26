@@ -1,5 +1,6 @@
 package com.ikal.ops.security.service;
 
+import com.ikal.ops.common.exception.NotFoundOrAccessDeniedException;
 import com.ikal.ops.security.CurrentUser;
 import com.ikal.ops.security.PermissionService;
 import com.ikal.ops.security.RequiredScope;
@@ -8,6 +9,7 @@ import com.ikal.ops.security.dto.AccessScopeResponse;
 import com.ikal.ops.security.repository.AccessScopeRepository;
 import java.util.List;
 import java.util.Objects;
+import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -34,6 +36,17 @@ public class AccessScopeService {
         return scopes.searchAccessible(user.ikalCompanyId(), normalized).stream()
                 .map(AccessScopeService::toResponse)
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public AccessScopeResponse get(UUID id, CurrentUser actor) {
+        CurrentUser user = Objects.requireNonNull(actor, "actor is required");
+        Objects.requireNonNull(id, "id is required");
+        permissions.require(user, READ_PERMISSION,
+                RequiredScope.ikalCompany(user.ikalCompanyId()));
+        AccessScope scope = scopes.findAccessibleById(id, user.ikalCompanyId())
+                .orElseThrow(() -> NotFoundOrAccessDeniedException.forResource("scope"));
+        return toResponse(scope);
     }
 
     private static AccessScopeResponse toResponse(AccessScope scope) {

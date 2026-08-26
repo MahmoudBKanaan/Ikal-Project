@@ -31,18 +31,22 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class DefaultGuestOrderCreationServiceTest {
     @Mock private OrderCreationService orderCreationService;
+    @Mock private OrderIssuingLegalEntityResolver legalEntityResolver;
     @Mock private Order createdOrder;
 
     @Test
     void delegatesToAuthoritativeCreatorWithNullCustomerIdAndGuestSnapshot() {
         GuestOrderCreationService service =
-                new DefaultGuestOrderCreationService(orderCreationService);
+                new DefaultGuestOrderCreationService(orderCreationService, legalEntityResolver);
         UUID legalEntityId = UUID.randomUUID();
         UUID kitchenId = UUID.randomUUID();
+        OrderPricingRequest pricing = pricingRequest();
         GuestOrderCustomerData guest = new GuestOrderCustomerData(
                 "Visitor", "+966500000002", null);
         CreateGuestOrderCommand command = new CreateGuestOrderCommand(
-                pricingRequest(), legalEntityId, kitchenId, guest);
+                pricing, UUID.randomUUID(), kitchenId, guest);
+        when(legalEntityResolver.resolve(pricing.ikalCompanyId(), pricing.command().brandId(),
+                pricing.command().outletId())).thenReturn(legalEntityId);
         when(orderCreationService.create(org.mockito.ArgumentMatchers.any()))
                 .thenReturn(createdOrder);
 

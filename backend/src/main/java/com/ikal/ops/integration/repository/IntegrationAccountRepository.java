@@ -6,6 +6,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 public interface IntegrationAccountRepository extends JpaRepository<IntegrationAccount, UUID> {
     Optional<IntegrationAccount> findByIdAndDeletedAtIsNull(UUID id);
@@ -18,4 +20,12 @@ public interface IntegrationAccountRepository extends JpaRepository<IntegrationA
     List<IntegrationAccount> findAllByLegalEntityIdAndDeletedAtIsNullOrderByDisplayNameAsc(
             UUID legalEntityId);
     List<IntegrationAccount> findAllByBrandIdAndDeletedAtIsNullOrderByDisplayNameAsc(UUID brandId);
+    Optional<IntegrationAccount> findByIdAndIkalCompanyIdAndDeletedAtIsNull(
+            UUID id, UUID ikalCompanyId);
+    Page<IntegrationAccount> findAllByIkalCompanyIdAndDeletedAtIsNullOrderByDisplayNameAsc(
+            UUID ikalCompanyId, Pageable pageable);
+    List<IntegrationAccount> findAllByIkalCompanyIdAndDeletedAtIsNullOrderByDisplayNameAsc(
+            UUID ikalCompanyId);
+    long countByProviderIdAndIkalCompanyIdAndStatusAndDeletedAtIsNull(
+            UUID providerId, UUID ikalCompanyId, IntegrationAccountStatus status);
 }

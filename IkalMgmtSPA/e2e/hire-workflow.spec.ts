@@ -11,7 +11,7 @@ test("disabled Hire Workflow fails closed on direct URL and refresh", async ({
     )
       requests.push(request.url());
   });
-  await page.goto("/hr/hire");
+  await page.goto("/hr/onboarding");
   await expect(page.getByRole("alert")).toHaveText(
     /This page is unavailable|هذه الصفحة غير متاحة/u,
   );

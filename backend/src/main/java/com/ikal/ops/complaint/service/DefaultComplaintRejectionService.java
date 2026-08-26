@@ -28,6 +28,7 @@ public class DefaultComplaintRejectionService implements ComplaintRejectionServi
     private final BrandRepository brandRepository;
     private final PermissionService permissionService;
     private final AuditService auditService;
+    private final ComplaintStatusHistoryRecorder historyRecorder;
     private final Clock clock;
 
     @org.springframework.beans.factory.annotation.Autowired
@@ -35,9 +36,10 @@ public class DefaultComplaintRejectionService implements ComplaintRejectionServi
             ComplaintRepository complaintRepository,
             BrandRepository brandRepository,
             PermissionService permissionService,
-            AuditService auditService) {
+            AuditService auditService,
+            ComplaintStatusHistoryRecorder historyRecorder) {
         this(complaintRepository, brandRepository, permissionService,
-                auditService, Clock.systemUTC());
+                auditService, historyRecorder, Clock.systemUTC());
     }
 
     DefaultComplaintRejectionService(
@@ -45,6 +47,7 @@ public class DefaultComplaintRejectionService implements ComplaintRejectionServi
             BrandRepository brandRepository,
             PermissionService permissionService,
             AuditService auditService,
+            ComplaintStatusHistoryRecorder historyRecorder,
             Clock clock) {
         this.complaintRepository = Objects.requireNonNull(
                 complaintRepository, "complaintRepository is required");
@@ -53,6 +56,8 @@ public class DefaultComplaintRejectionService implements ComplaintRejectionServi
         this.permissionService = Objects.requireNonNull(
                 permissionService, "permissionService is required");
         this.auditService = Objects.requireNonNull(auditService, "auditService is required");
+        this.historyRecorder = Objects.requireNonNull(
+                historyRecorder, "historyRecorder is required");
         this.clock = Objects.requireNonNull(clock, "clock is required");
     }
 
@@ -71,7 +76,7 @@ public class DefaultComplaintRejectionService implements ComplaintRejectionServi
         brandRepository.findAccessibleById(complaint.getBrandId())
                 .filter(brand -> brand.belongsToIkalCompany(user.ikalCompanyId()))
                 .orElseThrow(() -> NotFoundOrAccessDeniedException.forResource("complaint"));
-        if (!user.allowedBrandIds().isEmpty()) {
+        if (ComplaintBrandAccess.requiresBrandScope(user)) {
             permissionService.require(user, "complaint.manage",
                     RequiredScope.brand(complaint.getBrandId()));
         }
@@ -82,6 +87,8 @@ public class DefaultComplaintRejectionService implements ComplaintRejectionServi
         complaint.transitionTo(ComplaintStatus.REJECTED, clock.instant());
         complaint.markUpdated(user.userId());
         Complaint saved = complaintRepository.save(complaint);
+        historyRecorder.record(
+                saved, previous, ComplaintStatus.REJECTED, user.userId(), reason, clock.instant());
         auditService.recordComplaintClosed(
                 user.ikalCompanyId(), complaint.getBrandId(), user.userId(), complaintId,
                 previous.name(), ComplaintStatus.REJECTED.name(), reason);

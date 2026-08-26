@@ -29,6 +29,8 @@ export type LegalDocumentReaderProps = {
   relatedLinks?: ReactNode;
   downloadControl?: ReactNode;
   printControl?: ReactNode;
+  /** Whether to render text-size and document action controls. */
+  showToolbar?: boolean;
   /** T-005: focus target after deep-link navigation. */
   deepLinkHash?: string;
   versionLabel?: string;
@@ -57,6 +59,7 @@ export function LegalDocumentReader({
   publishedLabel,
   relatedLinks,
   resetLabel,
+  showToolbar = true,
   textSizeLevel,
   toc = [],
   tocLabel,
@@ -111,19 +114,21 @@ export function LegalDocumentReader({
           ) : null}
         </div>
 
-        <div className="legal-reader__toolbar">
-          <TextSizeControls
-            decreaseLabel={decreaseLabel}
-            increaseLabel={increaseLabel}
-            level={textSizeLevel}
-            onChange={onTextSizeChange}
-            resetLabel={resetLabel}
-          />
-          <div className="legal-reader__actions">
-            {printControl}
-            {downloadControl}
+        {showToolbar ? (
+          <div className="legal-reader__toolbar" data-testid="legal-document-toolbar">
+            <TextSizeControls
+              decreaseLabel={decreaseLabel}
+              increaseLabel={increaseLabel}
+              level={textSizeLevel}
+              onChange={onTextSizeChange}
+              resetLabel={resetLabel}
+            />
+            <div className="legal-reader__actions">
+              {printControl}
+              {downloadControl}
+            </div>
           </div>
-        </div>
+        ) : null}
       </header>
 
       {/* T-004: elevated mobile navigation (TOC) without decorative borders. */}

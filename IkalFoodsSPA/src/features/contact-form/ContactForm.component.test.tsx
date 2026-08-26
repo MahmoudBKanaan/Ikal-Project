@@ -6,7 +6,7 @@ import { ContactForm } from './ContactForm';
 
 import type { PublicContactMessageSubmissionResponse } from '@shared/api/generated/types.gen';
 import type { PublicApiResult } from '@shared/api/public-result';
-import type { ReactNode } from 'react';
+import type { ComponentProps } from 'react';
 
 const submitMock = vi.hoisted(() =>
   vi.fn((): Promise<PublicApiResult<PublicContactMessageSubmissionResponse>> =>
@@ -30,7 +30,8 @@ const submitMock = vi.hoisted(() =>
 );
 
 vi.mock('./contact-submission', async () => {
-  const actual = await vi.importActual<typeof import('./contact-submission')>('./contact-submission');
+  const actual =
+    await vi.importActual<typeof import('./contact-submission')>('./contact-submission');
   return {
     ...actual,
     submitContactMessage: submitMock,
@@ -73,9 +74,7 @@ vi.mock('@entities/legal-document/use-public-legal-document', () => ({
 }));
 
 vi.mock('@tanstack/react-router', () => ({
-  Link: ({ children, to }: { children: ReactNode; to: string }) => (
-    <a href={typeof to === 'string' ? to : '/'}>{children}</a>
-  ),
+  Link: ({ to, ...props }: ComponentProps<'a'> & { to: string }) => <a {...props} href={to} />,
 }));
 
 function renderForm() {
@@ -119,6 +118,40 @@ describe('ContactForm outcomes (R-012)', () => {
       status: 201,
       supportIds: {},
     });
+  });
+
+  it('renders contact text fields with in-control placeholder labels', () => {
+    renderForm();
+    const form = screen.getByTestId('contact-form');
+    const fields = ['senderName', 'senderEmail', 'senderPhone', 'subject', 'messageBody'].map(
+      (name) => form.querySelector(`[name="${name}"]`),
+    );
+
+    for (const field of fields) {
+      expect(field).not.toBeNull();
+      expect(field).toHaveAttribute('placeholder');
+      expect(field?.closest('.contact-form__placeholder-field')).toBeInTheDocument();
+    }
+
+    expect(
+      form.querySelector('[name="senderPhone"]')?.closest('.contact-form__phone-field'),
+    ).toBeInTheDocument();
+    expect(form.querySelectorAll('.m3-field__helper:not(:empty)')).toHaveLength(0);
+  });
+
+  it('places the privacy notice link inside consent without toggling the checkbox', async () => {
+    const user = userEvent.setup();
+    renderForm();
+    const checkbox = screen.getByRole('checkbox');
+    const privacyLink = screen.getByRole('link', { name: /privacy notice|إشعار الخصوصية/i });
+
+    expect(screen.queryByTestId('contact-privacy-notice')).not.toBeInTheDocument();
+    expect(privacyLink).toHaveAttribute('href', '/privacy');
+    expect(privacyLink).toHaveAttribute('target', '_blank');
+    expect(privacyLink).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(privacyLink).toHaveClass('contact-form__privacy-link');
+    await user.click(privacyLink);
+    expect(checkbox).not.toBeChecked();
   });
 
   it('success: posts via submitContactMessage and shows success without PII in the URL', async () => {

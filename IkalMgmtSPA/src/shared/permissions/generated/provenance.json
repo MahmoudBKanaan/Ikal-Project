@@ -1,0 +1,14 @@
+{
+  "generator": "IkalMgmtSPA/scripts/permissions/generate.mjs",
+  "catalogue": "../contracts/permissions.json",
+  "catalogueSha256": "b06e23c0f0cf455960431746772eae7327bf3e06a1f0e73d214523cedee7ce82",
+  "count": 251,
+  "version": "3.1",
+  "openapi": {
+    "artifact": "contracts/openapi/ikal-api.yaml",
+    "group": "ikal-api-v1",
+    "sha256": "51ba859fa881c26b3b813b579d22a3919b88a194153c14ae2f2b9d5b44ad00b7",
+    "backendTree": "426760bff6c9215efaa6815230ce72f8df64303b",
+    "backendCommit": "8d8414c2b503a21df0ab39f5f31ca7cd75334e79"
+  }
+}

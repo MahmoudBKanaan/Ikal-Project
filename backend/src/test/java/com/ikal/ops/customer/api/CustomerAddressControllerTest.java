@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -86,8 +87,8 @@ class CustomerAddressControllerTest {
                         .content("""
                                 {
                                   "label":"المنزل",
-                                  "city":"الرياض",
-                                  "district":"الياسمين",
+                                  "cityId":"13d1a4d2-cfe8-5490-99c6-ffd1142f4ba6",
+                                  "neighborhoodId":"6cf7c329-32d0-56fe-83e0-ce9329806a3e",
                                   "addressLine":"شارع أنس بن مالك",
                                   "latitude":24.713552,
                                   "longitude":46.675296
@@ -99,7 +100,10 @@ class CustomerAddressControllerTest {
         ArgumentCaptor<CreateCustomerAddressCommand> command =
                 ArgumentCaptor.forClass(CreateCustomerAddressCommand.class);
         verify(addressService).create(command.capture(), same(currentUser));
-        assertThat(command.getValue().city()).isEqualTo("الرياض");
+        assertThat(command.getValue().cityId())
+                .isEqualTo(UUID.fromString("13d1a4d2-cfe8-5490-99c6-ffd1142f4ba6"));
+        assertThat(command.getValue().neighborhoodId())
+                .isEqualTo(UUID.fromString("6cf7c329-32d0-56fe-83e0-ce9329806a3e"));
     }
 
     @Test
@@ -115,9 +119,11 @@ class CustomerAddressControllerTest {
                         .content("""
                                 {
                                   "label":"Work",
-                                  "city":"Riyadh",
-                                  "district":"Olaya",
-                                  "addressLine":"King Fahd Road"
+                                  "cityId":"13d1a4d2-cfe8-5490-99c6-ffd1142f4ba6",
+                                  "neighborhoodId":"1d9e6f21-d7d0-5475-a2bd-0457381d9dbd",
+                                  "addressLine":"King Fahd Road",
+                                  "latitude":24.713552,
+                                  "longitude":46.675296
                                 }
                                 """))
                 .andExpect(status().isOk())
@@ -129,11 +135,45 @@ class CustomerAddressControllerTest {
     }
 
     @Test
+    void rejectsArbitraryCityTextInsteadOfCanonicalIds() throws Exception {
+        mockMvc.perform(post("/api/v1/customer/addresses")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"label":"Home","city":"Riyadh","district":"Olaya",
+                                 "addressLine":"Road"}
+                                """))
+                .andExpect(status().isBadRequest());
+        verify(addressService, never()).create(any(), any());
+    }
+
+    @Test
+    void rejectsCreateAndUpdateWithoutRequiredGpsCoordinates() throws Exception {
+        String payload = """
+                {"label":"Home","cityId":"13d1a4d2-cfe8-5490-99c6-ffd1142f4ba6",
+                 "neighborhoodId":"1d9e6f21-d7d0-5475-a2bd-0457381d9dbd",
+                 "addressLine":"Road"}
+                """;
+
+        mockMvc.perform(post("/api/v1/customer/addresses")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(payload))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(patch("/api/v1/customer/addresses/{id}", UUID.randomUUID())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(payload))
+                .andExpect(status().isBadRequest());
+
+        verify(addressService, never()).create(any(), any());
+        verify(addressService, never()).update(any(), any(), any());
+    }
+
+    @Test
     void rejectsInvalidPayloadAndCoordinatesBeforeCallingService() throws Exception {
         mockMvc.perform(post("/api/v1/customer/addresses")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"label":" ","city":"Riyadh","district":"Olaya",
+                                {"label":" ","cityId":"13d1a4d2-cfe8-5490-99c6-ffd1142f4ba6",
+                                 "neighborhoodId":"1d9e6f21-d7d0-5475-a2bd-0457381d9dbd",
                                  "addressLine":"Road","latitude":91}
                                 """))
                 .andExpect(status().isBadRequest());
@@ -146,7 +186,8 @@ class CustomerAddressControllerTest {
         mockMvc.perform(patch("/api/v1/customer/addresses/{id}", UUID.randomUUID())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"label":"Work","city":" ","district":"Olaya",
+                                {"label":"Work","cityId":"13d1a4d2-cfe8-5490-99c6-ffd1142f4ba6",
+                                 "neighborhoodId":"1d9e6f21-d7d0-5475-a2bd-0457381d9dbd",
                                  "addressLine":"Road","longitude":181}
                                 """))
                 .andExpect(status().isBadRequest());
@@ -159,12 +200,48 @@ class CustomerAddressControllerTest {
         mockMvc.perform(patch("/api/v1/customer/addresses/not-a-uuid")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"label":"Work","city":"Riyadh","district":"Olaya",
+                                {"label":"Work","cityId":"13d1a4d2-cfe8-5490-99c6-ffd1142f4ba6",
+                                 "neighborhoodId":"1d9e6f21-d7d0-5475-a2bd-0457381d9dbd",
                                  "addressLine":"King Fahd Road"}
                                 """))
                 .andExpect(status().isBadRequest());
 
         verify(addressService, never()).update(any(), any(), any());
+    }
+
+    @Test
+    void makesSelectedAddressDefaultForCurrentCustomer() throws Exception {
+        UUID addressId = UUID.randomUUID();
+        when(addressService.makeDefault(addressId, currentUser))
+                .thenReturn(address("Work", true));
+
+        mockMvc.perform(post("/api/v1/customer/addresses/{id}/default", addressId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.label").value("Work"))
+                .andExpect(jsonPath("$.data.defaultAddress").value(true));
+
+        verify(addressService).makeDefault(addressId, currentUser);
+    }
+
+    @Test
+    void deletesSelectedAddressForCurrentCustomer() throws Exception {
+        UUID addressId = UUID.randomUUID();
+
+        mockMvc.perform(delete("/api/v1/customer/addresses/{id}", addressId))
+                .andExpect(status().isNoContent());
+
+        verify(addressService).delete(addressId, currentUser);
+    }
+
+    @Test
+    void rejectsMalformedAddressIdOnDefaultAndDeleteBeforeCallingService() throws Exception {
+        mockMvc.perform(post("/api/v1/customer/addresses/not-a-uuid/default"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(delete("/api/v1/customer/addresses/not-a-uuid"))
+                .andExpect(status().isBadRequest());
+
+        verify(addressService, never()).makeDefault(any(), any());
+        verify(addressService, never()).delete(any(), any());
     }
 
     @Test
@@ -178,6 +255,12 @@ class CustomerAddressControllerTest {
         assertThat(CustomerAddressController.class.getDeclaredMethod(
                         "update", UUID.class, CurrentUser.class,
                         com.ikal.ops.customer.dto.UpdateCustomerAddressRequest.class)
+                .getAnnotation(PreAuthorize.class).value()).isEqualTo("isAuthenticated()");
+        assertThat(CustomerAddressController.class.getDeclaredMethod(
+                        "makeDefault", UUID.class, CurrentUser.class)
+                .getAnnotation(PreAuthorize.class).value()).isEqualTo("isAuthenticated()");
+        assertThat(CustomerAddressController.class.getDeclaredMethod(
+                        "delete", UUID.class, CurrentUser.class)
                 .getAnnotation(PreAuthorize.class).value()).isEqualTo("isAuthenticated()");
     }
 

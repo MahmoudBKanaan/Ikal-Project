@@ -128,6 +128,13 @@ export function isQueryForDomain(
 export const publicKeys = {
   page: (locale: SupportedLocale, route: PublicQueryRoute, slug: string) =>
     publicQueryKey({ locale, domain: 'page', route, params: { slug, operation: 'getPage' } }),
+  hero: (locale: SupportedLocale, brandCode: string) =>
+    publicQueryKey({
+      locale,
+      domain: 'hero',
+      route: 'home',
+      params: { brandCode, id: brandCode, operation: 'listPublicHeroImages' },
+    }),
   brands: (locale: SupportedLocale) =>
     publicQueryKey({
       locale,

@@ -6,4 +6,12 @@ import java.io.InputStream;
 public interface PrivateObjectStorage {
 
     void storePrivate(String storageKey, String contentType, long sizeBytes, InputStream content);
+
+    /**
+     * Removes an unpublished private object. Missing keys are ignored so cleanup of
+     * expired upload tickets remains idempotent.
+     */
+    default void deletePrivate(String storageKey) {
+        throw new UnsupportedOperationException("private object delete is not configured");
+    }
 }

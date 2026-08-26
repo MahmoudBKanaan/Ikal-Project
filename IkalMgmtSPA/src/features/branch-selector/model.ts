@@ -1,30 +1,48 @@
+import { Permission } from "@shared/permissions/permission-catalogue";
+import type { GeneratedSchema } from "@shared/api/adapters/generated-operations";
 import {
   extendedScopeQueryDimensions,
   type CurrentScope,
 } from "@shared/scope/current-scope";
 
 export const branchSelectorPermissions = [
-  "outlet.read",
-  "kitchen.read",
+  Permission.OutletRead,
+  Permission.KitchenRead,
 ] as const;
+
+export type OutletSummaryContract = GeneratedSchema<"OutletSummary">;
+export type KitchenSummaryContract = GeneratedSchema<"KitchenSummary">;
+
+export interface WeeklyHoursViewModel {
+  readonly dayOfWeek: string;
+  readonly closed: boolean;
+  readonly openTime: string | null;
+  readonly closeTime: string | null;
+}
 
 export interface OutletOptionViewModel {
   readonly id: string;
   readonly companyId: string;
-  readonly legalEntityId: string | null;
+  readonly legalEntityId: string;
+  readonly legalEntityName: Readonly<{ ar: string; en: string }>;
   readonly brandId: string;
-  readonly brandName: Readonly<{ ar: string; en: string }> | null;
+  readonly brandName: Readonly<{ ar: string; en: string }>;
   readonly name: Readonly<{ ar: string; en: string }>;
   readonly type: string;
   readonly city: string;
   readonly status: string;
+  readonly weeklyHours: readonly WeeklyHoursViewModel[];
 }
 export interface KitchenOptionViewModel {
   readonly id: string;
   readonly companyId: string;
   readonly outletId: string;
+  readonly brandId: string;
+  readonly brandName: Readonly<{ ar: string; en: string }>;
+  readonly city: string;
   readonly name: Readonly<{ ar: string; en: string }>;
   readonly type: string;
+  readonly capacityLevel: number | null;
   readonly status: string;
 }
 
@@ -51,23 +69,59 @@ export function adaptOutletList(
 ): readonly OutletOptionViewModel[] {
   return Object.freeze(
     records(data, "Outlet").map((record) => {
-      const legalEntityId = record["legalEntityId"];
-      if (legalEntityId !== null && typeof legalEntityId !== "string") {
-        throw new TypeError("Outlet legalEntityId must be string or null");
+      const contract = record as OutletSummaryContract;
+      const generated = contract as Record<string, unknown>;
+      const legalEntityId = text(generated, "legalEntityId");
+      const weeklyHours = generated["weeklyHours"];
+      if (!Array.isArray(weeklyHours)) {
+        throw new TypeError("Outlet weeklyHours must be an array");
       }
       return Object.freeze({
-        id: text(record, "id"),
-        companyId: text(record, "ikalCompanyId"),
+        id: text(generated, "id"),
+        companyId: text(generated, "ikalCompanyId"),
         legalEntityId,
-        brandId: text(record, "brandId"),
-        brandName: null,
-        name: Object.freeze({
-          ar: text(record, "nameAr"),
-          en: text(record, "nameEn"),
+        legalEntityName: Object.freeze({
+          ar: text(generated, "legalEntityNameAr"),
+          en: text(generated, "legalEntityNameEn"),
         }),
-        type: text(record, "outletType"),
-        city: text(record, "city"),
-        status: text(record, "status"),
+        brandId: text(generated, "brandId"),
+        brandName: Object.freeze({
+          ar: text(generated, "brandNameAr"),
+          en: text(generated, "brandNameEn"),
+        }),
+        name: Object.freeze({
+          ar: text(generated, "nameAr"),
+          en: text(generated, "nameEn"),
+        }),
+        type: text(generated, "outletType"),
+        city: text(generated, "city"),
+        status: text(generated, "status"),
+        weeklyHours: Object.freeze(
+          weeklyHours.map((item) => {
+            if (typeof item !== "object" || item === null) {
+              throw new TypeError("Outlet weekly hour must be an object");
+            }
+            const hour = item as Record<string, unknown>;
+            const closed = hour["closed"];
+            const openTime = hour["openTime"];
+            const closeTime = hour["closeTime"];
+            if (typeof closed !== "boolean") {
+              throw new TypeError("Outlet weekly hour closed must be boolean");
+            }
+            if (openTime !== null && typeof openTime !== "string") {
+              throw new TypeError("Outlet openTime must be string or null");
+            }
+            if (closeTime !== null && typeof closeTime !== "string") {
+              throw new TypeError("Outlet closeTime must be string or null");
+            }
+            return Object.freeze({
+              dayOfWeek: text(hour, "dayOfWeek"),
+              closed,
+              openTime,
+              closeTime,
+            });
+          }),
+        ),
       });
     }),
   );
@@ -77,20 +131,42 @@ export function adaptKitchenList(
   data: unknown,
 ): readonly KitchenOptionViewModel[] {
   return Object.freeze(
-    records(data, "Kitchen").map((record) =>
-      Object.freeze({
-        id: text(record, "id"),
-        companyId: text(record, "ikalCompanyId"),
-        outletId: text(record, "outletId"),
-        name: Object.freeze({
-          ar: text(record, "nameAr"),
-          en: text(record, "nameEn"),
+    records(data, "Kitchen").map((record) => {
+      const contract = record as KitchenSummaryContract;
+      const generated = contract as Record<string, unknown>;
+      const capacityLevel = generated["capacityLevel"];
+      if (capacityLevel !== null && typeof capacityLevel !== "number") {
+        throw new TypeError("Kitchen capacityLevel must be number or null");
+      }
+      return Object.freeze({
+        id: text(generated, "id"),
+        companyId: text(generated, "ikalCompanyId"),
+        outletId: text(generated, "outletId"),
+        brandId: text(generated, "brandId"),
+        brandName: Object.freeze({
+          ar: text(generated, "brandNameAr"),
+          en: text(generated, "brandNameEn"),
         }),
-        type: text(record, "kitchenType"),
-        status: text(record, "status"),
-      }),
-    ),
+        city: text(generated, "city"),
+        name: Object.freeze({
+          ar: text(generated, "nameAr"),
+          en: text(generated, "nameEn"),
+        }),
+        type: text(generated, "kitchenType"),
+        capacityLevel,
+        status: text(generated, "status"),
+      });
+    }),
   );
+}
+
+export function branchSelectionRemainsAuthorized(
+  outlets: readonly OutletOptionViewModel[],
+  selectedOutletId: string | null,
+): boolean {
+  if (selectedOutletId === null) return true;
+  const outlet = outlets.find((candidate) => candidate.id === selectedOutletId);
+  return outlet?.status === "ACTIVE";
 }
 
 export function branchSelectorQueryKey(scope: CurrentScope) {
@@ -126,5 +202,4 @@ export type BranchSelectorState =
       readonly outlets: readonly OutletOptionViewModel[];
       readonly kitchens: readonly KitchenOptionViewModel[];
       readonly selectedOutletId: string | null;
-      readonly selectedKitchenId: string | null;
     };

@@ -15,6 +15,11 @@ export function createCookieSession(userId: string): SessionCredentials {
 }
 
 let memorySession: SessionCredentials | null = null;
+let sessionSavedHandler: (() => void) | undefined;
+
+export function setSessionSavedHandler(handler: (() => void) | undefined): void {
+  sessionSavedHandler = handler;
+}
 
 function isSessionCredentials(value: unknown): value is SessionCredentials {
   if (!value || typeof value !== 'object') return false;
@@ -51,6 +56,7 @@ export async function saveSession(session: SessionCredentials): Promise<void> {
   }
   memorySession = session;
   await SecureStore.setItemAsync(KEY, JSON.stringify(session), { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY });
+  sessionSavedHandler?.();
 }
 
 export async function clearSession(): Promise<void> {

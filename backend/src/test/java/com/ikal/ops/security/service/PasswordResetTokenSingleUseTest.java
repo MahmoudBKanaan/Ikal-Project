@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 import com.ikal.ops.security.domain.PasswordResetToken;
 import com.ikal.ops.security.domain.PasswordResetTokenStatus;
 import com.ikal.ops.security.repository.PasswordResetTokenRepository;
+import com.ikal.ops.security.exception.PasswordResetException;
 import jakarta.persistence.LockModeType;
 import java.time.Instant;
 import java.util.Optional;
@@ -48,8 +49,7 @@ class PasswordResetTokenSingleUseTest {
         assertThat(consumed.getStatus()).isEqualTo(PasswordResetTokenStatus.USED);
         assertThat(consumed.getUsedAt()).isEqualTo(ISSUED_AT.plusSeconds(60));
         assertThatThrownBy(() -> service.consume("raw-reset-token", ISSUED_AT.plusSeconds(120)))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessage("Password reset token is not pending");
+                .isInstanceOf(PasswordResetException.class);
         verify(repository, times(2)).findLockedByTokenHash(HASH);
         verify(repository, times(1)).save(token);
     }
@@ -62,8 +62,7 @@ class PasswordResetTokenSingleUseTest {
         when(repository.findLockedByTokenHash(HASH)).thenReturn(Optional.of(token));
 
         assertThatThrownBy(() -> service.consume("expired-token", ISSUED_AT.plusSeconds(60)))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessage("Password reset token has expired");
+                .isInstanceOf(PasswordResetException.class);
 
         assertThat(token.getStatus()).isEqualTo(PasswordResetTokenStatus.EXPIRED);
         verify(repository, never()).save(token);
@@ -77,8 +76,7 @@ class PasswordResetTokenSingleUseTest {
         when(repository.findLockedByTokenHash(HASH)).thenReturn(Optional.of(token));
 
         assertThatThrownBy(() -> service.consume("revoked-token", ISSUED_AT.plusSeconds(20)))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessage("Password reset token is not pending");
+                .isInstanceOf(PasswordResetException.class);
 
         verify(repository, never()).save(token);
     }
@@ -89,7 +87,7 @@ class PasswordResetTokenSingleUseTest {
         when(repository.findLockedByTokenHash(HASH)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.consume("raw-reset-token", ISSUED_AT.plusSeconds(1)))
-                .isInstanceOf(IllegalArgumentException.class);
+                .isInstanceOf(PasswordResetException.class);
 
         verify(repository).findLockedByTokenHash(HASH);
         verify(repository, never()).findLockedByTokenHash("raw-reset-token");

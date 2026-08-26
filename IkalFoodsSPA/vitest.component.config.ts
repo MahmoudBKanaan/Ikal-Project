@@ -20,6 +20,9 @@ export default defineConfig({
   },
   test: {
     environment: 'jsdom',
+    env: {
+      VITE_DATA_SOURCE: 'backend',
+    },
     globals: true,
     include: ['src/**/*.component.test.{ts,tsx}'],
     setupFiles: ['./src/test/setup.ts'],

@@ -276,26 +276,6 @@ test.describe('W-006 no keyboard traps on overlays and disclosures', () => {
       .evaluate((element) => document.activeElement === element);
     expect(stillOnFirst).toBe(false);
   });
-
-  test('@a11y public More sheet Escape restore when public shell is available', async ({
-    page,
-  }) => {
-    await page.goto('/');
-    if (!(await isPublicShellReady(page))) {
-      test.skip(true, 'Public shell not available — design-system sheet covers W-006 trap/Escape.');
-      return;
-    }
-
-    const moreButton = page
-      .getByRole('navigation', { name: /التنقل الرئيسي|Main navigation/i })
-      .getByRole('button', { name: /المزيد|More/i });
-    await moreButton.focus();
-    await moreButton.press('Enter');
-    await expect(page.getByRole('dialog').first()).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(page.getByRole('dialog')).toHaveCount(0);
-    await expect(moreButton).toBeFocused();
-  });
 });
 
 test.describe('W-007 intentional focus and announcements', () => {
@@ -585,10 +565,10 @@ test.describe('W-013 zoom, text size, diacritics, mixed-direction no clip', () =
   });
 });
 
-test.describe('W-014 fixed navigation and sticky clearance', () => {
+test.describe('W-014 sticky top navigation clearance', () => {
   test.use({ viewport: VIEWPORTS.primary });
 
-  test('@a11y public shell padding clears fixed bottom navigation', async ({ page }) => {
+  test('@a11y public navigation is contained by the single sticky header', async ({ page }) => {
     await page.goto('/');
     if (!(await isPublicShellReady(page))) {
       test.skip(true, 'Public shell not available');
@@ -596,30 +576,22 @@ test.describe('W-014 fixed navigation and sticky clearance', () => {
     }
 
     const metrics = await page.evaluate(() => {
-      const shell = document.querySelector<HTMLElement>('.public-shell');
+      const header = document.querySelector<HTMLElement>('.public-header');
       const navigation = document.querySelector<HTMLElement>('.public-bottom-nav');
-      const main = document.querySelector<HTMLElement>('#main-content, main');
-      if (!shell || !navigation) return null;
-      const navBox = navigation.getBoundingClientRect();
-      const paddingBottom = Number.parseFloat(getComputedStyle(shell).paddingBottom) || 0;
-      const mainBox = main?.getBoundingClientRect();
+      if (!header || !navigation) return null;
       return {
-        navHeight: navBox.height,
-        paddingBottom,
-        mainBottom: mainBox?.bottom ?? 0,
-        navTop: navBox.top,
-        viewportHeight: window.innerHeight,
+        contained: header.contains(navigation),
+        position: getComputedStyle(header).position,
       };
     });
 
     expect(metrics).not.toBeNull();
     if (!metrics) return;
-    expect(metrics.paddingBottom + 0.5).toBeGreaterThanOrEqual(metrics.navHeight);
-    // Main content bottom edge should sit above the fixed nav top (with padding slack).
-    expect(metrics.mainBottom).toBeLessThanOrEqual(metrics.navTop + 1);
+    expect(metrics.position).toBe('sticky');
+    expect(metrics.contained).toBe(true);
   });
 
-  test('@a11y shortened viewport (keyboard simulation) keeps bottom nav from covering main padding', async ({
+  test('@a11y shortened viewport keeps top navigation usable without bottom overlap', async ({
     page,
   }) => {
     await page.goto('/');
@@ -631,17 +603,21 @@ test.describe('W-014 fixed navigation and sticky clearance', () => {
     // Simulate software keyboard reducing visual viewport height.
     await page.setViewportSize({ width: 390, height: 480 });
     const clearance = await page.evaluate(() => {
-      const shell = document.querySelector<HTMLElement>('.public-shell');
       const navigation = document.querySelector<HTMLElement>('.public-bottom-nav');
-      if (!shell || !navigation) return null;
+      const header = document.querySelector<HTMLElement>('.public-header');
+      if (!navigation || !header) return null;
       return {
-        navHeight: navigation.getBoundingClientRect().height,
-        paddingBottom: Number.parseFloat(getComputedStyle(shell).paddingBottom) || 0,
+        navTop: navigation.getBoundingClientRect().top,
+        navBottom: navigation.getBoundingClientRect().bottom,
+        headerBottom: header.getBoundingClientRect().bottom,
+        viewportHeight: window.innerHeight,
       };
     });
     expect(clearance).not.toBeNull();
     if (!clearance) return;
-    expect(clearance.paddingBottom + 0.5).toBeGreaterThanOrEqual(clearance.navHeight);
+    expect(clearance.navTop).toBeGreaterThanOrEqual(0);
+    expect(clearance.navBottom).toBeLessThanOrEqual(clearance.headerBottom + 1);
+    expect(clearance.navBottom).toBeLessThanOrEqual(clearance.viewportHeight);
   });
 
   test('@a11y application shell has no public bottom nav and padded route region', async ({

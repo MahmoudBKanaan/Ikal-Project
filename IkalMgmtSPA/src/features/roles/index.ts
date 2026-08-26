@@ -12,10 +12,13 @@ export type {
 export { reconcileAfterRoleChange } from "./session-refresh";
 export {
   adaptPermissionCatalogueItem,
+  adaptRoleDetail,
   adaptRoleListItem,
   groupPermissions,
   isApprovedHighRiskPermission,
+  permissionChangeWarning,
   permissionsQueryKey,
+  roleAccessRefreshPolicy,
   rolesAccess,
   rolesDisplayPolicy,
   rolesPermissions,
@@ -23,8 +26,10 @@ export {
   rolesQueryKey,
 } from "./model";
 export type {
+  PermissionChangeAction,
   PermissionGroup,
   PermissionCatalogueItem,
+  RoleDetail,
   RoleListItem,
   RolesState,
 } from "./model";

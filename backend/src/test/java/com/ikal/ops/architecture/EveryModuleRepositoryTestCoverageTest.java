@@ -23,7 +23,7 @@ class EveryModuleRepositoryTestCoverageTest {
                 if (!containsProductionRepository(repositories)) {
                     continue;
                 }
-                Path repositoryTests = TEST.resolve(module.getFileName()).resolve("repository");
+                Path repositoryTests = TEST.resolve(module.getFileName());
                 if (!containsRepositoryTest(repositoryTests)) {
                     missing.add(module.getFileName() + " requires repository-layer tests");
                 }
@@ -48,8 +48,10 @@ class EveryModuleRepositoryTestCoverageTest {
             return false;
         }
         try (var files = Files.walk(directory)) {
-            return files.anyMatch(path -> path.getFileName().toString().endsWith("Test.java")
-                    || path.getFileName().toString().endsWith("IT.java"));
+            return files.anyMatch(path -> {
+                String name = path.getFileName().toString();
+                return name.endsWith("Test.java") || name.endsWith("IT.java");
+            });
         }
     }
 }

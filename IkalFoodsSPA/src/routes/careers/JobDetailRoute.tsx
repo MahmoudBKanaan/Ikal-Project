@@ -4,12 +4,8 @@ import {
   isJobGenericUnavailableResult,
 } from '@entities/job/job-unavailable';
 import { usePublicJob } from '@entities/job/use-public-job';
-import { ApplicantPrivacyAccess } from '@features/careers/ApplicantPrivacyAccess';
 import { JobGenericUnavailable } from '@features/careers/JobGenericUnavailable';
-import {
-  isServedFromCache,
-  type CachedAwarePublicResult,
-} from '@shared/api/cached-query-result';
+import { isServedFromCache, type CachedAwarePublicResult } from '@shared/api/cached-query-result';
 import { LocalizedInstant } from '@shared/i18n/LocalizedInstant';
 import { useRouteDocumentMeta } from '@shared/seo/use-route-document-meta';
 import { Badge } from '@shared/ui/Badge/Badge';
@@ -64,8 +60,8 @@ export function JobDetailRoute() {
 
   const projection = useMemo(() => {
     if (!successData) return null;
-    return buildJobDetailProjection(successData);
-  }, [successData]);
+    return buildJobDetailProjection(successData, i18n.language);
+  }, [i18n.language, successData]);
 
   const unavailable =
     guessedId ||
@@ -199,13 +195,21 @@ export function JobDetailRoute() {
               <h2 className="type-headline-small" id={`job-detail-${section.id}-heading`}>
                 {t(`routes.jobDetail.${section.titleKey}`)}
               </h2>
-              <div className="job-detail-route__prose">
-                {section.paragraphs.map((paragraph) => (
-                  <p className="type-body-large" key={paragraph.slice(0, 48)}>
-                    {paragraph}
-                  </p>
-                ))}
-              </div>
+              {section.kind === 'requirements' ? (
+                <ol className="job-detail-route__requirements type-body-large">
+                  {section.paragraphs.map((requirement) => (
+                    <li key={requirement.slice(0, 48)}>{requirement}</li>
+                  ))}
+                </ol>
+              ) : (
+                <div className="job-detail-route__prose">
+                  {section.paragraphs.map((paragraph) => (
+                    <p className="type-body-large" key={paragraph.slice(0, 48)}>
+                      {paragraph}
+                    </p>
+                  ))}
+                </div>
+              )}
             </section>
           ))}
 
@@ -235,9 +239,6 @@ export function JobDetailRoute() {
               </p>
             )}
           </div>
-
-          {/* Q-014: published applicant privacy notice access */}
-          <ApplicantPrivacyAccess />
 
           <footer className="job-detail-route__footer">
             <Link className="m3-button m3-button--text m3-state-layer" to="/careers">

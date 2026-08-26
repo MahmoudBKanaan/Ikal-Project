@@ -1,5 +1,6 @@
 import { useAppState } from "./app-state";
 import { queryClient } from "@shared/api/server-state";
+import { scopePreferenceStorageKey } from "./scope-preference";
 
 describe("safe app state", () => {
   afterEach(async () => {
@@ -34,6 +35,9 @@ describe("safe app state", () => {
     expect(queryClient.getQueryData(["customer", "sensitive"])).toBeUndefined();
     expect("persist" in useAppState).toBe(false);
     expect(localStorage.getItem("ikal-ifm.preference.locale")).toBe("en");
+    expect(sessionStorage.getItem(scopePreferenceStorageKey())).toContain(
+      '"companyId":"company-1"',
+    );
   });
 
   it("invalidates localized cache data without clearing scope or session state", async () => {

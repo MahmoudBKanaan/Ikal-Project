@@ -7,9 +7,16 @@ import {
   resolveMediaUrl,
   restLines,
 } from './block-parsing';
-import { sortContentBlocks } from './public-page-model';
+import {
+  isSyntheticPlaceholderBlock,
+  isSyntheticPlaceholderHero,
+  sortContentBlocks,
+} from './public-page-model';
 
-import type { PublicContentBlockResponse, PublicPageResponse } from '@shared/api/generated/types.gen';
+import type {
+  PublicContentBlockResponse,
+  PublicPageResponse,
+} from '@shared/api/generated/types.gen';
 import type { HeroCta } from '@shared/ui/content/HeroSection';
 import type { TimelineItem } from '@shared/ui/content/Timeline';
 import type { IconName } from '@shared/ui/Icon/icon-registry';
@@ -23,7 +30,8 @@ const HERO_KEY = /^(hero|intro|about[-_]?hero|lead)$/iu;
 const ORIGIN_KEY = /origin|story|founding|abha[-_]?story|heritage/iu;
 const MISSION_KEY = /mission|purpose|what[-_]?we[-_]?build/iu;
 const PROMISE_KEY = /promise|customer[-_]?promise|commitment|hospitality/iu;
-const STRATEGY_KEY = /multi[-_]?brand|portfolio[-_]?strateg|brand[-_]?strateg|operating[-_]?standard/iu;
+const STRATEGY_KEY =
+  /multi[-_]?brand|portfolio[-_]?strateg|brand[-_]?strateg|operating[-_]?standard/iu;
 const TIMELINE_KEY = /timeline|milestone|journey|history/iu;
 const VALUE_KEY = /value|values|principle/iu;
 const CULTURE_KEY = /culture|workplace|career|team|people/iu;
@@ -127,7 +135,11 @@ function isCultureBlock(block: PublicContentBlockResponse): boolean {
 function isClosingCtaBlock(block: PublicContentBlockResponse): boolean {
   const key = blockKey(block);
   if (block.type === 'CALL_TO_ACTION') {
-    return CTA_KEY.test(key) || /brands|careers|contact/iu.test(key) || /brands|careers|contact/iu.test(block.content ?? '');
+    return (
+      CTA_KEY.test(key) ||
+      /brands|careers|contact/iu.test(key) ||
+      /brands|careers|contact/iu.test(block.content ?? '')
+    );
   }
   return /closing|footer[-_]?cta/iu.test(key);
 }
@@ -142,7 +154,9 @@ function selectSection(
 
   const textBlock = matched.find(
     (block) =>
-      block.type !== 'IMAGE' && Boolean(block.content?.trim()) && !isClaimLikeInventableKey(blockKey(block)),
+      block.type !== 'IMAGE' &&
+      Boolean(block.content?.trim()) &&
+      !isClaimLikeInventableKey(blockKey(block)),
   );
   const imageBlock = matched.find(
     (block) => block.type === 'IMAGE' && resolveMediaUrl(block.content),
@@ -182,7 +196,11 @@ function parseTimelineItems(blocks: readonly PublicContentBlockResponse[]): Time
       period = periodMatch[2].trim();
       titleLine = lines[1] ?? period;
       description = lines.slice(2).join('\n') || undefined;
-    } else if (lines.length >= 2 && (lines[0]?.length ?? 0) <= 40 && !/\d{4}/u.test(lines[0] ?? '')) {
+    } else if (
+      lines.length >= 2 &&
+      (lines[0]?.length ?? 0) <= 40 &&
+      !/\d{4}/u.test(lines[0] ?? '')
+    ) {
       // Generic milestone label as period only when not a four-digit year invention pattern
       // still allow published years if the backend authored them (they appear as first line intentionally).
       period = undefined;
@@ -253,7 +271,9 @@ function selectCulture(blocks: readonly PublicContentBlockResponse[]): AboutCult
   const content = textBlock.content.trim();
   const lines = contentLines(content);
   const title = firstLine(content);
-  const imageBlock = matched.find((block) => block.type === 'IMAGE' && resolveMediaUrl(block.content));
+  const imageBlock = matched.find(
+    (block) => block.type === 'IMAGE' && resolveMediaUrl(block.content),
+  );
   const ctas = collectCtas(content);
   const careersCta = ctas.find((cta) => cta.to.startsWith('/careers'));
   const bodyLines = lines.slice(1).filter((line) => !line.includes('|') || line.includes('<'));
@@ -292,6 +312,7 @@ function selectClosingCta(blocks: readonly PublicContentBlockResponse[]): AboutC
 function selectHero(page: PublicPageResponse): AboutHeroView | null {
   const blocks = sortContentBlocks(page.contentBlocks);
   const heroBlock = blocks.find((block) => block.type === 'HERO' || HERO_KEY.test(blockKey(block)));
+  if (heroBlock && isSyntheticPlaceholderHero(heroBlock)) return null;
   const titleFromHero = heroBlock?.content?.trim();
   const title = titleFromHero ? firstLine(titleFromHero) : page.title?.trim();
   if (!title) return null;
@@ -362,7 +383,9 @@ export function buildAboutProjection(page: PublicPageResponse): AboutProjection 
   const cultureTeaser = selectCulture(blocks);
   const closingCta = selectClosingCta(blocks);
 
-  const remainingBlocks = blocks.filter((block) => !isClaimedAboutBlock(block));
+  const remainingBlocks = blocks.filter(
+    (block) => !isClaimedAboutBlock(block) && !isSyntheticPlaceholderBlock(block),
+  );
 
   return {
     page: pageView,

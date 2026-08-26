@@ -164,6 +164,11 @@ const routeTree = rootRoute.addChildren(
 
 export const router = createRouter({
   routeTree,
+  // Fetch lazy route modules as soon as a link receives hover/focus/touch intent.
+  // Data queries still use their own short freshness windows and revalidate normally.
+  defaultPreload: 'intent',
+  defaultPreloadDelay: 60,
+  defaultPreloadStaleTime: 30_000,
   scrollRestoration: true,
   scrollRestorationBehavior: 'auto',
 });

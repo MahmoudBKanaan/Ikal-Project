@@ -1,28 +1,51 @@
 {
   "expo": {
     "name": "Luqma",
-    "slug": "luqma",
+    "slug": "lugma",
     "scheme": "luqma",
     "version": "0.1.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": true,
-    "icon": "./Assests/LauncherIconEnglish.webp",
-    "ios": { "supportsTablet": false, "bundleIdentifier": "com.ikal.luqma" },
+    "icon": "./Assests/LauncherIconEnglish.png",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.ikal.luqma",
+      "infoPlist": {
+        "NSLocalNetworkUsageDescription": "Luqma connects to the development server and API on your local network.",
+        "NSAppTransportSecurity": {
+          "NSAllowsArbitraryLoads": true
+        },
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
     "android": {
       "package": "com.ikal.luqma",
-      "icon": "./Assests/LauncherIconEnglish.webp"
+      "icon": "./Assests/LauncherIconEnglish.png"
     },
-    "web": { "bundler": "metro" },
+    "web": {
+      "bundler": "metro"
+    },
     "plugins": [
       "expo-router",
-      ["expo-splash-screen", { "backgroundColor": "#F8F3E8" }],
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#F8F3E8"
+        }
+      ],
       "./plugins/with-android-webp-splash",
       "./plugins/with-localized-app-name",
       "./plugins/with-local-android-http",
       "./plugins/with-animation-lock",
       "expo-localization",
       "expo-secure-store",
+      "expo-notifications",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Allow Luqma to unlock your account with Face ID or fingerprint."
+        }
+      ],
       [
         "expo-location",
         {
@@ -35,9 +58,21 @@
           "photosPermission": "Allow Luqma to choose a profile photo from your gallery.",
           "cameraPermission": "Allow Luqma to take a new profile photo."
         }
-      ]
+      ],
+      "expo-image"
     ],
-    "experiments": { "typedRoutes": true },
-    "extra": { "apiUrl": "http://127.0.0.1:8080", "brandCode": "LUQMA" }
+    "experiments": {
+      "typedRoutes": true
+    },
+    "extra": {
+      "apiUrl": "http://127.0.0.1:8080",
+      "brandCode": "LUQMA",
+      "googleMapsEnabled": false,
+      "router": {},
+      "eas": {
+        "projectId": "e1ac181c-a770-4612-b938-57535065196f"
+      }
+    },
+    "owner": "mahmoudbkanaans-team"
   }
 }

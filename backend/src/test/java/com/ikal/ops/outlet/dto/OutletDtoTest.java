@@ -140,11 +140,13 @@ class OutletDtoTest {
                 null,
                 null,
                 OutletStatus.INACTIVE,
-                "closed");
+                "closed",
+                null);
         assertThat(update.clearLegalEntity()).isTrue();
         assertThat(update.status()).isEqualTo(OutletStatus.INACTIVE);
 
-        OutletSearchQuery search = new OutletSearchQuery(companyId, brandId, OutletType.DRIVE_THROUGH, OutletStatus.ACTIVE, "abha");
+        OutletSearchQuery search = new OutletSearchQuery(
+                companyId, brandId, null, OutletType.DRIVE_THROUGH, OutletStatus.ACTIVE, null, "abha");
         assertThat(search.query()).isEqualTo("abha");
     }
 

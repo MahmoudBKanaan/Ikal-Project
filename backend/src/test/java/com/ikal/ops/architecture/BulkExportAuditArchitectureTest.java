@@ -71,11 +71,13 @@ class BulkExportAuditArchitectureTest {
 
         assertThat(source)
                 .contains("permissionPolicy.requireExport(user)")
-                .contains("auditService.recordBulkExport(")
-                .contains("DATASET, \"CSV\", customers.size()")
+                .contains("audit.recordBulkExport(")
+                .contains("\"CUSTOMERS\",")
+                .contains("\"CSV\",")
+                .contains("rows.size()")
                 .doesNotContain("recordExport(");
         assertThat(source.indexOf("permissionPolicy.requireExport(user)"))
-                .isLessThan(source.indexOf("auditService.recordBulkExport("));
+                .isLessThan(source.indexOf("audit.recordBulkExport("));
     }
 
     private static List<Path> javaFiles() throws IOException {

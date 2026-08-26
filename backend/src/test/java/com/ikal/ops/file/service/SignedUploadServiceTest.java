@@ -44,7 +44,7 @@ class SignedUploadServiceTest {
         assertThat(result.expiresAt()).isEqualTo(signer.expiresAt);
         assertThat(result.requiredHeaders())
                 .containsEntry("Content-Type", "image/png")
-                .containsEntry("Content-Length", "1024");
+                .doesNotContainKey("Content-Length");
     }
 
     @Test

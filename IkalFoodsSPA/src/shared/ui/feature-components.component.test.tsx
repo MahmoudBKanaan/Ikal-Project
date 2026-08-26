@@ -40,6 +40,7 @@ function SearchHarness() {
       clearLabel="Clear search"
       label="Search jobs"
       onChange={setValue}
+      placeholder="Search Jobs by title or keywords"
       value={value}
     />
   );
@@ -86,6 +87,11 @@ describe('feature components M-016–M-019', () => {
     );
 
     expect(screen.getByLabelText('Search jobs')).toHaveValue('chef');
+    expect(screen.getByLabelText('Search jobs')).toHaveAttribute(
+      'placeholder',
+      'Search Jobs by title or keywords',
+    );
+    expect(document.querySelector('.job-search > .m3-field__label')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Clear search' }));
     expect(screen.getByLabelText('Search jobs')).toHaveValue('');
     expect(screen.getAllByText('Open').length).toBeGreaterThan(0);
@@ -141,7 +147,10 @@ describe('feature components M-016–M-019', () => {
     await user.click(screen.getByRole('button', { name: 'Select file' }));
     expect(screen.getByLabelText('CV')).toBeInTheDocument();
     expect(screen.getByText('Review application')).toBeInTheDocument();
-    expect(screen.getByText('Amina')).toBeInTheDocument();
+    const reviewContent = screen.getByText('Amina').closest('.application-review__content');
+    const editButton = screen.getByRole('button', { name: 'Edit' });
+    expect(reviewContent?.parentElement).toHaveClass('application-review__value--editable');
+    expect(editButton.parentElement).toBe(reviewContent?.parentElement);
   });
 
   it('X-005 / M-018: error summary receives focus and links field associations', async () => {

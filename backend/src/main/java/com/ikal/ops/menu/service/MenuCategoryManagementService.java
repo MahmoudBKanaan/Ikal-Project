@@ -22,7 +22,7 @@ public interface MenuCategoryManagementService {
     List<MenuCategoryResponse> reorder(
             UUID menuId, ReorderMenuCategoriesRequest request, CurrentUser user);
 
-    MenuCategoryResponse activate(UUID categoryId, CurrentUser user);
+    MenuCategoryResponse activate(UUID categoryId, Long version, CurrentUser user);
 
-    MenuCategoryResponse deactivate(UUID categoryId, String reason, CurrentUser user);
+    MenuCategoryResponse deactivate(UUID categoryId, String reason, Long version, CurrentUser user);
 }

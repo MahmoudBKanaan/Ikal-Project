@@ -4,6 +4,8 @@ import com.ikal.ops.common.domain.BaseEntity;
 import com.ikal.ops.common.validation.DangerousHtmlDetection;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.util.Objects;
@@ -20,6 +22,16 @@ public class CustomerAddress extends BaseEntity {
 
     @Column(name = "label", nullable = false, length = 100)
     private String label;
+
+    @Column(name = "city_id")
+    private UUID cityId;
+
+    @Column(name = "neighborhood_id")
+    private UUID neighborhoodId;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "location_resolution_status", nullable = false, length = 20)
+    private LocationResolutionStatus locationResolutionStatus = LocationResolutionStatus.UNRESOLVED;
 
     @Column(name = "city", nullable = false, length = 120)
     private String city;
@@ -53,7 +65,29 @@ public class CustomerAddress extends BaseEntity {
             boolean defaultAddress) {
         this.customerId = Objects.requireNonNull(customerId, "customerId is required");
         applyAddress(label, city, district, addressLine, latitude, longitude);
+        this.locationResolutionStatus = LocationResolutionStatus.UNRESOLVED;
+        this.cityId = null;
+        this.neighborhoodId = null;
         this.defaultAddress = defaultAddress;
+    }
+
+    public CustomerAddress(
+            UUID customerId,
+            String label,
+            SaudiCity city,
+            SaudiNeighborhood neighborhood,
+            String addressLine,
+            BigDecimal latitude,
+            BigDecimal longitude,
+            boolean defaultAddress) {
+        this.customerId = Objects.requireNonNull(customerId, "customerId is required");
+        applyCanonicalLocation(city, neighborhood);
+        applyAddress(label, this.city, this.district, addressLine, latitude, longitude);
+        this.defaultAddress = defaultAddress;
+    }
+
+    public void assignCanonicalLocation(SaudiCity city, SaudiNeighborhood neighborhood) {
+        applyCanonicalLocation(city, neighborhood);
     }
 
     public void update(
@@ -77,6 +111,23 @@ public class CustomerAddress extends BaseEntity {
         this.longitude = updatedLongitude;
     }
 
+    public void update(
+            String label,
+            SaudiCity city,
+            SaudiNeighborhood neighborhood,
+            String addressLine,
+            BigDecimal latitude,
+            BigDecimal longitude) {
+        applyCanonicalLocation(city, neighborhood);
+        update(label, this.city, this.district, addressLine, latitude, longitude);
+    }
+
+    public boolean isResolvedForDelivery() {
+        return locationResolutionStatus == LocationResolutionStatus.RESOLVED
+                && cityId != null
+                && neighborhoodId != null;
+    }
+
     public void makeDefault() {
         defaultAddress = true;
     }
@@ -91,12 +142,34 @@ public class CustomerAddress extends BaseEntity {
 
     public UUID getCustomerId() { return customerId; }
     public String getLabel() { return label; }
+    public UUID getCityId() { return cityId; }
+    public UUID getNeighborhoodId() { return neighborhoodId; }
+    public LocationResolutionStatus getLocationResolutionStatus() {
+        return locationResolutionStatus;
+    }
     public String getCity() { return city; }
     public String getDistrict() { return district; }
     public String getAddressLine() { return addressLine; }
     public BigDecimal getLatitude() { return latitude; }
     public BigDecimal getLongitude() { return longitude; }
     public boolean isDefaultAddress() { return defaultAddress; }
+
+    private void applyCanonicalLocation(SaudiCity city, SaudiNeighborhood neighborhood) {
+        SaudiCity requiredCity = SaudiCity.requireActive(city);
+        SaudiNeighborhood requiredNeighborhood = Objects.requireNonNull(
+                neighborhood, "neighborhood is required");
+        if (!requiredNeighborhood.isActive()) {
+            throw new IllegalArgumentException("neighborhood is inactive");
+        }
+        if (!requiredNeighborhood.belongsToCity(requiredCity.getId())) {
+            throw new IllegalArgumentException("neighborhood does not belong to city");
+        }
+        this.cityId = requiredCity.getId();
+        this.neighborhoodId = requiredNeighborhood.getId();
+        this.city = requiredCity.getNameEn();
+        this.district = requiredNeighborhood.getNameEn();
+        this.locationResolutionStatus = LocationResolutionStatus.RESOLVED;
+    }
 
     private void applyAddress(
             String label, String city, String district, String addressLine,

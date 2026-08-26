@@ -6,7 +6,9 @@ import com.ikal.ops.file.domain.FileUploadTicket;
 import com.ikal.ops.file.dto.FileAssetResponse;
 import com.ikal.ops.file.integration.PrivateObjectMetadata;
 import com.ikal.ops.file.integration.PrivateObjectMetadataReader;
+import com.ikal.ops.file.integration.PrivateObjectContentReader;
 import com.ikal.ops.file.integration.FileMalwareScanner;
+import com.ikal.ops.file.validation.FileSignatureValidator;
 import com.ikal.ops.file.mapper.FileAssetMapper;
 import com.ikal.ops.file.repository.FileAssetRepository;
 import com.ikal.ops.file.repository.FileUploadTicketRepository;
@@ -26,6 +28,8 @@ public class FileUploadCompletionService {
     private final FileUploadTicketRepository ticketRepository;
     private final FileAssetRepository assetRepository;
     private final PrivateObjectMetadataReader metadataReader;
+    private final PrivateObjectContentReader contentReader;
+    private final FileSignatureValidator signatureValidator;
     private final FileAssetMapper mapper;
     private final PermissionService permissionService;
     private final java.util.Optional<FileMalwareScanner> malwareScanner;
@@ -36,28 +40,34 @@ public class FileUploadCompletionService {
             FileUploadTicketRepository ticketRepository,
             FileAssetRepository assetRepository,
             PrivateObjectMetadataReader metadataReader,
+            PrivateObjectContentReader contentReader,
+            FileSignatureValidator signatureValidator,
             FileAssetMapper mapper,
             PermissionService permissionService,
             java.util.Optional<FileMalwareScanner> malwareScanner) {
-        this(ticketRepository, assetRepository, metadataReader, mapper,
-                permissionService, malwareScanner, Clock.systemUTC());
+        this(ticketRepository, assetRepository, metadataReader, contentReader,
+                signatureValidator, mapper, permissionService, malwareScanner, Clock.systemUTC());
     }
 
     FileUploadCompletionService(
             FileUploadTicketRepository ticketRepository,
             FileAssetRepository assetRepository,
             PrivateObjectMetadataReader metadataReader,
+            PrivateObjectContentReader contentReader,
+            FileSignatureValidator signatureValidator,
             FileAssetMapper mapper,
             PermissionService permissionService,
             Clock clock) {
-        this(ticketRepository, assetRepository, metadataReader, mapper,
-                permissionService, java.util.Optional.empty(), clock);
+        this(ticketRepository, assetRepository, metadataReader, contentReader,
+                signatureValidator, mapper, permissionService, java.util.Optional.empty(), clock);
     }
 
     FileUploadCompletionService(
             FileUploadTicketRepository ticketRepository,
             FileAssetRepository assetRepository,
             PrivateObjectMetadataReader metadataReader,
+            PrivateObjectContentReader contentReader,
+            FileSignatureValidator signatureValidator,
             FileAssetMapper mapper,
             PermissionService permissionService,
             java.util.Optional<FileMalwareScanner> malwareScanner,
@@ -65,6 +75,8 @@ public class FileUploadCompletionService {
         this.ticketRepository = Objects.requireNonNull(ticketRepository);
         this.assetRepository = Objects.requireNonNull(assetRepository);
         this.metadataReader = Objects.requireNonNull(metadataReader);
+        this.contentReader = Objects.requireNonNull(contentReader);
+        this.signatureValidator = Objects.requireNonNull(signatureValidator);
         this.mapper = Objects.requireNonNull(mapper);
         this.permissionService = Objects.requireNonNull(permissionService);
         this.malwareScanner = Objects.requireNonNull(malwareScanner);
@@ -86,6 +98,10 @@ public class FileUploadCompletionService {
                 || !ticket.getContentType().equalsIgnoreCase(actual.contentType())) {
             throw UploadException.signatureMismatch();
         }
+        byte[] content = Objects.requireNonNull(
+                contentReader.readPrivate(ticket.getStorageKey(), ticket.getSizeBytes()),
+                "object content is required");
+        signatureValidator.validate(content, ticket.getContentType());
         ticket.complete(clock.instant());
         FileAsset asset = assetRepository.save(new FileAsset(
                 ticket.getIkalCompanyId(), null, null,

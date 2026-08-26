@@ -1,15 +1,13 @@
 # Dashboard feature
 
-`/dashboard` is a lazy, authenticated-shell route. It deliberately renders a backend
-dependency state rather than invented KPIs.
+`/dashboard` is a lazy, authenticated-shell route backed exclusively by the
+permission- and scope-filtered `GET /api/v1/dashboard` projection.
 
 ## Contract and authorization
 
-The approved OpenAPI baseline contains no IFM dashboard aggregate operation or
-dashboard read permission. The page therefore issues no request, performs no
-client-side aggregation, and exposes no action. Activation requires a server-filtered
-projection based on effective permissions and the current scope, plus safe 403/404
-behavior. `IFM-DASHBOARD-PROJECTION` tracks that dependency.
+The SPA issues exactly one aggregate request and never counts source-list payloads.
+Unauthorized module properties are omitted by the server and are therefore not
+rendered as zero-value cards. The projection exposes permission-filtered quick actions.
 
 No persistence entity is exposed. `DashboardUnavailableViewModel` is the only current
 production page model. `DashboardProjectionViewModel` defines the required
@@ -20,7 +18,10 @@ The minimum projection contains:
 
 - backend-generated UTC timestamp;
 - order count, exact monetary total and server-defined order-stage counts;
-- unresolved complaint, open application, pending HR request and security-alert counts;
+- unresolved complaint, open application, pending HR request, inventory and
+  security-alert counts;
+- a finance section containing only the authorized purchasing, payroll and accounting
+  submetrics;
 - permission-filtered quick actions with backend-authoritative availability.
 
 All success data comes from one scope- and permission-filtered operation. The browser
@@ -46,12 +47,9 @@ Asia/Riyadh time, exact currency display, all standard read states, permission-l
 presentation and disabled actions. Dashboard browser evidence covers direct URL,
 refresh and the safe dependency state at desktop/mobile widths.
 
-No dashboard request currently exists, so there are no fixtures containing operational
-data and no dashboard data enters URLs, browser storage, logs, analytics, screenshots
-or persistent caches. The MVP route is explicitly gated by `dashboardAggregate`,
-which defaults to `false`. Disabled navigation is absent and direct navigation returns
-the safe unavailable state without a Dashboard or API request. Activation requires
-IFM-BE-001 and ADR-006 approval.
+Dashboard data is not persisted in browser storage. Scope transitions abort the prior
+request before the new projection is loaded, and a late prior-scope response cannot
+replace the active result.
 
 Date filtering is not rendered because the aggregate contract has not declared
 supported/default ranges. Metric deep links are not rendered because target routes and

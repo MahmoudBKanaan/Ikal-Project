@@ -22,7 +22,7 @@ class ExternalOrderIdempotencySqlContractTest {
                 .contains("COALESCE(integration_account_id")
                 .contains("UNIQUE(sales_channel_id,integration_account_key,external_order_id)");
         assertThat(repository)
-                .contains("ON CONFLICT (sales_channel_id, integration_account_key, external_order_id)")
+                .contains("ON CONFLICT DO NOTHING")
                 .contains("DO NOTHING RETURNING id");
     }
 

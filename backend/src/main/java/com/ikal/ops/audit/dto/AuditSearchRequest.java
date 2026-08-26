@@ -14,6 +14,7 @@ public record AuditSearchRequest(
         String resourceType,
         UUID resourceId,
         UUID requestId,
+        String correlationId,
         Instant createdFrom,
         Instant createdTo,
         Integer limit,
@@ -21,11 +22,19 @@ public record AuditSearchRequest(
 ) {
 
     public AuditSearchRequest(
+            UUID ikalCompanyId, UUID legalEntityId, UUID brandId, UUID actorUserId,
+            String action, String resourceType, UUID resourceId, UUID requestId,
+            Instant createdFrom, Instant createdTo, Integer limit, Integer offset) {
+        this(ikalCompanyId, legalEntityId, brandId, actorUserId, action, resourceType,
+                resourceId, requestId, null, createdFrom, createdTo, limit, offset);
+    }
+
+    public AuditSearchRequest(
             UUID ikalCompanyId, UUID legalEntityId, UUID actorUserId, String action,
             String resourceType, UUID resourceId, UUID requestId, Instant createdFrom,
             Instant createdTo, Integer limit, Integer offset) {
-        this(ikalCompanyId, legalEntityId, null, actorUserId, action, resourceType, resourceId,
-                requestId, createdFrom, createdTo, limit, offset);
+        this(ikalCompanyId, legalEntityId, null, actorUserId, action, resourceType,
+                resourceId, requestId, null, createdFrom, createdTo, limit, offset);
     }
 
     private static final int DEFAULT_LIMIT = 50;
@@ -33,6 +42,10 @@ public record AuditSearchRequest(
     public AuditSearchRequest {
         action = optionalText(action);
         resourceType = optionalText(resourceType);
+        correlationId = optionalText(correlationId);
+        if (correlationId != null && correlationId.length() > 180) {
+            throw new IllegalArgumentException("correlationId must not exceed 180 characters");
+        }
         validateRange(createdFrom, createdTo);
         limit = normalizeLimit(limit);
         offset = normalizeOffset(offset);

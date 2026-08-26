@@ -1,0 +1,2 @@
+package com.ikal.ops.payroll.repository;
+import com.ikal.ops.payroll.domain.PayrollCommandReceipt; import java.util.*; import org.springframework.data.jpa.repository.*; import org.springframework.data.repository.query.Param; public interface PayrollCommandReceiptRepository extends JpaRepository<PayrollCommandReceipt,UUID>{@Query("select r from PayrollCommandReceipt r where r.companyId=:c and r.key=:k")Optional<PayrollCommandReceipt> find(@Param("c")UUID c,@Param("k")String k);}

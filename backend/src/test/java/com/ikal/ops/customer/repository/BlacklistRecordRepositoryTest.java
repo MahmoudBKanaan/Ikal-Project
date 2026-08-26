@@ -17,8 +17,11 @@ class BlacklistRecordRepositoryTest {
         Method byId = BlacklistRecordRepository.class.getMethod(
                 "findByIdAndDeletedAtIsNull", UUID.class);
         Method active = BlacklistRecordRepository.class.getMethod(
-                "existsByCustomerIdAndStatusAndDeletedAtIsNull",
-                UUID.class, BlacklistStatus.class);
+                "existsByCustomerIdAndScopeTypeAndScopeIdAndStatusAndDeletedAtIsNull",
+                UUID.class,
+                com.ikal.ops.security.ScopeType.class,
+                UUID.class,
+                BlacklistStatus.class);
         Method history = BlacklistRecordRepository.class.getMethod(
                 "findAllByCustomerIdAndDeletedAtIsNullOrderByCreatedAtDesc", UUID.class);
 

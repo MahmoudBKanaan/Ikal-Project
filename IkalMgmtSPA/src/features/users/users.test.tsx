@@ -1,8 +1,10 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { UsersPage } from "./UsersPage";
+import { Permission } from "@shared/permissions/permission-catalogue";
 import {
   adaptUserDirectoryRow,
+  adaptUserSession,
   usersAccess,
   usersDisplayPolicy,
   usersDirectoryContract,
@@ -20,6 +22,25 @@ const scope = {
 } as const;
 
 describe("Users foundation", () => {
+  it("explains identity-provider provisioning and marks the credential temporary", () => {
+    render(
+      <UsersPage
+        locale="en"
+        scope={scope}
+        state={{ kind: "empty" }}
+        canManage
+      />,
+    );
+
+    expect(
+      screen.getByText(/Creates the sign-in identity in the identity provider/u),
+    ).toBeVisible();
+    expect(screen.getByPlaceholderText("Temporary password")).toHaveAttribute(
+      "autocomplete",
+      "new-password",
+    );
+  });
+
   it("adapts the backend projection without identity records or raw contacts", () => {
     const user = adaptUserDirectoryRow({
       id,
@@ -41,14 +62,49 @@ describe("Users foundation", () => {
       userType: "INTERNAL",
       status: "ACTIVE",
       mfaEnabled: true,
+      lastLoginAt: null,
+      accountLocked: false,
+      activeSessionCount: 0,
+      roleCodes: [],
+      assignedScopes: [],
+      technicalRole: false,
     });
     expect(user).not.toHaveProperty("identities");
     expect(JSON.stringify(user)).not.toContain("admin@example.test");
   });
 
+  it("adapts session list without secrets", () => {
+    expect(
+      adaptUserSession({
+        id,
+        issuedAt: "2026-01-01T00:00:00Z",
+        expiresAt: "2026-01-01T01:00:00Z",
+        lastUsedAt: null,
+        active: true,
+      }),
+    ).toEqual({
+      id,
+      issuedAt: "2026-01-01T00:00:00Z",
+      expiresAt: "2026-01-01T01:00:00Z",
+      lastUsedAt: null,
+      active: true,
+    });
+    expect(() =>
+      adaptUserSession({
+        id,
+        issuedAt: "2026-01-01T00:00:00Z",
+        expiresAt: "2026-01-01T01:00:00Z",
+        active: true,
+        tokenHash: "secret",
+      }),
+    ).toThrow(/secrets/);
+  });
+
   it("keeps route and action permissions independent", () => {
     expect(
-      usersAccess(new Set(["security.user.read", "security.scope.manage"])),
+      usersAccess(
+        new Set([Permission.SecurityUserRead, Permission.SecurityScopeManage]),
+      ),
     ).toEqual({
       mayRead: true,
       mayManage: false,
@@ -85,13 +141,15 @@ describe("Users foundation", () => {
       currency: "not-applicable-no-money-field",
     });
     expect(usersDirectoryContract).toEqual({
-      maskedContact: "frontend-derived-from-authorized-response",
+      maskedContact: "server-masked-or-frontend-derived",
       userType: true,
       status: true,
       mfa: true,
-      roles: false,
-      scopes: false,
-      lastLogin: false,
+      roles: true,
+      scopes: true,
+      lastLogin: true,
+      accountLocked: true,
+      activeSessionCount: true,
       serverSearch: false,
       serverFilters: false,
     });
@@ -161,5 +219,71 @@ describe("Users foundation", () => {
     );
     expect(screen.getByRole("heading", { name: "المستخدمون" })).toBeVisible();
     expect(screen.getByRole("alert")).toHaveTextContent("الصفحة غير متاحة");
+  });
+
+  it("renders session and account indicators with a technical-role warning", () => {
+    const user = adaptUserDirectoryRow({
+      id,
+      ikalCompanyId: id,
+      maskedEmail: "a***@example.invalid",
+      displayName: "System Admin",
+      userType: "INTERNAL",
+      status: "ACTIVE",
+      mfaEnabled: true,
+      lastLoginAt: "2026-01-01T00:00:00Z",
+      accountLocked: false,
+      activeSessionCount: 2,
+      roleCodes: ["system.admin"],
+      assignedScopes: [{ id, type: "IKAL_COMPANY", resourceId: id }],
+    });
+    render(
+      <UsersPage
+        locale="en"
+        scope={scope}
+        state={{ kind: "success", users: [user] }}
+        detail={user}
+        canManage
+        currentUserId="00000000-0000-4000-8000-000000000099"
+      />,
+    );
+    expect(screen.getByText("Last login")).toBeVisible();
+    expect(screen.getByText("Unlocked")).toBeVisible();
+    expect(screen.getAllByText("2").length).toBeGreaterThan(0);
+    expect(
+      screen.getAllByText(
+        /Technical role: does not grant HR, payroll, or finance access/u,
+      ).length,
+    ).toBeGreaterThan(0);
+    expect(screen.getByRole("button", { name: "Disable" })).toBeEnabled();
+  });
+
+  it("blocks self-disable and shows effective-access preview", () => {
+    const user = adaptUserDirectoryRow({
+      id,
+      ikalCompanyId: id,
+      email: "self@example.invalid",
+      displayName: "Self",
+      userType: "INTERNAL",
+      status: "ACTIVE",
+      mfaEnabled: false,
+    });
+    render(
+      <UsersPage
+        locale="en"
+        scope={scope}
+        state={{ kind: "success", users: [user] }}
+        canManage
+        currentUserId={id}
+        access={{
+          userId: id,
+          effectivePermissions: ["security.user.read"],
+          resolvedScopes: [{ type: "IKAL_COMPANY", resourceId: id }],
+        }}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Disable" })).toBeDisabled();
+    expect(screen.getByText("Effective-access preview")).toBeVisible();
+    expect(screen.getByText("security.user.read")).toBeVisible();
+    expect(JSON.stringify(user)).not.toContain("self@example.invalid");
   });
 });

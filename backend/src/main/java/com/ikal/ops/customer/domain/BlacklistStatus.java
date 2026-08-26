@@ -1,11 +1,22 @@
 package com.ikal.ops.customer.domain;
 
-/** Lifecycle of an SKB v3 customer blacklist record. */
+/** Lifecycle of a scoped customer restriction case. */
 public enum BlacklistStatus {
+    DRAFT,
     ACTIVE,
+    EXPIRED,
     LIFTED;
 
     public boolean canTransitionTo(BlacklistStatus target) {
-        return this == ACTIVE && target == LIFTED;
+        return switch (this) {
+            case DRAFT -> target == ACTIVE;
+            case ACTIVE -> target == EXPIRED || target == LIFTED;
+            case EXPIRED -> target == LIFTED;
+            case LIFTED -> false;
+        };
+    }
+
+    public boolean mayRestrictOrdering() {
+        return this == ACTIVE;
     }
 }

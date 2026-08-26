@@ -23,6 +23,11 @@ spring:
       write-dates-as-timestamps: false
   messages:
     basename: i18n/messages
+  mail:
+    host: ${SMTP_HOST:localhost}
+    port: ${SMTP_PORT:1025}
+    username: ${SMTP_USERNAME:}
+    password: ${SMTP_PASSWORD:}
   servlet:
     multipart:
       max-file-size: ${MAX_UPLOAD_FILE_SIZE:10MB}
@@ -35,6 +40,10 @@ spring:
 
 server:
   port: 8080
+  compression:
+    enabled: true
+    min-response-size: 1KB
+    mime-types: application/json,application/problem+json,application/xml,text/html,text/xml,text/plain,text/css,text/javascript,application/javascript
   # Safe defaults for all profiles (SKB §15.2 / §15.4):
   # - never expose stack traces
   # - never expose SQL / exception messages (include-message: never)
@@ -69,6 +78,10 @@ springdoc:
     path: /swagger-ui.html
 
 ikal:
+  notifications:
+    push:
+      provider: ${PUSH_NOTIFICATION_PROVIDER:local}
+      expo-access-token: ${EXPO_PUSH_ACCESS_TOKEN:}
   security:
     # Stateless bearer JWT is the default. Enabling browser cookie sessions automatically enables CSRF protection.
     cookie-sessions-enabled: ${COOKIE_SESSIONS_ENABLED:false}
@@ -140,6 +153,12 @@ ikal:
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:6002,http://127.0.0.1:6002,http://localhost:6001,http://127.0.0.1:6001}
   auth:
+    management-provisioning:
+      enabled: ${MANAGEMENT_IDENTITY_PROVISIONING_ENABLED:false}
+      base-url: ${KEYCLOAK_BASE_URL:http://localhost:18080}
+      realm: ${KEYCLOAK_REALM:ikal-dev}
+      client-id: ${KEYCLOAK_PROVISIONING_CLIENT_ID:}
+      client-secret: ${KEYCLOAK_PROVISIONING_CLIENT_SECRET:}
     registration:
       require-email-verification: ${AUTH_REQUIRE_EMAIL_VERIFICATION:true}
     local-mobile-sessions:
@@ -148,6 +167,8 @@ ikal:
       access-token-ttl: ${LOCAL_MOBILE_ACCESS_TOKEN_TTL:PT15M}
     password-reset:
       disclose-token-locally: ${LOCAL_PASSWORD_RESET_TOKEN_DISCLOSURE:false}
+      email-delivery-enabled: ${PASSWORD_RESET_EMAIL_DELIVERY_ENABLED:false}
+      email-from: ${PASSWORD_RESET_EMAIL_FROM:no-reply@ikal.test}
     local-otp:
       disclose-code-locally: ${LOCAL_OTP_DISCLOSURE:false}
     login-throttle:
@@ -160,3 +181,9 @@ ikal:
       client-id: ${GOOGLE_OAUTH_CLIENT_ID:}
     apple:
       client-ids: ${APPLE_OAUTH_CLIENT_IDS:}
+  orders:
+    # Saudi VAT: 15% exclusive tax on every customer quote and order.
+    # Delivery fees are VATable. Clients never supply this rate.
+    tax-rate: ${IKAL_ORDERS_TAX_RATE:0.15}
+    delivery-fee-taxable: ${IKAL_ORDERS_DELIVERY_FEE_TAXABLE:true}
+    delivery-fee: ${IKAL_ORDERS_DELIVERY_FEE:0}

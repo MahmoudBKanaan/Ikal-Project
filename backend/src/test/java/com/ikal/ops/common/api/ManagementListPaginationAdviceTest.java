@@ -47,6 +47,17 @@ class ManagementListPaginationAdviceTest {
     }
 
     @Test
+    void leavesExplicitlyBoundedManagementListsUnchanged() throws Exception {
+        MethodParameter returnType = new MethodParameter(
+                ManagementListPaginationAdviceTest.class
+                        .getDeclaredMethod("boundedPreviewReturnType"),
+                -1);
+
+        assertThat(advice.supports(returnType, MappingJackson2HttpMessageConverter.class))
+                .isFalse();
+    }
+
+    @Test
     void rejectsOversizedOrMalformedManagementPagination() throws Exception {
         ApiResponse<List<String>> body = ApiResponse.success(List.of("a"));
 
@@ -133,6 +144,11 @@ class ManagementListPaginationAdviceTest {
     }
 
     private static ApiResponse<List<String>> sampleReturnType() {
+        return null;
+    }
+
+    @UnpagedManagementList
+    private static ApiResponse<List<String>> boundedPreviewReturnType() {
         return null;
     }
 

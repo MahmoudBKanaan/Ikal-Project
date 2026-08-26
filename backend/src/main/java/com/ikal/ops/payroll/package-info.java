@@ -1,22 +1,16 @@
 /**
- * QUARANTINED module package — payroll.
+ * Active payroll module.
  *
- * <p><strong>POST-MVP / NON-MVP PACKAGE QUARANTINE.</strong> This top-level package is a
- * structural placeholder only. Coding agents must <strong>not</strong> implement business
- * logic, REST APIs, migrations, or seeds here unless explicitly instructed to start this
- * module. Status: post-MVP.
- * Unless explicitly instructed to start this module, forbidden now: production features.
+ * <p>Owns effective-dated salary profiles, payroll runs and calculated lines, advance
+ * approvals, and end-of-service calculations. Mutations use exact decimal money,
+ * persistent idempotency receipts, scoped authorization, and business audit events.
  *
- * <p>Purpose (when later enabled): Payroll runs and salary profiles (SKB §30.6).
+ * <p>Preparation and calculation are maker operations. Approval is performed by a different
+ * checker, and only that checker can post the approved run. Posting creates an immutable,
+ * balanced accounting source journal; corrections are made through reversing entries rather
+ * than by editing the posted payroll source.
  *
- * <p>Why it remains: SKB v3 may list the package in the modular map (§6.3) or as post-MVP
- * (§6.4). Quarantine prevents confusing empty shells with active MVP work. Do not delete
- * without an explicit package-map change; do not overbuild before MVP is complete.
- *
- * <p>Allowed now: package-info, empty standard subpackage shells, domain planning docs.
- * Forbidden now: production features, fake domain implementations, MVP feature creep.
- * Keep rule: placeholders only if they contain no fake business implementation.
- *
- * @see com.ikal.ops
+ * <p>The EOS operation is an operational simulator. Its response explicitly indicates that
+ * production use requires legal review; it is not a compliance opinion.
  */
 package com.ikal.ops.payroll;

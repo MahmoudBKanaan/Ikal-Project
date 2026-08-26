@@ -79,7 +79,8 @@ class KitchenControllerTest {
                         "المطبخ الرئيسي",
                         KitchenType.BRAND_KITCHEN,
                         3,
-                        KitchenStatus.ACTIVE));
+                        KitchenStatus.ACTIVE,
+                        0L));
 
         mockMvc.perform(post("/api/v1/kitchens")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -256,7 +257,8 @@ class KitchenControllerTest {
                         "Updated Arabic Name",
                         KitchenType.SHARED_KITCHEN,
                         5,
-                        KitchenStatus.INACTIVE));
+                        KitchenStatus.INACTIVE,
+                        0L));
 
         mockMvc.perform(patch("/api/v1/kitchens/{id}", kitchenId)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -319,15 +321,19 @@ class KitchenControllerTest {
         UUID kitchenId = UUID.randomUUID();
         UUID outletId = UUID.randomUUID();
         when(kitchenService.searchKitchens(any(KitchenSearchQuery.class), any(CurrentUser.class)))
-                .thenReturn(List.of(new KitchenResponse(
+                .thenReturn(List.of(new com.ikal.ops.kitchen.dto.KitchenSummary(
                         kitchenId,
                         currentUser.ikalCompanyId(),
                         outletId,
+                        UUID.randomUUID(),
+                        "Brand",
+                        "Arabic Brand",
+                        "Riyadh",
                         "Prep Kitchen",
                         "Arabic Kitchen Name",
-                        KitchenType.PREP_KITCHEN,
+                        "PREP_KITCHEN",
                         2,
-                        KitchenStatus.ACTIVE)));
+                        "ACTIVE")));
 
         mockMvc.perform(get("/api/v1/kitchens")
                         .param("ikalCompanyId", currentUser.ikalCompanyId().toString())
@@ -391,7 +397,8 @@ class KitchenControllerTest {
                         "Arabic Kitchen Name",
                         KitchenType.SHARED_KITCHEN,
                         4,
-                        KitchenStatus.ACTIVE));
+                        KitchenStatus.ACTIVE,
+                        0L));
 
         mockMvc.perform(get("/api/v1/kitchens/{id}", kitchenId))
                 .andExpect(status().isOk())

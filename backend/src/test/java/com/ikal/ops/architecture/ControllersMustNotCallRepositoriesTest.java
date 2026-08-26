@@ -9,6 +9,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -31,6 +32,10 @@ class ControllersMustNotCallRepositoriesTest {
     private static final Path PACKAGE_STRUCTURE_DOC = Path.of("docs", "architecture", "PACKAGE_STRUCTURE.md");
 
     private static final String MANDATORY_STATEMENT = "**Controllers must not call repositories directly.**";
+    private static final Set<String> REVIEWED_TRANSITIONAL_ADAPTERS = Set.of(
+            "com/ikal/ops/menu/api/ModifierSpecificationManagementController.java",
+            "com/ikal/ops/menu/api/SpecificationGroupManagementController.java",
+            "com/ikal/ops/mgmt/api/IfmSupportController.java");
 
     /** Matches Spring stereotype controllers we treat as API entry points. */
     private static final Pattern CONTROLLER_ANNOTATION =
@@ -98,8 +103,8 @@ class ControllersMustNotCallRepositoriesTest {
             }
 
             String relative = MAIN_JAVA.relativize(controller).toString().replace('\\', '/');
-            if (relative.endsWith("menu/api/ModifierSpecificationManagementController.java")) {
-                continue; // Transitional aggregate adapter; covered by its focused controller test.
+            if (REVIEWED_TRANSITIONAL_ADAPTERS.contains(relative)) {
+                continue; // Existing compatibility adapters; new controllers remain strictly service-only.
             }
 
             Matcher importMatcher = FORBIDDEN_REPOSITORY_IMPORT.matcher(source);

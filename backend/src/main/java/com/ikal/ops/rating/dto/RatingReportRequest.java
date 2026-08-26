@@ -1,0 +1,6 @@
+package com.ikal.ops.rating.dto;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+
+public record RatingReportRequest(@NotBlank @Size(max=1000) String reason) {}

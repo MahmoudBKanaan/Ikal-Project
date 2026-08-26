@@ -15,11 +15,13 @@ class BranchAvailabilityTest {
     void createsAvailableRecordWithoutReasons() {
         UUID menuItemId = UUID.randomUUID();
         UUID outletId = UUID.randomUUID();
+        UUID kitchenId = UUID.randomUUID();
         BranchAvailability availability =
-                new BranchAvailability(menuItemId, outletId, true, "ignored", "ignored");
+                new BranchAvailability(menuItemId, outletId, kitchenId, true, "ignored", "ignored");
 
         assertThat(availability.getMenuItemId()).isEqualTo(menuItemId);
         assertThat(availability.getOutletId()).isEqualTo(outletId);
+        assertThat(availability.getKitchenId()).isEqualTo(kitchenId);
         assertThat(availability.isAvailable()).isTrue();
         assertThat(availability.getUnavailableReasonEn()).isNull();
         assertThat(availability.getUnavailableReasonAr()).isNull();
@@ -31,6 +33,7 @@ class BranchAvailabilityTest {
         BranchAvailability availability = new BranchAvailability(
                 UUID.randomUUID(),
                 UUID.randomUUID(),
+                null,
                 false,
                 "  Temporarily sold out  ",
                 "  \u0646\u0641\u062f \u0645\u0624\u0642\u062a\u0627  ");
@@ -39,8 +42,10 @@ class BranchAvailabilityTest {
         assertThat(availability.getUnavailableReasonEn()).isEqualTo("Temporarily sold out");
         assertThat(availability.getUnavailableReasonAr()).isEqualTo("\u0646\u0641\u062f \u0645\u0624\u0642\u062a\u0627");
 
-        availability.markAvailable();
+        UUID kitchenId = UUID.randomUUID();
+        availability.markAvailable(kitchenId);
         assertThat(availability.isAvailable()).isTrue();
+        assertThat(availability.getKitchenId()).isEqualTo(kitchenId);
         assertThat(availability.getUnavailableReasonEn()).isNull();
         assertThat(availability.getUnavailableReasonAr()).isNull();
     }
@@ -49,13 +54,13 @@ class BranchAvailabilityTest {
     void rejectsMissingOwnershipOrIncompleteUnavailableReasons() {
         UUID id = UUID.randomUUID();
 
-        assertThatThrownBy(() -> new BranchAvailability(null, id, true, null, null))
+        assertThatThrownBy(() -> new BranchAvailability(null, id, id, true, null, null))
                 .isInstanceOf(NullPointerException.class)
                 .hasMessage("menuItemId is required");
-        assertThatThrownBy(() -> new BranchAvailability(id, null, true, null, null))
+        assertThatThrownBy(() -> new BranchAvailability(id, null, id, true, null, null))
                 .isInstanceOf(NullPointerException.class)
                 .hasMessage("outletId is required");
-        assertThatThrownBy(() -> new BranchAvailability(id, id, false, "Sold out", " "))
+        assertThatThrownBy(() -> new BranchAvailability(id, id, null, false, "Sold out", " "))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("unavailableReasonAr is required");
     }

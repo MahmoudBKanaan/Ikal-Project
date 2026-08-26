@@ -20,6 +20,7 @@ import com.ikal.ops.complaint.service.ComplaintCloseService;
 import com.ikal.ops.complaint.domain.ComplaintReply;
 import com.ikal.ops.complaint.domain.Complaint;
 import com.ikal.ops.complaint.dto.ManagementComplaintSummary;
+import com.ikal.ops.complaint.dto.ManagementComplaintDetail;
 import java.time.Instant;
 import com.ikal.ops.security.CurrentUser;
 import com.ikal.ops.security.CurrentUserMethodArgumentResolver;
@@ -132,10 +133,13 @@ class ManagementComplaintControllerTest {
     @Test
     void getsComplaintDetailById() throws Exception {
         UUID id=UUID.randomUUID(), brandId=UUID.randomUUID();
-        ManagementComplaintSummary detail = new ManagementComplaintSummary(
+        ManagementComplaintDetail detail = new ManagementComplaintDetail(
                 id,UUID.randomUUID(),UUID.randomUUID(),brandId,ComplaintCategory.SERVICE,
-                "Service issue","Details",ComplaintStatus.OPEN,null,
-                Instant.parse("2026-07-14T10:00:00Z"),null);
+                "Service issue","Details",ComplaintStatus.OPEN,
+                com.ikal.ops.complaint.domain.ComplaintPriority.HIGH,null,
+                Instant.parse("2026-07-14T10:00:00Z"),null,
+                java.util.List.of(com.ikal.ops.complaint.domain.ComplaintManagementAction.REPLY),
+                java.util.List.of(), java.util.List.of(), java.util.List.of());
         when(detailService.get(id,user)).thenReturn(detail);
 
         mockMvc.perform(get("/api/v1/complaints/{id}",id))
@@ -143,7 +147,8 @@ class ManagementComplaintControllerTest {
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data.id").value(id.toString()))
                 .andExpect(jsonPath("$.data.brandId").value(brandId.toString()))
-                .andExpect(jsonPath("$.data.description").value("Details"));
+                .andExpect(jsonPath("$.data.description").value("Details"))
+                .andExpect(jsonPath("$.data.attachments").isArray());
         verify(detailService).get(id,user);
     }
 

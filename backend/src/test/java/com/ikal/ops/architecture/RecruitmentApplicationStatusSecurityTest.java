@@ -16,15 +16,16 @@ class RecruitmentApplicationStatusSecurityTest {
         String security = Files.readString(Path.of("src", "main", "java", "com", "ikal", "ops",
                 "security", "SecurityConfig.java"));
         var method = RecruitmentApplicationStatusController.class.getDeclaredMethod(
-                "changeStatus", java.util.UUID.class, com.ikal.ops.security.CurrentUser.class,
+                "changeRecruitmentApplicationStatus", java.util.UUID.class,
+                com.ikal.ops.security.CurrentUser.class,
                 com.ikal.ops.recruitment.dto.ChangeJobApplicationStatusRequest.class,
                 String.class);
 
         assertThat(security)
                 .contains("HttpMethod.POST,")
                 .contains("\"/api/v1/recruitment/applications/*/status\"")
-                .contains(".hasAuthority(\"recruitment.manage\")");
+                .contains(".hasAuthority(\"recruitment.application.manage\")");
         assertThat(method.getAnnotation(PreAuthorize.class).value())
-                .isEqualTo("hasAuthority('recruitment.manage')");
+                .isEqualTo("hasAuthority('recruitment.application.manage')");
     }
 }

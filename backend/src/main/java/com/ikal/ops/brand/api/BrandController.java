@@ -3,11 +3,14 @@ package com.ikal.ops.brand.api;
 import com.ikal.ops.brand.domain.BrandPositioning;
 import com.ikal.ops.brand.domain.BrandStatus;
 import com.ikal.ops.brand.domain.BrandType;
+import com.ikal.ops.brand.dto.BrandDestinationResponse;
 import com.ikal.ops.brand.dto.BrandResponse;
 import com.ikal.ops.brand.dto.BrandSearchRequest;
+import com.ikal.ops.brand.dto.BrandSummary;
 import com.ikal.ops.brand.dto.CreateBrandRequest;
 import com.ikal.ops.brand.dto.DeactivateBrandRequest;
 import com.ikal.ops.brand.dto.UpdateBrandRequest;
+import com.ikal.ops.brand.dto.UpsertBrandDestinationRequest;
 import com.ikal.ops.brand.service.BrandService;
 import com.ikal.ops.common.api.ApiMeta;
 import com.ikal.ops.common.api.ApiResponse;
@@ -19,6 +22,7 @@ import java.util.Objects;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -41,7 +45,7 @@ public class BrandController {
 
     @GetMapping
     @PreAuthorize("hasAuthority('brand.read')")
-    public ApiResponse<List<BrandResponse>> searchBrands(
+    public ApiResponse<List<BrandSummary>> searchBrands(
             CurrentUser currentUser,
             @RequestParam UUID ikalCompanyId,
             @RequestParam(required = false) UUID legalEntityId,
@@ -51,7 +55,7 @@ public class BrandController {
             @RequestParam(required = false) String query) {
         BrandSearchRequest request = new BrandSearchRequest(
                 ikalCompanyId, legalEntityId, brandType, positioning, status, query);
-        return success(brandService.searchBrands(request.toQuery(), currentUser));
+        return success(brandService.searchBrandSummaries(request.toQuery(), currentUser));
     }
 
     @GetMapping("/{id}")
@@ -90,6 +94,41 @@ public class BrandController {
             CurrentUser currentUser,
             @Valid @RequestBody DeactivateBrandRequest request) {
         return success(brandService.deactivateBrand(id, request.reason(), currentUser));
+    }
+
+    @GetMapping("/{id}/destinations")
+    @PreAuthorize("hasAuthority('brand.read')")
+    public ApiResponse<List<BrandDestinationResponse>> listDestinations(
+            @PathVariable UUID id, CurrentUser currentUser) {
+        return success(brandService.listDestinations(id, currentUser));
+    }
+
+    @PostMapping("/{id}/destinations")
+    @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasAuthority('brand.manage')")
+    public ApiResponse<BrandDestinationResponse> createDestination(
+            @PathVariable UUID id,
+            CurrentUser currentUser,
+            @Valid @RequestBody UpsertBrandDestinationRequest request) {
+        return success(brandService.createDestination(id, request, currentUser));
+    }
+
+    @PatchMapping("/{id}/destinations/{destinationId}")
+    @PreAuthorize("hasAuthority('brand.manage')")
+    public ApiResponse<BrandDestinationResponse> updateDestination(
+            @PathVariable UUID id,
+            @PathVariable UUID destinationId,
+            CurrentUser currentUser,
+            @Valid @RequestBody UpsertBrandDestinationRequest request) {
+        return success(brandService.updateDestination(id, destinationId, request, currentUser));
+    }
+
+    @DeleteMapping("/{id}/destinations/{destinationId}")
+    @PreAuthorize("hasAuthority('brand.manage')")
+    public ApiResponse<Void> deleteDestination(
+            @PathVariable UUID id, @PathVariable UUID destinationId, CurrentUser currentUser) {
+        brandService.deleteDestination(id, destinationId, currentUser);
+        return success(null);
     }
 
     private static <T> ApiResponse<T> success(T data) {

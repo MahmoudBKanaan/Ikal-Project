@@ -27,6 +27,14 @@ describe('L-013 published-read cache headers', () => {
     expect(page.staleTime).toBe(30_000);
     expect(brand.staleTime).toBe(30_000);
     expect(job.staleTime).toBe(30_000);
+    const hero = publishedReadCachePolicy(
+      'hero',
+      'public, max-age=30, must-revalidate',
+    );
+    expect(hero.staleTime).toBe(30_000);
+    expect(hero.persistence).toBe('forbidden');
+    expect(cacheDomainForOperation('listPublicHeroImages')).toBe('hero');
+    expect(publicKeys.hero('en', 'LUQMA')[2]).toBe('hero');
     // Public reads never persist and never require management cookies.
     expect(page.persistence).toBe('forbidden');
     expect(brand.persistence).toBe('forbidden');
@@ -48,6 +56,12 @@ describe('L-013 published-read cache headers', () => {
     expect(policy.allowCache).toBe(true);
     expect(policy.staleTime).toBe(60_000);
     expect(policy.persistence).toBe('forbidden');
+
+    const revalidated = publishedReadCachePolicy(
+      'page',
+      'public, max-age=30, must-revalidate',
+    );
+    expect(revalidated.staleTime).toBe(30_000);
   });
 
   it('treats no-store as non-cacheable and uses defaults when headers are absent', () => {

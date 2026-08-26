@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.ikal.ops.customer.dto.CustomerOrderDetailResponse;
 import com.ikal.ops.customer.dto.CustomerOrderDetailResponse.CustomerOrderItemResponse;
 import com.ikal.ops.customer.dto.CustomerOrderDetailResponse.CustomerOrderModifierResponse;
+import com.ikal.ops.customer.dto.CustomerOrderDetailResponse.CustomerOrderSpecificationResponse;
 import com.ikal.ops.customer.service.CustomerOrderDetailService;
 import com.ikal.ops.order.domain.OrderItemStatus;
 import com.ikal.ops.security.CurrentUser;
@@ -68,10 +69,14 @@ class CustomerOrderDetailControllerTest {
         CustomerOrderModifierResponse modifier = new CustomerOrderModifierResponse(
                 UUID.randomUUID(), UUID.randomUUID(), "Extra tahini", "طحينة إضافية",
                 new BigDecimal("2.5000"));
+        CustomerOrderSpecificationResponse specification =
+                new CustomerOrderSpecificationResponse(
+                        UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(),
+                        "Size", "الحجم", "Big", "كبير", new BigDecimal("2.0000"));
         CustomerOrderItemResponse item = new CustomerOrderItemResponse(
                 UUID.randomUUID(), UUID.randomUUID(), "Chicken kabsa", "كبسة دجاج",
                 1, new BigDecimal("28.5000"), new BigDecimal("28.5000"),
-                OrderItemStatus.PENDING, List.of(modifier));
+                OrderItemStatus.PENDING, List.of(modifier), List.of(specification));
         CustomerOrderDetailResponse detail = new CustomerOrderDetailResponse(orderId,
                 UUID.randomUUID(), null, UUID.randomUUID(), null, null, null, null,
                 null, null, null, "SAR", null, null, null, List.of(item));
@@ -81,7 +86,11 @@ class CustomerOrderDetailControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.items[0].nameAr").value("كبسة دجاج"))
                 .andExpect(jsonPath("$.data.items[0].modifiers[0].nameAr")
-                        .value("طحينة إضافية"));
+                        .value("طحينة إضافية"))
+                .andExpect(jsonPath("$.data.items[0].specifications[0].optionNameAr")
+                        .value("كبير"))
+                .andExpect(jsonPath("$.data.items[0].specifications[0].priceDelta")
+                        .value(2.0));
     }
 
     @Test

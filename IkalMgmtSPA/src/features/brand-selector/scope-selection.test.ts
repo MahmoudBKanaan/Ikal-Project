@@ -15,7 +15,9 @@ const scope: CurrentScope = {
 const dto = {
   id: "brand-1",
   ikalCompanyId: "company-1",
-  legalEntityId: null,
+  legalEntityId: "legal-1",
+  legalEntityNameEn: "Ikal Foods LLC",
+  legalEntityNameAr: "شركة إكال للأغذية",
   nameEn: "Brand",
   nameAr: "علامة",
   brandCode: "BRAND",
@@ -46,12 +48,21 @@ describe("brand scope selection", () => {
 
     expect(changeScope).toHaveBeenCalledWith({
       company: scope.company,
-      legalEntity: null,
-      brand: { id: "brand-1", label: "Brand" },
+      legalEntity: {
+        id: "legal-1",
+        label: "Ikal Foods LLC",
+        labels: { en: "Ikal Foods LLC", ar: "شركة إكال للأغذية" },
+      },
+      brand: {
+        id: "brand-1",
+        label: "Brand",
+        labels: { en: "Brand", ar: "علامة" },
+      },
       outlet: null,
       kitchen: null,
       department: null,
       salesChannel: null,
+      self: null,
     });
     expect([...values.values()]).toEqual(["brand-1"]);
     expect(JSON.stringify([...values])).not.toContain("علامة");

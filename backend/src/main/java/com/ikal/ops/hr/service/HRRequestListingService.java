@@ -18,18 +18,27 @@ public class HRRequestListingService {
     public static final String READ_PERMISSION = "hr.request.read";
     private final HRRequestRepository requests;
     private final PermissionService permissions;
+    private final EmployeeExactScopeAuthorizer employeeScope;
 
-    public HRRequestListingService(HRRequestRepository requests, PermissionService permissions) {
+    public HRRequestListingService(
+            HRRequestRepository requests,
+            PermissionService permissions,
+            EmployeeExactScopeAuthorizer employeeScope) {
         this.requests = Objects.requireNonNull(requests, "requests is required");
         this.permissions = Objects.requireNonNull(permissions, "permissions is required");
+        this.employeeScope = Objects.requireNonNull(employeeScope, "employeeScope is required");
     }
 
     @Transactional(readOnly = true)
     public List<HRRequestResponse> list(UUID employeeId, HRRequestStatus status,
             CurrentUser actor) {
         CurrentUser user = Objects.requireNonNull(actor, "actor is required");
-        permissions.require(user, READ_PERMISSION,
-                RequiredScope.ikalCompany(user.ikalCompanyId()));
+        if (employeeId == null) {
+            permissions.require(user, READ_PERMISSION,
+                    RequiredScope.ikalCompany(user.ikalCompanyId()));
+        } else {
+            employeeScope.require(employeeId, user, READ_PERMISSION);
+        }
         return requests.searchAccessible(user.ikalCompanyId(), employeeId, status).stream()
                 .map(request -> new HRRequestResponse(request.getId(), request.getEmployeeId(),
                         request.getType(), request.getTitle(), request.getDescription(),

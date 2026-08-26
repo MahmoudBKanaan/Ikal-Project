@@ -9,15 +9,24 @@ import static org.mockito.Mockito.when;
 
 import com.ikal.ops.audit.AuditCommand;
 import com.ikal.ops.audit.AuditService;
+import com.ikal.ops.common.exception.BusinessRuleException;
 import com.ikal.ops.common.exception.NotFoundOrAccessDeniedException;
+import com.ikal.ops.customer.domain.BlacklistOrderContext;
+import com.ikal.ops.customer.domain.BlacklistReasonCode;
 import com.ikal.ops.customer.domain.BlacklistRecord;
 import com.ikal.ops.customer.domain.BlacklistStatus;
 import com.ikal.ops.customer.domain.Customer;
+import com.ikal.ops.customer.dto.BlacklistWriteRequest;
 import com.ikal.ops.customer.repository.BlacklistRecordRepository;
 import com.ikal.ops.customer.repository.CustomerRepository;
 import com.ikal.ops.security.CurrentUser;
 import com.ikal.ops.security.PermissionService;
 import com.ikal.ops.security.RequiredScope;
+import com.ikal.ops.security.ResolvedScope;
+import com.ikal.ops.security.ScopeType;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -33,6 +42,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @Tag("unit")
 @ExtendWith(MockitoExtension.class)
 class DefaultBlacklistManagementServiceTest {
+    private static final Instant NOW = Instant.parse("2026-08-23T12:00:00Z");
+
     @Mock private CustomerRepository customerRepository;
     @Mock private BlacklistRecordRepository blacklistRepository;
     @Mock private PermissionService permissionService;
@@ -42,95 +53,148 @@ class DefaultBlacklistManagementServiceTest {
     private DefaultBlacklistManagementService service;
     private CurrentUser manager;
     private UUID customerId;
+    private UUID companyId;
+    private UUID brandId;
 
     @BeforeEach
     void setUp() {
         customerId = UUID.randomUUID();
-        UUID companyId = UUID.randomUUID();
-        manager = new CurrentUser(UUID.randomUUID(), companyId, "manager",
-                Set.of("customer.manage"), Set.of());
+        companyId = UUID.randomUUID();
+        brandId = UUID.randomUUID();
+        manager = new CurrentUser(
+                UUID.randomUUID(),
+                companyId,
+                "manager",
+                Set.of("blacklist.manage"),
+                Set.of(new ResolvedScope(ScopeType.BRAND, brandId)));
         service = new DefaultBlacklistManagementService(
-                customerRepository, blacklistRepository, permissionService, auditService);
+                customerRepository,
+                blacklistRepository,
+                permissionService,
+                auditService,
+                Clock.fixed(NOW, ZoneOffset.UTC));
         org.mockito.Mockito.lenient().when(customer.getId()).thenReturn(customerId);
         org.mockito.Mockito.lenient().when(customer.getIkalCompanyId()).thenReturn(companyId);
+        org.mockito.Mockito.lenient()
+                .when(permissionService.hasPermission(any(), any(), any()))
+                .thenReturn(true);
     }
 
     @Test
-    void createsActiveRecordUnderLockedCustomerAndAuditsWithoutReason() {
-        when(customerRepository.findForUpdateById(customerId)).thenReturn(Optional.of(customer));
-        when(blacklistRepository.existsByCustomerIdAndStatusAndDeletedAtIsNull(
-                customerId, BlacklistStatus.ACTIVE)).thenReturn(false);
+    void createsDraftCaseUnderExactBrandScopeAndAudits() {
+        when(customerRepository.findByIdAndDeletedAtIsNull(customerId))
+                .thenReturn(Optional.of(customer));
         when(blacklistRepository.saveAndFlush(any(BlacklistRecord.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
-        BlacklistRecord record = service.create(customerId, "Repeated order fraud", manager);
+        BlacklistRecord record = service.create(writeRequest(ScopeType.BRAND, brandId), manager);
 
         assertThat(record.getCustomerId()).isEqualTo(customerId);
-        assertThat(record.getStatus()).isEqualTo(BlacklistStatus.ACTIVE);
-        assertThat(record.getCreatedBy()).isEqualTo(manager.userId());
-        verify(permissionService).require(manager, "customer.manage",
-                RequiredScope.ikalCompany(manager.ikalCompanyId()));
+        assertThat(record.getStatus()).isEqualTo(BlacklistStatus.DRAFT);
+        assertThat(record.getScopeType()).isEqualTo(ScopeType.BRAND);
+        assertThat(record.getScopeId()).isEqualTo(brandId);
+        verify(permissionService).requireAny(
+                manager,
+                List.of("blacklist.manage", "customer.manage"),
+                RequiredScope.brand(brandId));
         ArgumentCaptor<AuditCommand> audit = ArgumentCaptor.forClass(AuditCommand.class);
         verify(auditService).record(audit.capture());
         assertThat(audit.getValue().action()).isEqualTo("customer.blacklist.created");
-        assertThat(audit.getValue().detailsJson()).isNull();
     }
 
     @Test
-    void rejectsSecondActiveRecordWithoutSavingOrAuditing() {
-        when(customerRepository.findForUpdateById(customerId)).thenReturn(Optional.of(customer));
-        when(blacklistRepository.existsByCustomerIdAndStatusAndDeletedAtIsNull(
-                customerId, BlacklistStatus.ACTIVE)).thenReturn(true);
-
-        assertThatThrownBy(() -> service.create(customerId, "Another reason", manager))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessage("customer already has an active blacklist record");
-        verify(blacklistRepository, never()).saveAndFlush(any());
-        verify(auditService, never()).record(any());
-    }
-
-    @Test
-    void liftsActiveRecordAndAuditsTransition() {
+    void activateExpireAndRestoreChangeOrderingEligibilityForExactScopeOnly() {
         UUID recordId = UUID.randomUUID();
         BlacklistRecord record = new BlacklistRecord(
-                customerId, "Repeated abuse", UUID.randomUUID());
-        when(blacklistRepository.findByIdAndDeletedAtIsNull(recordId))
-                .thenReturn(Optional.of(record));
-        when(customerRepository.findForUpdateById(customerId)).thenReturn(Optional.of(customer));
-        when(blacklistRepository.save(record)).thenReturn(record);
-
-        BlacklistRecord result = service.lift(recordId, manager);
-
-        assertThat(result.getStatus()).isEqualTo(BlacklistStatus.LIFTED);
-        assertThat(result.getUpdatedBy()).isEqualTo(manager.userId());
-        ArgumentCaptor<AuditCommand> audit = ArgumentCaptor.forClass(AuditCommand.class);
-        verify(auditService).record(audit.capture());
-        assertThat(audit.getValue().action()).isEqualTo("customer.blacklist.lifted");
-    }
-
-    @Test
-    void listsNewestFirstHistoryForCompanyCustomer() {
-        BlacklistRecord record = new BlacklistRecord(
-                customerId, "Reason", manager.userId());
+                customerId,
+                ScopeType.BRAND,
+                brandId,
+                BlacklistReasonCode.FRAUD,
+                "Repeated abuse",
+                "Chargeback evidence",
+                null,
+                null,
+                UUID.randomUUID());
+        when(blacklistRepository.findByIdAndDeletedAtIsNull(recordId)).thenReturn(Optional.of(record));
         when(customerRepository.findByIdAndDeletedAtIsNull(customerId))
                 .thenReturn(Optional.of(customer));
-        when(blacklistRepository.findAllByCustomerIdAndDeletedAtIsNullOrderByCreatedAtDesc(
-                customerId)).thenReturn(List.of(record));
+        when(blacklistRepository.existsByCustomerIdAndScopeTypeAndScopeIdAndStatusAndDeletedAtIsNull(
+                customerId, ScopeType.BRAND, brandId, BlacklistStatus.ACTIVE))
+                .thenReturn(false);
+        when(blacklistRepository.save(record)).thenReturn(record);
+        when(blacklistRepository.findAllByCustomerIdAndStatusAndDeletedAtIsNull(
+                customerId, BlacklistStatus.ACTIVE))
+                .thenAnswer(invocation -> record.getStatus() == BlacklistStatus.ACTIVE
+                        ? List.of(record)
+                        : List.of());
 
-        assertThat(service.list(customerId, manager)).containsExactly(record);
+        BlacklistOrderContext matching = new BlacklistOrderContext(
+                companyId, null, brandId, null, null, UUID.randomUUID());
+        BlacklistOrderContext otherBrand = new BlacklistOrderContext(
+                companyId, null, UUID.randomUUID(), null, null, matching.salesChannelId());
+
+        service.activate(recordId, "Activate after review", manager);
+        assertThat(record.getStatus()).isEqualTo(BlacklistStatus.ACTIVE);
+        service.requireEligibleToOrder(customerId, otherBrand, manager);
+        assertThatThrownBy(() -> service.requireEligibleToOrder(customerId, matching, manager))
+                .isInstanceOf(BusinessRuleException.class);
+
+        service.restore(recordId, "Restore after appeal", manager);
+        assertThat(record.getStatus()).isEqualTo(BlacklistStatus.LIFTED);
+        when(blacklistRepository.findAllByCustomerIdAndStatusAndDeletedAtIsNull(
+                customerId, BlacklistStatus.ACTIVE))
+                .thenReturn(List.of());
+        service.requireEligibleToOrder(customerId, matching, manager);
     }
 
     @Test
-    void hidesCrossCompanyCustomerAndDoesNotReadBlacklist() {
+    void concealsCrossCompanyCustomerAndDoesNotReadBlacklist() {
         when(customerRepository.findByIdAndDeletedAtIsNull(customerId))
                 .thenReturn(Optional.of(customer));
         CurrentUser outsider = new CurrentUser(
                 UUID.randomUUID(), UUID.randomUUID(), "outsider",
-                Set.of("customer.manage"), Set.of());
+                Set.of("blacklist.manage"), Set.of());
 
         assertThatThrownBy(() -> service.list(customerId, outsider))
                 .isInstanceOf(NotFoundOrAccessDeniedException.class);
         verify(blacklistRepository, never())
                 .findAllByCustomerIdAndDeletedAtIsNullOrderByCreatedAtDesc(any());
+    }
+
+    @Test
+    void rejectsActivateWhenExactScopeAlreadyHasActiveCase() {
+        UUID recordId = UUID.randomUUID();
+        BlacklistRecord record = new BlacklistRecord(
+                customerId,
+                ScopeType.BRAND,
+                brandId,
+                BlacklistReasonCode.FRAUD,
+                "Repeated abuse",
+                "Evidence",
+                null,
+                null,
+                UUID.randomUUID());
+        when(blacklistRepository.findByIdAndDeletedAtIsNull(recordId)).thenReturn(Optional.of(record));
+        when(customerRepository.findByIdAndDeletedAtIsNull(customerId))
+                .thenReturn(Optional.of(customer));
+        when(blacklistRepository.existsByCustomerIdAndScopeTypeAndScopeIdAndStatusAndDeletedAtIsNull(
+                customerId, ScopeType.BRAND, brandId, BlacklistStatus.ACTIVE))
+                .thenReturn(true);
+
+        assertThatThrownBy(() -> service.activate(recordId, "Activate", manager))
+                .isInstanceOf(BusinessRuleException.class);
+        verify(blacklistRepository, never()).save(any());
+    }
+
+    private BlacklistWriteRequest writeRequest(ScopeType scopeType, UUID scopeId) {
+        return new BlacklistWriteRequest(
+                customerId,
+                scopeType,
+                scopeId,
+                BlacklistReasonCode.FRAUD,
+                "Repeated order fraud",
+                "Signed investigation note",
+                null,
+                null);
     }
 }

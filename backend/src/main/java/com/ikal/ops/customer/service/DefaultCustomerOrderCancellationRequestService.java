@@ -10,6 +10,7 @@ import com.ikal.ops.order.domain.OrderStatusHistory;
 import com.ikal.ops.order.dto.OrderTransitionResult;
 import com.ikal.ops.order.repository.OrderRepository;
 import com.ikal.ops.order.repository.OrderStatusHistoryRepository;
+import com.ikal.ops.order.service.OfferRedemptionLifecycleService;
 import com.ikal.ops.security.CurrentUser;
 import java.time.Clock;
 import java.time.Instant;
@@ -25,23 +26,41 @@ public class DefaultCustomerOrderCancellationRequestService
     private final OrderRepository orderRepository;
     private final OrderStatusHistoryRepository historyRepository;
     private final AuditService auditService;
+    private final OfferRedemptionLifecycleService offerRedemptions;
     private final Clock clock;
 
     @org.springframework.beans.factory.annotation.Autowired
     public DefaultCustomerOrderCancellationRequestService(CustomerRepository customerRepository,
             OrderRepository orderRepository, OrderStatusHistoryRepository historyRepository,
+            AuditService auditService, OfferRedemptionLifecycleService offerRedemptions) {
+        this(customerRepository, orderRepository, historyRepository, auditService,
+                offerRedemptions, Clock.systemUTC());
+    }
+
+    public DefaultCustomerOrderCancellationRequestService(CustomerRepository customerRepository,
+            OrderRepository orderRepository, OrderStatusHistoryRepository historyRepository,
             AuditService auditService) {
-        this(customerRepository, orderRepository, historyRepository, auditService, Clock.systemUTC());
+        this(customerRepository, orderRepository, historyRepository, auditService,
+                OfferRedemptionLifecycleService.NONE, Clock.systemUTC());
     }
 
     DefaultCustomerOrderCancellationRequestService(CustomerRepository customerRepository,
             OrderRepository orderRepository, OrderStatusHistoryRepository historyRepository,
             AuditService auditService, Clock clock) {
+        this(customerRepository, orderRepository, historyRepository, auditService,
+                OfferRedemptionLifecycleService.NONE, clock);
+    }
+
+    DefaultCustomerOrderCancellationRequestService(CustomerRepository customerRepository,
+            OrderRepository orderRepository, OrderStatusHistoryRepository historyRepository,
+            AuditService auditService, OfferRedemptionLifecycleService offerRedemptions,
+            Clock clock) {
         this.customerRepository = Objects.requireNonNull(
                 customerRepository, "customerRepository is required");
         this.orderRepository = Objects.requireNonNull(orderRepository, "orderRepository is required");
         this.historyRepository = Objects.requireNonNull(historyRepository, "historyRepository is required");
         this.auditService = Objects.requireNonNull(auditService, "auditService is required");
+        this.offerRedemptions = Objects.requireNonNull(offerRedemptions, "offerRedemptions is required");
         this.clock = Objects.requireNonNull(clock, "clock is required");
     }
 
@@ -62,6 +81,7 @@ public class DefaultCustomerOrderCancellationRequestService
         order.cancel();
         order.markUpdated(user.userId());
         orderRepository.save(order);
+        offerRedemptions.reverseForOrder(orderId);
         Instant changedAt = clock.instant();
         historyRepository.save(new OrderStatusHistory(orderId, previous, OrderStatus.CANCELLED,
                 user.userId(), "CUSTOMER_REQUEST", changedAt));

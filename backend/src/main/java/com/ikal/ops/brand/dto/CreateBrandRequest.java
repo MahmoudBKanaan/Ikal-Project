@@ -24,7 +24,6 @@ public record CreateBrandRequest(
         BrandPositioning positioning,
         @NoControlCharacters @CodePointLength(max = 2000) String descriptionEn,
         @NoControlCharacters @CodePointLength(max = 2000) String descriptionAr,
-        /** Optional; null is valid — brand can exist without legal entity data. */
         UUID legalEntityId
 ) {
 

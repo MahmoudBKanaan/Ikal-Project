@@ -15,9 +15,12 @@ class EmployeeListSecurityTest {
     void employeeListRequiresReadPermissionAtHttpAndMethodBoundaries() throws Exception {
         String security = Files.readString(Path.of("src", "main", "java", "com", "ikal", "ops",
                 "security", "SecurityConfig.java"));
-        var method = EmployeeManagementController.class.getDeclaredMethod("search",
+        var method = EmployeeManagementController.class.getDeclaredMethod("searchEmployees",
                 com.ikal.ops.security.CurrentUser.class, java.util.UUID.class,
-                java.util.UUID.class, com.ikal.ops.hr.domain.EmployeeStatus.class, String.class);
+                java.util.UUID.class, java.util.UUID.class, java.util.UUID.class,
+                com.ikal.ops.hr.domain.EmployeeStatus.class,
+                com.ikal.ops.hr.dto.EmployeeDocumentExpiryIndicator.class,
+                String.class, Integer.class, Integer.class);
 
         assertThat(security)
                 .contains("HttpMethod.GET, \"/api/v1/hr/employees\"")

@@ -16,14 +16,26 @@ public record AuditEventResponse(
         String ipAddress,
         String userAgent,
         UUID requestId,
+        String correlationId,
         String detailsJson,
         @JsonFormat(shape = JsonFormat.Shape.STRING) Instant createdAt
 ) {
+    public AuditEventResponse(
+            UUID id, UUID ikalCompanyId, UUID legalEntityId, UUID brandId,
+            UUID actorUserId, String action, String resourceType, UUID resourceId,
+            String ipAddress, String userAgent, UUID requestId, String detailsJson,
+            Instant createdAt) {
+        this(id, ikalCompanyId, legalEntityId, brandId, actorUserId, action, resourceType,
+                resourceId, ipAddress, userAgent, requestId,
+                requestId == null ? null : requestId.toString(), detailsJson, createdAt);
+    }
+
     public AuditEventResponse(
             UUID id, UUID ikalCompanyId, UUID legalEntityId, UUID actorUserId, String action,
             String resourceType, UUID resourceId, String ipAddress, String userAgent,
             UUID requestId, String detailsJson, Instant createdAt) {
         this(id, ikalCompanyId, legalEntityId, null, actorUserId, action, resourceType,
-                resourceId, ipAddress, userAgent, requestId, detailsJson, createdAt);
+                resourceId, ipAddress, userAgent, requestId,
+                requestId == null ? null : requestId.toString(), detailsJson, createdAt);
     }
 }

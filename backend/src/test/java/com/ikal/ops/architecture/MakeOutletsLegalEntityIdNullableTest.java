@@ -154,6 +154,7 @@ class MakeOutletsLegalEntityIdNullableTest {
                         null,
                         null,
                         null,
+                        null,
                         null)))
                 .isEmpty();
     }

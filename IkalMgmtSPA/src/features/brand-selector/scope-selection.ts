@@ -1,4 +1,7 @@
-import type { CurrentScope } from "@shared/scope/current-scope";
+import {
+  namedScopeSelection,
+  type CurrentScope,
+} from "@shared/scope/current-scope";
 import type { BrandOptionViewModel } from "./model";
 
 const BRAND_PREFERENCE_KEY = "ikal-ifm.preference.brand-id";
@@ -30,15 +33,16 @@ export async function selectAuthorizedBrand({
   }
   await changeScope({
     company: currentScope.company,
-    legalEntity:
-      currentScope.legalEntity?.id === brand.legalEntityId
-        ? currentScope.legalEntity
-        : null,
-    brand: { id: brand.id, label: brand.name.en },
+    legalEntity: namedScopeSelection(
+      brand.legalEntityId,
+      brand.legalEntityName,
+    ),
+    brand: namedScopeSelection(brand.id, brand.name),
     outlet: null,
     kitchen: null,
     department: null,
     salesChannel: null,
+    self: null,
   });
   writeBrandPreference(brand.id, storage);
 }
