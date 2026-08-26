@@ -8,6 +8,8 @@ import com.ikal.ops.delivery.dto.AssignCourierRequest;
 import com.ikal.ops.delivery.dto.CourierCreateRequest;
 import com.ikal.ops.delivery.dto.CourierResponse;
 import com.ikal.ops.delivery.dto.CourierUpdateRequest;
+import com.ikal.ops.delivery.dto.CarrierAssignmentPolicyRequest;
+import com.ikal.ops.delivery.dto.CarrierAssignmentPolicyResponse;
 import com.ikal.ops.delivery.dto.DeliveryDetail;
 import com.ikal.ops.delivery.dto.DeliveryFailureRequest;
 import com.ikal.ops.delivery.dto.DeliveryLocationRequest;
@@ -23,9 +25,11 @@ import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -84,6 +88,54 @@ public class DeliveryManagementController {
     public ApiResponse<CourierResponse> updateDeliveryCourier(CurrentUser user, @PathVariable UUID id,
             @RequestHeader("Idempotency-Key") String key, @Valid @RequestBody CourierUpdateRequest request) {
         return ApiResponse.success(service.updateCourier(id, request, key, user));
+    }
+    @GetMapping("/delivery/carriers")
+    @Operation(operationId = "searchDeliveryCarriers")
+    @PreAuthorize("hasAnyAuthority('delivery.read','delivery.manage')")
+    public ApiResponse<List<CourierResponse>> searchDeliveryCarriers(CurrentUser user,
+            @RequestParam(required = false) UUID outletId,
+            @RequestParam(required = false) CourierAvailability availability) {
+        return ApiResponse.success(service.searchCouriers(outletId, availability, user));
+    }
+    @PostMapping("/delivery/carriers")
+    @ResponseStatus(HttpStatus.CREATED)
+    @Operation(operationId = "createDeliveryCarrier")
+    @PreAuthorize("hasAuthority('delivery.manage')")
+    public ApiResponse<CourierResponse> createDeliveryCarrier(CurrentUser user,
+            @RequestHeader("Idempotency-Key") String key,
+            @Valid @RequestBody CourierCreateRequest request) {
+        return ApiResponse.success(service.createCourier(request, key, user));
+    }
+    @PatchMapping("/delivery/carriers/{id}")
+    @Operation(operationId = "updateDeliveryCarrier")
+    @PreAuthorize("hasAuthority('delivery.manage')")
+    public ApiResponse<CourierResponse> updateDeliveryCarrier(CurrentUser user,
+            @PathVariable UUID id, @RequestHeader("Idempotency-Key") String key,
+            @Valid @RequestBody CourierUpdateRequest request) {
+        return ApiResponse.success(service.updateCourier(id, request, key, user));
+    }
+    @DeleteMapping("/delivery/carriers/{id}")
+    @Operation(operationId = "deleteDeliveryCarrier")
+    @PreAuthorize("hasAuthority('delivery.manage')")
+    public ApiResponse<CourierResponse> deleteDeliveryCarrier(CurrentUser user,
+            @PathVariable UUID id, @RequestParam long version,
+            @RequestHeader("Idempotency-Key") String key) {
+        return ApiResponse.success(service.deleteCourier(id, version, key, user));
+    }
+    @GetMapping("/delivery/carrier-assignment-policy")
+    @Operation(operationId = "getCarrierAssignmentPolicy")
+    @PreAuthorize("hasAnyAuthority('delivery.read','delivery.manage')")
+    public ApiResponse<CarrierAssignmentPolicyResponse> getCarrierAssignmentPolicy(
+            CurrentUser user, @RequestParam UUID outletId) {
+        return ApiResponse.success(service.getCarrierAssignmentPolicy(outletId, user));
+    }
+    @PutMapping("/delivery/carrier-assignment-policy")
+    @Operation(operationId = "updateCarrierAssignmentPolicy")
+    @PreAuthorize("hasAuthority('delivery.manage')")
+    public ApiResponse<CarrierAssignmentPolicyResponse> updateCarrierAssignmentPolicy(
+            CurrentUser user, @RequestHeader("Idempotency-Key") String key,
+            @Valid @RequestBody CarrierAssignmentPolicyRequest request) {
+        return ApiResponse.success(service.updateCarrierAssignmentPolicy(request, key, user));
     }
     @GetMapping("/deliveries")
     @Operation(operationId = "searchDeliveries")

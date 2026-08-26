@@ -7,6 +7,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.ikal.ops.audit.AuditService;
+import com.ikal.ops.delivery.service.CarrierAssignmentService;
 import com.ikal.ops.common.domain.BaseEntity;
 import com.ikal.ops.common.exception.NotFoundOrAccessDeniedException;
 import com.ikal.ops.order.domain.Order;
@@ -45,6 +46,7 @@ class DefaultOrderReadyServiceTest {
     @Mock private PermissionService permissions;
     @Mock private OrderKitchenStatusTransitionHook kitchenStatusTransitionHook;
     @Mock private AuditService audits;
+    @Mock private CarrierAssignmentService carrierAssignments;
 
     @Test
     void marksPreparingOrderReadyAndRecordsEvidence() throws Exception {
@@ -79,7 +81,7 @@ class DefaultOrderReadyServiceTest {
     }
 
     @Test
-    void manualCompletionMovesDeliveryDirectlyOutForDelivery() throws Exception {
+    void readyDeliveryIsAutomaticallyAssignedButRemainsReadyUntilCarrierDispatch() throws Exception {
         UUID company = UUID.randomUUID();
         UUID brand = UUID.randomUUID();
         UUID kitchen = UUID.randomUUID();
@@ -93,14 +95,15 @@ class DefaultOrderReadyServiceTest {
 
         OrderTransitionResult result = service().markReady(orderId, user);
 
-        assertThat(result.status()).isEqualTo(OrderStatus.OUT_FOR_DELIVERY);
-        assertThat(order.getStatus()).isEqualTo(OrderStatus.OUT_FOR_DELIVERY);
+        assertThat(result.status()).isEqualTo(OrderStatus.READY);
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.READY);
         ArgumentCaptor<OrderStatusHistory> historiesCaptor =
                 ArgumentCaptor.forClass(OrderStatusHistory.class);
-        verify(histories, org.mockito.Mockito.times(2)).save(historiesCaptor.capture());
+        verify(histories).save(historiesCaptor.capture());
         assertThat(historiesCaptor.getAllValues())
                 .extracting(OrderStatusHistory::getToStatus)
-                .containsExactly(OrderStatus.READY, OrderStatus.OUT_FOR_DELIVERY);
+                .containsExactly(OrderStatus.READY);
+        verify(carrierAssignments).autoAssign(order, actor);
     }
 
     @Test
@@ -166,7 +169,7 @@ class DefaultOrderReadyServiceTest {
 
     private DefaultOrderReadyService service() {
         return new DefaultOrderReadyService(orders, histories, permissions,
-                kitchenStatusTransitionHook, audits,
+                kitchenStatusTransitionHook, carrierAssignments, audits,
                 Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
