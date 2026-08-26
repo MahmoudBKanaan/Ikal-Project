@@ -33,7 +33,9 @@ public class DeliveryProvisioningService {
     @Transactional
     public void provision(Order order, UUID actorUserId) {
         Objects.requireNonNull(order, "order is required");
-        if (order.getOrderType() != OrderType.DELIVERY || deliveries.existsByOrderId(order.getId())) return;
+        if ((order.getOrderType() != OrderType.DELIVERY
+                && order.getOrderType() != OrderType.PLATFORM_DELIVERY)
+                || deliveries.existsByOrderId(order.getId())) return;
         List<DeliveryZone> activeZones = zones
                 .findAllByIkalCompanyIdAndOutletIdAndDeletedAtIsNullOrderByNameEnAsc(
                         order.getIkalCompanyId(), order.getOutletId())

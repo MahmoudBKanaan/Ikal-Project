@@ -39,11 +39,14 @@ class DeliveryStateMachineTest {
     @Test
     void courierCannotBeAssignedUnlessActiveAndAvailable() {
         Courier courier = new Courier(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), null,
-                "COURIER-1", "Synthetic Courier");
-        courier.assign();
+                "COURIER-1", "Synthetic Courier", "+966500000001",
+                CarrierVehicleType.MOTORCYCLE, "TEST-001", null, true, 10, 1);
+        courier.recordAssignment(1, Instant.now());
         assertThat(courier.getAvailability()).isEqualTo(CourierAvailability.ASSIGNED);
-        assertThatThrownBy(courier::assign).isInstanceOf(IllegalStateException.class);
-        courier.release();
+        assertThat(courier.canAcceptAutomaticAssignment(1)).isFalse();
+        assertThatThrownBy(() -> courier.recordAssignment(2, Instant.now()))
+                .isInstanceOf(IllegalStateException.class);
+        courier.release(0);
         assertThat(courier.getAvailability()).isEqualTo(CourierAvailability.AVAILABLE);
     }
 }

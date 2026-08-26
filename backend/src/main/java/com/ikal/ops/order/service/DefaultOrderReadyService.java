@@ -1,6 +1,7 @@
 package com.ikal.ops.order.service;
 
 import com.ikal.ops.audit.AuditService;
+import com.ikal.ops.delivery.service.CarrierAssignmentService;
 import com.ikal.ops.common.exception.NotFoundOrAccessDeniedException;
 import com.ikal.ops.order.domain.Order;
 import com.ikal.ops.order.domain.OrderStatus;
@@ -27,26 +28,29 @@ public class DefaultOrderReadyService implements OrderReadyService {
     private final PermissionService permissionService;
     private final AuditService auditService;
     private final OrderKitchenStatusTransitionHook kitchenStatusTransitionHook;
+    private final CarrierAssignmentService carrierAssignmentService;
     private final Clock clock;
 
     @org.springframework.beans.factory.annotation.Autowired
     public DefaultOrderReadyService(OrderRepository orderRepository,
             OrderStatusHistoryRepository historyRepository, PermissionService permissionService,
             OrderKitchenStatusTransitionHook kitchenStatusTransitionHook,
-            AuditService auditService) {
+            CarrierAssignmentService carrierAssignmentService, AuditService auditService) {
         this(orderRepository, historyRepository, permissionService, kitchenStatusTransitionHook,
-                auditService, Clock.systemUTC());
+                carrierAssignmentService, auditService, Clock.systemUTC());
     }
 
     DefaultOrderReadyService(OrderRepository orderRepository,
             OrderStatusHistoryRepository historyRepository, PermissionService permissionService,
             OrderKitchenStatusTransitionHook kitchenStatusTransitionHook,
-            AuditService auditService, Clock clock) {
+            CarrierAssignmentService carrierAssignmentService, AuditService auditService, Clock clock) {
         this.orderRepository = Objects.requireNonNull(orderRepository, "orderRepository is required");
         this.historyRepository = Objects.requireNonNull(historyRepository, "historyRepository is required");
         this.permissionService = Objects.requireNonNull(permissionService, "permissionService is required");
         this.kitchenStatusTransitionHook = Objects.requireNonNull(
                 kitchenStatusTransitionHook, "kitchenStatusTransitionHook is required");
+        this.carrierAssignmentService = Objects.requireNonNull(
+                carrierAssignmentService, "carrierAssignmentService is required");
         this.auditService = Objects.requireNonNull(auditService, "auditService is required");
         this.clock = Objects.requireNonNull(clock, "clock is required");
     }
@@ -71,16 +75,12 @@ public class DefaultOrderReadyService implements OrderReadyService {
         OrderStatus previous = order.getStatus();
         order.markReady();
         recordTransition(order, user, previous, OrderStatus.READY, changedAt);
-        OrderStatus finalStatus = OrderStatus.READY;
-        if (supportsDelivery(order.getOrderType())) {
-            order.markOutForDelivery();
-            recordTransition(order, user, OrderStatus.READY,
-                    OrderStatus.OUT_FOR_DELIVERY, changedAt);
-            finalStatus = OrderStatus.OUT_FOR_DELIVERY;
-        }
         order.markUpdated(user.userId());
         orderRepository.save(order);
-        return new OrderTransitionResult(orderId, finalStatus, changedAt);
+        if (supportsDelivery(order.getOrderType())) {
+            carrierAssignmentService.autoAssign(order, user.userId());
+        }
+        return new OrderTransitionResult(orderId, OrderStatus.READY, changedAt);
     }
 
     private void recordTransition(Order order, CurrentUser user, OrderStatus from,
