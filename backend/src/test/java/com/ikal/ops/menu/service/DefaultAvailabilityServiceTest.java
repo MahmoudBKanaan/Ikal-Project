@@ -17,6 +17,9 @@ import com.ikal.ops.menu.dto.SetBranchAvailabilityCommand;
 import com.ikal.ops.menu.mapper.BranchAvailabilityMapper;
 import com.ikal.ops.menu.repository.BranchAvailabilityRepository;
 import com.ikal.ops.menu.repository.MenuItemRepository;
+import com.ikal.ops.kitchen.domain.Kitchen;
+import com.ikal.ops.kitchen.domain.KitchenType;
+import com.ikal.ops.kitchen.repository.KitchenRepository;
 import com.ikal.ops.outlet.domain.Outlet;
 import com.ikal.ops.outlet.domain.OutletType;
 import com.ikal.ops.outlet.repository.OutletRepository;
@@ -42,6 +45,7 @@ class DefaultAvailabilityServiceTest {
     @Mock private BranchAvailabilityRepository availabilityRepository;
     @Mock private MenuItemRepository itemRepository;
     @Mock private OutletRepository outletRepository;
+    @Mock private KitchenRepository kitchenRepository;
     @Mock private PermissionService permissionService;
     @Mock private AuditService auditService;
     @Mock private BranchAvailabilityMapper mapper;
@@ -51,6 +55,7 @@ class DefaultAvailabilityServiceTest {
     private UUID brandId;
     private MenuItem item;
     private Outlet outlet;
+    private Kitchen kitchen;
     private CurrentUser user;
 
     @BeforeEach
@@ -65,12 +70,16 @@ class DefaultAvailabilityServiceTest {
                 companyId, brandId, "Abha Branch", "\u0641\u0631\u0639 \u0623\u0628\u0647\u0627", OutletType.PHYSICAL_BRANCH);
         setId(item, UUID.randomUUID());
         setId(outlet, UUID.randomUUID());
+        kitchen = new Kitchen(
+                companyId, outlet.getId(), "Main Kitchen", "المطبخ الرئيسي",
+                "GENERAL", KitchenType.BRAND_KITCHEN);
+        setId(kitchen, UUID.randomUUID());
         user = new CurrentUser(
                 UUID.randomUUID(), companyId, "availability-manager",
-                Set.of("menu.read", "menu.manage"),
+                Set.of("menu.read", "menu.availability.manage"),
                 Set.of(new ResolvedScope(ScopeType.BRAND, brandId)));
         service = new DefaultAvailabilityService(
-                availabilityRepository, itemRepository, outletRepository,
+                availabilityRepository, itemRepository, outletRepository, kitchenRepository,
                 permissionService, auditService, mapper);
     }
 
@@ -83,7 +92,7 @@ class DefaultAvailabilityServiceTest {
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
         service.setAvailability(new SetBranchAvailabilityCommand(
-                item.getId(), outlet.getId(), false,
+                item.getId(), outlet.getId(), null, false,
                 "Sold out", "\u0646\u0641\u062f \u0627\u0644\u0645\u062e\u0632\u0648\u0646"), user);
 
         ArgumentCaptor<BranchAvailability> captor =
@@ -93,7 +102,7 @@ class DefaultAvailabilityServiceTest {
         assertThat(captor.getValue().getUnavailableReasonEn()).isEqualTo("Sold out");
         assertThat(captor.getValue().getUnavailableReasonAr())
                 .isEqualTo("\u0646\u0641\u062f \u0627\u0644\u0645\u062e\u0632\u0648\u0646");
-        verify(permissionService).require(user, "menu.manage", RequiredScope.brand(brandId));
+        verify(permissionService).require(user, "menu.availability.manage", RequiredScope.brand(brandId));
         verify(auditService).recordMenuAvailabilityChanged(
                 companyId, brandId, user.userId(), captor.getValue().getId(),
                 item.getId(), outlet.getId(), null, false, false);
@@ -107,7 +116,7 @@ class DefaultAvailabilityServiceTest {
                 item.getId(), outlet.getId())).thenReturn(Optional.of(existing));
 
         service.setAvailability(new SetBranchAvailabilityCommand(
-                item.getId(), outlet.getId(), false,
+                item.getId(), outlet.getId(), null, false,
                 " Sold out ", " \u0646\u0641\u062f \u0627\u0644\u0645\u062e\u0632\u0648\u0646 "), user);
 
         verify(availabilityRepository, never()).save(any());
@@ -124,7 +133,7 @@ class DefaultAvailabilityServiceTest {
         when(availabilityRepository.save(existing)).thenReturn(existing);
 
         service.setAvailability(new SetBranchAvailabilityCommand(
-                item.getId(), outlet.getId(), false,
+                item.getId(), outlet.getId(), null, false,
                 "Temporarily unavailable", "\u063a\u064a\u0631 \u0645\u062a\u0627\u062d \u0645\u0624\u0642\u062a\u0627"), user);
 
         verify(auditService).recordMenuAvailabilityChanged(
@@ -136,12 +145,14 @@ class DefaultAvailabilityServiceTest {
     void marksExistingOverrideAvailableAndClearsReasons() throws Exception {
         BranchAvailability existing = availability(false);
         stubOwnership();
+        when(kitchenRepository.findAccessibleById(kitchen.getId()))
+                .thenReturn(Optional.of(kitchen));
         when(availabilityRepository.findAccessibleByMenuItemIdAndOutletId(
                 item.getId(), outlet.getId())).thenReturn(Optional.of(existing));
         when(availabilityRepository.save(existing)).thenReturn(existing);
 
         service.setAvailability(new SetBranchAvailabilityCommand(
-                item.getId(), outlet.getId(), true, null, null), user);
+                item.getId(), outlet.getId(), kitchen.getId(), true, null, null), user);
 
         assertThat(existing.isAvailable()).isTrue();
         assertThat(existing.getUnavailableReasonEn()).isNull();
@@ -163,7 +174,7 @@ class DefaultAvailabilityServiceTest {
 
         assertThatThrownBy(() -> service.setAvailability(
                         new SetBranchAvailabilityCommand(
-                                item.getId(), outlet.getId(), false,
+                                item.getId(), outlet.getId(), null, false,
                                 "Sold out", "\u0646\u0641\u062f \u0627\u0644\u0645\u062e\u0632\u0648\u0646"),
                         user))
                 .isInstanceOf(IllegalStateException.class)
@@ -187,7 +198,7 @@ class DefaultAvailabilityServiceTest {
     void listsOutletAvailabilityWithBrandReadScope() throws Exception {
         BranchAvailability unavailable = availability(false);
         BranchAvailabilityResponse response = new BranchAvailabilityResponse(
-                unavailable.getId(), item.getId(), outlet.getId(), false,
+                unavailable.getId(), item.getId(), outlet.getId(), null, false,
                 unavailable.getUnavailableReasonEn(), unavailable.getUnavailableReasonAr(), null);
         when(outletRepository.findAccessibleById(outlet.getId())).thenReturn(Optional.of(outlet));
         when(availabilityRepository.findAccessibleByOutletId(outlet.getId(), false))
@@ -209,7 +220,7 @@ class DefaultAvailabilityServiceTest {
                 .thenReturn(Optional.of(otherOutlet));
 
         assertThatThrownBy(() -> service.setAvailability(new SetBranchAvailabilityCommand(
-                        item.getId(), otherOutlet.getId(), true, null, null), user))
+                        item.getId(), otherOutlet.getId(), kitchen.getId(), true, null, null), user))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("Branch availability target not found");
 
@@ -224,7 +235,7 @@ class DefaultAvailabilityServiceTest {
 
     private BranchAvailability availability(boolean available) throws Exception {
         BranchAvailability availability = new BranchAvailability(
-                item.getId(), outlet.getId(), available,
+                item.getId(), outlet.getId(), available ? kitchen.getId() : null, available,
                 available ? null : "Sold out",
                 available ? null : "\u0646\u0641\u062f \u0627\u0644\u0645\u062e\u0632\u0648\u0646");
         setId(availability, UUID.randomUUID());

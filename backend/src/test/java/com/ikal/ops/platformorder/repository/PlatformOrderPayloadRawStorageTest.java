@@ -36,7 +36,7 @@ class PlatformOrderPayloadRawStorageTest {
         String source = Files.readString(REPOSITORY, StandardCharsets.UTF_8);
 
         assertThat(source)
-                .contains("external_order_id, raw_payload_json, payload_hash, status")
+                .contains("raw_payload_json,payload_hash,status")
                 .contains("CAST(? AS jsonb)");
         String selectSource = source.substring(
                 source.indexOf("@Override public PlatformOrderPayload findByExternalKey"),

@@ -14,20 +14,27 @@ Customer complaints, assignment, reply, and closure workflows.
 |-------|--------|
 | **Java package** | `com.ikal.ops.complaint` |
 | **Source tree** | `src/main/java/com/ikal/ops/complaint/` |
-| **MVP status** | Active MVP — package shell reserved (MVP 3–4) |
+| **MVP status** | Active MVP — implemented customer and management workflows |
 | **SKB authority** | SKB §6.4, §22.6, §32.4–§32.5 |
 
 ## Owns
 
-Complaint and related workflow types (when implemented)
+Complaint creation, customer ownership, assignment, replies, lifecycle actions, and
+private scanned complaint attachments.
 
 ## API surface
 
-Customer and management complaint APIs when implemented
+- Customer complaint creation/list APIs under `/api/v1/customer/complaints`.
+- Customer attachment upload-request, completion, and complaint-link operations.
+- Scoped IFM search/detail/lifecycle APIs under `/api/v1/complaints`.
+- Scoped, audited attachment download grants under
+  `/api/v1/complaints/{complaintId}/attachments/{attachmentId}/download-url`.
 
 ## Database
 
-To be added via Flyway when domain is implemented
+Flyway migrations own `complaints`, `complaint_replies`, and
+`complaint_attachments`. Attachment files remain private File-module assets and are
+linked only after the upload, metadata validation, and malware scan complete.
 
 ## Access policy
 
@@ -54,7 +61,7 @@ Optional when needed: `policy/`, `validation/`, `command/`, `query/`, `integrati
 
 ## Tests
 
-Architecture layout tests until domain lands
+Domain, service, controller, repository, access, attachment, and IFM contract tests.
 
 ## Related documentation
 

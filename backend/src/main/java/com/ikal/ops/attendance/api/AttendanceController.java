@@ -1,0 +1,22 @@
+package com.ikal.ops.attendance.api;
+import static com.ikal.ops.attendance.dto.AttendanceDtos.*;
+import com.ikal.ops.attendance.service.AttendanceService;import com.ikal.ops.common.api.ApiResponse;import com.ikal.ops.security.CurrentUser;import jakarta.validation.Valid;import java.util.*;import org.springframework.http.*;import org.springframework.security.access.prepost.PreAuthorize;import org.springframework.web.bind.annotation.*;
+@RestController @RequestMapping("/api/v1") @PreAuthorize("hasAuthority('hr.attendance.manage')")
+public class AttendanceController {
+ private final AttendanceService service;public AttendanceController(AttendanceService service){this.service=service;}
+ @GetMapping("/attendance/employees") public ApiResponse<List<AttendanceEmployeeResponse>> searchAttendanceEmployees(CurrentUser user){return ApiResponse.success(service.employees(user));}
+ @GetMapping("/attendance/shifts") public ApiResponse<List<ShiftResponse>> searchAttendanceShifts(CurrentUser user){return ApiResponse.success(service.shifts(user));}
+ @GetMapping("/attendance/shifts/{id}") public ApiResponse<ShiftResponse> getAttendanceShift(@PathVariable UUID id,CurrentUser user){return ApiResponse.success(service.shift(id,user));}
+ @PostMapping("/attendance/shifts") @ResponseStatus(HttpStatus.CREATED) public ApiResponse<ShiftResponse> createAttendanceShift(@Valid @RequestBody ShiftRequest request,@RequestHeader("Idempotency-Key")String key,CurrentUser user){return ApiResponse.success(service.createShift(request,key,user));}
+ @PatchMapping("/attendance/shifts/{id}") public ApiResponse<ShiftResponse> updateAttendanceShift(@PathVariable UUID id,@Valid @RequestBody ShiftRequest request,@RequestHeader("Idempotency-Key")String key,CurrentUser user){return ApiResponse.success(service.updateShift(id,request,key,user));}
+ @GetMapping("/attendance/records") public ApiResponse<List<AttendanceRecordResponse>> searchAttendanceRecords(CurrentUser user){return ApiResponse.success(service.records(user));}
+ @GetMapping("/attendance/records/{id}") public ApiResponse<AttendanceRecordResponse> getAttendanceRecord(@PathVariable UUID id,CurrentUser user){return ApiResponse.success(service.record(id,user));}
+ @PostMapping("/attendance/records/check-in") @ResponseStatus(HttpStatus.CREATED) public ApiResponse<AttendanceRecordResponse> checkInAttendance(@Valid @RequestBody CheckInRequest request,@RequestHeader("Idempotency-Key")String key,CurrentUser user){return ApiResponse.success(service.checkIn(request,key,user));}
+ @PostMapping("/attendance/records/{id}/check-out") public ApiResponse<AttendanceRecordResponse> checkOutAttendance(@PathVariable UUID id,@Valid @RequestBody CheckOutRequest request,@RequestHeader("Idempotency-Key")String key,CurrentUser user){return ApiResponse.success(service.checkOut(id,request,key,user));}
+ @GetMapping("/attendance/corrections") public ApiResponse<List<CorrectionResponse>> searchAttendanceCorrections(CurrentUser user){return ApiResponse.success(service.corrections(user));}
+ @GetMapping("/attendance/corrections/{id}") public ApiResponse<CorrectionResponse> getAttendanceCorrection(@PathVariable UUID id,CurrentUser user){return ApiResponse.success(service.correction(id,user));}
+ @PostMapping("/attendance/corrections") @ResponseStatus(HttpStatus.CREATED) public ApiResponse<CorrectionResponse> requestAttendanceCorrection(@Valid @RequestBody CorrectionRequest request,@RequestHeader("Idempotency-Key")String key,CurrentUser user){return ApiResponse.success(service.requestCorrection(request,key,user));}
+ @PostMapping("/attendance/corrections/{id}/approve") public ApiResponse<CorrectionResponse> approveAttendanceCorrection(@PathVariable UUID id,@Valid @RequestBody DecisionRequest request,@RequestHeader("Idempotency-Key")String key,CurrentUser user){return ApiResponse.success(service.approveCorrection(id,request,key,user));}
+ @PostMapping("/attendance/corrections/{id}/reject") public ApiResponse<CorrectionResponse> rejectAttendanceCorrection(@PathVariable UUID id,@Valid @RequestBody DecisionRequest request,@RequestHeader("Idempotency-Key")String key,CurrentUser user){return ApiResponse.success(service.rejectCorrection(id,request,key,user));}
+ @GetMapping("/hr/employees/{employeeId}/attendance") public ApiResponse<List<AttendanceRecordResponse>> getEmployeeAttendance(@PathVariable UUID employeeId,CurrentUser user){return ApiResponse.success(service.employeeRecords(employeeId,user));}
+}

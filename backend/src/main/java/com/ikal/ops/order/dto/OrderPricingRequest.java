@@ -14,7 +14,8 @@ public record OrderPricingRequest(
         LocalDate effectiveDate,
         List<ServerValidatedDiscount> discounts,
         ServerResolvedDeliveryFee deliveryFee,
-        ServerResolvedTaxRule taxRule) {
+        ServerResolvedTaxRule taxRule,
+        String requestedOfferCode) {
     public OrderPricingRequest {
         Objects.requireNonNull(ikalCompanyId, "ikalCompanyId is required");
         Objects.requireNonNull(command, "command is required");
@@ -25,5 +26,17 @@ public record OrderPricingRequest(
             throw new IllegalArgumentException("discounts contain null values");
         }
         Objects.requireNonNull(taxRule, "taxRule is required");
+        if (requestedOfferCode != null) {
+            requestedOfferCode = requestedOfferCode.trim();
+            if (requestedOfferCode.isEmpty() || requestedOfferCode.length() > 80) {
+                throw new IllegalArgumentException("requestedOfferCode is invalid");
+            }
+        }
+    }
+
+    public OrderPricingRequest(UUID ikalCompanyId, CreateOrderCommand command, CurrentUser user,
+            LocalDate effectiveDate, List<ServerValidatedDiscount> discounts,
+            ServerResolvedDeliveryFee deliveryFee, ServerResolvedTaxRule taxRule) {
+        this(ikalCompanyId, command, user, effectiveDate, discounts, deliveryFee, taxRule, null);
     }
 }

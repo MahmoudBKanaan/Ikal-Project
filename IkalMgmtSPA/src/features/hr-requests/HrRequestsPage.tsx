@@ -1,269 +1,31 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import type { CurrentScope } from "@shared/scope/current-scope";
 import { formatRiyadhInstant } from "@shared/api/adapters/date-time";
 import { PageMeta } from "@shared/ui/PageMeta";
-import {
-  hrRequestAccess,
-  maskedHrRequestListTitle,
-  type HrRequestViewModel,
-  type HrRequestsState,
-} from "./model";
+import { hrRequestAccess, maskedHrRequestListTitle, type HrRequestDetailViewModel, type HrRequestViewModel } from "./model";
 
-export function HrRequestsPage({
-  locale,
-  scope,
-  permissions = new Set(),
-  state = { kind: "disabled" },
-  onApprove,
-  onReject,
-}: {
-  readonly locale: "ar" | "en";
-  readonly scope: CurrentScope;
-  readonly permissions?: ReadonlySet<string>;
-  readonly state?: HrRequestsState;
-  readonly onApprove?: (requestId: string) => void;
-  readonly onReject?: (requestId: string) => void;
-}) {
-  const ar = locale === "ar";
-  void scope;
-  const access = hrRequestAccess(permissions);
-  const [pendingDecision, setPendingDecision] = useState<{
-    readonly action: "approve" | "reject";
-    readonly requestId: string;
-  } | null>(null);
-  const requestDecision = (action: "approve" | "reject", requestId: string) => {
-    setPendingDecision({ action, requestId });
-  };
-  const confirmDecision = () => {
-    if (pendingDecision?.action === "approve")
-      onApprove?.(pendingDecision.requestId);
-    if (pendingDecision?.action === "reject")
-      onReject?.(pendingDecision.requestId);
-    setPendingDecision(null);
-  };
-  return (
-    <section aria-labelledby="hr-requests-title" className="hr-requests-page">
-      <PageMeta
-        breadcrumbs={
-          ar
-            ? ["الرئيسية", "الموارد البشرية", "الطلبات"]
-            : ["Home", "HR", "Requests"]
-        }
-        title={ar ? "طلبات الموارد البشرية" : "HR Requests"}
-      />
-      <h1 id="hr-requests-title">
-        {ar ? "طلبات الموارد البشرية" : "HR Requests"}
-      </h1>
-      {state.kind === "success" ? (
-        <>
-          <div className="hr-requests-table-region">
-            <table>
-              <caption className="sr-only">
-                {ar ? "قائمة طلبات الموارد البشرية" : "HR request list"}
-              </caption>
-              <thead>
-                <tr>
-                  <th>{ar ? "المعرّف" : "ID"}</th>
-                  <th>{ar ? "النوع" : "Type"}</th>
-                  <th>{ar ? "العنوان" : "Title"}</th>
-                  <th>{ar ? "الحالة" : "Status"}</th>
-                  <th>{ar ? "تاريخ الإنشاء" : "Created"}</th>
-                  <th>{ar ? "الإجراءات" : "Actions"}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {state.requests.map((request) => (
-                  <RequestRow
-                    access={access}
-                    key={request.id}
-                    locale={locale}
-                    onDecision={requestDecision}
-                    request={request}
-                  />
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <div className="hr-requests-cards">
-            {state.requests.map((request) => (
-              <RequestCard
-                access={access}
-                key={request.id}
-                locale={locale}
-                onDecision={requestDecision}
-                request={request}
-              />
-            ))}
-          </div>
-        </>
-      ) : (
-        <div
-          aria-busy={state.kind === "loading" || state.kind === "submitting"}
-          aria-live="polite"
-          className="hr-requests-state"
-          role={isError(state.kind) ? "alert" : "status"}
-        >
-          <h2>{stateMessage(state.kind, ar)}</h2>
-        </div>
-      )}
-      {pendingDecision !== null ? (
-        <div
-          aria-labelledby="hr-request-confirm-title"
-          aria-modal="true"
-          className="hr-request-confirm"
-          role="dialog"
-        >
-          <h2 id="hr-request-confirm-title">
-            {pendingDecision.action === "approve"
-              ? ar
-                ? "تأكيد الموافقة"
-                : "Confirm approval"
-              : ar
-                ? "تأكيد الرفض"
-                : "Confirm rejection"}
-          </h2>
-          <p>
-            {ar
-              ? "سيتم إرسال هذا القرار إلى الخادم. لا يدعم العقد الحالي سببًا أو ردًا."
-              : "This decision will be sent to the server. The current contract does not support a reason or reply."}
-          </p>
-          <bdi>{pendingDecision.requestId}</bdi>
-          <div className="hr-request-actions">
-            <button onClick={confirmDecision} type="button">
-              {ar ? "تأكيد" : "Confirm"}
-            </button>
-            <button
-              onClick={() => {
-                setPendingDecision(null);
-              }}
-              type="button"
-            >
-              {ar ? "إلغاء" : "Cancel"}
-            </button>
-          </div>
-        </div>
-      ) : null}
-    </section>
-  );
-}
+interface Props { readonly locale:"ar"|"en"; readonly scope:CurrentScope; readonly permissions:ReadonlySet<string>; readonly view:"queue"|"detail";
+ readonly requests:readonly HrRequestViewModel[]; readonly detail:HrRequestDetailViewModel|null; readonly loading:boolean; readonly submitting:boolean; readonly error:string|null;
+ readonly onApprove:(id:string,reason:string)=>Promise<void>; readonly onReject:(id:string,reason:string)=>Promise<void>; readonly onMessage:(id:string,body:string)=>Promise<void>; }
 
-function RequestRow({
-  request,
-  locale,
-  access,
-  onDecision,
-}: RequestPresentationProps) {
-  return (
-    <tr>
-      <td>
-        <bdi>{request.id}</bdi>
-      </td>
-      <td>{request.type}</td>
-      <td>{maskedHrRequestListTitle(locale)}</td>
-      <td>{request.status}</td>
-      <td>{formatRiyadhInstant(request.createdAt, locale)}</td>
-      <td>
-        <RequestActions {...{ request, locale, access, onDecision }} />
-      </td>
-    </tr>
-  );
-}
+export function HrRequestsPage(props:Props){const ar=props.locale==="ar";void props.scope;return <main aria-busy={props.loading||props.submitting}>
+ <PageMeta breadcrumbs={ar?["الرئيسية","الموارد البشرية","الطلبات"]:["Home","HR","Requests"]} title={ar?"طلبات الموارد البشرية":"HR Requests"}/>
+ <h1>{props.view==="detail"?(ar?"تفاصيل طلب الموارد البشرية":"HR request detail"):(ar?"طلبات الموارد البشرية":"HR Requests")}</h1>
+ {props.error?<p role="alert">{props.error}</p>:null}{props.loading?<p role="status">{ar?"جارٍ التحميل":"Loading"}</p>:null}
+ {props.view==="queue"?<Queue {...props}/>:props.detail?<Detail {...props} detail={props.detail}/>:!props.loading?<p>{ar?"الطلب غير متاح":"Request unavailable"}</p>:null}
+ </main>}
 
-function RequestCard(props: RequestPresentationProps) {
-  const { request, locale } = props;
-  const ar = locale === "ar";
-  return (
-    <article>
-      <h2>{maskedHrRequestListTitle(locale)}</h2>
-      <dl>
-        <dt>{ar ? "المعرّف" : "ID"}</dt>
-        <dd>
-          <bdi>{request.id}</bdi>
-        </dd>
-        <dt>{ar ? "النوع" : "Type"}</dt>
-        <dd>{request.type}</dd>
-        <dt>{ar ? "الحالة" : "Status"}</dt>
-        <dd>{request.status}</dd>
-        <dt>{ar ? "تاريخ الإنشاء" : "Created"}</dt>
-        <dd>{formatRiyadhInstant(request.createdAt, locale)}</dd>
-      </dl>
-      <RequestActions {...props} />
-    </article>
-  );
-}
+function Queue(props:Props){const ar=props.locale==="ar";return props.requests.length===0?<p>{ar?"لا توجد طلبات":"No HR requests"}</p>:<table><caption className="sr-only">{ar?"قائمة الطلبات":"HR request list"}</caption><thead><tr><th>{ar?"النوع":"Type"}</th><th>{ar?"العنوان":"Title"}</th><th>{ar?"الحالة":"Status"}</th><th>{ar?"وقت التقديم":"Submitted"}</th></tr></thead><tbody>{props.requests.map(request=><tr key={request.id}><td>{request.type}</td><td><Link to={`/hr/requests/${request.id}`}>{maskedHrRequestListTitle(props.locale)}</Link></td><td>{request.status}</td><td>{formatRiyadhInstant(request.createdAt,props.locale)}</td></tr>)}</tbody></table>}
 
-interface RequestPresentationProps {
-  readonly request: HrRequestViewModel;
-  readonly locale: "ar" | "en";
-  readonly access: ReturnType<typeof hrRequestAccess>;
-  readonly onDecision: (
-    action: "approve" | "reject",
-    requestId: string,
-  ) => void;
-}
-
-function RequestActions({
-  request,
-  locale,
-  access,
-  onDecision,
-}: RequestPresentationProps) {
-  if (!access.mayManage || request.status !== "PENDING") return null;
-  const ar = locale === "ar";
-  return (
-    <div className="hr-request-actions">
-      <button
-        onClick={() => {
-          onDecision("approve", request.id);
-        }}
-        type="button"
-      >
-        {ar ? "موافقة" : "Approve"}
-      </button>
-      <button
-        onClick={() => {
-          onDecision("reject", request.id);
-        }}
-        type="button"
-      >
-        {ar ? "رفض" : "Reject"}
-      </button>
-    </div>
-  );
-}
-
-function stateMessage(
-  kind: Exclude<HrRequestsState["kind"], "success">,
-  ar: boolean,
-) {
-  const messages = {
-    loading: ["جارٍ تحميل الطلبات", "Loading requests"],
-    empty: ["لا توجد طلبات", "No HR requests"],
-    "filtered-empty": ["لا توجد نتائج مطابقة", "No matching requests"],
-    "permission-limited": ["الوصول غير متاح", "Access is unavailable"],
-    validation: ["تعذر التحقق من الطلب", "The request could not be validated"],
-    conflict: ["تغير الطلب على الخادم", "The request changed on the server"],
-    "stale-version": ["البيانات المعروضة قديمة", "The displayed data is stale"],
-    "rate-limited": ["طلبات كثيرة جدًا", "Too many requests"],
-    "integration-error": ["الخدمة غير متاحة", "The service is unavailable"],
-    offline: ["أنت غير متصل بالإنترنت", "You are offline"],
-    disabled: ["الوحدة غير مفعّلة", "The module is disabled"],
-    submitting: ["جارٍ إرسال الإجراء", "Submitting action"],
-    "not-found": ["الصفحة غير متاحة", "Page unavailable"],
-  } as const;
-  return messages[kind][ar ? 0 : 1];
-}
-
-function isError(kind: Exclude<HrRequestsState["kind"], "success">) {
-  return [
-    "validation",
-    "conflict",
-    "stale-version",
-    "rate-limited",
-    "integration-error",
-    "offline",
-    "not-found",
-  ].includes(kind);
-}
+function Detail(props:Props&{readonly detail:HrRequestDetailViewModel}){const {detail}=props;const ar=props.locale==="ar";const access=hrRequestAccess(props.permissions);const [decision,setDecision]=useState<"approve"|"reject"|null>(null);
+ return <article><header><h2>{detail.request.title}</h2><p>{detail.request.description}</p><p>{detail.request.type} — {detail.request.status}</p></header>
+ <section aria-labelledby="employee-context"><h2 id="employee-context">{ar?"سياق الموظف ومقدم الطلب":"Employee and requester context"}</h2><p>{ar?detail.employee.fullNameAr:detail.employee.fullNameEn} — <bdi>{detail.employee.employeeNumber}</bdi></p><p>{detail.requester.displayName} ({detail.requester.userType})</p></section>
+ <section aria-labelledby="conversation"><h2 id="conversation">{ar?"المحادثة":"Conversation"}</h2>{detail.messages.length===0?<p>{ar?"لا توجد رسائل":"No messages"}</p>:<ol>{detail.messages.map(message=><li key={message.id}><p>{message.body}</p><small><bdi>{message.authorUserId}</bdi> — {formatRiyadhInstant(message.createdAt,props.locale)}</small></li>)}</ol>}
+ {access.mayManage&&detail.request.status==="PENDING"?<form onSubmit={event=>{event.preventDefault();const data=new FormData(event.currentTarget);const body=String(data.get("body")??"").trim();if(body)void props.onMessage(detail.request.id,body);event.currentTarget.reset();}}><label>{ar?"رد الإدارة":"Management reply"}<textarea name="body" maxLength={4000} required/></label><button disabled={props.submitting} type="submit">{ar?"إرسال الرد":"Send reply"}</button></form>:null}</section>
+ <section aria-labelledby="history"><h2 id="history">{ar?"السجل غير القابل للتعديل":"Immutable history"}</h2><ol>{detail.history.map(event=><li key={event.id}><strong>{event.eventType}</strong> {event.fromStatus??"—"} → {event.toStatus}<p>{event.reason}</p><small><bdi>{event.actorUserId}</bdi> — {formatRiyadhInstant(event.occurredAt,props.locale)}</small></li>)}</ol></section>
+ {access.mayManage&&detail.request.status==="PENDING"?<div><button onClick={()=>setDecision("approve")} type="button">{ar?"موافقة":"Approve"}</button><button onClick={()=>setDecision("reject")} type="button">{ar?"رفض":"Reject"}</button></div>:null}
+ {decision?<div aria-modal="true" role="dialog" aria-labelledby="decision-title"><h2 id="decision-title">{decision==="approve"?(ar?"سبب الموافقة":"Approval reason"):(ar?"سبب الرفض":"Rejection reason")}</h2><form onSubmit={event=>{event.preventDefault();const reason=String(new FormData(event.currentTarget).get("reason")??"").trim();if(!reason)return;void(decision==="approve"?props.onApprove(detail.request.id,reason):props.onReject(detail.request.id,reason));setDecision(null);}}><label>{ar?"السبب":"Reason"}<textarea name="reason" maxLength={2000} required/></label><button disabled={props.submitting} type="submit">{ar?"تأكيد":"Confirm"}</button><button onClick={()=>setDecision(null)} type="button">{ar?"إلغاء":"Cancel"}</button></form></div>:null}
+ </article>}
 
 export default HrRequestsPage;

@@ -2,6 +2,7 @@ package com.ikal.ops.complaint.service;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import com.ikal.ops.security.CurrentUser;
@@ -52,6 +53,36 @@ class ComplaintBrandAccessTest {
                 permissions,user,"complaint.read",null))
                 .isInstanceOf(AccessDeniedException.class)
                 .hasMessageContaining("brand filter");
+    }
+
+    @Test
+    void explicitCompanyScopeOverridesInheritedBrandScopesForSearch() {
+        UUID companyId = UUID.randomUUID();
+        UUID brandId = UUID.randomUUID();
+        CurrentUser user = new CurrentUser(UUID.randomUUID(), companyId, "company-manager",
+                Set.of("complaint.read"), Set.of(
+                        new ResolvedScope(ScopeType.IKAL_COMPANY, companyId),
+                        new ResolvedScope(ScopeType.BRAND, brandId)));
+
+        ComplaintBrandAccess.requireSearch(permissions, user, "complaint.read", null);
+
+        verify(permissions).require(user, "complaint.read", RequiredScope.ikalCompany(companyId));
+        verify(permissions, never()).require(user, "complaint.read", RequiredScope.brand(brandId));
+    }
+
+    @Test
+    void explicitCompanyScopeOverridesInheritedBrandScopesForDetailAndActions() {
+        UUID companyId = UUID.randomUUID();
+        UUID brandId = UUID.randomUUID();
+        CurrentUser user = new CurrentUser(UUID.randomUUID(), companyId, "company-manager",
+                Set.of("complaint.manage"), Set.of(
+                        new ResolvedScope(ScopeType.IKAL_COMPANY, companyId),
+                        new ResolvedScope(ScopeType.BRAND, brandId)));
+
+        ComplaintBrandAccess.require(permissions, user, "complaint.manage", brandId);
+
+        verify(permissions).require(user, "complaint.manage", RequiredScope.ikalCompany(companyId));
+        verify(permissions, never()).require(user, "complaint.manage", RequiredScope.brand(brandId));
     }
 
     @Test

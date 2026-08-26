@@ -1,74 +1,179 @@
+import { useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import type { CurrentScope } from "@shared/scope/current-scope";
 import { useBackendResource } from "@shared/api/use-backend-resource";
 import type { CurrentUserSession } from "@shared/auth/auth-contracts";
-import { useState } from "react";
+import { queryClient } from "@shared/api/server-state";
+import { notifyAccessChanged } from "@shared/auth/access-events";
+import { Permission } from "@shared/permissions/permission-catalogue";
 import {
+  normalizePermissionSet,
+  sessionHasPermission,
+} from "@shared/permissions/permission-set";
+import { resolveRoute, roleIdFromPath } from "@routes/route-config";
+import {
+  activateRole,
   assignRolePermission,
+  createRole,
+  deactivateRole,
   loadPermissions,
   loadRoleDetail,
   loadRoles,
   removeRolePermission,
+  updateRole,
+  type CreateRoleRequest,
+  type UpdateRoleRequest,
 } from "./api";
-import type { RoleDetail, PermissionCatalogueItem, RolesState } from "./model";
+import { rolesAccess, type RolesState } from "./model";
 import { RolesPage } from "./RolesPage";
+import { RoleWorkspace } from "./RoleWorkspace";
+import { reconcileAfterRoleChange } from "./session-refresh";
 
 export function RolesRuntimePage(props: {
   readonly locale: "ar" | "en";
   readonly scope: CurrentScope;
   readonly session: CurrentUserSession | null;
 }) {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const route = resolveRoute(location.pathname);
+  const roleId = roleIdFromPath(location.pathname);
+  const mode =
+    route === "roles-create"
+      ? "create"
+      : route === "roles-editor"
+        ? "edit"
+        : route === "roles-detail"
+          ? "detail"
+          : "list";
   const [generation, setGeneration] = useState(0);
   const [submitting, setSubmitting] = useState(false);
-  const [detail, setDetail] = useState<RoleDetail | null>(null);
-  const [permissions, setPermissions] = useState<
-    readonly PermissionCatalogueItem[]
-  >([]);
-  const result = useBackendResource(
-    JSON.stringify([props.locale, props.scope, generation]),
-    async (signal) => {
-      const [r, p] = await Promise.all([
-        loadRoles(props.locale, signal),
-        loadPermissions(props.locale, signal),
-      ]);
-      setPermissions(p);
-      return r;
-    },
+  const access = rolesAccess(
+    normalizePermissionSet(props.session?.effectivePermissions ?? []),
   );
-  const state: RolesState =
-    result.kind === "success"
-      ? result.value.length === 0
-        ? { kind: "empty" }
-        : { kind: "success", roles: result.value }
-      : result;
-  const mutate = async (fn: () => Promise<RoleDetail>) => {
+  const companyId = props.session?.ikalCompanyId ?? props.scope.company?.id ?? null;
+  const list = useBackendResource(
+    JSON.stringify([
+      props.locale,
+      props.scope,
+      generation,
+      mode,
+      access.mayRead,
+    ]),
+    (signal) =>
+      mode === "list" && access.mayRead
+        ? loadRoles(props.locale, signal)
+        : Promise.resolve([]),
+  );
+  const detail = useBackendResource(
+    JSON.stringify([
+      props.locale,
+      roleId,
+      generation,
+      mode,
+      access.mayRead,
+    ]),
+    (signal) =>
+      roleId !== null && (mode === "detail" || mode === "edit") && access.mayRead
+        ? loadRoleDetail(props.locale, roleId, signal)
+        : Promise.resolve(null),
+  );
+  const catalogue = useBackendResource(
+    JSON.stringify([
+      props.locale,
+      generation,
+      mode,
+      access.mayReadPermissionCatalogue,
+    ]),
+    (signal) =>
+      mode !== "list" && access.mayReadPermissionCatalogue
+        ? loadPermissions(props.locale, signal)
+        : Promise.resolve([]),
+  );
+  const listState: RolesState = !access.mayRead
+    ? { kind: "permission-limited" }
+    : submitting
+      ? { kind: "submitting" }
+      : list.kind === "success"
+        ? list.value.length === 0
+          ? { kind: "empty" }
+          : { kind: "success", roles: list.value }
+        : list;
+  const workspaceState: RolesState["kind"] = !access.mayRead
+    ? "permission-limited"
+    : submitting
+      ? "submitting"
+      : mode === "create"
+        ? companyId === null
+          ? "validation"
+          : "success"
+        : detail.kind === "success"
+          ? detail.value === null
+            ? "not-found"
+            : "success"
+          : detail.kind;
+  const mutate = async (action: () => Promise<unknown>) => {
     if (submitting) return;
     setSubmitting(true);
     try {
-      setDetail(await fn());
-      setGeneration((v) => v + 1);
+      await action();
+      await reconcileAfterRoleChange(queryClient, props.scope, () => {
+        notifyAccessChanged();
+        return Promise.resolve();
+      });
+      setGeneration((value) => value + 1);
     } finally {
       setSubmitting(false);
     }
   };
+  const mayManage = sessionHasPermission(
+    props.session,
+    Permission.SecurityRoleManage,
+  );
+  if (mode !== "list") {
+    return (
+      <RoleWorkspace
+        companyId={companyId}
+        locale={props.locale}
+        mayManage={mayManage}
+        mayReadCatalogue={access.mayReadPermissionCatalogue}
+        mode={mode}
+        onActivate={(id) => mutate(() => activateRole(props.locale, id))}
+        onAssign={(role, permission) =>
+          mutate(() => assignRolePermission(props.locale, role, permission))
+        }
+        onCreate={async (body: CreateRoleRequest) => {
+          await mutate(async () => {
+            const created = await createRole(props.locale, body);
+            void navigate(`/security/roles/${created.id}`);
+          });
+        }}
+        onDeactivate={(id) => mutate(() => deactivateRole(props.locale, id))}
+        onRemove={(role, permission) =>
+          mutate(() => removeRolePermission(props.locale, role, permission))
+        }
+        onUpdate={(id, body: UpdateRoleRequest) =>
+          mutate(() => updateRole(props.locale, id, body))
+        }
+        permissions={catalogue.kind === "success" ? catalogue.value : []}
+        role={detail.kind === "success" ? detail.value : null}
+        state={workspaceState}
+        submitting={submitting}
+      />
+    );
+  }
   return (
     <RolesPage
-      {...props}
-      state={submitting ? { kind: "submitting" } : state}
-      detail={detail}
-      permissions={permissions}
-      mayManage={
-        props.session?.effectivePermissions.includes("security.role.manage") ??
-        false
-      }
-      onSelect={(id) => {
-        void loadRoleDetail(props.locale, id).then(setDetail);
+      locale={props.locale}
+      mayManage={mayManage}
+      onActivate={(id) => {
+        void mutate(() => activateRole(props.locale, id));
       }}
-      onAssign={(r, p) => {
-        void mutate(() => assignRolePermission(props.locale, r, p));
+      onDeactivate={(id) => {
+        void mutate(() => deactivateRole(props.locale, id));
       }}
-      onRemove={(r, p) => {
-        void mutate(() => removeRolePermission(props.locale, r, p));
-      }}
+      scope={props.scope}
+      state={listState}
     />
   );
 }

@@ -3,6 +3,8 @@ import { describe, expect, it, vi } from "vitest";
 import { ApplicationDetailPage } from "./ApplicationDetailPage";
 import {
   adaptApplicationDetail,
+  adaptApplicantCommunication,
+  adaptApplicationCvScan,
   adaptApplicationStatusChangeResult,
   applicationDetailAccess,
   applicationDetailContract,
@@ -11,10 +13,18 @@ import {
   applicationDetailQueryKey,
   applicationDetailSections,
   applicationStatusChangePolicy,
+  allowedApplicationStatusTargets,
+  communicationDeliveryClaim,
   createApplicationStatusChangeRequest,
   cvDownloadAvailabilityFromFailure,
+  statusChangeNotifiesApplicant,
 } from "./model";
-import { changeApplicationStatus, downloadApplicationCv } from "./operations";
+import {
+  changeApplicationStatus,
+  downloadApplicationCv,
+  statusChangeConsequence,
+} from "./operations";
+import { Permission } from "@shared/permissions/permission-catalogue";
 
 const id = "00000000-0000-4000-8000-000000000001";
 const jobId = "00000000-0000-4000-8000-000000000002";
@@ -37,6 +47,33 @@ const payload = {
   status: "UNDER_REVIEW",
   submittedAt: "2026-07-30T12:00:00Z",
 };
+const readSession = {
+  userId: "user",
+  ikalCompanyId: "company",
+  userType: "INTERNAL",
+  status: "ACTIVE",
+  mfaEnabled: true,
+  effectivePermissions: [Permission.RecruitmentApplicationRead],
+  resolvedScopes: [],
+} as const;
+const sensitiveSession = {
+  ...readSession,
+  effectivePermissions: [
+    Permission.RecruitmentApplicationRead,
+    Permission.RecruitmentApplicationSensitiveRead,
+    Permission.FileSensitiveDownload,
+  ],
+} as const;
+const manageSession = {
+  ...readSession,
+  effectivePermissions: [
+    Permission.RecruitmentApplicationRead,
+    Permission.RecruitmentApplicationSensitiveRead,
+    Permission.RecruitmentApplicationManage,
+    Permission.RecruitmentManage,
+    Permission.FileSensitiveDownload,
+  ],
+} as const;
 
 describe("Application Detail foundation", () => {
   it("strictly adapts the restricted detail projection", () => {
@@ -54,22 +91,51 @@ describe("Application Detail foundation", () => {
     expect(() =>
       adaptApplicationDetail({ ...payload, status: "INVENTED" }),
     ).toThrow();
+    expect(
+      adaptApplicationDetail({ ...payload, cvFileId: null, coverLetter: null }),
+    ).toMatchObject({ cvFileId: null, coverLetter: null });
   });
 
-  it("keeps read, manage and purpose-aware CV controls independent", () => {
+  it("keeps read, manage, sensitive, notes and CV controls independent", () => {
     expect(
       applicationDetailAccess(
-        new Set(["recruitment.application.read", "recruitment.manage"]),
+        new Set([
+          Permission.RecruitmentApplicationRead,
+          Permission.RecruitmentApplicationManage,
+        ]),
       ),
-    ).toEqual({
+    ).toMatchObject({
       mayRead: true,
       mayChangeStatus: true,
-      mayRequestCvDownload: true,
+      mayReadIdentity: false,
+      mayRequestCvDownload: false,
+      mayWriteNotes: false,
+      mayReadInterviews: true,
+      mayCommunicate: true,
     });
-    expect(applicationDetailAccess(new Set(["recruitment.manage"]))).toEqual({
+    expect(
+      applicationDetailAccess(
+        new Set([Permission.RecruitmentApplicationManage]),
+      ),
+    ).toMatchObject({
       mayRead: false,
       mayChangeStatus: true,
       mayRequestCvDownload: false,
+    });
+    expect(
+      applicationDetailAccess(
+        new Set([
+          Permission.RecruitmentApplicationRead,
+          Permission.RecruitmentApplicationSensitiveRead,
+          Permission.FileSensitiveDownload,
+        ]),
+      ),
+    ).toMatchObject({
+      mayReadIdentity: true,
+      mayReadAnswers: true,
+      mayReadCv: true,
+      mayRequestCvDownload: true,
+      mayChangeStatus: false,
     });
   });
 
@@ -84,54 +150,60 @@ describe("Application Detail foundation", () => {
       "kitchen",
       id,
     ]);
+    expect(applicationDetailPrivacyPolicy.crossScopeExistenceDisclosure).toBe(
+      false,
+    );
+    expect(applicationDetailPrivacyPolicy.concealedNotFound).toBe(true);
   });
 
   it("records privacy, CV authorization, scan, and display boundaries", () => {
     expect(applicationDetailContract).toMatchObject({
       restrictedDetail: true,
-      jobSummary: false,
       cvFileId: true,
-      cvScanState: false,
+      cvScanState: true,
       statusMutation: true,
       statusHistory: false,
-      internalNotes: false,
-      auditInformation: false,
+      internalNotes: true,
+      questionAnswersProjection: false,
+      communicationListProjection: false,
       detailReadIsServerAudited: true,
-      optimisticVersion: false,
+      cvDownloadIsServerAudited: true,
     });
     expect(applicationDetailPrivacyPolicy.signedUrlPersistenceAllowed).toBe(
       false,
     );
-    expect(applicationDetailPrivacyPolicy.persistentCacheAllowed).toBe(false);
-    expect(applicationDetailPrivacyPolicy.prefetchAllowed).toBe(false);
-    expect(applicationDetailPrivacyPolicy.browserStorageAllowed).toBe(false);
-    expect(applicationDetailSections).toEqual({
-      applicantDetail: "available",
-      jobSummary: "contract-required",
-      coverLetter: "available",
-      statusTimeline: "contract-required",
-      internalNotes: "policy-and-contract-required",
-      auditInformation: "contract-required",
+    expect(applicationDetailSections).toMatchObject({
+      identity: "separately-permissioned",
+      answers: "separately-permissioned",
+      cv: "separately-permissioned",
+      notes: "separately-permissioned",
+      interviews: "separately-permissioned",
+      timeline: "separately-permissioned",
+      communication: "separately-permissioned",
     });
     expect(applicationDetailDisplayPolicy).toMatchObject({
       bidiIsolation: true,
       timeZone: "Asia/Riyadh",
-      currency: "not-applicable-no-money-field",
     });
   });
 
-  it("renders authorized PII, bilingual metadata and independent actions", () => {
+  it("renders separately permissioned sections for sensitive read", () => {
     const application = adaptApplicationDetail(payload);
-    const { rerender } = render(
+    const access = applicationDetailAccess(
+      new Set(sensitiveSession.effectivePermissions),
+    );
+    render(
       <ApplicationDetailPage
         applicationId={id}
         locale="en"
         scope={scope}
+        session={sensitiveSession}
         state={{
           kind: "success",
           application,
           canChangeStatus: false,
           canDownloadCv: true,
+          access,
         }}
         fileAdapterAvailable
       />,
@@ -140,19 +212,98 @@ describe("Application Detail foundation", () => {
       screen.getByRole("heading", { name: "Application detail" }),
     ).toBeVisible();
     expect(screen.getByText("applicant@example.invalid").tagName).toBe("BDI");
+    expect(screen.getByText("خطاب تقديم اختباري")).toBeVisible();
     expect(
       screen.getByRole("combobox", { name: "Change status" }),
     ).toBeDisabled();
     expect(
       screen.getByRole("button", { name: "Request secure download" }),
     ).toBeEnabled();
-    expect(screen.getByText(/Job summary, timeline, notes/u)).toBeVisible();
-    rerender(
-      <ApplicationDetailPage applicationId={id} locale="ar" scope={scope} />,
+    expect(
+      screen.getByRole("heading", { name: "Internal notes" }),
+    ).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Identity" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Answers" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Timeline" })).toBeVisible();
+    expect(
+      document.querySelector('[data-section="interviews"]'),
+    ).toHaveAttribute("data-section-allowed", "false");
+    expect(
+      document.querySelector('[data-section="communication"]'),
+    ).toHaveAttribute("data-section-allowed", "false");
+  });
+
+  it("conceals identity, answers and CV without sensitive read", () => {
+    const application = adaptApplicationDetail(payload);
+    const access = applicationDetailAccess(
+      new Set(readSession.effectivePermissions),
+    );
+    render(
+      <ApplicationDetailPage
+        applicationId={id}
+        locale="en"
+        scope={scope}
+        session={readSession}
+        state={{
+          kind: "success",
+          application,
+          canChangeStatus: false,
+          canDownloadCv: false,
+          access,
+        }}
+        fileAdapterAvailable
+      />,
     );
     expect(
-      screen.getByRole("heading", { name: "تفاصيل طلب التوظيف" }),
+      screen.queryByText("applicant@example.invalid"),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText("خطاب تقديم اختباري")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Request secure download" }),
+    ).not.toBeInTheDocument();
+    expect(document.querySelector('[data-section="identity"]')).toHaveAttribute(
+      "data-section-allowed",
+      "false",
+    );
+    expect(document.querySelector('[data-section="timeline"]')).toHaveAttribute(
+      "data-section-allowed",
+      "true",
+    );
+  });
+
+  it("shows notes write, interviews and communication only with manage permissions", () => {
+    const application = adaptApplicationDetail(payload);
+    const access = applicationDetailAccess(
+      new Set(manageSession.effectivePermissions),
+    );
+    render(
+      <ApplicationDetailPage
+        applicationId={id}
+        locale="en"
+        scope={scope}
+        session={manageSession}
+        state={{
+          kind: "success",
+          application,
+          canChangeStatus: true,
+          canDownloadCv: true,
+          access,
+        }}
+        fileAdapterAvailable
+        onCreateNote={vi.fn()}
+        onCreateInterview={vi.fn()}
+        onSendCommunication={vi.fn()}
+        onChangeStatus={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Add note" })).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Schedule interview" }),
     ).toBeVisible();
+    expect(screen.getByRole("button", { name: "Send" })).toBeVisible();
+    expect(
+      screen.getByRole("combobox", { name: "Change status" }),
+    ).toBeEnabled();
   });
 
   it("does not render applicant payloads in non-success states", () => {
@@ -166,6 +317,19 @@ describe("Application Detail foundation", () => {
     );
     expect(screen.queryByText(payload.applicantEmail)).not.toBeInTheDocument();
     expect(screen.queryByText(payload.coverLetter)).not.toBeInTheDocument();
+  });
+
+  it("conceals not-found without disclosing the application", () => {
+    render(
+      <ApplicationDetailPage
+        applicationId={id}
+        locale="en"
+        scope={scope}
+        state={{ kind: "not-found" }}
+      />,
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent("Page unavailable");
+    expect(screen.queryByText(payload.applicantEmail)).not.toBeInTheDocument();
   });
 
   it("requests and consumes a fresh signed CV grant without returning it", async () => {
@@ -185,7 +349,48 @@ describe("Application Detail foundation", () => {
     expect(openDownload).toHaveBeenCalledOnce();
   });
 
-  it("validates, confirms and adapts status mutation results", async () => {
+  it("maps scan projection and download failures safely", () => {
+    expect(
+      adaptApplicationCvScan({
+        fileId: cvId,
+        scanStatus: "CLEAN",
+        status: "ACTIVE",
+        downloadable: true,
+      }).availability,
+    ).toBe("available");
+    expect(
+      adaptApplicationCvScan({
+        fileId: cvId,
+        scanStatus: "PENDING",
+        status: "PENDING",
+        downloadable: false,
+      }).availability,
+    ).toBe("scan-pending");
+    expect(
+      cvDownloadAvailabilityFromFailure({
+        code: "upload.file.scan_pending",
+      }),
+    ).toBe("scan-pending");
+    expect(cvDownloadAvailabilityFromFailure({ status: 403 })).toBe(
+      "permission-limited",
+    );
+  });
+
+  it("validates allowed transitions and applicant-visible notification policy", async () => {
+    expect(allowedApplicationStatusTargets("UNDER_REVIEW")).toEqual([
+      "SHORTLISTED",
+      "REJECTED",
+      "WITHDRAWN",
+    ]);
+    expect(allowedApplicationStatusTargets("ACCEPTED")).toEqual([]);
+    expect(statusChangeNotifiesApplicant("SHORTLISTED")).toBe(true);
+    expect(statusChangeNotifiesApplicant("UNDER_REVIEW")).toBe(false);
+    expect(statusChangeConsequence("REJECTED", false)).toContain(
+      "notify the applicant",
+    );
+    expect(statusChangeConsequence("WITHDRAWN", false)).toContain(
+      "without an applicant-visible notification",
+    );
     const confirm = vi.fn().mockResolvedValue(true);
     const changeStatus = vi.fn().mockResolvedValue({
       applicationId: id,
@@ -208,6 +413,11 @@ describe("Application Detail foundation", () => {
         changedAt: "2026-07-30T13:00:00Z",
       }),
     ).toThrow();
+    expect(applicationStatusChangePolicy).toMatchObject({
+      confirmationRequired: true,
+      notificationResultReturned: false,
+      frontendMustNotClaimDelivery: true,
+    });
   });
 
   it("does not mutate when confirmation is declined", async () => {
@@ -221,27 +431,42 @@ describe("Application Detail foundation", () => {
     expect(changeStatus).not.toHaveBeenCalled();
   });
 
-  it("maps scan, deactivation and authorization failures safely", () => {
-    expect(
-      cvDownloadAvailabilityFromFailure({
-        code: "upload.file.scan_pending",
-      }),
-    ).toBe("scan-pending");
-    expect(
-      cvDownloadAvailabilityFromFailure({ code: "upload.file.scan_failed" }),
-    ).toBe("scan-failed");
-    expect(cvDownloadAvailabilityFromFailure({ status: 404 })).toBe(
-      "deactivated",
-    );
-    expect(cvDownloadAvailabilityFromFailure({ status: 403 })).toBe(
-      "permission-limited",
-    );
-    expect(applicationStatusChangePolicy).toMatchObject({
-      confirmationRequired: true,
-      reasonSupportedByBackend: false,
-      notificationResultReturned: false,
-      automaticRetryAllowed: false,
+  it("treats queued applicant communication as not delivered", () => {
+    const receipt = adaptApplicantCommunication({
+      id: "00000000-0000-4000-8000-000000000009",
+      applicationId: id,
+      channel: "EMAIL",
+      subjectEn: "Update",
+      subjectAr: "تحديث",
+      bodyEn: "Body",
+      bodyAr: "نص",
+      status: "QUEUED",
+      queuedAt: "2026-07-30T13:00:00Z",
     });
+    expect(communicationDeliveryClaim(receipt.status)).toBe(
+      "queued-not-delivered",
+    );
+    const access = applicationDetailAccess(
+      new Set(manageSession.effectivePermissions),
+    );
+    render(
+      <ApplicationDetailPage
+        applicationId={id}
+        locale="en"
+        scope={scope}
+        session={manageSession}
+        state={{
+          kind: "success",
+          application: adaptApplicationDetail(payload),
+          canChangeStatus: true,
+          canDownloadCv: false,
+          access,
+          lastCommunication: receipt,
+        }}
+      />,
+    );
+    expect(screen.getByText(/Message queued/u)).toBeVisible();
+    expect(screen.getByText(/not confirmed/u)).toBeVisible();
   });
 
   it.each([

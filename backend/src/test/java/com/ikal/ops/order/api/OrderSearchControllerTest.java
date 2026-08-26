@@ -87,6 +87,19 @@ class OrderSearchControllerTest {
     }
 
     @Test
+    void forwardsTheOperationalStatusGroupWithoutInventingADomainStatus() throws Exception {
+        PaginationRequest pagination = PaginationRequest.defaults();
+        OrderSearchQuery query = new OrderSearchQuery(null, null, null, null,
+                null, null, null, true, null, null, null, null, pagination);
+        when(searchService.search(query, user)).thenReturn(PageResponse.emptyPage(pagination));
+
+        mockMvc.perform(get("/api/v1/orders").param("operational", "true"))
+                .andExpect(status().isOk());
+
+        verify(searchService).search(query, user);
+    }
+
+    @Test
     void forwardsArabicCustomerNameOrPhoneQueryWithoutEncodingLoss() throws Exception {
         String arabicQuery = "أَحــمد ٠٥٠١٢٣٤٥٦٧";
         PaginationRequest pagination = PaginationRequest.defaults();

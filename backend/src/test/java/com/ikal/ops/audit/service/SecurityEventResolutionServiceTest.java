@@ -48,7 +48,7 @@ class SecurityEventResolutionServiceTest {
         when(repository.findByIdAndIkalCompanyId(eventId, companyId)).thenReturn(Optional.of(event));
         when(repository.save(event)).thenReturn(event);
 
-        var response = service().resolve(eventId, user);
+        var response = service().resolve(eventId, "Reviewed and contained", user);
 
         verify(permissionService).require(
                 user,
@@ -58,6 +58,7 @@ class SecurityEventResolutionServiceTest {
         assertThat(response.id()).isEqualTo(eventId);
         assertThat(response.resolvedBy()).isEqualTo(userId);
         assertThat(response.resolvedAt()).isNotNull();
+        assertThat(response.resolutionReason()).isEqualTo("Reviewed and contained");
         assertThat(response.detailsJson())
                 .contains("\"accessToken\":\"[REDACTED]\"")
                 .doesNotContain("raw-token");
@@ -79,7 +80,7 @@ class SecurityEventResolutionServiceTest {
         CurrentUser user = user(UUID.randomUUID(), companyId);
         when(repository.findByIdAndIkalCompanyId(eventId, companyId)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service().resolve(eventId, user))
+        assertThatThrownBy(() -> service().resolve(eventId, "Not applicable", user))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("Security event not found");
 
@@ -99,7 +100,7 @@ class SecurityEventResolutionServiceTest {
                 .when(permissionService)
                 .require(user, SecurityEventResolutionService.RESOLVE_PERMISSION, companyScope);
 
-        assertThatThrownBy(() -> service().resolve(eventId, user))
+        assertThatThrownBy(() -> service().resolve(eventId, "Reviewed", user))
                 .isInstanceOf(AccessDeniedException.class)
                 .hasMessageContaining(SecurityEventResolutionService.RESOLVE_PERMISSION);
 
@@ -114,10 +115,10 @@ class SecurityEventResolutionServiceTest {
         UUID eventId = UUID.randomUUID();
         CurrentUser user = user(UUID.randomUUID(), companyId);
         SecurityEvent event = event(companyId, eventId);
-        event.markResolved(UUID.randomUUID());
+        event.markResolved(UUID.randomUUID(), "Previously reviewed");
         when(repository.findByIdAndIkalCompanyId(eventId, companyId)).thenReturn(Optional.of(event));
 
-        assertThatThrownBy(() -> service().resolve(eventId, user))
+        assertThatThrownBy(() -> service().resolve(eventId, "Reviewed again", user))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("Security event is already resolved");
 

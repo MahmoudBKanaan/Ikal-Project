@@ -13,6 +13,8 @@ authenticate and operate. Clean setup therefore uses guarded backend fixtures:
 
 - `scripts/dev/seed-dev-dataset.sql`
 - `scripts/dev/seed-dev-complete-dataset.sql`
+- `scripts/dev/apply-business-portfolio.sql`
+- `scripts/dev/apply-business-public-content.sql`
 - `scripts/dev/Seed-DevDataset.ps1`
 
 Both SQL files abort unless the database name is `ikal_ops_dev` or `ikal_ops`, the two names reserved by this repository's development configurations. They use deterministic
@@ -58,7 +60,7 @@ Stopping the backend also clears deterministic in-memory scanner state.
 | Unavailable jobs | `dev-job-closed`, `dev-job-draft`, reserved missing UUID `ffffffff-ffff-ffff-ffff-ffffffffffff` | identical generic unavailable response |
 | Applications | 6 synthetic applicants | management queue states; never use real applicant data |
 | Employees and HR requests | 8 of each | HR lists and lifecycle states using fake identities |
-| Public pages | `home`, `about`, `services`, `contact`, `faq`; two active bilingual blocks each | anonymous localized published-page routes |
+| Public pages | `home`, `about`, `services`, `contact`, `faq`; the business-content overlay replaces About/Services/Contact/FAQ placeholders with bilingual copy sourced from IKAL Business Knowledge Base v1.0 | anonymous localized published-page routes |
 | FAQ records | `dev-faq-1`, `dev-faq-2` | bilingual FAQ content and disclosure/search fixtures |
 | Privacy and Terms | published `dev-1.0`, retained Terms draft | current-version selection and draft isolation |
 | Applicant notice | `APPLICANT_PRIVACY_NOTICE/dev-1.0` | recruitment consent and notice availability |

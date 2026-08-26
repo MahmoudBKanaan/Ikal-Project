@@ -78,7 +78,9 @@ class OutletControllerTest {
                         "طريق الملك فهد",
                         new BigDecimal("24.7136"),
                         new BigDecimal("46.6753"),
-                        OutletStatus.ACTIVE));
+                        OutletStatus.ACTIVE,
+                        false,
+                        0L));
 
         mockMvc.perform(get("/api/v1/outlets/{id}", outletId))
                 .andExpect(status().isOk())
@@ -128,7 +130,9 @@ class OutletControllerTest {
                         "طريق الملك فهد",
                         new BigDecimal("24.7136"),
                         new BigDecimal("46.6753"),
-                        OutletStatus.ACTIVE));
+                        OutletStatus.ACTIVE,
+                        false,
+                        0L));
 
         mockMvc.perform(post("/api/v1/outlets")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -204,7 +208,9 @@ class OutletControllerTest {
                         "الطريق الدائري الشمالي",
                         new BigDecimal("24.800000"),
                         new BigDecimal("46.700000"),
-                        OutletStatus.INACTIVE));
+                        OutletStatus.INACTIVE,
+                        false,
+                        0L));
 
         mockMvc.perform(patch("/api/v1/outlets/{id}", outletId)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -279,24 +285,26 @@ class OutletControllerTest {
     @Test
     void searchesOutletsUsingCompanyBrandTypeStatusAndTextFilters() throws Exception {
         UUID companyId = currentUser.ikalCompanyId();
+        UUID legalEntityId = UUID.randomUUID();
         UUID brandId = UUID.randomUUID();
         UUID outletId = UUID.randomUUID();
         when(outletService.searchOutlets(any(OutletSearchQuery.class),
                         org.mockito.ArgumentMatchers.same(currentUser)))
-                .thenReturn(List.of(new OutletResponse(
+                .thenReturn(List.of(new com.ikal.ops.outlet.dto.OutletSummary(
                         outletId,
                         companyId,
-                        null,
+                        legalEntityId,
+                        "Ikal Foods LLC",
+                        "شركة إكال للأغذية",
                         brandId,
+                        "Brand",
+                        "علامة",
                         "Riyadh Drive Through",
                         "درايف ثرو الرياض",
-                        OutletType.DRIVE_THROUGH,
+                        "DRIVE_THROUGH",
                         "Riyadh",
-                        null,
-                        null,
-                        null,
-                        null,
-                        OutletStatus.ACTIVE)));
+                        "ACTIVE",
+                        List.of())));
 
         mockMvc.perform(get("/api/v1/outlets")
                         .param("ikalCompanyId", companyId.toString())
@@ -335,8 +343,10 @@ class OutletControllerTest {
                         CurrentUser.class,
                         UUID.class,
                         UUID.class,
+                        UUID.class,
                         OutletType.class,
                         OutletStatus.class,
+                        String.class,
                         String.class)
                 .getAnnotation(PreAuthorize.class);
 

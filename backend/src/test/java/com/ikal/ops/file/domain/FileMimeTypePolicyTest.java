@@ -13,6 +13,8 @@ class FileMimeTypePolicyTest {
         FileMimeTypePolicy.validate("تقرير.docx",
                 "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
         FileMimeTypePolicy.validate("بيانات.csv", "text/csv");
+        FileMimeTypePolicy.validate("simplified-tax-invoice.xml", "application/xml");
+        FileMimeTypePolicy.validate("simplified-tax-invoice.xml", "text/xml");
     }
 
     @Test

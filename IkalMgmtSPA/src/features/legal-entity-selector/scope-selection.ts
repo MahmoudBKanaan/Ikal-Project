@@ -1,4 +1,7 @@
-import type { CurrentScope } from "@shared/scope/current-scope";
+import {
+  namedScopeSelection,
+  type CurrentScope,
+} from "@shared/scope/current-scope";
 import type { LegalEntityOptionViewModel } from "./model";
 
 export async function selectLegalEntityScope({
@@ -29,9 +32,12 @@ export async function selectLegalEntityScope({
   await changeScope({
     company: currentScope.company,
     legalEntity:
-      entity === null ? null : { id: entity.id, label: entity.name.en },
+      entity === null ? null : namedScopeSelection(entity.id, entity.name),
     brand: null,
     outlet: null,
     kitchen: null,
+    department: null,
+    salesChannel: null,
+    self: null,
   });
 }

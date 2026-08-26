@@ -109,6 +109,64 @@ class FileUploadRequestServiceTest {
     }
 
     @Test
+    void rejectsMenuImageLargerThanOneMegabyteBeforeSigning() {
+        CurrentUser user = user();
+        long oversizedMenuImage = 1024L * 1024L + 1L;
+
+        assertThatThrownBy(() -> service.create(new CreateUploadRequest(
+                        "menu.png", "image/png", oversizedMenuImage,
+                        FilePurpose.MENU_IMAGE), user))
+                .isInstanceOfSatisfying(UploadException.class, exception ->
+                        assertThat(exception.reason())
+                                .contains(UploadFailureReason.FILE_TOO_LARGE));
+
+        verify(permissionService).require(
+                user, "file.manage", RequiredScope.ikalCompany(user.ikalCompanyId()));
+        verify(signedUploadService, never()).createGrant(
+                org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.anyLong());
+        verify(ticketRepository, never()).save(any());
+    }
+
+    @Test
+    void acceptsWebpCategoryIconAtOneMegabyte() {
+        CurrentUser user = user();
+        long maximumSize = 1024L * 1024L;
+        SignedUploadUrl signed = new SignedUploadUrl(
+                URI.create("https://storage.example/category-icon"),
+                Instant.parse("2026-07-14T10:05:00Z"),
+                Map.of("Content-Type", "image/webp", "Content-Length", String.valueOf(maximumSize)));
+        when(signedUploadService.createGrant("image/webp", maximumSize))
+                .thenReturn(new SignedUploadGrant(
+                        "files/123e4567-e89b-12d3-a456-426614174001", signed));
+        when(ticketRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        UploadRequestResponse response = service.create(new CreateUploadRequest(
+                "category.webp", "image/webp", maximumSize,
+                FilePurpose.CATEGORY_ICON), user);
+
+        assertThat(response.purpose()).isEqualTo(FilePurpose.CATEGORY_ICON);
+        verify(signedUploadService).createGrant("image/webp", maximumSize);
+    }
+
+    @Test
+    void rejectsNonWebpOrOversizedCategoryIconBeforeSigning() {
+        CurrentUser user = user();
+
+        assertThatThrownBy(() -> service.create(new CreateUploadRequest(
+                        "category.png", "image/png", 128,
+                        FilePurpose.CATEGORY_ICON), user))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("category icon must be a WebP image");
+        assertThatThrownBy(() -> service.create(new CreateUploadRequest(
+                        "category.webp", "image/webp", 1024L * 1024L + 1L,
+                        FilePurpose.CATEGORY_ICON), user))
+                .isInstanceOf(UploadException.class);
+
+        verify(signedUploadService, never()).createGrant(
+                org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.anyLong());
+    }
+
+    @Test
     void deniedFileManagePermissionPreventsSigningAndTicketPersistence() {
         CurrentUser user = user();
         RequiredScope scope = RequiredScope.ikalCompany(user.ikalCompanyId());

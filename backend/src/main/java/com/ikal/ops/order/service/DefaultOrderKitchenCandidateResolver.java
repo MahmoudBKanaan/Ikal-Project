@@ -8,7 +8,7 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Tenant-safe BrandKitchen candidate discovery; selection remains an explicit later decision. */
+/** Tenant-safe discovery of the active physical kitchens owned by an outlet. */
 @Service
 public class DefaultOrderKitchenCandidateResolver implements OrderKitchenCandidateResolver {
     private final KitchenRepository kitchenRepository;

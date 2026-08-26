@@ -30,6 +30,10 @@ class ApplicationYamlTest {
                 .containsEntry("management.endpoint.health.probes.enabled", true)
                 .containsEntry("management.endpoint.health.show-details", "when_authorized")
                 .containsEntry("server.port", 8080)
+                .containsEntry("server.compression.enabled", true)
+                .containsEntry("server.compression.min-response-size", "1KB")
+                .containsEntry("server.compression.mime-types",
+                        "application/json,application/problem+json,application/xml,text/html,text/xml,text/plain,text/css,text/javascript,application/javascript")
                 .containsEntry("springdoc.api-docs.path", "/api-docs")
                 .containsEntry("springdoc.swagger-ui.path", "/swagger-ui.html")
                 .containsEntry("ikal.api.base-path", "/api/v1");

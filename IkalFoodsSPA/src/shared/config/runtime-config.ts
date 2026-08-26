@@ -33,6 +33,7 @@ const environmentSchema = z.object({
   VITE_APP_ENV: z.enum(['local', 'development', 'test', 'staging', 'production']).default('local'),
   VITE_CAPTCHA_SITE_KEY: optionalPublicValue.default(''),
   VITE_COOKIE_CONSENT_ENABLED: z.enum(['true', 'false']).default('false'),
+  VITE_DATA_SOURCE: z.literal('backend'),
   VITE_PUBLIC_ASSET_ORIGIN: optionalPublicOrigin.default(''),
 });
 
@@ -42,6 +43,7 @@ export type RuntimeConfig = Readonly<{
   appEnvironment: z.infer<typeof environmentSchema>['VITE_APP_ENV'];
   captchaSiteKey: string | undefined;
   cookieConsentEnabled: boolean;
+  dataSource: 'backend';
   isDevelopment: boolean;
   publicAssetOrigin: string | undefined;
 }>;
@@ -65,6 +67,7 @@ export function parseRuntimeConfig(source: Record<string, unknown>): RuntimeConf
     appEnvironment: environment.VITE_APP_ENV,
     captchaSiteKey: environment.VITE_CAPTCHA_SITE_KEY || undefined,
     cookieConsentEnabled: environment.VITE_COOKIE_CONSENT_ENABLED === 'true',
+    dataSource: environment.VITE_DATA_SOURCE,
     isDevelopment: ['local', 'development', 'test'].includes(environment.VITE_APP_ENV),
     publicAssetOrigin: environment.VITE_PUBLIC_ASSET_ORIGIN || undefined,
   });

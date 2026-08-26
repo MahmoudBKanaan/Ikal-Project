@@ -6,6 +6,7 @@ import com.ikal.ops.recruitment.service.ManagementJobApplicationDetailService;
 import com.ikal.ops.security.CurrentUser;
 import java.util.Objects;
 import java.util.UUID;
+import io.swagger.v3.oas.annotations.Operation;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -22,8 +23,9 @@ public class RecruitmentApplicationDetailController {
     }
 
     @GetMapping("/{id}")
+    @Operation(operationId = "getRecruitmentApplication")
     @PreAuthorize("hasAuthority('recruitment.application.read')")
-    public ApiResponse<ManagementJobApplicationDetail> get(@PathVariable UUID id,
+    public ApiResponse<ManagementJobApplicationDetail> getRecruitmentApplication(@PathVariable UUID id,
             CurrentUser actor) {
         return ApiResponse.success(applications.get(id, actor));
     }

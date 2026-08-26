@@ -14,8 +14,8 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
- * Guards SKB rule: keep {@code organization} focused on IkalCompany and company-level
- * organization concepts only.
+ * Guards SKB rule: keep {@code organization} focused on IkalCompany, departments,
+ * cost centres, and other company-level organization concepts.
  */
 @Tag("unit")
 class OrganizationModuleFocusTest {
@@ -28,7 +28,12 @@ class OrganizationModuleFocusTest {
     private static final Path MODULE_DOC = Path.of("docs", "modules", "organization.md");
 
     /** Domain types allowed under organization.domain (company-level only). */
-    private static final Set<String> ALLOWED_DOMAIN_TYPES = Set.of("IkalCompany.java", "CompanyStatus.java");
+    private static final Set<String> ALLOWED_DOMAIN_TYPES = Set.of(
+            "IkalCompany.java",
+            "CompanyStatus.java",
+            "Department.java",
+            "CostCenter.java",
+            "OrganizationalStatus.java");
 
     /**
      * Simple type-name prefixes that must never appear as organization domain/service/repository
@@ -100,7 +105,7 @@ class OrganizationModuleFocusTest {
                 .allMatch(ALLOWED_DOMAIN_TYPES::contains);
 
         assertThat(domainJavaFiles)
-                .as("organization.domain must include IkalCompany and CompanyStatus")
+                .as("organization.domain must include company, department, and cost-centre types")
                 .containsExactlyInAnyOrderElementsOf(ALLOWED_DOMAIN_TYPES);
     }
 

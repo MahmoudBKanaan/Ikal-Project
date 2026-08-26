@@ -16,6 +16,7 @@ import com.ikal.ops.menu.dto.ValidatedSpecificationOption;
 import com.ikal.ops.menu.service.MenuItemPricingService;
 import com.ikal.ops.order.domain.OrderType;
 import com.ikal.ops.order.dto.CreateOrderCommand;
+import com.ikal.ops.order.dto.AppliedOffer;
 import com.ikal.ops.order.dto.CreateOrderItemCommand;
 import com.ikal.ops.order.dto.OrderPricingRequest;
 import com.ikal.ops.order.dto.OrderPricingResult;
@@ -131,6 +132,41 @@ class DefaultOrderPricingEngineTest {
         assertThat(result.deliveryFee()).isEqualByComparingTo("10.0000");
         assertThat(result.taxTotal()).isEqualByComparingTo("1.5000");
         assertThat(result.grandTotal()).isEqualByComparingTo("11.5000");
+    }
+
+    @Test
+    void includesBackendEvaluatedOfferInTotalsAndTraceablePricingResult() {
+        UUID itemId = UUID.randomUUID();
+        UUID offerId = UUID.randomUUID();
+        CreateOrderCommand command = command(OrderType.PICKUP,
+                new CreateOrderItemCommand(itemId, 1, List.of(), List.of()));
+        stubEmptySelections(command);
+        when(menuItemPricingService.resolveEffectivePrice(itemId, command.outletId(),
+                command.salesChannelId(), LocalDate.of(2026, 7, 14), user))
+                .thenReturn(price(itemId, command, "100.0000", "SAR", false));
+        OfferPricingService offers = (request, items, subtotal) -> List.of(new AppliedOffer(
+                offerId, "WELCOME_10", "Welcome offer", "عرض الترحيب", "PERCENTAGE",
+                money("10.0000"), money("10.0000"), 10, false,
+                "Applied Welcome offer for a 10.0000 discount",
+                "تم تطبيق عرض الترحيب بخصم 10.0000", 1, 100));
+        OrderPricingEngine offerEngine = new DefaultOrderPricingEngine(
+                itemAvailabilityValidator, outletAvailabilityValidator, modifierValidator,
+                specificationValidator, menuItemPricingService,
+                new DefaultOrderSubtotalCalculator(), new DefaultOrderDiscountTotalCalculator(),
+                new DefaultOrderDeliveryFeeCalculator(), new DefaultOrderTaxTotalCalculator(),
+                new DefaultOrderGrandTotalCalculator(), offers);
+
+        OrderPricingResult result = offerEngine.price(new OrderPricingRequest(
+                companyId, command, user, LocalDate.of(2026, 7, 14), List.of(), null,
+                new ServerResolvedTaxRule(BigDecimal.ZERO, false), "WELCOME_10"));
+
+        assertThat(result.discountTotal()).isEqualByComparingTo("10.0000");
+        assertThat(result.grandTotal()).isEqualByComparingTo("90.0000");
+        assertThat(result.appliedOffers()).singleElement().satisfies(offer -> {
+            assertThat(offer.offerId()).isEqualTo(offerId);
+            assertThat(offer.code()).isEqualTo("WELCOME_10");
+            assertThat(offer.discountAmount()).isEqualByComparingTo("10.0000");
+        });
     }
 
     @Test

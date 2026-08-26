@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { CareersRoute } from './CareersRoute';
@@ -146,26 +146,62 @@ describe('CareersRoute Q-001–Q-007', () => {
     expect(screen.getByTestId('careers-list')).toBeInTheDocument();
     expect(screen.getByText('Barista')).toBeInTheDocument();
     expect(screen.getByText('Line cook')).toBeInTheDocument();
+    expect(screen.getAllByText('دوام كامل').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('دوام جزئي').length).toBeGreaterThan(0);
+    expect(screen.queryByText('full time')).not.toBeInTheDocument();
     expect(document.querySelector('[data-openapi-query-fields="query"]')).toBeInTheDocument();
   });
 
-  it('Q-004: search submit updates URL search state', async () => {
+  it('Q-004: search updates URL state live without Enter', async () => {
     const user = userEvent.setup();
     renderCareers();
     const input = screen.getByRole('searchbox');
     await user.clear(input);
-    await user.type(input, 'cook{Enter}');
-    expect(careersState.navigate).toHaveBeenCalled();
-    const last = careersState.navigate.mock.calls.at(-1)?.[0] as {
-      search?: { query?: string };
+    await user.type(input, 'cook');
+    await waitFor(() => {
+      const last = careersState.navigate.mock.calls.at(-1)?.[0] as {
+        search?: { query?: string };
+      };
+      expect(last.search?.query).toBe('cook');
+    });
+  });
+
+  it('Q-004: filters English titles by partial and exact search text', () => {
+    careersState.result = success([
+      { id: 'english-match', title: 'Restaurant Supervisor' },
+      { id: 'english-other', title: 'Barista' },
+    ]);
+    careersState.search = { query: 're', jobType: undefined, page: undefined };
+    const { unmount } = renderCareers();
+    expect(screen.getByText('Restaurant Supervisor')).toBeInTheDocument();
+    expect(screen.queryByText('Barista')).not.toBeInTheDocument();
+
+    unmount();
+    careersState.search = {
+      query: 'Restaurant Supervisor',
+      jobType: undefined,
+      page: undefined,
     };
-    expect(last.search?.query).toBe('cook');
+    renderCareers();
+    expect(screen.getByText('Restaurant Supervisor')).toBeInTheDocument();
+  });
+
+  it('Q-004: filters Arabic titles from the first two letters', () => {
+    careersState.result = success([
+      { id: 'arabic-match', title: 'مُشرف إدارة المطعم' },
+      { id: 'arabic-other', title: 'باريستا' },
+    ]);
+    careersState.search = { query: 'مش', jobType: undefined, page: undefined };
+    renderCareers();
+
+    expect(screen.getByText('مُشرف إدارة المطعم')).toBeInTheDocument();
+    expect(screen.queryByText('باريستا')).not.toBeInTheDocument();
   });
 
   it('Q-004: job type chip writes client filter to search', async () => {
     const user = userEvent.setup();
     renderCareers();
-    await user.click(screen.getByRole('button', { name: /full time/i }));
+    await user.click(screen.getByRole('button', { name: 'دوام كامل' }));
     expect(careersState.navigate).toHaveBeenCalled();
     const last = careersState.navigate.mock.calls.at(-1)?.[0] as {
       search?: { jobType?: string };
@@ -219,9 +255,14 @@ describe('CareersRoute Q-001–Q-007', () => {
     );
   });
 
-  it('Q-014/Q-015: exposes privacy access and main landmark for a11y', () => {
+  it('Q-014/Q-015: exposes elevated footer actions and main landmark for a11y', () => {
     renderCareers();
-    expect(screen.getByTestId('applicant-privacy-access')).toBeInTheDocument();
+    expect(screen.queryByTestId('applicant-privacy-access')).not.toBeInTheDocument();
+    const privacyLink = screen.getByRole('link', { name: /Applicant Privacy Notice/i });
+    const aboutLink = screen.getByRole('link', { name: /About Ikal|عن إكال/i });
+    expect(privacyLink).toHaveClass('m3-button--elevated');
+    expect(aboutLink).toHaveClass('m3-button--elevated');
+    expect(privacyLink.parentElement).toBe(aboutLink.parentElement);
     expect(screen.getByRole('main')).toHaveAttribute('data-route', 'careers');
     expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
   });

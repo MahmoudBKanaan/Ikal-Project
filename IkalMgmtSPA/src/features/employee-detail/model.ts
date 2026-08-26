@@ -1,17 +1,35 @@
-import { parseDateOnly, type DateOnly } from "@shared/api/adapters/date-time";
+import {
+  parseDateOnly,
+  parseUtcInstant,
+  type DateOnly,
+  type UtcInstant,
+} from "@shared/api/adapters/date-time";
+import { generatedOperationDescriptor } from "@shared/api/adapters/generated-operations";
+import { Permission } from "@shared/permissions/permission-catalogue";
 import {
   extendedScopeQueryDimensions,
   type CurrentScope,
 } from "@shared/scope/current-scope";
+import { maskPii } from "@shared/privacy/pii";
 
-export const employeeSensitiveReadPermission = "hr.employee.sensitive.read";
-const statuses = ["ACTIVE", "ON_LEAVE", "SUSPENDED", "TERMINATED"] as const;
-
-export function employeeDetailAccess(permissions: ReadonlySet<string>) {
-  return Object.freeze({
-    mayLoad: permissions.has(employeeSensitiveReadPermission),
-  });
-}
+export const employeeSensitiveReadPermission =
+  Permission.HrEmployeeSensitiveRead;
+const employeeStatuses = [
+  "ACTIVE",
+  "ON_LEAVE",
+  "SUSPENDED",
+  "TERMINATED",
+] as const;
+const documentStatuses = ["ACTIVE", "EXPIRED", "REVOKED"] as const;
+const documentTypes = [
+  "NATIONAL_ID",
+  "IQAMA",
+  "PASSPORT",
+  "EMPLOYMENT_CONTRACT",
+  "MEDICAL_CERTIFICATE",
+  "QUALIFICATION",
+  "OTHER",
+] as const;
 
 export interface EmployeeDetailViewModel {
   readonly id: string;
@@ -23,28 +41,259 @@ export interface EmployeeDetailViewModel {
   readonly maskedPhone: string;
   readonly maskedEmail: string | null;
   readonly hireDate: DateOnly;
-  readonly status: (typeof statuses)[number];
+  readonly status: (typeof employeeStatuses)[number];
+}
+
+export interface EmployeeAssignmentViewModel {
+  readonly id: string;
+  readonly legalEntityId: string | null;
+  readonly brandId: string | null;
+  readonly outletId: string | null;
+  readonly departmentId: string | null;
+  readonly positionTitleEn: string;
+  readonly positionTitleAr: string;
+  readonly startDate: DateOnly;
+  readonly endDate: DateOnly | null;
+  readonly status: string;
+}
+
+export interface EmployeeDocumentViewModel {
+  readonly id: string;
+  readonly fileId: string;
+  readonly type: (typeof documentTypes)[number];
+  readonly status: (typeof documentStatuses)[number];
+  readonly expiresAt: DateOnly | null;
+}
+
+export interface EmployeeAttendanceViewModel {
+  readonly id: string;
+  readonly status: string;
+  readonly labelEn: string;
+  readonly labelAr: string;
+  readonly occurredAt: UtcInstant | null;
+}
+
+export interface EmployeeHrRequestViewModel {
+  readonly id: string;
+  readonly type: string;
+  readonly title: string;
+  readonly status: string;
+  readonly createdAt: UtcInstant;
+}
+
+export interface EmployeePayrollSummaryViewModel {
+  readonly id: string;
+  readonly currency: string;
+  readonly baseSalary: string;
+  readonly allowances: string;
+  readonly deductions: string;
+  readonly effectiveFrom: DateOnly;
+  readonly effectiveTo: DateOnly | null;
+  readonly status: string;
+}
+
+export interface EmployeeLifecycleViewModel {
+  readonly id: string;
+  readonly kind: "ONBOARDING" | "TERMINATION";
+  readonly status: string;
+  readonly effectiveAt: UtcInstant | null;
+}
+
+export type EmployeeSectionState<T> =
+  | { readonly kind: "permission-limited" }
+  | { readonly kind: "validation" }
+  | { readonly kind: "conflict" }
+  | { readonly kind: "rate-limited" }
+  | { readonly kind: "integration-error" }
+  | { readonly kind: "offline" }
+  | { readonly kind: "success"; readonly items: readonly T[] };
+
+export interface EmployeeSectionPermissions {
+  readonly assignments: boolean;
+  readonly documents: boolean;
+  readonly documentDownload: boolean;
+  readonly documentRevoke: boolean;
+  readonly attendance: boolean;
+  readonly hrRequests: boolean;
+  readonly payroll: boolean;
+  readonly lifecycle: boolean;
+}
+
+export function employeeDetailAccess(permissions: ReadonlySet<string>) {
+  return Object.freeze({
+    mayLoad: permissions.has(employeeSensitiveReadPermission),
+  });
+}
+
+export function employeeDetailSectionAccess(
+  permissions: ReadonlySet<string>,
+): EmployeeSectionPermissions {
+  const has = (permission: string) => permissions.has(permission);
+  return Object.freeze({
+    assignments: has(Permission.HrEmployeeManage),
+    documents: has(Permission.HrEmployeeSensitiveRead),
+    documentDownload:
+      has(Permission.FileSensitiveDownload) || has(Permission.FileManage),
+    documentRevoke:
+      has(Permission.HrEmployeeManage) ||
+      has(Permission.HrEmployeeSensitiveUpdate),
+    attendance:
+      has(Permission.HrAttendanceManage) || has(Permission.AttendanceLogRead),
+    hrRequests:
+      has(Permission.HrRequestRead) || has(Permission.HrRequestManage),
+    payroll:
+      has(Permission.PayrollRead) ||
+      has(Permission.PayrollManage) ||
+      has(Permission.PayrollApprove) ||
+      has(Permission.PayrollSalaryProfileRead) ||
+      has(Permission.PayrollSalaryProfileManage),
+    lifecycle: has(Permission.HrEmployeeManage),
+  });
 }
 
 export function adaptEmployeeDetail(value: unknown): EmployeeDetailViewModel {
-  if (!record(value)) throw new Error("Invalid employee detail");
+  const data = record(value, "employee detail");
   return Object.freeze({
-    id: uuid(value["id"], "id"),
-    legalEntityId: optionalUuid(value["legalEntityId"], "legalEntityId"),
-    brandId: optionalUuid(value["brandId"], "brandId"),
-    employeeNumber: text(value["employeeNumber"], "employeeNumber"),
-    fullNameEn: text(value["fullNameEn"], "fullNameEn"),
-    fullNameAr: text(value["fullNameAr"], "fullNameAr"),
-    maskedPhone: maskPhone(text(value["phone"], "phone")),
-    maskedEmail: maskEmail(optionalText(value["email"], "email")),
-    hireDate: parseDateOnly(value["hireDate"]),
-    status: enumValue(value["status"], statuses, "status"),
+    id: uuid(data["id"], "id"),
+    legalEntityId: optionalUuid(data["legalEntityId"], "legalEntityId"),
+    brandId: optionalUuid(data["brandId"], "brandId"),
+    employeeNumber: text(data["employeeNumber"], "employeeNumber"),
+    fullNameEn: text(data["fullNameEn"], "fullNameEn"),
+    fullNameAr: text(data["fullNameAr"], "fullNameAr"),
+    maskedPhone: maskPii(text(data["phone"], "phone"), "phone"),
+    maskedEmail: maskOptionalPii(optionalText(data["email"], "email")),
+    hireDate: parseDateOnly(data["hireDate"]),
+    status: enumValue(data["status"], employeeStatuses, "status"),
   });
+}
+
+export function adaptEmployeeAssignments(
+  value: unknown,
+): readonly EmployeeAssignmentViewModel[] {
+  return array(value, "employee assignments").map((entry) => {
+    const data = record(entry, "employee assignment");
+    return Object.freeze({
+      id: uuid(data["id"], "assignment.id"),
+      legalEntityId: optionalUuid(
+        data["legalEntityId"],
+        "assignment.legalEntityId",
+      ),
+      brandId: optionalUuid(data["brandId"], "assignment.brandId"),
+      outletId: optionalUuid(data["outletId"], "assignment.outletId"),
+      departmentId: optionalUuid(
+        data["departmentId"],
+        "assignment.departmentId",
+      ),
+      positionTitleEn: text(
+        data["positionTitleEn"],
+        "assignment.positionTitleEn",
+      ),
+      positionTitleAr: text(
+        data["positionTitleAr"],
+        "assignment.positionTitleAr",
+      ),
+      startDate: parseDateOnly(data["startDate"]),
+      endDate: data["endDate"] == null ? null : parseDateOnly(data["endDate"]),
+      status: text(data["status"], "assignment.status"),
+    });
+  });
+}
+
+export function adaptEmployeeDocuments(
+  value: unknown,
+): readonly EmployeeDocumentViewModel[] {
+  return array(value, "employee documents").map((entry) => {
+    const data = record(entry, "employee document");
+    return Object.freeze({
+      id: uuid(data["id"], "document.id"),
+      fileId: uuid(data["fileId"], "document.fileId"),
+      type: enumValue(data["type"], documentTypes, "document.type"),
+      status: enumValue(data["status"], documentStatuses, "document.status"),
+      expiresAt:
+        data["expiresAt"] == null ? null : parseDateOnly(data["expiresAt"]),
+    });
+  });
+}
+
+export function adaptEmployeeAttendance(
+  value: unknown,
+): readonly EmployeeAttendanceViewModel[] {
+  return array(value, "employee attendance").map((entry) => {
+    const data = record(entry, "attendance record");
+    return Object.freeze({
+      id: uuid(data["id"], "attendance.id"),
+      status: optionalText(data["status"], "attendance.status") ?? "UNKNOWN",
+      labelEn:
+        optionalText(data["nameEn"], "attendance.nameEn") ?? "Attendance",
+      labelAr: optionalText(data["nameAr"], "attendance.nameAr") ?? "الحضور",
+      occurredAt:
+        data["issuedAt"] == null ? null : parseUtcInstant(data["issuedAt"]),
+    });
+  });
+}
+
+export function adaptEmployeePayrollSummaries(
+  value: unknown,
+): readonly EmployeePayrollSummaryViewModel[] {
+  return array(value, "employee payroll summaries").map((entry) => {
+    const data = record(entry, "payroll summary");
+    return Object.freeze({
+      id: uuid(data["id"], "payroll.id"),
+      currency: text(data["currency"], "payroll.currency"),
+      baseSalary: decimal(data["baseSalary"], "payroll.baseSalary"),
+      allowances: decimal(data["allowances"], "payroll.allowances"),
+      deductions: decimal(data["deductions"], "payroll.deductions"),
+      effectiveFrom: parseDateOnly(data["effectiveFrom"]),
+      effectiveTo:
+        data["effectiveTo"] == null ? null : parseDateOnly(data["effectiveTo"]),
+      status: text(data["status"], "payroll.status"),
+    });
+  });
+}
+
+export function adaptEmployeeLifecycle(
+  onboarding: unknown,
+  terminations: unknown,
+  employeeId: string,
+): readonly EmployeeLifecycleViewModel[] {
+  const items: EmployeeLifecycleViewModel[] = [];
+  for (const entry of array(onboarding, "onboarding cases")) {
+    const data = record(entry, "onboarding case");
+    if (data["employeeId"] !== employeeId) continue;
+    items.push(
+      Object.freeze({
+        id: uuid(data["id"], "onboarding.id"),
+        kind: "ONBOARDING",
+        status: text(data["status"], "onboarding.status"),
+        effectiveAt:
+          data["activatedAt"] == null
+            ? null
+            : parseUtcInstant(data["activatedAt"]),
+      }),
+    );
+  }
+  for (const entry of array(terminations, "termination cases")) {
+    const data = record(entry, "termination case");
+    if (data["employeeId"] !== employeeId) continue;
+    items.push(
+      Object.freeze({
+        id: uuid(data["id"], "termination.id"),
+        kind: "TERMINATION",
+        status: text(data["status"], "termination.status"),
+        effectiveAt:
+          data["effectiveAt"] == null
+            ? null
+            : parseUtcInstant(data["effectiveAt"]),
+      }),
+    );
+  }
+  return Object.freeze(items);
 }
 
 export function employeeDetailQueryKey(
   scope: CurrentScope,
   employeeId: string,
+  accessSignature = "",
 ) {
   return [
     "hr",
@@ -56,74 +305,53 @@ export function employeeDetailQueryKey(
     scope.kitchen?.id ?? null,
     ...extendedScopeQueryDimensions(scope),
     employeeId,
+    accessSignature,
   ] as const;
 }
 
 export const employeeDetailContract = Object.freeze({
-  endpoint: "GET /api/v1/hr/employees/{id}",
+  endpoint: generatedOperationDescriptor("getEmployee"),
   permission: employeeSensitiveReadPermission,
-  authorizedScope: "legal-entity-or-brand",
+  authorizedScope: "exact-legal-entity-or-brand",
   concealedNotFound: true,
   sensitiveReadServerAudited: true,
-  outletProjection: false,
-  documentsProjection: false,
-  salaryProjection: false,
-  accountStatusProjection: false,
-  timelineProjection: false,
-  auditTrailProjection: false,
-  hrRequestsProjection: false,
-  documentHttpContract: false,
-  explicitRevealContract: false,
+  subordinateReadsAfterBaseAuthorizationOnly: true,
+  documentHttpContract: true,
+  separatelyPermissionedSections: true,
 });
 
 export const employeeDetailSections = Object.freeze({
-  identity: "base-detail",
-  assignment: "base-detail",
-  contact: "base-detail-masked",
-  employmentStatus: "base-detail",
-  documents: "http-contract-required",
-  hrRequests: "contract-required",
-  accountStatus: "contract-required",
-  timeline: "contract-required",
-  auditTrail: "contract-required",
+  identity: Permission.HrEmployeeSensitiveRead,
+  assignment: Permission.HrEmployeeManage,
+  documents: Permission.HrEmployeeSensitiveRead,
+  attendance: [Permission.AttendanceLogRead, Permission.HrAttendanceManage],
+  hrRequests: [Permission.HrRequestRead, Permission.HrRequestManage],
+  payroll: [
+    Permission.PayrollRead,
+    Permission.PayrollSalaryProfileRead,
+    Permission.PayrollManage,
+  ],
+  lifecycle: Permission.HrEmployeeManage,
 } as const);
-
-export const employeeDetailActionPolicy = Object.freeze({
-  editPermission: "hr.employee.sensitive.update",
-  editRouteAvailable: false,
-  hirePermission: null,
-  hireContractAvailable: false,
-  terminationPermission: null,
-  terminationContractAvailable: false,
-});
 
 export const employeeDetailAuditPolicy = Object.freeze({
   profileReadEvent: "hr.employee.sensitive_data.read",
-  profileReadEvidence: "server-recorded-after-authorization",
-  profileAuditIncludesSensitiveValues: false,
   employeeDocumentDownloadEvent: "file.sensitive.downloaded",
+  employeeDocumentRevokeEvent: "hr.employee.document.revoked",
   employeeDocumentPurpose: "EMPLOYEE_DOCUMENT",
-  documentAuditIncludesMetadataOrContent: false,
-  documentDownloadAuditedAfterAuthorizationAndScan: true,
   frontendIsAuditAuthority: false,
-  documentDownloadFrontendReachable: false,
-  blocker: "IFM-BE-029",
+  signedGrantConsumedImmediately: true,
+  visibleServerAuditAcknowledgement: true,
 });
 
-export function employeeDetailActions(
-  permissions: ReadonlySet<string>,
-  destinations: { readonly editRouteEnabled: boolean } = {
-    editRouteEnabled: false,
-  },
-) {
-  return Object.freeze({
-    mayEdit:
-      destinations.editRouteEnabled &&
-      permissions.has(employeeDetailActionPolicy.editPermission),
-    mayHire: false,
-    mayTerminate: false,
-  });
-}
+export const employeeDetailCacheEvictionPolicy = Object.freeze({
+  persistentCacheAllowed: false,
+  routeExit: "cancel-and-clear",
+  logout: "cancel-and-clear",
+  scopeChange: "cancel-and-clear",
+  permissionChange: "cancel-and-clear",
+  resourceKeyIncludesSessionPermissionsAndExactScopes: true,
+});
 
 export const employeeDetailPrivacyPolicy = Object.freeze({
   persistentCacheAllowed: false,
@@ -132,27 +360,21 @@ export const employeeDetailPrivacyPolicy = Object.freeze({
   payloadsAllowedInUrlsLogsAnalyticsOrScreenshots: false,
   browserStorageAllowed: false,
   clearOnLogoutPermissionScopeOrTerminalSessionChange: true,
-  realEmployeeDataInFixtures: false,
   signedUrlsAllowed: false,
-  contactAllowedInUrl: false,
-  contactAllowedInTelemetryOrSupportBreadcrumbs: false,
-  screenshotsMayContainRealEmployeeData: false,
+  signedUrlsMayBeConsumedEphemerally: true,
 });
 
 export const employeeDetailDisplayPolicy = Object.freeze({
-  directionSource: "locale-and-backend-meta",
   bilingualNames: true,
   bidiIsolation: true,
   hireDateIsDateOnly: true,
   timeZone: "Asia/Riyadh",
   timeZoneConversionAppliedToHireDate: false,
-  currency: "not-applicable-no-money-field",
+  payrollMoneyFromServerOnly: true,
 });
 
 export type EmployeeDetailState =
   | { readonly kind: "loading" }
-  | { readonly kind: "empty" }
-  | { readonly kind: "filtered-empty" }
   | { readonly kind: "permission-limited" }
   | { readonly kind: "validation" }
   | { readonly kind: "conflict" }
@@ -162,10 +384,26 @@ export type EmployeeDetailState =
   | { readonly kind: "disabled" }
   | { readonly kind: "submitting" }
   | { readonly kind: "not-found" }
-  | { readonly kind: "success"; readonly employee: EmployeeDetailViewModel };
+  | {
+      readonly kind: "success";
+      readonly employee: EmployeeDetailViewModel;
+      readonly assignments: EmployeeSectionState<EmployeeAssignmentViewModel>;
+      readonly documents: EmployeeSectionState<EmployeeDocumentViewModel>;
+      readonly attendance: EmployeeSectionState<EmployeeAttendanceViewModel>;
+      readonly hrRequests: EmployeeSectionState<EmployeeHrRequestViewModel>;
+      readonly payroll: EmployeeSectionState<EmployeePayrollSummaryViewModel>;
+      readonly lifecycle: EmployeeSectionState<EmployeeLifecycleViewModel>;
+    };
 
-function record(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
+function record(value: unknown, name: string): Record<string, unknown> {
+  if (typeof value !== "object" || value === null || Array.isArray(value))
+    throw new Error(`Invalid ${name}`);
+  return value as Record<string, unknown>;
+}
+
+function array(value: unknown, name: string): readonly unknown[] {
+  if (!Array.isArray(value)) throw new Error(`Invalid ${name}`);
+  return value;
 }
 
 function text(value: unknown, field: string): string {
@@ -175,18 +413,11 @@ function text(value: unknown, field: string): string {
 }
 
 function optionalText(value: unknown, field: string): string | null {
-  return value === null ? null : text(value, field);
+  return value == null ? null : text(value, field);
 }
 
-function maskEmail(value: string | null): string | null {
-  if (value === null) return null;
-  const at = value.lastIndexOf("@");
-  return at < 1 ? "***" : `${value[0] ?? "*"}***${value.slice(at)}`;
-}
-
-function maskPhone(value: string): string {
-  const digits = value.replace(/\D/gu, "");
-  return digits.length < 4 ? "***" : `***${digits.slice(-4)}`;
+function maskOptionalPii(value: string | null): string | null {
+  return value === null ? null : maskPii(value, "email");
 }
 
 function uuid(value: unknown, field: string): string {
@@ -201,7 +432,7 @@ function uuid(value: unknown, field: string): string {
 }
 
 function optionalUuid(value: unknown, field: string): string | null {
-  return value === null ? null : uuid(value, field);
+  return value == null ? null : uuid(value, field);
 }
 
 function enumValue<T extends string>(
@@ -212,4 +443,30 @@ function enumValue<T extends string>(
   if (typeof value !== "string" || !allowed.includes(value as T))
     throw new Error(`Invalid ${field}`);
   return value as T;
+}
+
+function decimal(value: unknown, field: string): string {
+  const result = typeof value === "number" ? String(value) : value;
+  if (typeof result !== "string" || !isUnsignedDecimal(result))
+    throw new Error(`Invalid ${field}`);
+  return result;
+}
+
+function isUnsignedDecimal(value: string): boolean {
+  const [whole, fraction, ...remainder] = value.split(".");
+  return (
+    remainder.length === 0 &&
+    whole !== undefined &&
+    whole.length > 0 &&
+    allAsciiDigits(whole) &&
+    (fraction === undefined ||
+      (fraction.length > 0 && fraction.length <= 4 && allAsciiDigits(fraction)))
+  );
+}
+
+function allAsciiDigits(value: string): boolean {
+  for (const character of value) {
+    if (character < "0" || character > "9") return false;
+  }
+  return true;
 }

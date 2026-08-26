@@ -1,18 +1,33 @@
-import { readFile } from "node:fs/promises";
+import {
+  assertOpenApiBaselineExists,
+  loadComparisonBaseline,
+  loadOpenApiDocument,
+  resolveOpenApiSnapshot,
+} from "./baseline.mjs";
 
-const [baselinePath, candidatePath] = process.argv.slice(2);
-if (!baselinePath || !candidatePath) {
-  throw new Error(
-    "Usage: node breaking-change-check.mjs <approved-baseline.json> <candidate.json>",
-  );
+const [baselineArg, candidateArg] = process.argv.slice(2);
+const comparisonRef = process.env.IFM_OPENAPI_BASELINE_REF ?? "HEAD";
+const candidatePath = await assertOpenApiBaselineExists(
+  candidateArg ?? resolveOpenApiSnapshot(),
+);
+
+let baseline;
+let baselineLabel;
+if (baselineArg) {
+  baseline = await loadOpenApiDocument(baselineArg);
+  baselineLabel = baselineArg;
+} else {
+  const comparison = await loadComparisonBaseline(comparisonRef, candidatePath);
+  baseline = comparison.document;
+  baselineLabel = comparison.label;
 }
 
-const baseline = JSON.parse(await readFile(baselinePath, "utf8"));
-const candidate = JSON.parse(await readFile(candidatePath, "utf8"));
+const candidate = await loadOpenApiDocument(candidatePath);
 const breaking = [];
 const methods = ["get", "post", "put", "patch", "delete", "options", "head"];
 
 function compareSchema(label, oldSchema, newSchema) {
+  if (!oldSchema || !newSchema) return;
   if (oldSchema.type && oldSchema.type !== newSchema.type) {
     breaking.push(
       `changed type ${label}: ${oldSchema.type} -> ${newSchema.type}`,
@@ -106,7 +121,7 @@ for (const [name, schema] of Object.entries(
 
 if (breaking.length > 0) {
   throw new Error(
-    `Unreviewed potentially breaking OpenAPI changes:\n${breaking.join("\n")}`,
+    `Unreviewed potentially breaking OpenAPI changes versus ${baselineLabel}:\n${breaking.join("\n")}`,
   );
 }
-console.log("No structural breaking changes detected.");
+console.log(`No structural breaking changes detected versus ${baselineLabel}.`);

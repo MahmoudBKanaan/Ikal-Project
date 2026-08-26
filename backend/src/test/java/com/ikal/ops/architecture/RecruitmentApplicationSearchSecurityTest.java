@@ -15,9 +15,11 @@ class RecruitmentApplicationSearchSecurityTest {
     void applicationSearchRequiresStrongPiiPermissionAtHttpAndMethodBoundaries() throws Exception {
         String security = Files.readString(Path.of("src", "main", "java", "com", "ikal", "ops",
                 "security", "SecurityConfig.java"));
-        var method = RecruitmentApplicationManagementController.class.getDeclaredMethod("search",
-                com.ikal.ops.security.CurrentUser.class, java.util.UUID.class,
-                com.ikal.ops.recruitment.domain.JobApplicationStatus.class);
+        var method = java.util.Arrays.stream(RecruitmentApplicationManagementController.class
+                        .getDeclaredMethods())
+                .filter(candidate -> candidate.getName().equals("search"))
+                .findFirst()
+                .orElseThrow();
 
         assertThat(security)
                 .contains("HttpMethod.GET, \"/api/v1/recruitment/applications\"")

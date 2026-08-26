@@ -6,9 +6,12 @@ import {
 } from "@shared/api/client/transport-state";
 import { PageMeta } from "@shared/ui/PageMeta";
 import { SpaLink } from "@shared/ui/SpaLink";
+import { validateForm } from "@shared/forms/schema";
 import {
   adaptPasswordResetConfirmed,
   adaptPasswordResetRequested,
+  passwordResetConfirmSchema,
+  passwordResetRequestSchema,
   type PasswordResetViewModel,
 } from "./model";
 
@@ -16,6 +19,7 @@ export interface PasswordResetPageProps {
   readonly locale: "ar" | "en";
   readonly requestReset: (identifier: string) => Promise<boolean>;
   readonly confirmReset: (
+    email: string,
     token: string,
     newPassword: string,
   ) => Promise<boolean>;
@@ -33,6 +37,7 @@ export function PasswordResetPage({
     neutralMessage: true,
   });
   const token = useRef("");
+  const email = useRef("");
   const [submitting, setSubmitting] = useState(false);
   const [failure, setFailure] = useState<
     | TransportFailureKind
@@ -53,11 +58,16 @@ export function PasswordResetPage({
     try {
       if (view.stage === "identify") {
         const identifier = inputValue(form, "identifier").trim();
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/u.test(identifier)) {
+        const validation = validateForm(passwordResetRequestSchema, {
+          email: identifier,
+        });
+        const validatedEmail = validation.values["email"];
+        if (!validation.success || typeof validatedEmail !== "string") {
           setFailure("validation");
           return;
         }
-        setView(adaptPasswordResetRequested(await requestReset(identifier)));
+        email.current = validatedEmail;
+        setView(adaptPasswordResetRequested(await requestReset(email.current)));
       } else if (view.stage === "receipt") {
         const receipt = inputValue(form, "resetToken");
         if (!receipt) {
@@ -69,12 +79,12 @@ export function PasswordResetPage({
       } else if (view.stage === "new-password") {
         const password = inputValue(form, "newPassword");
         const confirmation = inputValue(form, "confirmPassword");
-        if (
-          password.length < 8 ||
-          password.length > 1024 ||
-          !password.trim() ||
-          !confirmation
-        ) {
+        const validation = validateForm(passwordResetConfirmSchema, {
+          email: email.current,
+          token: token.current,
+          newPassword: password,
+        });
+        if (!validation.success || !confirmation) {
           setFailure("validation");
           return;
         }
@@ -86,10 +96,11 @@ export function PasswordResetPage({
         }
         setView(
           adaptPasswordResetConfirmed(
-            await confirmReset(token.current, password),
+            await confirmReset(email.current, token.current, password),
           ),
         );
         token.current = "";
+        email.current = "";
         onCompleted?.();
       }
       form.reset();
@@ -110,6 +121,7 @@ export function PasswordResetPage({
 
   function back() {
     token.current = "";
+    if (view.stage === "receipt") email.current = "";
     setFailure(null);
     setView({
       stage: view.stage === "new-password" ? "receipt" : "identify",
@@ -283,8 +295,10 @@ function classifyResetFailure(
 ): TransportFailureKind | "token-invalid-or-expired" | "token-used" {
   switch (error.state.apiError?.code) {
     case "security.password.reset.invalid":
+    case "security.password.reset.expired":
       return "token-invalid-or-expired";
     case "security.password.reset.used":
+    case "security.password.reset.reused":
       return "token-used";
     case undefined:
       return error.state.kind;

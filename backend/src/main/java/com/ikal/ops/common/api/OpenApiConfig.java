@@ -1,6 +1,7 @@
 package com.ikal.ops.common.api;
 
 import io.swagger.v3.oas.models.Components;
+import io.swagger.v3.core.converter.ModelConverters;
 import io.swagger.v3.oas.models.ExternalDocumentation;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.servers.Server;
@@ -34,15 +35,43 @@ public class OpenApiConfig {
             API_BASE_PATH + "/brands/**",
             API_BASE_PATH + "/outlets/**",
             API_BASE_PATH + "/kitchens/**",
+            API_BASE_PATH + "/menus/**",
             API_BASE_PATH + "/menu/**",
             API_BASE_PATH + "/orders/**",
+            API_BASE_PATH + "/payments/**",
+            API_BASE_PATH + "/ratings/**",
+            API_BASE_PATH + "/delivery/**",
+            API_BASE_PATH + "/deliveries/**",
             API_BASE_PATH + "/complaints/**",
             API_BASE_PATH + "/customers/**",
             API_BASE_PATH + "/content/**",
             API_BASE_PATH + "/recruitment/**",
             API_BASE_PATH + "/hr/**",
             API_BASE_PATH + "/security/**",
-            API_BASE_PATH + "/audit/**"
+            API_BASE_PATH + "/audit/**",
+            API_BASE_PATH + "/accounting/**",
+            API_BASE_PATH + "/inventory/**",
+            API_BASE_PATH + "/purchasing/**",
+            API_BASE_PATH + "/waste/**",
+            API_BASE_PATH + "/payroll/**",
+            API_BASE_PATH + "/notifications/**",
+            API_BASE_PATH + "/integrations/**",
+            API_BASE_PATH + "/platform-orders/**",
+            API_BASE_PATH + "/files/**",
+            API_BASE_PATH + "/reports/**",
+            API_BASE_PATH + "/products/**",
+            API_BASE_PATH + "/attendance/**",
+            API_BASE_PATH + "/blacklist-cases/**",
+            API_BASE_PATH + "/coupons/**",
+            API_BASE_PATH + "/dashboard/**",
+            API_BASE_PATH + "/loyalty/**",
+            API_BASE_PATH + "/organization/**",
+            API_BASE_PATH + "/promotions/**",
+            API_BASE_PATH + "/wallet/**",
+            API_BASE_PATH + "/tax/**",
+            API_BASE_PATH + "/vat/**",
+            API_BASE_PATH + "/zatca/**",
+            API_BASE_PATH + "/dev/**"
     };
     private static final Set<String> STORAGE_ONLY_SECRET_FIELDS = Set.of(
             "passwordhash", "otphash", "tokenhash", "secrethash", "privatekey", "secretkey", "clientsecret");
@@ -74,13 +103,13 @@ public class OpenApiConfig {
                 .externalDocs(new ExternalDocumentation()
                         .description("Ikal Operations Management backend documentation")
                         .url("/docs"))
-                .components(new Components()
-                        .addSecuritySchemes(BEARER_AUTH, new SecurityScheme()
-                                .type(SecurityScheme.Type.HTTP)
-                                .scheme("bearer")
-                                .bearerFormat("JWT")
-                                .description("OAuth2/OIDC JWT bearer token.")))
+                .components(apiComponents())
                 .addSecurityItem(new SecurityRequirement().addList(BEARER_AUTH));
+    }
+
+    @Bean
+    ManagementOperationContractCustomizer managementOperationContractCustomizer() {
+        return new ManagementOperationContractCustomizer();
     }
 
     @Bean
@@ -88,6 +117,7 @@ public class OpenApiConfig {
         return GroupedOpenApi.builder()
                 .group(API_GROUP)
                 .pathsToMatch(API_BASE_PATH + "/**")
+                .addOperationCustomizer(managementOperationContractCustomizer())
                 .build();
     }
 
@@ -115,6 +145,7 @@ public class OpenApiConfig {
                 .displayName("Ikal Internal API v1")
                 .pathsToMatch(API_BASE_PATH + "/**")
                 .pathsToExclude(PUBLIC_API_PATH)
+                .addOperationCustomizer(managementOperationContractCustomizer())
                 .addOpenApiCustomizer(api -> {
                     api.getInfo().title("Ikal Internal API");
                     api.getInfo().description(
@@ -130,6 +161,7 @@ public class OpenApiConfig {
                 .group(MANAGEMENT_API_GROUP)
                 .displayName("Ikal IFM Management API v1")
                 .pathsToMatch(MANAGEMENT_API_PATHS)
+                .addOperationCustomizer(managementOperationContractCustomizer())
                 .addOpenApiCustomizer(api -> {
                     api.getInfo().title("Ikal IFM Management API");
                     api.getInfo().description(
@@ -172,6 +204,18 @@ public class OpenApiConfig {
 
     private static String normalizeFieldName(String name) {
         return name.replace("_", "").replace("-", "").toLowerCase(Locale.ROOT);
+    }
+
+    private static Components apiComponents() {
+        Components components = new Components().addSecuritySchemes(
+                BEARER_AUTH, new SecurityScheme()
+                        .type(SecurityScheme.Type.HTTP)
+                        .scheme("bearer")
+                        .bearerFormat("JWT")
+                        .description("OAuth2/OIDC JWT bearer token."));
+        ModelConverters.getInstance().read(ApiResponse.class)
+                .forEach(components::addSchemas);
+        return components;
     }
 
     private Tag tag(String name, String description) {

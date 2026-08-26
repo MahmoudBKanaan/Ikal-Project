@@ -8,15 +8,24 @@ import {
   createEmployee,
   loadEmployeeForm,
   loadEmployeeRelationshipOptions,
+  orchestrateEmployeeCreation,
+  resumeEmployeeCreation,
   updateEmployee,
 } from "./api";
+import { uploadEmployeeDocument } from "./employee-document-upload";
 import { EmployeeFormPage } from "./EmployeeFormPage";
+import { Permission } from "@shared/permissions/permission-catalogue";
+import { sessionHasPermission } from "@shared/permissions/permission-set";
 import {
   toCreateEmployeeCommand,
   toUpdateEmployeeCommand,
   type EmployeeFormState,
   type EmployeeFormViewModel,
 } from "./model";
+import type {
+  EmployeeCreationCommand,
+  EmployeeCreationOrchestrationResult,
+} from "./orchestration";
 
 export function EmployeeFormRuntimePage(props: {
   readonly employeeId: string;
@@ -27,6 +36,8 @@ export function EmployeeFormRuntimePage(props: {
   const creating = props.employeeId === "new";
   const [generation, setGeneration] = useState(0);
   const [submitting, setSubmitting] = useState(false);
+  const [orchestrationResult, setOrchestrationResult] =
+    useState<EmployeeCreationOrchestrationResult | null>(null);
   const companyId = props.scope.company?.id ?? "";
   const result = useBackendResource(
     JSON.stringify([props.locale, props.scope, props.employeeId, generation]),
@@ -56,10 +67,12 @@ export function EmployeeFormRuntimePage(props: {
       ? {
           kind: "success",
           employee: result.value.employee,
-          canSave:
-            props.session?.effectivePermissions.includes(
-              creating ? "hr.employee.manage" : "hr.employee.sensitive.update",
-            ) ?? false,
+          canSave: creating
+            ? sessionHasPermission(props.session, Permission.HrEmployeeManage)
+            : sessionHasPermission(
+                props.session,
+                Permission.HrEmployeeSensitiveUpdate,
+              ),
         }
       : result;
   const save = async (employee: EmployeeFormViewModel) => {
@@ -84,15 +97,42 @@ export function EmployeeFormRuntimePage(props: {
       setSubmitting(false);
     }
   };
+  const orchestrate = async (command: EmployeeCreationCommand) => {
+    if (submitting) return;
+    setSubmitting(true);
+    try {
+      const next =
+        orchestrationResult?.recoverable === true &&
+        orchestrationResult.employeeId !== null
+          ? await resumeEmployeeCreation(
+              props.locale,
+              orchestrationResult.employeeId,
+              command,
+            )
+          : await orchestrateEmployeeCreation(props.locale, command);
+      setOrchestrationResult(next);
+      if (next.status === "COMPLETED" && next.employeeId !== null) {
+        navigateTo(`/hr/employees/${next.employeeId}`);
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
   return (
     <EmployeeFormPage
       {...props}
       mode={creating ? "create" : "edit"}
       onSave={save}
+      onOrchestrate={orchestrate}
+      onUploadDocument={(file, onState) =>
+        uploadEmployeeDocument(props.locale, file, onState)
+      }
+      orchestrationResult={orchestrationResult}
+      submitting={submitting}
       {...(result.kind === "success"
         ? { relationshipOptions: result.value.relationshipOptions }
         : {})}
-      state={submitting ? { kind: "submitting" } : state}
+      state={submitting && !creating ? { kind: "submitting" } : state}
     />
   );
 }

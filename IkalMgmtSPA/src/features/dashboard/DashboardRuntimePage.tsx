@@ -16,8 +16,12 @@ export function DashboardRuntimePage(props: {
   const refreshGeneration = useBackendRefresh();
   useEffect(() => {
     const controller = new AbortController();
+    queueMicrotask(() => {
+      if (!controller.signal.aborted) setViewState({ state: "loading" });
+    });
     void loadDashboard(props.locale, props.scope, controller.signal)
       .then((nextState) => {
+        if (controller.signal.aborted) return;
         setViewState(nextState);
       })
       .catch((error: unknown) => {

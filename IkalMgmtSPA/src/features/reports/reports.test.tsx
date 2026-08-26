@@ -9,7 +9,7 @@ import {
   reportsPrivacyPolicy,
   reportsQueryKey,
   reportsScopePolicy,
-  unavailableReportsHub,
+  adaptReportDefinitions,
 } from "./model";
 
 const scope = {
@@ -21,30 +21,20 @@ const scope = {
 } as const;
 
 describe("Reports foundation", () => {
-  it("fails operations and permissions closed", () => {
-    expect(Object.values(reportsOperations)).toEqual([
-      null,
-      null,
-      null,
-      null,
-      null,
-      null,
-      null,
-    ]);
-    expect(reportsPermissions).toEqual({ read: null, export: null });
+  it("uses generated operations and canonical permissions", () => {
+    expect(Object.keys(reportsOperations)).toEqual(["definitions", "run", "export", "exportStatus"]);
+    expect(reportsPermissions).toEqual({ read: "analytics.read", export: "analytics.export" });
     expect(reportsAccess(new Set(["invented.report.read"]))).toEqual({
       mayRead: false,
       mayExport: false,
     });
-    expect(unavailableReportsHub()).toEqual({
-      contractStatus: "unavailable",
-      sections: [],
-    });
+    expect(adaptReportDefinitions([])).toEqual([]);
   });
 
   it("keys reads by all five scopes and date range", () => {
     expect(
       reportsQueryKey(scope, {
+        reportCode: "orders",
         dateFrom: "2026-07-01",
         dateTo: "2026-07-30",
       }),
@@ -56,6 +46,7 @@ describe("Reports foundation", () => {
       "brand",
       "outlet",
       "kitchen",
+      "orders",
       "2026-07-01",
       "2026-07-30",
     ]);
@@ -79,7 +70,7 @@ describe("Reports foundation", () => {
     ["rate-limited", "Too many requests"],
     ["integration-error", "The reports service is unavailable"],
     ["offline", "You are offline"],
-    ["disabled", "Report contracts and permissions are not activated"],
+    ["disabled", "Reports are disabled"],
     ["submitting", "Submitting request"],
   ] as const)("renders the %s state", (kind, text) => {
     render(<ReportsPage locale="en" scope={scope} state={{ kind }} />);
@@ -91,7 +82,7 @@ describe("Reports foundation", () => {
       <ReportsPage
         locale="en"
         scope={scope}
-        state={{ kind: "success", hub: unavailableReportsHub() }}
+        state={{ kind: "success", definitions: [], result: null }}
       />,
     );
     expect(
@@ -102,7 +93,7 @@ describe("Reports foundation", () => {
       <ReportsPage
         locale="ar"
         scope={scope}
-        state={{ kind: "success", hub: unavailableReportsHub() }}
+        state={{ kind: "success", definitions: [], result: null }}
       />,
     );
     expect(

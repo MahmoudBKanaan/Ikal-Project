@@ -4,9 +4,7 @@ import {
   isJobGenericUnavailableResult,
 } from '@entities/job/job-unavailable';
 import { usePublicJob } from '@entities/job/use-public-job';
-import {
-  APPLICANT_PRIVACY_NOTICE_TYPE,
-} from '@entities/legal-document/public-legal-model';
+import { APPLICANT_PRIVACY_NOTICE_TYPE } from '@entities/legal-document/public-legal-model';
 import { usePublicLegalDocument } from '@entities/legal-document/use-public-legal-document';
 import { ApplicantPrivacyAccess } from '@features/careers/ApplicantPrivacyAccess';
 import { JobGenericUnavailable } from '@features/careers/JobGenericUnavailable';
@@ -32,10 +30,7 @@ import {
 } from '@features/job-application/ApplicationDraftContext';
 import { CvUploadControl } from '@features/job-application/CvUploadControl';
 import { zodResolver } from '@hookform/resolvers/zod';
-import {
-  isServedFromCache,
-  type CachedAwarePublicResult,
-} from '@shared/api/cached-query-result';
+import { isServedFromCache, type CachedAwarePublicResult } from '@shared/api/cached-query-result';
 import { planWriteFailureRecovery } from '@shared/api/write-policy';
 import { runtimeConfig } from '@shared/config/runtime-config';
 import {
@@ -103,13 +98,7 @@ export function JobApplicationRoute() {
   );
 }
 
-function JobApplicationFlow({
-  jobId,
-  guessedId,
-}: {
-  jobId: string;
-  guessedId: boolean;
-}) {
+function JobApplicationFlow({ jobId, guessedId }: { jobId: string; guessedId: boolean }) {
   const { t, i18n } = useTranslation();
   const { draft, step, setStep, patchDraft, resetDraft } = useApplicationDraft();
 
@@ -297,11 +286,7 @@ function JobApplicationFlow({
   );
 }
 
-function PersonalDetailsStep({
-  onNext,
-}: {
-  onNext: (values: PersonalDetailsValues) => void;
-}) {
+function PersonalDetailsStep({ onNext }: { onNext: (values: PersonalDetailsValues) => void }) {
   const { t } = useTranslation();
   const { draft } = useApplicationDraft();
   const {
@@ -327,7 +312,7 @@ function PersonalDetailsStep({
 
   return (
     <form
-      className="job-application-route__step"
+      className="job-application-route__step job-application-route__personal-details"
       data-testid="application-step-personal"
       noValidate
       onSubmit={(event) => {
@@ -412,6 +397,7 @@ function ApplicationDetailsStep({
     >
       <h2 className="type-title-large">{t('routes.jobApplication.steps.details')}</h2>
       <FilledTextArea
+        className="job-application-route__cover-letter-field"
         errorText={errors.coverLetter ? t('validation.fallback') : undefined}
         helperText={t('routes.jobApplication.coverLetterHelper')}
         label={t('routes.jobApplication.coverLetterLabel')}
@@ -424,11 +410,7 @@ function ApplicationDetailsStep({
       <CvUploadControl />
 
       <div className="job-application-route__actions">
-        <button
-          className="m3-button m3-button--text m3-state-layer"
-          onClick={onBack}
-          type="button"
-        >
+        <button className="m3-button m3-button--text m3-state-layer" onClick={onBack} type="button">
           {t('routes.jobApplication.back')}
         </button>
         <button className="m3-button m3-button--filled m3-state-layer" type="submit">
@@ -461,7 +443,10 @@ function ReviewStep({
   const captchaSession = useMemo(() => resolveCaptchaSession(), []);
 
   // T-006: recruitment consent requires published APPLICANT_PRIVACY_NOTICE.
-  const applicantNoticeQuery = usePublicLegalDocument(APPLICANT_PRIVACY_NOTICE_TYPE, 'job-application');
+  const applicantNoticeQuery = usePublicLegalDocument(
+    APPLICANT_PRIVACY_NOTICE_TYPE,
+    'job-application',
+  );
   const applicantNoticeAvail = resolveLegalNoticeAvailability(
     applicantNoticeQuery.data,
     applicantNoticeQuery,
@@ -496,10 +481,7 @@ function ReviewStep({
   // T-006: consent is not effective until the applicant notice is published.
   const privacyAcknowledged = legalNoticeReady && draft.privacyAcknowledged;
   const cleanCv = hasBackendApprovedCleanCv(draft);
-  const submitGate = canSubmitApplication(
-    { ...draft, privacyAcknowledged },
-    { alreadySubmitted },
-  );
+  const submitGate = canSubmitApplication({ ...draft, privacyAcknowledged }, { alreadySubmitted });
   const captchaReady = captchaSession.mode !== 'unavailable';
   const canSubmit = submitGate.ok && !submitting && captchaReady && legalNoticeReady;
 
@@ -644,8 +626,7 @@ function ReviewStep({
             setSubmitError(
               result.failureKind === 'rate-limited'
                 ? t('routes.jobApplication.rateLimited')
-                : result.failureKind === 'network-offline' ||
-                    result.failureKind === 'network-error'
+                : result.failureKind === 'network-offline' || result.failureKind === 'network-error'
                   ? t('network.offline')
                   : t('routes.jobApplication.submitFailed'),
             );
@@ -659,6 +640,7 @@ function ReviewStep({
       <h2 className="type-title-large">{t('routes.jobApplication.steps.review')}</h2>
 
       <ApplicationReview
+        className="job-application-route__review-card"
         cvFileName={draft.cvFileName || null}
         cvStatusLabel={
           cleanCv
@@ -738,11 +720,7 @@ function ReviewStep({
         unavailableTitle={t('routes.jobApplication.captchaUnavailableTitle')}
       />
       {captchaSession.isDevMode ? (
-        <p
-          className="type-label-medium"
-          data-testid="application-dev-captcha-marker"
-          role="status"
-        >
+        <p className="type-label-medium" data-testid="application-dev-captcha-marker" role="status">
           {captchaSession.diagnosticLabel}
         </p>
       ) : null}

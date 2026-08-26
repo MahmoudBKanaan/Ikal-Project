@@ -63,7 +63,10 @@ export function OnboardingScreen() {
   const cardWidth = cardHeight * (2674 / 6504);
   const [page, setPage] = useState(0);
   const [cardMotion] = useState(() => entryAssets.onboarding.map(() => ({ scale: new Animated.Value(1), translateX: new Animated.Value(0), translateY: new Animated.Value(0) })));
-  const finish = async () => { await completeOnboarding(); router.replace('/auth'); };
+  const finish = async () => {
+    await completeOnboarding();
+    router.replace({ pathname: '/auth', params: { mode: 'register' } });
+  };
   const toggleLanguage = async () => { const nextLocale: AppLocale = locale === 'ar' ? 'en' : 'ar'; await setLocale(nextLocale); setDisplayedLocale(nextLocale); };
   const next = () => { if (page >= 2) void finish(); else setPage(page + 1); };
   const onCarouselLayout = (event: LayoutChangeEvent) => { setCarouselHeight(event.nativeEvent.layout.height); setCarouselWidth(event.nativeEvent.layout.width); };

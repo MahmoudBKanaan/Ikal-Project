@@ -13,6 +13,7 @@ import com.ikal.ops.customer.domain.Customer;
 import com.ikal.ops.customer.domain.CustomerRating;
 import com.ikal.ops.customer.domain.RatingStatus;
 import com.ikal.ops.customer.dto.CreateCustomerRatingCommand;
+import com.ikal.ops.customer.dto.CustomerRatingEligibilityResponse;
 import com.ikal.ops.customer.repository.CustomerRatingRepository;
 import com.ikal.ops.customer.repository.CustomerRepository;
 import com.ikal.ops.order.service.CompletedOrderRatingEligibility;
@@ -53,6 +54,9 @@ class DefaultCustomerRatingServiceTest {
         lenient().when(customer.getId()).thenReturn(customerId);
         lenient().when(customer.getIkalCompanyId()).thenReturn(companyId);
         lenient().when(orderEligibility.isCompletedOrderOwnedBy(any(), any(), any())).thenReturn(true);
+        lenient()
+                .when(orderEligibility.isCompletedOwnedOrderContainingMenuItem(any(), any(), any(), any()))
+                .thenReturn(true);
     }
 
     @Test
@@ -91,6 +95,24 @@ class DefaultCustomerRatingServiceTest {
 
         assertThat(rating.getMenuItemId()).isNull();
         assertThat(rating.getComment()).isNull();
+        assertThat(rating.getStatus()).isEqualTo(RatingStatus.APPROVED);
+    }
+
+    @Test
+    void autoApprovesCompletedOrderRatingWhenCommentIsAbsent() {
+        UUID orderId = UUID.randomUUID();
+        UUID menuItemId = UUID.randomUUID();
+        when(ratingRepository.existsByCustomerIdAndOrderIdAndMenuItemIdAndDeletedAtIsNull(
+                customerId, orderId, menuItemId)).thenReturn(false);
+        when(ratingRepository.saveAndFlush(any(CustomerRating.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        CustomerRating rating = service.create(
+                new CreateCustomerRatingCommand(orderId, menuItemId, 5, "   "), user);
+
+        assertThat(rating.getComment()).isNull();
+        assertThat(rating.getStatus()).isEqualTo(RatingStatus.APPROVED);
+        verify(ratingRepository).saveAndFlush(rating);
     }
 
     @Test
@@ -195,6 +217,54 @@ class DefaultCustomerRatingServiceTest {
         assertThatThrownBy(() -> service.create(
                         new CreateCustomerRatingCommand(orderId, null, 5, null), user))
                 .isSameAs(failure);
+    }
+
+    @Test
+    void rejectsItemRatingWhenCompletedOrderDoesNotContainTheMenuItem() {
+        UUID orderId = UUID.randomUUID();
+        UUID menuItemId = UUID.randomUUID();
+        when(orderEligibility.isCompletedOwnedOrderContainingMenuItem(
+                        orderId, companyId, customerId, menuItemId))
+                .thenReturn(false);
+
+        assertThatThrownBy(() -> service.create(
+                        new CreateCustomerRatingCommand(orderId, menuItemId, 5, null), user))
+                .isInstanceOf(NotFoundOrAccessDeniedException.class);
+        verify(ratingRepository, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void returnsEligibleCompletedOrderThatContainsTheMenuItem() {
+        UUID menuItemId = UUID.randomUUID();
+        UUID orderId = UUID.randomUUID();
+        when(customerRepository.findByAppUserIdAndDeletedAtIsNull(user.userId()))
+                .thenReturn(Optional.of(customer));
+        when(orderEligibility.findEligibleCompletedOrderForMenuItem(companyId, customerId, menuItemId))
+                .thenReturn(Optional.of(orderId));
+
+        CustomerRatingEligibilityResponse response = service.eligibility(menuItemId, user);
+
+        assertThat(response.eligible()).isTrue();
+        assertThat(response.orderId()).isEqualTo(orderId);
+        assertThat(response.menuItemId()).isEqualTo(menuItemId);
+        assertThat(response.alreadyRated()).isFalse();
+    }
+
+    @Test
+    void reportsAlreadyRatedWhenNoUnusedCompletedOrderRemains() {
+        UUID menuItemId = UUID.randomUUID();
+        when(customerRepository.findByAppUserIdAndDeletedAtIsNull(user.userId()))
+                .thenReturn(Optional.of(customer));
+        when(orderEligibility.findEligibleCompletedOrderForMenuItem(companyId, customerId, menuItemId))
+                .thenReturn(Optional.empty());
+        when(orderEligibility.hasCompletedOrderRatingForMenuItem(companyId, customerId, menuItemId))
+                .thenReturn(true);
+
+        CustomerRatingEligibilityResponse response = service.eligibility(menuItemId, user);
+
+        assertThat(response.eligible()).isFalse();
+        assertThat(response.orderId()).isNull();
+        assertThat(response.alreadyRated()).isTrue();
     }
 
     @Test

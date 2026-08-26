@@ -25,6 +25,7 @@ class PublicContentApiSecurityTest {
         assertThat(controller)
                 .contains("@RequestMapping(\"/api/v1/public\")")
                 .contains("@GetMapping(\"/pages/{slug}\")")
+                .contains("@GetMapping(\"/legal-documents\")")
                 .contains("@GetMapping(\"/legal-documents/{type}\")")
                 .doesNotContain("@PostMapping", "@PatchMapping", "@DeleteMapping")
                 .doesNotContain("CurrentUser");

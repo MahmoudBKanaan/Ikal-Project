@@ -1,13 +1,12 @@
-export type PublicNavigationDestination = 'home' | 'brands' | 'careers' | 'contact' | 'more';
-
-const moreDestinationPaths = new Set([
-  '/about',
-  '/services',
-  '/privacy',
-  '/terms',
-  '/cookies',
-  '/faq',
-]);
+export type PublicNavigationDestination =
+  | 'home'
+  | 'brands'
+  | 'services'
+  | 'careers'
+  | 'contact'
+  | 'about'
+  | 'faq'
+  | 'cookies';
 
 function normalizePathname(pathname: string): string {
   if (pathname === '/') return pathname;
@@ -19,9 +18,12 @@ export function getActivePublicDestination(pathname: string): PublicNavigationDe
 
   if (normalizedPathname === '/') return 'home';
   if (/^\/brands(?:\/|$)/u.test(normalizedPathname)) return 'brands';
+  if (normalizedPathname === '/services') return 'services';
   if (/^\/careers(?:\/|$)/u.test(normalizedPathname)) return 'careers';
   if (normalizedPathname === '/contact') return 'contact';
-  if (moreDestinationPaths.has(normalizedPathname)) return 'more';
+  if (normalizedPathname === '/about') return 'about';
+  if (['/faq', '/privacy', '/terms'].includes(normalizedPathname)) return 'faq';
+  if (normalizedPathname === '/cookies') return 'cookies';
 
   return null;
 }

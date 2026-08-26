@@ -30,10 +30,15 @@ evidence must record the target environment's Flyway state without exposing secr
 
 ## Knowledge-base authority
 
-- KB: `/IkalMgmtSPA/IKAL_Management_SPA_Knowledge_Base_v1.0.docx`
-- KB SHA-256:
+This build recorded IFM KB v1.0. That adoption is **historical**. Do not rewrite the
+digest below; later IFM work uses Knowledge Base v3.1
+(`4c892b3deb8825e7c0b0407014ed9ce57d0c50a0b34744b7ba8ff8b8a5fe965c`) per
+[ADR-049](../decisions/ADR-049-adopt-kb-v3-1.md).
+
+- KB (as recorded for this build): `/IkalMgmtSPA/IKAL_Management_SPA_Knowledge_Base_v1.0.docx`
+- KB SHA-256 (as recorded for this build):
   `7058e074837b7c59161abd6896a981bedf70e1010ca12dcb77f9ea4efda79d11`
-- Adoption: [ADR-046](../decisions/ADR-046-adopt-ifm-kb-v1.md)
+- Adoption (as recorded for this build): [ADR-046](../decisions/ADR-046-adopt-ifm-kb-v1.md) (superseded)
 - Alias resolution: [ADR-047](../decisions/ADR-047-canonical-product-aliases.md)
 
 ## Promotion gate

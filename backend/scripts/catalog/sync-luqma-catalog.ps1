@@ -11,14 +11,19 @@ $backendDirectory = (Resolve-Path -LiteralPath (Join-Path $scriptDirectory '..\.
 $catalogPath = Join-Path $backendDirectory 'catalog\luqma\items.csv'
 $imageDirectory = Join-Path $backendDirectory 'catalog\luqma\images'
 $sqlPath = Join-Path $scriptDirectory 'sync-luqma-catalog.sql'
+$offerSqlPath = Join-Path $scriptDirectory 'sync-luqma-offers.sql'
 $containerCatalogPath = '/tmp/ikal-luqma-items.csv'
 $containerSqlPath = '/tmp/ikal-sync-luqma-catalog.sql'
+$containerOfferSqlPath = '/tmp/ikal-sync-luqma-offers.sql'
 
 if (-not (Test-Path -LiteralPath $catalogPath -PathType Leaf)) {
     throw "Catalog source was not found: $catalogPath"
 }
 if (-not (Test-Path -LiteralPath $sqlPath -PathType Leaf)) {
     throw "Catalog SQL was not found: $sqlPath"
+}
+if (-not (Test-Path -LiteralPath $offerSqlPath -PathType Leaf)) {
+    throw "Offer SQL was not found: $offerSqlPath"
 }
 
 $expectedImageNames = 1..73 | ForEach-Object { '{0:D2}.webp' -f $_ }
@@ -56,11 +61,15 @@ if ($LASTEXITCODE -ne 0 -or $actualDatabase -ne 'ikal_ops_dev') {
 if ($LASTEXITCODE -ne 0) { throw 'Failed to copy the catalog into PostgreSQL.' }
 & docker cp $sqlPath "${Container}:$containerSqlPath"
 if ($LASTEXITCODE -ne 0) { throw 'Failed to copy the catalog SQL into PostgreSQL.' }
+& docker cp $offerSqlPath "${Container}:$containerOfferSqlPath"
+if ($LASTEXITCODE -ne 0) { throw 'Failed to copy the offer SQL into PostgreSQL.' }
 
 try {
     & docker exec $Container psql -U $User -d $Database -v ON_ERROR_STOP=1 -f $containerSqlPath
     if ($LASTEXITCODE -ne 0) { throw 'The Luqma catalog transaction failed.' }
+    & docker exec $Container psql -U $User -d $Database -v ON_ERROR_STOP=1 -f $containerOfferSqlPath
+    if ($LASTEXITCODE -ne 0) { throw 'The Luqma offer transaction failed.' }
 }
 finally {
-    & docker exec $Container rm -f $containerCatalogPath $containerSqlPath | Out-Null
+    & docker exec $Container rm -f $containerCatalogPath $containerSqlPath $containerOfferSqlPath | Out-Null
 }

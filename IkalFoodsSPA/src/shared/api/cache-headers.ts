@@ -69,7 +69,8 @@ export function readCacheControlFromResponse(response: Response | undefined): Pa
  * Convert backend Cache-Control into React Query timing.
  * - no-store / private → no client cache
  * - max-age → staleTime
- * - no-cache / must-revalidate → stale immediately but allow short GC for in-memory UX
+ * - no-cache → stale immediately but allow short GC for in-memory UX
+ * - must-revalidate → use max-age, then require a backend revalidation once stale
  */
 export function cacheTimingsFromHeaders(
   control: ParsedCacheControl,
@@ -86,7 +87,7 @@ export function cacheTimingsFromHeaders(
     return Object.freeze({ staleTimeMs: 0, gcTimeMs: 0, allowCache: false });
   }
 
-  if (control.noCache || control.mustRevalidate) {
+  if (control.noCache) {
     return Object.freeze({ staleTimeMs: 0, gcTimeMs: 30_000, allowCache: true });
   }
 

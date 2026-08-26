@@ -1,23 +1,38 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 
 import { AppProviders } from "./AppProviders";
 import { useAppState } from "./state/app-state";
+import { rehydrateCurrentScope } from "./state/rehydrate-current-scope";
 import { AppRoutes } from "@routes/AppRoutes";
 import { AuthenticatedShell } from "@shared/ui/shell/AuthenticatedShell";
 import { applyDocumentLocale } from "@shared/localization/document-locale";
 import { AuthClient } from "@shared/auth/auth-client";
 import { HttpTransport } from "@shared/api/client/transport";
-import { cookieSessionStrategy } from "@shared/api/client/session-strategy";
+import {
+  anonymousSessionStrategy,
+  configureBrowserSessionStrategy,
+} from "@shared/api/client/session-strategy";
+import { testCookieAuthAdapter } from "@shared/auth/test-cookie-auth-adapter";
+import { OidcPkceClient } from "@shared/auth/oidc-client";
+import { loadOidcRuntimeConfig } from "@shared/auth/runtime-config";
 import { environment } from "@shared/config/environment";
 import { AuthShell } from "@shared/ui/shell/AuthShell";
-import { isPublicRoute, resolveRoute } from "@routes/route-config";
-import { navigateTo } from "@routes/navigation";
-import { bootstrapManagementSession } from "@shared/auth/session-bootstrap";
+import { isPublicRoute, matchRoute, resolveRoute } from "@routes/route-config";
+import { configureRouterNavigation, navigateTo } from "@routes/navigation";
+import { ProtectedRouteBoundary } from "@routes/ProtectedRouteBoundary";
+import {
+  firstPermittedRoute,
+  routeAcceptsCurrentScope,
+  routeIsPermitted,
+} from "@routes/route-access";
+import { accessChangedEvent } from "@shared/auth/access-events";
+import { cancelActiveApiRequests } from "@shared/api/client/request";
 import type { CurrentUserSession } from "@shared/auth/auth-contracts";
 import type { CurrentScope } from "@shared/scope/current-scope";
-import { dispositionToLoginViewModel } from "@features/login";
+import { initializeCurrentScopeFromSession } from "@shared/scope/session-scope";
+import type { AuthenticationPageState } from "@features/login";
 import { navigateToLoginAfterPasswordReset } from "@shared/auth/auth-navigation-notice";
-import { EnvironmentBanner } from "@shared/ui/EnvironmentBanner";
 import { buildNavigationItems } from "@routes/navigation-catalog";
 import {
   branchSelectorIsEnabled,
@@ -35,6 +50,9 @@ import {
   complaintsIsEnabled,
   publicContentEditorIsEnabled,
   brandsManagementIsEnabled,
+  legalEntitiesManagementIsEnabled,
+  outletsManagementIsEnabled,
+  kitchensManagementIsEnabled,
   usersManagementIsEnabled,
   rolesManagementIsEnabled,
   scopesManagementIsEnabled,
@@ -48,14 +66,21 @@ import {
   auditEventsIsEnabled,
   securityEventsIsEnabled,
   settingsIsEnabled,
-  developmentProfileFeatureFlags,
+  taxSimulatorIsEnabled,
+  featureFlagsFromAvailableModules,
 } from "@shared/config/feature-flags";
 import { evictForSecurityEvent } from "@shared/api/cache-security";
+import { Permission } from "@shared/permissions/permission-catalogue";
+import { sessionHasPermission } from "@shared/permissions/permission-set";
 
 type SessionResolution = "loading" | "authenticated" | "anonymous";
 
 export function App() {
+  const location = useLocation();
+  const routerNavigate = useNavigate();
+  const route = resolveRoute(location.pathname);
   const currentScope = useAppState((state) => state.currentScope);
+  const selectedScopeIds = useAppState((state) => state.selectedScopeIds);
   const locale = useAppState((state) => state.locale);
   const navigationExpanded = useAppState((state) => state.navigationExpanded);
   const featureFlags = useAppState((state) => state.featureFlags);
@@ -74,6 +99,10 @@ export function App() {
   const complaintsEnabled = complaintsIsEnabled(featureFlags);
   const publicContentEnabled = publicContentEditorIsEnabled(featureFlags);
   const brandsManagementEnabled = brandsManagementIsEnabled(featureFlags);
+  const legalEntitiesManagementEnabled =
+    legalEntitiesManagementIsEnabled(featureFlags);
+  const outletsManagementEnabled = outletsManagementIsEnabled(featureFlags);
+  const kitchensManagementEnabled = kitchensManagementIsEnabled(featureFlags);
   const usersEnabled = usersManagementIsEnabled(featureFlags);
   const rolesEnabled = rolesManagementIsEnabled(featureFlags);
   const scopesEnabled = scopesManagementIsEnabled(featureFlags);
@@ -87,6 +116,7 @@ export function App() {
   const auditEventsEnabled = auditEventsIsEnabled(featureFlags);
   const securityEventsEnabled = securityEventsIsEnabled(featureFlags);
   const settingsEnabled = settingsIsEnabled(featureFlags);
+  const taxSimulatorEnabled = taxSimulatorIsEnabled(featureFlags);
   const setLocale = useAppState((state) => state.setLocale);
   const replaceFeatureFlags = useAppState((state) => state.replaceFeatureFlags);
   const resetForLogout = useAppState((state) => state.resetForLogout);
@@ -100,35 +130,39 @@ export function App() {
   useEffect(() => {
     applyDocumentLocale(locale);
   }, [locale]);
+  useEffect(() => {
+    configureRouterNavigation((path, options) => {
+      void routerNavigate(path, options);
+    });
+    return () => {
+      configureRouterNavigation(null);
+    };
+  }, [routerNavigate]);
+  const [oidcClient, setOidcClient] = useState<OidcPkceClient | null>(null);
   const authClient = useMemo(
     () =>
       new AuthClient(
         new HttpTransport({
           baseUrl: environment.apiBaseUrl,
-          ...(environment.authMode === "local-cookie"
-            ? { session: cookieSessionStrategy }
-            : {}),
+          ...(environment.authMode === "test-adapter"
+            ? { session: testCookieAuthAdapter }
+            : oidcClient === null
+              ? {}
+              : { session: oidcClient.sessionStrategy }),
         }),
-        () => locale,
+        () => useAppState.getState().locale,
       ),
-    [locale],
-  );
-  const [route, setRoute] = useState(() =>
-    resolveRoute(window.location.pathname),
+    [oidcClient],
   );
   const [session, setSession] = useState<CurrentUserSession | null>(null);
-  const [sessionResolution, setSessionResolution] = useState<SessionResolution>(
-    () =>
-      environment.authMode === "local-cookie"
-        ? "loading"
-        : isPublicRoute(resolveRoute(window.location.pathname))
-          ? "anonymous"
-          : "authenticated",
-  );
+  const [sessionResolution, setSessionResolution] =
+    useState<SessionResolution>("loading");
+  const [runtimeConfigReady, setRuntimeConfigReady] = useState(false);
+  const [routeAtMount] = useState(() => route);
+  const callbackRouteAtMount = routeAtMount === "auth-callback";
   const permissionSignature = useRef<string | null>(null);
-  const developmentProfile = ["local", "development"].includes(
-    environment.appEnvironment,
-  );
+  const scopeHydrationSignature = useRef<string | null>(null);
+  const pendingReturnPath = useRef(`${location.pathname}${location.search}`);
   const navigationItems = useMemo(
     () => buildNavigationItems(featureFlags, session),
     [featureFlags, session],
@@ -138,13 +172,44 @@ export function App() {
       scope,
       session === null
         ? "/dashboard"
-        : firstPermittedOperationalPath(featureFlags, session),
+        : firstPermittedRoute(featureFlags, session, scope),
     );
   };
   useEffect(() => {
-    if (environment.authMode !== "local-cookie") {
-      return;
+    if (environment.authMode !== "oidc") {
+      configureBrowserSessionStrategy(testCookieAuthAdapter);
     }
+    let active = true;
+    void loadOidcRuntimeConfig(environment.apiBaseUrl)
+      .then((config) => {
+        if (active) {
+          replaceFeatureFlags(
+            featureFlagsFromAvailableModules(config.availableModules ?? []),
+          );
+          if (environment.authMode === "oidc") {
+            const client = new OidcPkceClient(config);
+            configureBrowserSessionStrategy(client.sessionStrategy);
+            setOidcClient(client);
+          }
+          setRuntimeConfigReady(true);
+        }
+      })
+      .catch((error: unknown) => {
+        if (!active) return;
+        console.error(
+          "OIDC runtime configuration failed",
+          error instanceof Error ? error.message : "unknown error",
+        );
+        setSessionResolution("anonymous");
+        navigateTo("/auth/error");
+      });
+    return () => {
+      active = false;
+      configureBrowserSessionStrategy(anonymousSessionStrategy);
+    };
+  }, [replaceFeatureFlags]);
+  useEffect(() => {
+    if (environment.authMode !== "test-adapter") return;
 
     const controller = new AbortController();
     void authClient
@@ -157,9 +222,6 @@ export function App() {
           useAppState.getState().currentScope,
           initializeCurrentScope,
         );
-        if (developmentProfile) {
-          replaceFeatureFlags(developmentProfileFeatureFlags);
-        }
       })
       .catch(async () => {
         if (controller.signal.aborted) return;
@@ -171,33 +233,132 @@ export function App() {
     return () => {
       controller.abort();
     };
+  }, [authClient, initializeCurrentScope, resetForLogout]);
+  useEffect(() => {
+    if (environment.authMode !== "oidc" || oidcClient === null) return;
+    const controller = new AbortController();
+    if (!callbackRouteAtMount) {
+      if (isPublicRoute(routeAtMount)) {
+        queueMicrotask(() => {
+          if (!controller.signal.aborted) setSessionResolution("anonymous");
+        });
+      } else {
+        const returnPath = pendingReturnPath.current;
+        navigateTo("/auth/in-progress");
+        void oidcClient
+          .beginAuthorization(returnPath, { prompt: "none" })
+          .catch(() => {
+            if (!controller.signal.aborted) {
+              setSessionResolution("anonymous");
+              navigateTo("/auth/login");
+            }
+          });
+      }
+      return () => {
+        controller.abort();
+      };
+    }
+    const callbackUrl = new URL(window.location.href);
+    navigateTo("/auth/in-progress");
+    void oidcClient
+      .handleCallback(callbackUrl)
+      .then(async (result) => {
+        if (controller.signal.aborted) return;
+        if (result.kind !== "authenticated") {
+          setSessionResolution("anonymous");
+          navigateTo(
+            result.kind === "login-required"
+              ? "/auth/login"
+              : result.kind === "mfa-required"
+                ? "/auth/mfa-required"
+                : result.kind === "account-disabled"
+                  ? "/auth/account-disabled"
+                  : "/auth/error",
+          );
+          return;
+        }
+        const authoritativeSession = (
+          await authClient.loadSession(controller.signal)
+        ).data;
+        if (authoritativeSession.status !== "ACTIVE") {
+          oidcClient.clear();
+          setSessionResolution("anonymous");
+          navigateTo("/auth/account-disabled");
+          return;
+        }
+        setSession(authoritativeSession);
+        setSessionResolution("authenticated");
+        initializeCurrentScopeFromSession(
+          authoritativeSession,
+          useAppState.getState().currentScope,
+          initializeCurrentScope,
+        );
+        navigateTo(result.returnPath);
+      })
+      .catch(async () => {
+        if (controller.signal.aborted) return;
+        oidcClient.clear();
+        setSession(null);
+        setSessionResolution("anonymous");
+        await resetForLogout();
+        navigateTo("/auth/error");
+      });
+    return () => {
+      controller.abort();
+    };
   }, [
     authClient,
-    developmentProfile,
+    callbackRouteAtMount,
     initializeCurrentScope,
-    replaceFeatureFlags,
+    oidcClient,
     resetForLogout,
+    routeAtMount,
   ]);
-  useEffect(() => {
-    const updateRoute = () => {
-      const nextRoute = resolveRoute(window.location.pathname);
-      setRoute(nextRoute);
-      if (environment.authMode === "disabled") {
-        setSessionResolution(
-          isPublicRoute(nextRoute) ? "anonymous" : "authenticated",
-        );
-      }
-    };
-    window.addEventListener("popstate", updateRoute);
-    return () => {
-      window.removeEventListener("popstate", updateRoute);
-    };
-  }, []);
   useEffect(() => {
     return () => {
       void evictForSecurityEvent("route-exit");
     };
   }, [route]);
+  useEffect(() => {
+    if (session === null) {
+      scopeHydrationSignature.current = null;
+      return;
+    }
+    const hasChildScope =
+      selectedScopeIds.legalEntityId !== null ||
+      selectedScopeIds.brandId !== null ||
+      selectedScopeIds.outletId !== null ||
+      selectedScopeIds.kitchenId !== null;
+    if (!hasChildScope) return;
+    const signature = JSON.stringify([
+      session.userId,
+      selectedScopeIds.companyId,
+      selectedScopeIds.legalEntityId,
+      selectedScopeIds.brandId,
+      selectedScopeIds.outletId,
+      selectedScopeIds.kitchenId,
+    ]);
+    if (scopeHydrationSignature.current === signature) return;
+    scopeHydrationSignature.current = signature;
+    const controller = new AbortController();
+    void rehydrateCurrentScope(
+      locale,
+      session,
+      selectedScopeIds,
+      controller.signal,
+    )
+      .then((scope) => {
+        if (!controller.signal.aborted) initializeCurrentScope(scope);
+      })
+      .catch(() => {
+        // Keep the persisted IDs for this refresh when the hierarchy service is
+        // temporarily unavailable. Every scoped backend request remains
+        // authorization-enforced, and a later selector visit revalidates them.
+      });
+    return () => {
+      controller.abort();
+    };
+  }, [initializeCurrentScope, locale, selectedScopeIds, session]);
   useEffect(() => {
     if (session === null) {
       permissionSignature.current = null;
@@ -218,29 +379,108 @@ export function App() {
   }, [session]);
   useEffect(() => {
     const expireSession = () => {
+      oidcClient?.clear();
+      configureBrowserSessionStrategy(anonymousSessionStrategy);
       setSession(null);
       setSessionResolution("anonymous");
       void resetForLogout().finally(() => {
-        navigateTo("/auth/login");
+        navigateTo("/auth/session-revoked");
       });
     };
     window.addEventListener("ikal:session-expired", expireSession);
     return () => {
       window.removeEventListener("ikal:session-expired", expireSession);
     };
-  }, [resetForLogout]);
+  }, [oidcClient, resetForLogout]);
   useEffect(() => {
-    if (sessionResolution === "loading") return;
+    const refreshAccess = () => {
+      const controller = new AbortController();
+      cancelActiveApiRequests("access-change");
+      void evictForSecurityEvent("permission-refresh")
+        .then(() => authClient.loadSession(controller.signal))
+        .then(({ data: refreshed }) => {
+          if (refreshed.status !== "ACTIVE") {
+            window.dispatchEvent(new Event("ikal:session-expired"));
+            return;
+          }
+          setSession(refreshed);
+          initializeCurrentScopeFromSession(
+            refreshed,
+            useAppState.getState().currentScope,
+            initializeCurrentScope,
+          );
+        })
+        .catch(() => {
+          if (!controller.signal.aborted)
+            window.dispatchEvent(new Event("ikal:session-expired"));
+        });
+      return controller;
+    };
+    let activeController: AbortController | null = null;
+    const onAccessChanged = () => {
+      activeController?.abort();
+      activeController = refreshAccess();
+    };
+    window.addEventListener(accessChangedEvent, onAccessChanged);
+    return () => {
+      activeController?.abort();
+      window.removeEventListener(accessChangedEvent, onAccessChanged);
+    };
+  }, [authClient, initializeCurrentScope]);
+  useEffect(() => {
+    if (!runtimeConfigReady || sessionResolution === "loading") return;
     const publicRoute = isPublicRoute(route);
     if (sessionResolution === "anonymous") {
-      if (!publicRoute) navigateTo("/auth/login");
+      if (!publicRoute) {
+        pendingReturnPath.current = `${location.pathname}${location.search}`;
+        navigateTo("/auth/login");
+      }
       return;
     }
     if (session !== null && (publicRoute || route === "foundation")) {
-      const destination = firstPermittedOperationalPath(featureFlags, session);
-      if (window.location.pathname !== destination) navigateTo(destination);
+      const destination = firstPermittedRoute(
+        featureFlags,
+        session,
+        currentScope,
+      );
+      if (location.pathname !== destination) navigateTo(destination);
     }
-  }, [featureFlags, route, session, sessionResolution]);
+  }, [
+    featureFlags,
+    currentScope,
+    location.pathname,
+    location.search,
+    route,
+    runtimeConfigReady,
+    session,
+    sessionResolution,
+  ]);
+  useEffect(() => {
+    if (
+      !runtimeConfigReady ||
+      sessionResolution !== "authenticated" ||
+      session === null
+    )
+      return;
+    const metadata = matchRoute(location.pathname);
+    if (
+      metadata !== null &&
+      metadata.authentication === "authenticated" &&
+      (!routeIsPermitted(metadata, session, featureFlags) ||
+        !routeAcceptsCurrentScope(metadata, currentScope))
+    ) {
+      navigateTo(firstPermittedRoute(featureFlags, session, currentScope), {
+        replace: true,
+      });
+    }
+  }, [
+    currentScope,
+    featureFlags,
+    location.pathname,
+    runtimeConfigReady,
+    session,
+    sessionResolution,
+  ]);
   const routes = (
     <AppRoutes
       currentScope={currentScope}
@@ -261,6 +501,9 @@ export function App() {
       complaintsEnabled={complaintsEnabled}
       publicContentEnabled={publicContentEnabled}
       brandsManagementEnabled={brandsManagementEnabled}
+      legalEntitiesManagementEnabled={legalEntitiesManagementEnabled}
+      outletsManagementEnabled={outletsManagementEnabled}
+      kitchensManagementEnabled={kitchensManagementEnabled}
       usersEnabled={usersEnabled}
       rolesEnabled={rolesEnabled}
       scopesEnabled={scopesEnabled}
@@ -274,6 +517,8 @@ export function App() {
       auditEventsEnabled={auditEventsEnabled}
       securityEventsEnabled={securityEventsEnabled}
       settingsEnabled={settingsEnabled}
+      taxSimulatorEnabled={taxSimulatorEnabled}
+      capabilities={featureFlags}
       locale={locale}
       onSessionRevoked={async () => {
         setSession(null);
@@ -281,69 +526,29 @@ export function App() {
         await resetForLogout();
         navigateTo("/auth/login");
       }}
-      login={async (email, password) => {
-        const viewModel = dispositionToLoginViewModel(
-          await bootstrapManagementSession(
-            await authClient.login(email, password),
-            () => authClient.loadSession(),
-            (session) => {
-              setSession(session);
-              setSessionResolution("authenticated");
-              initializeCurrentScopeFromSession(
-                session,
-                currentScope,
-                initializeCurrentScope,
-              );
-              if (developmentProfile) {
-                replaceFeatureFlags(developmentProfileFeatureFlags);
-              }
-            },
-          ),
-        );
-        if (viewModel.nextStep === "management-session") {
-          navigateTo("/");
+      beginAuthorization={async () => {
+        if (oidcClient === null) {
+          navigateTo("/auth/error");
+          throw new Error("OIDC authorization is unavailable");
         }
-        return viewModel;
+        navigateTo("/auth/in-progress");
+        await oidcClient.beginAuthorization(pendingReturnPath.current);
       }}
-      requestSaudiMobileOtp={async (phone) =>
-        (await authClient.requestWhatsAppOtp(phone)).data
-      }
+      authenticationState={authenticationStateForRoute(route)}
       requestPasswordReset={async (identifier) =>
         (await authClient.requestPasswordReset(identifier)).data
       }
-      confirmPasswordReset={async (token, newPassword) =>
-        (await authClient.confirmPasswordReset(token, newPassword)).data
+      confirmPasswordReset={async (email, token, newPassword) =>
+        (await authClient.confirmPasswordReset(email, token, newPassword)).data
       }
       onPasswordResetCompleted={navigateToLoginAfterPasswordReset}
-      verifyWhatsAppOtp={async (verificationId, otp) => {
-        const loginResult = await authClient.verifyWhatsAppOtp(
-          verificationId,
-          otp,
-        );
-        await bootstrapManagementSession(
-          loginResult,
-          () => authClient.loadSession(),
-          (session) => {
-            setSession(session);
-            setSessionResolution("authenticated");
-            initializeCurrentScopeFromSession(
-              session,
-              currentScope,
-              initializeCurrentScope,
-            );
-            if (developmentProfile) {
-              replaceFeatureFlags(developmentProfileFeatureFlags);
-            }
-          },
-        );
-      }}
     />
   );
 
   return (
     <AppProviders>
-      <EnvironmentBanner />
-      {sessionResolution === "loading" ||
+      {!runtimeConfigReady ||
+      sessionResolution === "loading" ||
       (sessionResolution === "anonymous" && !isPublicRoute(route)) ||
       (sessionResolution === "authenticated" && isPublicRoute(route)) ? (
         <main aria-busy="true" className="app-shell" role="status">
@@ -358,10 +563,26 @@ export function App() {
             setLocale(locale === "ar" ? "en" : "ar");
           }}
         >
-          {routes}
+          <ProtectedRouteBoundary
+            capabilities={featureFlags}
+            currentScope={currentScope}
+            locale={locale}
+            session={session}
+            sessionResolution={sessionResolution}
+          >
+            {routes}
+          </ProtectedRouteBoundary>
         </AuthShell>
       ) : (
         <AuthenticatedShell
+          alertsEnabled={
+            securityEventsEnabled &&
+            sessionHasPermission(session, Permission.AuditSecurityRead)
+          }
+          alertsResolveEnabled={
+            securityEventsEnabled &&
+            sessionHasPermission(session, Permission.AuditSecurityResolve)
+          }
           customersEnabled={customerListEnabled}
           dashboardEnabled={dashboardEnabled}
           menuEnabled={menuListEnabled}
@@ -377,59 +598,51 @@ export function App() {
             setNavigationExpanded(!navigationExpanded);
           }}
           onLogout={async () => {
+            const identityLogout = oidcClient?.endSessionUrl();
             try {
-              await authClient.logout();
+              await authClient.revokeSession();
+            } catch {
+              // Local cleanup and identity-provider logout still must complete.
             } finally {
+              oidcClient?.clear();
+              configureBrowserSessionStrategy(anonymousSessionStrategy);
               setSession(null);
               setSessionResolution("anonymous");
               await resetForLogout();
-              navigateTo("/auth/login");
+              if (identityLogout === undefined) navigateTo("/auth/login");
+              else window.location.assign(identityLogout);
             }
           }}
           scope={currentScope}
         >
-          {routes}
+          <ProtectedRouteBoundary
+            capabilities={featureFlags}
+            currentScope={currentScope}
+            locale={locale}
+            session={session}
+            sessionResolution={sessionResolution}
+          >
+            {routes}
+          </ProtectedRouteBoundary>
         </AuthenticatedShell>
       )}
     </AppProviders>
   );
 }
 
-function firstPermittedOperationalPath(
-  featureFlags: Readonly<Record<string, boolean>>,
-  session: CurrentUserSession,
-): string {
-  const developmentProfile = ["local", "development"].includes(
-    environment.appEnvironment,
-  );
-  const effectiveFlags = developmentProfile
-    ? developmentProfileFeatureFlags
-    : featureFlags;
-  return buildNavigationItems(effectiveFlags, session)[0]?.path ?? "/";
-}
-
-function initializeCurrentScopeFromSession(
-  session: CurrentUserSession,
-  currentScope: CurrentScope,
-  initialize: (scope: CurrentScope) => void,
-): void {
-  if (currentScope.company !== null) return;
-  const companyGrant = session.resolvedScopes.find(
-    (scope) =>
-      scope.type === "IKAL_COMPANY" &&
-      scope.resourceId === session.ikalCompanyId,
-  );
-  if (companyGrant === undefined) return;
-  initialize({
-    // Until the session contract exposes a localized company label, display the
-    // authoritative backend identifier instead of inventing frontend data.
-    company: { id: session.ikalCompanyId, label: session.ikalCompanyId },
-    legalEntity: null,
-    brand: null,
-    outlet: null,
-    kitchen: null,
-    department: null,
-    salesChannel: null,
-    self: null,
-  });
+function authenticationStateForRoute(
+  route: ReturnType<typeof resolveRoute>,
+): AuthenticationPageState {
+  const states = new Map<
+    ReturnType<typeof resolveRoute>,
+    AuthenticationPageState
+  >([
+    ["auth-callback", "authorization-in-progress"],
+    ["auth-in-progress", "authorization-in-progress"],
+    ["auth-mfa-required", "mfa-required"],
+    ["auth-disabled", "account-disabled"],
+    ["auth-revoked", "revoked-session"],
+    ["auth-error", "authentication-error"],
+  ]);
+  return states.get(route) ?? "ready";
 }

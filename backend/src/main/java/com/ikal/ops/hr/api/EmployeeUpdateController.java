@@ -6,6 +6,7 @@ import com.ikal.ops.hr.dto.UpdateEmployeeRequest;
 import com.ikal.ops.hr.service.EmployeeUpdateService;
 import com.ikal.ops.security.CurrentUser;
 import jakarta.validation.Valid;
+import io.swagger.v3.oas.annotations.Operation;
 import java.util.Objects;
 import java.util.UUID;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -26,7 +27,8 @@ public class EmployeeUpdateController {
 
     @PatchMapping("/{id}")
     @PreAuthorize("hasAuthority('hr.employee.sensitive.update')")
-    public ApiResponse<EmployeeResponse> update(@PathVariable UUID id, CurrentUser actor,
+    @Operation(operationId = "updateEmployee")
+    public ApiResponse<EmployeeResponse> updateEmployee(@PathVariable UUID id, CurrentUser actor,
             @Valid @RequestBody UpdateEmployeeRequest request) {
         return ApiResponse.success(employees.update(id, request, actor));
     }

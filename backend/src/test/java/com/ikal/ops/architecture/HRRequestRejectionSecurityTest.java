@@ -15,8 +15,10 @@ class HRRequestRejectionSecurityTest {
     void rejectionRequiresManagePermissionAtHttpAndMethodBoundaries() throws Exception {
         String security = Files.readString(Path.of("src", "main", "java", "com", "ikal", "ops",
                 "security", "SecurityConfig.java"));
-        var method = HRRequestRejectionController.class.getDeclaredMethod("reject",
-                java.util.UUID.class, com.ikal.ops.security.CurrentUser.class);
+        var method = HRRequestRejectionController.class.getDeclaredMethod("rejectHRRequest",
+                java.util.UUID.class,
+                com.ikal.ops.hr.dto.HRWorkflowDtos.HRRequestDecisionRequest.class,
+                com.ikal.ops.security.CurrentUser.class);
 
         assertThat(security)
                 .contains("\"/api/v1/hr/requests/*/reject\"")

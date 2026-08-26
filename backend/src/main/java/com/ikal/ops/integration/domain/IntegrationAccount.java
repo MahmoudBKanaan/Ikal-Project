@@ -15,6 +15,9 @@ import java.util.UUID;
 @Entity
 @Table(name = "integration_accounts")
 public class IntegrationAccount extends BaseEntity {
+    @Column(name = "ikal_company_id", nullable = false, updatable = false)
+    private UUID ikalCompanyId;
+
     @Column(name = "provider_id", nullable = false, updatable = false)
     private UUID providerId;
 
@@ -40,8 +43,9 @@ public class IntegrationAccount extends BaseEntity {
 
     protected IntegrationAccount() { }
 
-    public IntegrationAccount(UUID providerId, UUID legalEntityId, UUID brandId,
+    public IntegrationAccount(UUID ikalCompanyId, UUID providerId, UUID legalEntityId, UUID brandId,
             String externalAccountId, String displayName, String credentialSecretRef) {
+        this.ikalCompanyId = Objects.requireNonNull(ikalCompanyId, "ikalCompanyId is required");
         this.providerId = Objects.requireNonNull(providerId, "providerId is required");
         this.legalEntityId = legalEntityId;
         this.brandId = brandId;
@@ -69,6 +73,13 @@ public class IntegrationAccount extends BaseEntity {
     public void deactivate() { status = IntegrationAccountStatus.INACTIVE; }
     public void markError() { status = IntegrationAccountStatus.ERROR; }
 
+    public void changeStatus(IntegrationAccountStatus status) {
+        IntegrationAccountStatus next = Objects.requireNonNull(status, "status is required");
+        if (next == IntegrationAccountStatus.ACTIVE) activate();
+        else if (next == IntegrationAccountStatus.INACTIVE) deactivate();
+        else markError();
+    }
+
     public boolean isActive() {
         return status == IntegrationAccountStatus.ACTIVE && !isDeleted();
     }
@@ -81,6 +92,7 @@ public class IntegrationAccount extends BaseEntity {
         return brandId != null && brandId.equals(candidate);
     }
 
+    public UUID getIkalCompanyId() { return ikalCompanyId; }
     public UUID getProviderId() { return providerId; }
     public UUID getLegalEntityId() { return legalEntityId; }
     public UUID getBrandId() { return brandId; }

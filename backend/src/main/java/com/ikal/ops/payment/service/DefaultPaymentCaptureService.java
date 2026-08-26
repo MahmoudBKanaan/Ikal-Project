@@ -2,6 +2,7 @@ package com.ikal.ops.payment.service;
 
 import com.ikal.ops.audit.AuditService;
 import com.ikal.ops.common.exception.NotFoundOrAccessDeniedException;
+import com.ikal.ops.customer.service.CustomerPaymentMethodRegistrar;
 import com.ikal.ops.order.domain.Order;
 import com.ikal.ops.order.repository.OrderRepository;
 import com.ikal.ops.payment.domain.Payment;
@@ -28,15 +29,26 @@ public class DefaultPaymentCaptureService implements PaymentCaptureService {
     private final PaymentProviderRegistry providerRegistry;
     private final PermissionService permissionService;
     private final AuditService auditService;
+    private final CustomerPaymentMethodRegistrar paymentMethodRegistrar;
 
+    @org.springframework.beans.factory.annotation.Autowired
     public DefaultPaymentCaptureService(PaymentRepository paymentRepository,
             OrderRepository orderRepository, PaymentProviderRegistry providerRegistry,
-            PermissionService permissionService, AuditService auditService) {
+            PermissionService permissionService, AuditService auditService,
+            CustomerPaymentMethodRegistrar paymentMethodRegistrar) {
         this.paymentRepository = Objects.requireNonNull(paymentRepository);
         this.orderRepository = Objects.requireNonNull(orderRepository);
         this.providerRegistry = Objects.requireNonNull(providerRegistry);
         this.permissionService = Objects.requireNonNull(permissionService);
         this.auditService = Objects.requireNonNull(auditService);
+        this.paymentMethodRegistrar = Objects.requireNonNull(paymentMethodRegistrar);
+    }
+
+    public DefaultPaymentCaptureService(PaymentRepository paymentRepository,
+            OrderRepository orderRepository, PaymentProviderRegistry providerRegistry,
+            PermissionService permissionService, AuditService auditService) {
+        this(paymentRepository, orderRepository, providerRegistry, permissionService,
+                auditService, CustomerPaymentMethodRegistrar.NONE);
     }
 
     @Override
@@ -60,6 +72,7 @@ public class DefaultPaymentCaptureService implements PaymentCaptureService {
                 provider.verifyPayment(payment.getProviderPaymentId()),
                 "provider payment verification is required");
         requireCapturedAndConsistent(payment, verification);
+        paymentMethodRegistrar.registerVerified(payment, order, verification, user.userId());
         PaymentStatus previous = payment.getStatus();
         payment.markCaptured();
         payment.markUpdated(user.userId());

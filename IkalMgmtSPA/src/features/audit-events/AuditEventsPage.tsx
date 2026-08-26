@@ -19,6 +19,7 @@ export function AuditEventsPage({
   onSearch,
   onSupportReference,
   onSelect,
+  onExport,
 }: {
   readonly locale: "ar" | "en";
   readonly scope: CurrentScope;
@@ -28,13 +29,16 @@ export function AuditEventsPage({
   readonly onSearch?: (filters: AuditViewerSearchInput) => void;
   readonly onSupportReference?: (requestId: string) => void;
   readonly onSelect?: (eventId: string) => void;
+  readonly onExport?: () => void;
 }) {
   const ar = locale === "ar";
-  void scope;
   const [filters, setFilters] = useState<AuditViewerSearchInput>({
+    actorUserId: "",
     action: "",
     resourceType: "",
+    resourceId: "",
     requestId: "",
+    correlationId: "",
     createdFrom: "",
     createdTo: "",
   });
@@ -50,6 +54,11 @@ export function AuditEventsPage({
         title={ar ? "سجل التدقيق" : "Audit Events"}
       />
       <h1 id="audit-events-title">{ar ? "سجل التدقيق" : "Audit Events"}</h1>
+      {onExport ? (
+        <button onClick={onExport} type="button">
+          {ar ? "تصدير" : "Export"}
+        </button>
+      ) : null}
       <form
         className="audit-events-filters"
         onSubmit={(event) => {
@@ -57,6 +66,19 @@ export function AuditEventsPage({
           onSearch?.(filters);
         }}
       >
+        <p>
+          {ar ? "النطاق الحالي" : "Current scope"}: {scope.company?.label ?? "—"}
+          {scope.legalEntity ? ` · ${scope.legalEntity.label}` : ""}
+          {scope.brand ? ` · ${scope.brand.label}` : ""}
+        </p>
+        <label>
+          {ar ? "معرّف المنفذ" : "Actor ID"}
+          <input
+            dir="ltr"
+            onChange={(event) => updateFilter("actorUserId", event.target.value)}
+            value={filters.actorUserId}
+          />
+        </label>
         <label>
           {ar ? "الإجراء" : "Action"}
           <input
@@ -76,6 +98,14 @@ export function AuditEventsPage({
           />
         </label>
         <label>
+          {ar ? "معرّف المورد" : "Resource ID"}
+          <input
+            dir="ltr"
+            onChange={(event) => updateFilter("resourceId", event.target.value)}
+            value={filters.resourceId}
+          />
+        </label>
+        <label>
           {ar ? "معرّف الطلب" : "Request ID"}
           <input
             dir="ltr"
@@ -83,6 +113,14 @@ export function AuditEventsPage({
               updateFilter("requestId", event.target.value);
             }}
             value={filters.requestId}
+          />
+        </label>
+        <label>
+          {ar ? "معرّف الارتباط" : "Correlation ID"}
+          <input
+            dir="ltr"
+            onChange={(event) => updateFilter("correlationId", event.target.value)}
+            value={filters.correlationId}
           />
         </label>
         <label>
@@ -182,6 +220,8 @@ export function AuditEventsPage({
             <dd>
               <bdi>{detail.requestId ?? "—"}</bdi>
             </dd>
+            <dt>{ar ? "معرّف الارتباط" : "Correlation ID"}</dt>
+            <dd><bdi>{detail.correlationId ?? "—"}</bdi></dd>
           </dl>
           {detail.requestId !== null && onSupportReference !== undefined ? (
             <button
@@ -225,10 +265,10 @@ function AuditEventRow({
       <td>{formatRiyadhInstant(event.createdAt, locale)}</td>
       <td>{event.action}</td>
       <td>
-        {event.resourceType} · <bdi>{event.resourceId}</bdi>
+        {event.resourceType ?? "—"} · <bdi>{event.resourceId ?? "—"}</bdi>
       </td>
       <td>
-        <bdi>{event.actorUserId}</bdi>
+        <bdi>{event.actorUserId ?? (locale === "ar" ? "النظام" : "System")}</bdi>
       </td>
       <td>
         <bdi>{event.requestId ?? "—"}</bdi>
@@ -259,11 +299,11 @@ function AuditEventCard({
       <dl>
         <dt>{ar ? "المورد" : "Resource"}</dt>
         <dd>
-          {event.resourceType} · <bdi>{event.resourceId}</bdi>
+          {event.resourceType ?? "—"} · <bdi>{event.resourceId ?? "—"}</bdi>
         </dd>
         <dt>{ar ? "المنفذ" : "Actor"}</dt>
         <dd>
-          <bdi>{event.actorUserId}</bdi>
+          <bdi>{event.actorUserId ?? (ar ? "النظام" : "System")}</bdi>
         </dd>
         <dt>{ar ? "معرّف الطلب" : "Request ID"}</dt>
         <dd>

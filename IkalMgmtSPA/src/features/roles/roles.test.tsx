@@ -1,17 +1,28 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { MemoryRouter } from "react-router-dom";
+import type { ReactElement } from "react";
+import { describe, expect, it, vi } from "vitest";
 import { RolesPage } from "./RolesPage";
+import { RoleWorkspace } from "./RoleWorkspace";
+import { Permission } from "@shared/permissions/permission-catalogue";
 import {
   adaptPermissionCatalogueItem,
+  adaptRoleDetail,
   adaptRoleListItem,
   groupPermissions,
   isApprovedHighRiskPermission,
+  permissionChangeWarning,
   permissionsQueryKey,
+  roleAccessRefreshPolicy,
   rolesAccess,
   rolesDisplayPolicy,
   rolesPrivacyPolicy,
   rolesQueryKey,
 } from "./model";
+
+function renderRoles(ui: ReactElement) {
+  return render(<MemoryRouter>{ui}</MemoryRouter>);
+}
 
 const id = "00000000-0000-4000-8000-000000000001";
 const scope = {
@@ -43,7 +54,7 @@ describe("Roles foundation", () => {
     expect(
       adaptPermissionCatalogueItem({
         id,
-        code: "security.user.read",
+        code: Permission.SecurityUserRead,
         domain: "security",
         resource: "user",
         action: "read",
@@ -52,7 +63,7 @@ describe("Roles foundation", () => {
       }),
     ).toMatchObject({
       id,
-      code: "security.user.read",
+      code: Permission.SecurityUserRead,
       domain: "security",
       resource: "user",
       action: "read",
@@ -61,7 +72,12 @@ describe("Roles foundation", () => {
 
   it("keeps role read/manage and permission-catalogue guards independent", () => {
     expect(
-      rolesAccess(new Set(["security.role.read", "security.permission.read"])),
+      rolesAccess(
+        new Set([
+          Permission.SecurityRoleRead,
+          Permission.SecurityPermissionRead,
+        ]),
+      ),
     ).toEqual({
       mayRead: true,
       mayManage: false,
@@ -88,8 +104,8 @@ describe("Roles foundation", () => {
     expect(
       groupPermissions([
         permission("menu.item.write", "menu", "item", "write"),
-        permission("security.user.read", "security", "user", "read"),
-        permission("menu.item.read", "menu", "item", "read"),
+        permission(Permission.SecurityUserRead, "security", "user", "read"),
+        permission(Permission.MenuItemRead, "menu", "item", "read"),
       ]),
     ).toEqual([
       {
@@ -117,8 +133,12 @@ describe("Roles foundation", () => {
   });
 
   it("highlights only codes in the approved high-risk catalogue", () => {
-    expect(isApprovedHighRiskPermission("security.role.manage")).toBe(true);
-    expect(isApprovedHighRiskPermission("security.user.read")).toBe(false);
+    expect(isApprovedHighRiskPermission(Permission.SecurityRoleManage)).toBe(
+      true,
+    );
+    expect(isApprovedHighRiskPermission(Permission.SecurityUserRead)).toBe(
+      false,
+    );
     expect(isApprovedHighRiskPermission("invented.super.admin")).toBe(false);
   });
 
@@ -160,8 +180,37 @@ describe("Roles foundation", () => {
     });
   });
 
+  it("keeps privilege warnings limited to the approved high-risk catalogue", () => {
+    const permission = adaptPermissionCatalogueItem({
+      id,
+      code: Permission.SecurityRoleManage,
+      domain: "security",
+      resource: "role",
+      action: "manage",
+      descriptionEn: "Manage roles",
+      descriptionAr: null,
+    });
+    expect(permissionChangeWarning(permission, "assign", "en")).toMatchObject({
+      highRisk: true,
+      title: "High-privilege permission warning",
+    });
+    expect(
+      permissionChangeWarning(
+        { ...permission, code: Permission.SecurityUserRead },
+        "remove",
+        "en",
+      ),
+    ).toMatchObject({ highRisk: false });
+    expect(roleAccessRefreshPolicy).toEqual({
+      invalidate: ["roles", "permissions", "users"],
+      refreshCurrentSession: true,
+      rebuildNavigationFromSession: true,
+      affectedUsersImpact: "unknown-until-backend-projection",
+    });
+  });
+
   it("renders bilingual metadata and safe denial", () => {
-    const { rerender } = render(<RolesPage locale="en" scope={scope} />);
+    const { rerender } = renderRoles(<RolesPage locale="en" scope={scope} />);
     expect(screen.getByRole("heading", { name: "Roles" })).toBeVisible();
     rerender(
       <RolesPage
@@ -173,7 +222,11 @@ describe("Roles foundation", () => {
     expect(screen.getByRole("status")).toHaveTextContent(
       "Role access is unavailable",
     );
-    rerender(<RolesPage locale="ar" scope={scope} />);
+    rerender(
+      <MemoryRouter>
+        <RolesPage locale="ar" scope={scope} />
+      </MemoryRouter>,
+    );
     expect(screen.getByRole("heading", { name: "الأدوار" })).toBeVisible();
   });
 
@@ -191,7 +244,7 @@ describe("Roles foundation", () => {
     ["submitting", "Saving role", "status", "true"],
     ["not-found", "Page unavailable", "alert", null],
   ] as const)("renders the %s state accessibly", (kind, text, role, busy) => {
-    render(<RolesPage locale="en" scope={scope} state={{ kind }} />);
+    renderRoles(<RolesPage locale="en" scope={scope} state={{ kind }} />);
     const region = screen.getByRole(role);
     expect(region).toHaveTextContent(text);
     if (busy) expect(region).toHaveAttribute("aria-busy", busy);
@@ -206,7 +259,7 @@ describe("Roles foundation", () => {
       nameAr: "مدير العمليات",
       status: "ACTIVE",
     });
-    const { container } = render(
+    const { container } = renderRoles(
       <RolesPage
         locale="ar"
         scope={scope}
@@ -218,5 +271,110 @@ describe("Roles foundation", () => {
     expect(screen.getByText(id).tagName).toBe("BDI");
     expect(container.querySelector(".roles-layout")).not.toBeNull();
     expect(container.querySelector("button")).toBeNull();
+    expect(screen.getByRole("link", { name: "التفاصيل" })).toHaveAttribute(
+      "href",
+      `/security/roles/${id}`,
+    );
+  });
+
+  it("exposes canonical activate and deactivate controls when management is allowed", () => {
+    const role = adaptRoleListItem({
+      id,
+      ikalCompanyId: id,
+      code: "ops.manager",
+      nameEn: "Operations Manager",
+      nameAr: "مدير العمليات",
+      status: "ACTIVE",
+    });
+    const { rerender } = renderRoles(
+      <RolesPage
+        locale="en"
+        scope={scope}
+        state={{ kind: "success", roles: [role] }}
+        mayManage
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Deactivate" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Create role" })).toHaveAttribute(
+      "href",
+      "/security/roles/new",
+    );
+    rerender(
+      <MemoryRouter>
+        <RolesPage
+          locale="en"
+          scope={scope}
+          state={{
+            kind: "success",
+            roles: [{ ...role, status: "INACTIVE" }],
+          }}
+          mayManage
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("button", { name: "Activate" })).toBeVisible();
+  });
+
+  it("renders the generated permission catalogue with high-privilege warnings", () => {
+    const role = adaptRoleDetail({
+      id,
+      ikalCompanyId: id,
+      code: "ops.manager",
+      nameEn: "Operations Manager",
+      nameAr: "مدير العمليات",
+      status: "ACTIVE",
+      permissions: [],
+    });
+    const permissions = [
+      adaptPermissionCatalogueItem({
+        id,
+        code: Permission.SecurityRoleManage,
+        domain: "security",
+        resource: "role",
+        action: "manage",
+        descriptionEn: "Manage roles",
+        descriptionAr: "إدارة الأدوار",
+      }),
+      adaptPermissionCatalogueItem({
+        id: "00000000-0000-4000-8000-000000000002",
+        code: Permission.SecurityUserRead,
+        domain: "security",
+        resource: "user",
+        action: "read",
+        descriptionEn: "Read users",
+        descriptionAr: null,
+      }),
+    ];
+    renderRoles(
+      <RoleWorkspace
+        companyId={id}
+        locale="en"
+        mayManage
+        mayReadCatalogue
+        mode="detail"
+        onActivate={vi.fn()}
+        onAssign={vi.fn()}
+        onCreate={vi.fn()}
+        onDeactivate={vi.fn()}
+        onRemove={vi.fn()}
+        onUpdate={vi.fn()}
+        permissions={permissions}
+        role={role}
+        state="success"
+      />,
+    );
+    expect(
+      screen.getByRole("heading", { name: "Permission catalogue" }),
+    ).toBeVisible();
+    expect(screen.getByText(Permission.SecurityRoleManage)).toHaveAttribute(
+      "data-high-risk",
+      "true",
+    );
+    expect(screen.getByText("High privilege")).toBeVisible();
+    expect(screen.getAllByRole("button", { name: "Assign" })).toHaveLength(2);
+    expect(screen.getByRole("link", { name: "Edit" })).toHaveAttribute(
+      "href",
+      `/security/roles/${id}/edit`,
+    );
   });
 });

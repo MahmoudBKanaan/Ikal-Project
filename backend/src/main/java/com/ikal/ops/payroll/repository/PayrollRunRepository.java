@@ -1,0 +1,2 @@
+package com.ikal.ops.payroll.repository;
+import com.ikal.ops.payroll.domain.PayrollRun; import java.util.*; import org.springframework.data.jpa.repository.JpaRepository; public interface PayrollRunRepository extends JpaRepository<PayrollRun,UUID>{Optional<PayrollRun> findByIdAndIkalCompanyIdAndDeletedAtIsNull(UUID id,UUID c);List<PayrollRun> findAllByIkalCompanyIdAndDeletedAtIsNullOrderByPeriodStartDesc(UUID c);}

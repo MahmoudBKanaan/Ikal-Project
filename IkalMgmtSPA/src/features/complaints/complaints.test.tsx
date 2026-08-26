@@ -1,15 +1,26 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 import { ComplaintsPage } from "./ComplaintsPage";
+import { Permission } from "@shared/permissions/permission-catalogue";
 import {
   adaptComplaintSummary,
+  adaptComplaintDetail,
   adaptComplaintQueuePage,
   complaintAccess,
   complaintDisplayPolicy,
   complaintPrivacyPolicy,
   complaintsQueryKey,
 } from "./model";
+
+vi.mock("@shared/ui/confirmation-flow", () => ({
+  requestConfirmation: vi.fn(async () => true),
+  requestTextInput: vi.fn(async () => "staff reply body"),
+}));
+
 const id = "00000000-0000-4000-8000-000000000001";
+const fileId = "00000000-0000-4000-8000-000000000002";
+const messageId = "00000000-0000-4000-8000-000000000003";
+const historyId = "00000000-0000-4000-8000-000000000004";
 const scope = {
   company: { id: "company", label: "Company" },
   legalEntity: { id: "legal", label: "Legal" },
@@ -17,59 +28,101 @@ const scope = {
   outlet: { id: "outlet", label: "Outlet" },
   kitchen: { id: "kitchen", label: "Kitchen" },
 } as const;
+
+function summaryPayload(overrides: Record<string, unknown> = {}) {
+  return {
+    id,
+    customerId: null,
+    orderId: id,
+    brandId: id,
+    category: "SERVICE",
+    subject: "الخدمة",
+    descriptionSnippet: "Masked queue snippet",
+    status: "OPEN",
+    priority: "HIGH",
+    assignedTo: null,
+    createdAt: "2026-07-30T10:00:00Z",
+    closedAt: null,
+    validActions: ["ASSIGN", "REPLY", "REJECT", "CLOSE"],
+    ...overrides,
+  };
+}
+
+function detailPayload(overrides: Record<string, unknown> = {}) {
+  return {
+    ...summaryPayload(),
+    description: "The package and meal were damaged",
+    messages: [
+      {
+        id: messageId,
+        authorUserId: id,
+        body: "We are reviewing this",
+        customerVisible: true,
+        createdAt: "2026-07-30T10:05:00Z",
+      },
+      {
+        id: historyId,
+        authorUserId: id,
+        body: "Internal staff note",
+        customerVisible: false,
+        createdAt: "2026-07-30T10:06:00Z",
+      },
+    ],
+    statusHistory: [
+      {
+        id: historyId,
+        fromStatus: "OPEN",
+        toStatus: "IN_REVIEW",
+        changedBy: id,
+        reason: null,
+        changedAt: "2026-07-30T10:04:00Z",
+      },
+    ],
+    attachments: [
+      {
+        id,
+        fileAssetId: fileId,
+        filename: "evidence.webp",
+        contentType: "image/webp",
+        sizeBytes: 1536,
+        createdAt: "2026-07-30T10:01:00Z",
+        scanStatus: "CLEAN",
+        fileStatus: "ACTIVE",
+        downloadable: true,
+      },
+    ],
+    ...overrides,
+  };
+}
+
 describe("Complaints contract foundation", () => {
   it("adapts the implemented response", () => {
-    expect(
-      adaptComplaintSummary({
-        id,
-        customerId: null,
-        orderId: id,
-        brandId: id,
-        category: "SERVICE",
-        subject: "الخدمة",
-        description: "تفاصيل",
-        status: "OPEN",
-        assignedTo: null,
-        createdAt: "2026-07-30T10:00:00Z",
-        closedAt: null,
-      }),
-    ).toMatchObject({ id, category: "SERVICE", status: "OPEN" });
+    expect(adaptComplaintSummary(summaryPayload())).toMatchObject({
+      id,
+      category: "SERVICE",
+      status: "OPEN",
+      priority: "HIGH",
+      descriptionSnippet: "Masked queue snippet",
+    });
   });
   it("rejects invented lifecycle values", () => {
     expect(() =>
-      adaptComplaintSummary({
-        id,
-        customerId: null,
-        orderId: null,
-        brandId: id,
-        category: "INVENTED",
-        subject: "x",
-        description: "x",
-        status: "OPEN",
-        assignedTo: null,
-        createdAt: "2026-07-30T10:00:00Z",
-        closedAt: null,
-      }),
+      adaptComplaintSummary(summaryPayload({ category: "INVENTED" })),
     ).toThrow("Invalid category");
+  });
+  it("rejects list payloads that still expose full description", () => {
+    expect(() =>
+      adaptComplaintSummary({
+        ...summaryPayload(),
+        description: "full private text",
+        descriptionSnippet: undefined,
+      }),
+    ).toThrow("Invalid descriptionSnippet");
   });
 
   it("adapts bounded zero-based pages", () => {
     const page = adaptComplaintQueuePage({
-      content: [
-        {
-          id,
-          customerId: null,
-          orderId: null,
-          brandId: id,
-          category: "SERVICE",
-          subject: "Service",
-          description: "Private",
-          status: "OPEN",
-          assignedTo: null,
-          createdAt: "2026-07-30T10:00:00Z",
-          closedAt: null,
-        },
-      ],
+      content: [summaryPayload({ subject: "Service" })],
       page: 0,
       size: 25,
       totalElements: 1,
@@ -78,7 +131,7 @@ describe("Complaints contract foundation", () => {
     expect(page.complaints).toHaveLength(1);
   });
   it("separates permissions and keys every scope", () => {
-    expect(complaintAccess(new Set(["complaint.read"]))).toEqual({
+    expect(complaintAccess(new Set([Permission.ComplaintRead]))).toEqual({
       mayRead: true,
       mayManage: false,
     });
@@ -134,20 +187,14 @@ describe("Complaints contract foundation", () => {
     if (busy) expect(region).toHaveAttribute("aria-busy", busy);
   });
 
-  it("renders a backend-shaped success item with bidi and Riyadh time", () => {
-    const complaint = adaptComplaintSummary({
-      id,
-      customerId: null,
-      orderId: id,
-      brandId: id,
-      category: "SERVICE",
-      subject: "شكوى order ABC-123",
-      description: "تفاصيل",
-      status: "OPEN",
-      assignedTo: null,
-      createdAt: "2026-07-30T10:00:00Z",
-      closedAt: null,
-    });
+  it("renders a backend-shaped success item with snippet, priority, assignee, bidi and Riyadh time", () => {
+    const complaint = adaptComplaintSummary(
+      summaryPayload({
+        subject: "شكوى order ABC-123",
+        descriptionSnippet: "Masked queue snippet",
+        assignedTo: id,
+      }),
+    );
     const { container } = render(
       <ComplaintsPage
         locale="en"
@@ -156,10 +203,101 @@ describe("Complaints contract foundation", () => {
       />,
     );
     expect(screen.getByText("شكوى order ABC-123").tagName).toBe("BDI");
+    expect(screen.getByText("Masked queue snippet")).toBeVisible();
+    expect(screen.getByText("HIGH")).toBeVisible();
     expect(container.querySelector("time")).toHaveAttribute(
       "datetime",
       "2026-07-30T10:00:00Z",
     );
-    expect(container).not.toHaveTextContent("تفاصيل");
+    expect(container).not.toHaveTextContent(
+      "The package and meal were damaged",
+    );
+  });
+
+  it("shows complaint text, ordered thread, history, and scanned attachments", () => {
+    const openAttachment = vi.fn().mockResolvedValue(undefined);
+    const detail = adaptComplaintDetail(detailPayload());
+    render(
+      <ComplaintsPage
+        locale="en"
+        scope={scope}
+        selected={detail}
+        onOpenAttachment={openAttachment}
+      />,
+    );
+    expect(screen.getByText("The package and meal were damaged")).toBeVisible();
+    expect(screen.getByText("We are reviewing this")).toBeVisible();
+    expect(screen.getByText("Internal staff note")).toBeVisible();
+    expect(screen.getByText("Customer-visible")).toBeVisible();
+    expect(screen.getByText("Staff only")).toBeVisible();
+    expect(screen.getByText("OPEN → IN_REVIEW")).toBeVisible();
+    expect(screen.getByText("evidence.webp")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Open attachment" }));
+    expect(openAttachment).toHaveBeenCalledWith(id);
+  });
+
+  it("hides download for attachments that are not scan-clean", () => {
+    const openAttachment = vi.fn().mockResolvedValue(undefined);
+    const detail = adaptComplaintDetail(
+      detailPayload({
+        attachments: [
+          {
+            id,
+            fileAssetId: fileId,
+            filename: "pending.webp",
+            contentType: "image/webp",
+            sizeBytes: 1536,
+            createdAt: "2026-07-30T10:01:00Z",
+            scanStatus: "PENDING",
+            fileStatus: "PENDING",
+            downloadable: false,
+          },
+        ],
+      }),
+    );
+    render(
+      <ComplaintsPage
+        locale="en"
+        scope={scope}
+        selected={detail}
+        onOpenAttachment={openAttachment}
+      />,
+    );
+    expect(screen.queryByRole("button", { name: "Open attachment" })).toBeNull();
+    expect(screen.getByText("Scan not clean")).toBeVisible();
+  });
+
+  it("renders only server-returned actions through shared dialogs", async () => {
+    const { requestConfirmation, requestTextInput } = await import(
+      "@shared/ui/confirmation-flow"
+    );
+    const onMutate = vi.fn().mockResolvedValue(undefined);
+    const detail = adaptComplaintDetail(
+      detailPayload({
+        status: "RESOLVED",
+        priority: "LOW",
+        validActions: ["CLOSE", "REOPEN"],
+        messages: [],
+        statusHistory: [],
+        attachments: [],
+      }),
+    );
+    render(
+      <ComplaintsPage
+        locale="en"
+        scope={scope}
+        selected={detail}
+        canManage
+        onMutate={onMutate}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Approved reopen" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Close" })).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: "Reply to customer" }),
+    ).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Approved reopen" }));
+    expect(requestConfirmation).toHaveBeenCalled();
+    expect(requestTextInput).not.toHaveBeenCalled();
   });
 });

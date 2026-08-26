@@ -9,18 +9,22 @@ export const catalogAssets = {
   profileBackground: require('../../../Assests/Background/Background05.png'),
   settingsBackground: require('../../../Assests/Background/Background08.png'),
   historyBackground: require('../../../Assests/Background/Background04.png'),
-  rewardsBackground: require('../../../Assests/Background/Background08.png'),
+  rewardsBackground: require('../../../Assests/Background/Background05.png'),
   legalBackground: require('../../../Assests/Background/Background03.png'),
   locationHero: require('../../../Assests/07 LocatinoScreen/Herodraw-01.webp'),
   locationTarget: require('../../../Assests/07 LocatinoScreen/LocationIcon.webp'),
   locationAutomatic: require('../../../Assests/07 LocatinoScreen/Icons-05.webp'),
   locationMap: require('../../../Assests/07 LocatinoScreen/Icons-03.webp'),
+  checkoutAddress: require('../../../Assests/15 OrderConfirmationScreen/DeliveryAddressIcon.webp'),
   locationStore: require('../../../Assests/07 LocatinoScreen/Icons-04.webp'),
   locationDelivery: require('../../../Assests/07 LocatinoScreen/Icons-02.webp'),
   locationGuest: require('../../../Assests/07 LocatinoScreen/Icons-06.webp'),
   logo: require('../../../Assests/08 HomeScreen/Logo-01.webp'),
+  logoEnglish: require('../../../Assests/LogoEnglish-01.webp'),
   search: require('../../../Assests/08 HomeScreen/Icons-01.webp'),
   cart: require('../../../Assests/CartIcon.webp'),
+  complaint: require('../../../Assests/ComplaintIcon.webp'),
+  recycleBin: require('../../../Assests/RecyclebinIcon-01.webp'),
   categories: [
     require('../../../Assests/08 HomeScreen/Icons-02.webp'),
     require('../../../Assests/08 HomeScreen/Icons-04.webp'),
@@ -33,16 +37,23 @@ export const catalogAssets = {
   calorie: require('../../../Assests/08 HomeScreen/Icons-11.webp'),
   plus: require('../../../Assests/08 HomeScreen/Icons-14.webp'),
   sar: require('../../../Assests/08 HomeScreen/Icons-17.webp'),
-  hero: [
-    require('../../../Assests/08 HomeScreen/HeroImage-01.webp'),
-    require('../../../Assests/08 HomeScreen/HeroImage-02.webp'),
-    require('../../../Assests/08 HomeScreen/HeroImage-03.webp'),
-  ],
   items: [
-    require('../../../Assests/08 HomeScreen/ItemImage-01.webp'),
-    require('../../../Assests/08 HomeScreen/ItemImage-02.webp'),
-    require('../../../Assests/08 HomeScreen/ItemImage-03.webp'),
-    require('../../../Assests/08 HomeScreen/ItemImage-04.webp'),
+    {
+      320: require('../../../Assests/CatalogCardFallbacks/320/ItemImage-01.webp'),
+      640: require('../../../Assests/CatalogCardFallbacks/640/ItemImage-01.webp'),
+    },
+    {
+      320: require('../../../Assests/CatalogCardFallbacks/320/ItemImage-02.webp'),
+      640: require('../../../Assests/CatalogCardFallbacks/640/ItemImage-02.webp'),
+    },
+    {
+      320: require('../../../Assests/CatalogCardFallbacks/320/ItemImage-03.webp'),
+      640: require('../../../Assests/CatalogCardFallbacks/640/ItemImage-03.webp'),
+    },
+    {
+      320: require('../../../Assests/CatalogCardFallbacks/320/ItemImage-04.webp'),
+      640: require('../../../Assests/CatalogCardFallbacks/640/ItemImage-04.webp'),
+    },
   ],
   cartBig: require('../../../Assests/09 HomeScreenExpanded/CartIcon-01.webp'),
   filter: require('../../../Assests/11 MenuScreenExpanded/Icons-15.webp'),
@@ -69,7 +80,7 @@ export const catalogAssets = {
   support: require('../../../Assests/SupportIcon-01.webp'),
   mada: require('../../../Assests/MadaIcon-01.webp'),
   profileAvatar: require('../../../Assests/18 ProfileScreen/ProfileAvatar3D.png'),
-  profileOrderImage: require('../../../Assests/08 HomeScreen/ItemImage-03.webp'),
+  profileOrderImage: require('../../../Assests/CatalogCardFallbacks/320/ItemImage-03.webp'),
   paymentResultDelivery: require('../../../Assests/DeliverIcon-01.webp'),
   orderStatus: [
     require('../../../Assests/17 OrderDetailsScreen/Icons-01.webp'),
@@ -141,3 +152,6 @@ export const catalogAssets = {
     profile: require('../../../Assests/ProfileIconBar.webp'),
   },
 } as const;
+
+export const catalogFallbackImage = (index: number, size: 320 | 640 = 320) =>
+  catalogAssets.items[index % catalogAssets.items.length]![size];

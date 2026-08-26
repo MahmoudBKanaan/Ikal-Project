@@ -23,6 +23,8 @@ class ManagementApiScopeTest {
                 "query.ikalCompanyId()", "RequiredScope.ikalCompany");
         assertSource("customer/service/DefaultCustomerManagementSearchService.java",
                 "user.ikalCompanyId()", "permissionPolicy.requireRead(user)");
+        assertSource("customer/service/DefaultCustomerManagementDetailService.java",
+                "user.ikalCompanyId()", "permissionPolicy.requireRead(user)");
         assertSource("content/service/DefaultContentManagementService.java",
                 "RequiredScope.ikalCompany(actor.ikalCompanyId())");
         assertSource("recruitment/service/JobPostManagementService.java",

@@ -1,6 +1,7 @@
 import {
-  executeUploadFlow,
-  type UploadFlowDependencies,
+  executeCompleteUploadLifecycle,
+  type CompleteUploadLifecycleDependencies,
+  type FileLifecycleReceipt,
 } from "@shared/files/upload-flow";
 import type { FileDisplayState } from "@shared/files/file-state";
 
@@ -21,17 +22,21 @@ export interface MenuImageReceipt {
 export async function replaceMenuItemImage(
   file: File,
   previousFileId: string | null,
-  dependencies: UploadFlowDependencies<
-    MenuImageUploadRequest,
-    MenuImageReceipt
+  dependencies: Omit<
+    CompleteUploadLifecycleDependencies<MenuImageUploadRequest>,
+    "completeUpload" | "readFileStatus" | "onState"
   > & {
+    readonly completeUpload: (
+      uploadRequestId: string,
+      completionToken: string | undefined,
+    ) => Promise<MenuImageReceipt>;
+    readonly readFileStatus: (fileId: string) => Promise<MenuImageReceipt>;
     readonly attachImage: (fileId: string) => Promise<void>;
     readonly deactivateFile: (fileId: string) => Promise<void>;
     readonly onState: (state: FileDisplayState) => void;
   },
 ): Promise<MenuImageReceipt> {
-  dependencies.onState("uploading");
-  const receipt = await executeUploadFlow(
+  const receipt = await executeCompleteUploadLifecycle(
     {
       originalFilename: file.name,
       contentType: file.type,
@@ -42,18 +47,49 @@ export async function replaceMenuItemImage(
     {
       ...dependencies,
       completeUpload: async (requestId, completionToken) => {
-        dependencies.onState("completing");
-        return dependencies.completeUpload(requestId, completionToken);
+        return toLifecycleReceipt(
+          await dependencies.completeUpload(requestId, completionToken),
+        );
+      },
+      readFileStatus: async (fileId) =>
+        toLifecycleReceipt(await dependencies.readFileStatus(fileId)),
+      onState: (state) => {
+        switch (state.phase) {
+          case "ticket":
+          case "upload":
+            dependencies.onState("uploading");
+            break;
+          case "completion":
+            dependencies.onState("completing");
+            break;
+          case "scan":
+            dependencies.onState("scan-pending");
+            break;
+          case "active":
+            dependencies.onState("clean-active");
+            break;
+          case "rejected":
+            dependencies.onState("rejected");
+            break;
+        }
       },
     },
   );
-  dependencies.onState("scan-pending");
-  if (receipt.scanStatus === "CLEAN" && receipt.status === "ACTIVE") {
-    dependencies.onState("clean-active");
-    await dependencies.attachImage(receipt.id);
-    if (previousFileId !== null && previousFileId !== receipt.id) {
-      await dependencies.deactivateFile(previousFileId);
-    }
+  await dependencies.attachImage(receipt.fileId);
+  if (previousFileId !== null && previousFileId !== receipt.fileId) {
+    await dependencies.deactivateFile(previousFileId);
   }
-  return receipt;
+  return {
+    id: receipt.fileId,
+    scanStatus: receipt.scanStatus,
+    status: receipt.status,
+  };
+}
+
+function toLifecycleReceipt(receipt: MenuImageReceipt): FileLifecycleReceipt {
+  return Object.freeze({
+    fileId: receipt.id,
+    scanStatus: receipt.scanStatus,
+    status: receipt.status,
+  });
 }

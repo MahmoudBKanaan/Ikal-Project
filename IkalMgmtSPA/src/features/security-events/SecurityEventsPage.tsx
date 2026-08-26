@@ -2,6 +2,7 @@ import { useState } from "react";
 import { formatRiyadhInstant } from "@shared/api/adapters/date-time";
 import type { CurrentScope } from "@shared/scope/current-scope";
 import { PageMeta } from "@shared/ui/PageMeta";
+import { useFocusLayer } from "@shared/ui/use-focus-layer";
 import type { SecurityEventsState, SecurityEventViewModel } from "./model";
 
 export function SecurityEventsPage({
@@ -13,6 +14,10 @@ export function SecurityEventsPage({
   detail = null,
   selectedRisk = null,
   onRiskChange,
+  selectedEventType = null,
+  selectedStatus = null,
+  onEventTypeChange,
+  onStatusChange,
   onCloseDetail,
   onSelect,
 }: {
@@ -20,10 +25,14 @@ export function SecurityEventsPage({
   readonly scope: CurrentScope;
   readonly state?: SecurityEventsState;
   readonly mayResolve?: boolean;
-  readonly onResolve?: (eventId: string) => void;
+  readonly onResolve?: (eventId: string, reason: string) => void;
   readonly detail?: SecurityEventViewModel | null;
   readonly selectedRisk?: string | null;
   readonly onRiskChange?: (risk: string | null) => void;
+  readonly selectedEventType?: string | null;
+  readonly selectedStatus?: string | null;
+  readonly onEventTypeChange?: (eventType: string | null) => void;
+  readonly onStatusChange?: (status: string | null) => void;
   readonly onCloseDetail?: () => void;
   readonly onSelect?: (event: SecurityEventViewModel) => void;
 }) {
@@ -31,6 +40,11 @@ export function SecurityEventsPage({
   const [pendingResolutionId, setPendingResolutionId] = useState<string | null>(
     null,
   );
+  const [resolutionReason, setResolutionReason] = useState("");
+  const resolutionDialogRef = useFocusLayer<HTMLDialogElement>(() => {
+    setPendingResolutionId(null);
+    setResolutionReason("");
+  });
   void scope;
   return (
     <section
@@ -72,6 +86,32 @@ export function SecurityEventsPage({
           </button>
         ))}
       </nav>
+      <div className="security-event-filters">
+        <label>
+          {ar ? "نوع الحدث" : "Event type"}
+          <input
+            value={selectedEventType ?? ""}
+            onChange={(event) =>
+              onEventTypeChange?.(event.target.value.trim() || null)
+            }
+            placeholder={
+              ar ? "مثال: API_RATE_LIMIT_ABUSE" : "e.g. API_RATE_LIMIT_ABUSE"
+            }
+          />
+        </label>
+        <label className="md-select-control">
+          <span className="visually-hidden">{ar ? "الحالة" : "Status"}</span>
+          <select
+            aria-label={ar ? "الحالة" : "Status"}
+            value={selectedStatus ?? ""}
+            onChange={(event) => onStatusChange?.(event.target.value || null)}
+          >
+            <option value="">{ar ? "الحالة: الكل" : "Status: All"}</option>
+            <option value="OPEN">OPEN</option>
+            <option value="RESOLVED">RESOLVED</option>
+          </select>
+        </label>
+      </div>
       {state.kind === "success" ? (
         <>
           <div className="security-events-table-region">
@@ -178,6 +218,8 @@ export function SecurityEventsPage({
                 <dd>
                   <bdi>{detail.resolvedBy ?? "—"}</bdi>
                 </dd>
+                <dt>{ar ? "سبب المعالجة" : "Resolution reason"}</dt>
+                <dd>{detail.resolutionReason ?? "—"}</dd>
               </>
             ) : null}
           </dl>
@@ -191,7 +233,12 @@ export function SecurityEventsPage({
         </aside>
       ) : null}
       {pendingResolutionId !== null ? (
-        <div aria-labelledby="security-resolution-title" role="dialog">
+        <dialog
+          aria-labelledby="security-resolution-title"
+          aria-modal="true"
+          open
+          ref={resolutionDialogRef}
+        >
           <h2 id="security-resolution-title">
             {ar ? "تأكيد المعالجة" : "Confirm resolution"}
           </h2>
@@ -200,16 +247,24 @@ export function SecurityEventsPage({
               ? "سيُسجّل الخادم وقت المعالجة والمنفذ بشكل دائم."
               : "The server will permanently record the resolution time and resolver."}
           </p>
-          <p>
-            {ar
-              ? "ملاحظة المعالج غير مدعومة في عقد الخادم الحالي."
-              : "A resolver note is not supported by the current server contract."}
-          </p>
+          <label>
+            {ar ? "سبب المعالجة" : "Resolution reason"}
+            <textarea
+              required
+              minLength={3}
+              maxLength={500}
+              value={resolutionReason}
+              onChange={(event) => setResolutionReason(event.target.value)}
+            />
+          </label>
           <button
-            disabled={onResolve === undefined}
+            disabled={
+              onResolve === undefined || resolutionReason.trim().length < 3
+            }
             onClick={() => {
-              onResolve?.(pendingResolutionId);
+              onResolve?.(pendingResolutionId, resolutionReason.trim());
               setPendingResolutionId(null);
+              setResolutionReason("");
             }}
             type="button"
           >
@@ -218,12 +273,13 @@ export function SecurityEventsPage({
           <button
             onClick={() => {
               setPendingResolutionId(null);
+              setResolutionReason("");
             }}
             type="button"
           >
             {ar ? "إلغاء" : "Cancel"}
           </button>
-        </div>
+        </dialog>
       ) : null}
     </section>
   );

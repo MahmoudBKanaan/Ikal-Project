@@ -1,3 +1,4 @@
+import { i18n } from '@shared/i18n/i18n';
 import {
   BrandCard,
   CTASection,
@@ -131,6 +132,46 @@ describe('content primitives M-011–M-015', () => {
     );
     expect(screen.getByRole('heading', { name: 'Digital ordering' })).toBeInTheDocument();
     expect(screen.getByText('Availability varies by brand')).toBeInTheDocument();
+    const serviceTitle = screen.getByRole('heading', { name: 'Digital ordering' });
+    const serviceHeader = serviceTitle.closest('.service-card__header');
+    expect(serviceHeader).toBeInTheDocument();
+    expect(serviceHeader?.querySelector('.service-card__icon')).toBeInTheDocument();
+  });
+
+  it('localizes brand positioning and omits its information icon', async () => {
+    await i18n.changeLanguage('ar');
+
+    const { rerender } = render(
+      <BrandCard
+        brand={{
+          brandCode: 'value-brand',
+          displayName: 'علامة القيمة',
+          brandType: 'CASUAL_FAST_FOOD',
+          positioning: 'VALUE',
+        }}
+      />,
+    );
+
+    const arabicBadge = screen.getByText('اقتصادي').closest('.m3-badge');
+    expect(arabicBadge).not.toBeNull();
+    expect(arabicBadge?.querySelector('.m3-badge__icon')).toBeNull();
+    expect(screen.getByText('مطعم وجبات سريعة')).toBeInTheDocument();
+
+    await i18n.changeLanguage('en');
+    rerender(
+      <BrandCard
+        brand={{
+          brandCode: 'value-brand',
+          displayName: 'Value brand',
+          brandType: 'CASUAL_FAST_FOOD',
+          positioning: 'VALUE',
+        }}
+      />,
+    );
+    expect(screen.getByText('Value')).toBeInTheDocument();
+    expect(screen.getByText('Casual fast food')).toBeInTheDocument();
+
+    await i18n.changeLanguage('ar');
   });
 
   it('M-014: timeline and value card use business icons and published copy', () => {

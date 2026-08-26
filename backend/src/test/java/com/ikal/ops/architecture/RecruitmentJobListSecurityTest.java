@@ -16,12 +16,12 @@ class RecruitmentJobListSecurityTest {
         String security = Files.readString(Path.of("src", "main", "java", "com", "ikal", "ops",
                 "security", "SecurityConfig.java"));
         var method = RecruitmentJobManagementController.class.getDeclaredMethod(
-                "list", com.ikal.ops.security.CurrentUser.class);
+                "listRecruitmentJobs", com.ikal.ops.security.CurrentUser.class);
 
         assertThat(security)
                 .contains("HttpMethod.GET, \"/api/v1/recruitment/jobs\"")
-                .contains(".hasAuthority(\"recruitment.manage\")");
+                .contains(".hasAuthority(\"recruitment.job.manage\")");
         assertThat(method.getAnnotation(PreAuthorize.class).value())
-                .isEqualTo("hasAuthority('recruitment.manage')");
+                .isEqualTo("hasAuthority('recruitment.job.manage')");
     }
 }

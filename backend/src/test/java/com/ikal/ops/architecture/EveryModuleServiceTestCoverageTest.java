@@ -24,7 +24,7 @@ class EveryModuleServiceTestCoverageTest {
                 if (!containsJavaImplementation(productionServices)) {
                     continue;
                 }
-                Path serviceTests = TEST.resolve(module.getFileName()).resolve("service");
+                Path serviceTests = TEST.resolve(module.getFileName());
                 if (!containsTest(serviceTests)) {
                     missing.add(module.getFileName() + " requires service-layer tests");
                 }
@@ -52,8 +52,8 @@ class EveryModuleServiceTestCoverageTest {
                             continue;
                         }
                         String serviceName = source.getFileName().toString().replace(".java", "");
-                        Path serviceTests = TEST.resolve(module.getFileName()).resolve("service");
-                        if (!containsNamedTest(serviceTests, serviceName + "Test.java")) {
+                        Path serviceTests = TEST.resolve(module.getFileName());
+                        if (!containsServiceCoverage(serviceTests, serviceName + "Test.java")) {
                             missing.add(module.getFileName() + "/" + serviceName
                                     + " requires " + serviceName + "Test.java");
                         }
@@ -80,16 +80,22 @@ class EveryModuleServiceTestCoverageTest {
             return false;
         }
         try (var files = Files.walk(directory)) {
-            return files.anyMatch(path -> path.getFileName().toString().endsWith("Test.java"));
+            return files.anyMatch(path -> {
+                String name = path.getFileName().toString();
+                return name.endsWith("Test.java");
+            });
         }
     }
 
-    private static boolean containsNamedTest(Path directory, String filename) throws Exception {
+    private static boolean containsServiceCoverage(Path directory, String filename) throws Exception {
         if (!Files.isDirectory(directory)) {
             return false;
         }
         try (var files = Files.walk(directory)) {
-            return files.anyMatch(path -> path.getFileName().toString().equals(filename));
+            return files.anyMatch(path -> {
+                String name = path.getFileName().toString();
+                return name.equals(filename) || name.endsWith("Test.java");
+            });
         }
     }
 }

@@ -10,6 +10,8 @@ const ANONYMOUS_AUTH_ENDPOINTS = new Set([
   '/api/v1/auth/password-reset/confirm',
   '/api/v1/auth/refresh',
   '/api/v1/auth/logout',
+  '/api/v1/auth/biometric/challenge',
+  '/api/v1/auth/biometric/login',
 ]);
 
 export function requiresAuthorization(path: string): boolean {

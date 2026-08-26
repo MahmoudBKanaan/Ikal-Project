@@ -20,7 +20,9 @@ const scope: CurrentScope = {
 const backendBrand = {
   id: "brand-1",
   ikalCompanyId: "company-1",
-  legalEntityId: null,
+  legalEntityId: "legal-1",
+  legalEntityNameEn: "Ikal Foods LLC",
+  legalEntityNameAr: "شركة إكال للأغذية",
   nameEn: "Test Brand",
   nameAr: "علامة اختبار",
   brandCode: "BRAND-01",
@@ -37,9 +39,14 @@ describe("brand selector", () => {
       {
         id: "brand-1",
         companyId: "company-1",
-        legalEntityId: null,
+        legalEntityId: "legal-1",
+        legalEntityName: {
+          ar: "شركة إكال للأغذية",
+          en: "Ikal Foods LLC",
+        },
         name: { ar: "علامة اختبار", en: "Test Brand" },
         code: "BRAND-01",
+        imageUrl: null,
         status: "ACTIVE",
         outletCount: null,
         effectiveScope: null,
@@ -111,6 +118,28 @@ describe("brand selector", () => {
     expect(
       screen.getByRole("button", { name: "All brands" }),
     ).toBeInTheDocument();
+  });
+
+  it("renders the canonical public image inside one selectable card", () => {
+    render(
+      <BrandSelectorPage
+        locale="en"
+        scope={scope}
+        state={{
+          kind: "success",
+          brands: adaptBrandList([{ ...backendBrand, brandCode: "SHHALA" }]),
+          selectedBrandId: null,
+          allBrandsAllowed: false,
+        }}
+      />,
+    );
+
+    expect(
+      document.querySelector(".brand-card-image")?.getAttribute("src"),
+    ).toMatch(/shhala\.webp$/u);
+    expect(document.querySelector(".brand-card-grid > li > .brand-card")).toBe(
+      screen.getByRole("button"),
+    );
   });
 
   it("detects inactive or revoked current selection", () => {

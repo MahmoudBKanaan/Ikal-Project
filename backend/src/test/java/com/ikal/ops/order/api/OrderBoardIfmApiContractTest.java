@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.ikal.ops.order.dto.ManagementOrderDetail;
 import com.ikal.ops.order.dto.ManagementOrderItemDetail;
 import com.ikal.ops.order.dto.ManagementOrderItemModifierDetail;
+import com.ikal.ops.order.dto.ManagementOrderItemSpecificationDetail;
 import com.ikal.ops.order.dto.ManagementOrderSummary;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -36,9 +37,12 @@ class OrderBoardIfmApiContractTest {
                 .contains("subtotal", "discountTotal", "deliveryFee", "taxTotal", "grandTotal",
                         "items");
         assertThat(componentNames(ManagementOrderItemDetail.class))
-                .contains("nameEn", "nameAr", "unitPrice", "modifiers");
+                .contains("nameEn", "nameAr", "unitPrice", "modifiers", "specifications");
         assertThat(componentNames(ManagementOrderItemModifierDetail.class))
                 .contains("nameEn", "nameAr", "priceDelta");
+        assertThat(componentNames(ManagementOrderItemSpecificationDetail.class))
+                .contains("specificationNameEn", "specificationNameAr",
+                        "optionNameEn", "optionNameAr", "priceDelta");
     }
 
     @Test

@@ -3,6 +3,8 @@ package com.ikal.ops.legalentity.service;
 import com.ikal.ops.audit.AuditCommand;
 import com.ikal.ops.audit.AuditService;
 import com.ikal.ops.brand.domain.Brand;
+import com.ikal.ops.common.dto.RelatedOrganizationRef;
+import com.ikal.ops.common.exception.NotFoundOrAccessDeniedException;
 import com.ikal.ops.legalentity.domain.LegalEntity;
 import com.ikal.ops.legalentity.domain.LegalEntityCertificate;
 import com.ikal.ops.legalentity.domain.LegalEntityStatus;
@@ -16,6 +18,7 @@ import com.ikal.ops.legalentity.mapper.LegalEntityMapper;
 import com.ikal.ops.brand.repository.BrandRepository;
 import com.ikal.ops.legalentity.repository.LegalEntityCertificateRepository;
 import com.ikal.ops.legalentity.repository.LegalEntityRepository;
+import com.ikal.ops.outlet.repository.OutletRepository;
 import com.ikal.ops.security.CurrentUser;
 import com.ikal.ops.security.PermissionService;
 import com.ikal.ops.security.RequiredScope;
@@ -38,6 +41,7 @@ public class DefaultLegalEntityService implements LegalEntityService {
     private final LegalEntityRepository legalEntityRepository;
     private final LegalEntityCertificateRepository certificateRepository;
     private final BrandRepository brandRepository;
+    private final OutletRepository outletRepository;
     private final PermissionService permissionService;
     private final AuditService auditService;
     private final LegalEntityMapper legalEntityMapper;
@@ -46,12 +50,14 @@ public class DefaultLegalEntityService implements LegalEntityService {
             LegalEntityRepository legalEntityRepository,
             LegalEntityCertificateRepository certificateRepository,
             BrandRepository brandRepository,
+            OutletRepository outletRepository,
             PermissionService permissionService,
             AuditService auditService,
             LegalEntityMapper legalEntityMapper) {
         this.legalEntityRepository = Objects.requireNonNull(legalEntityRepository, "legalEntityRepository is required");
         this.certificateRepository = Objects.requireNonNull(certificateRepository, "certificateRepository is required");
         this.brandRepository = Objects.requireNonNull(brandRepository, "brandRepository is required");
+        this.outletRepository = Objects.requireNonNull(outletRepository, "outletRepository is required");
         this.permissionService = Objects.requireNonNull(permissionService, "permissionService is required");
         this.auditService = Objects.requireNonNull(auditService, "auditService is required");
         this.legalEntityMapper = Objects.requireNonNull(legalEntityMapper, "legalEntityMapper is required");
@@ -76,13 +82,13 @@ public class DefaultLegalEntityService implements LegalEntityService {
 
         LegalEntity legalEntity = new LegalEntity(
                 companyId,
-                brand != null ? brand.getId() : null,
+                null,
                 command.legalNameEn(),
                 command.legalNameAr(),
                 command.commercialRegistrationNumber());
         legalEntity.updateVatNumber(command.vatRegistrationNumber());
         legalEntity.updateNationalAddress(command.nationalAddress());
-        legalEntity.changeCity(command.city());
+        applyLocation(legalEntity, command.city(), command.cityId(), command.neighborhoodId());
         if (StringUtils.hasText(command.countryCode())) {
             legalEntity.changeCountryCode(command.countryCode());
         }
@@ -110,7 +116,7 @@ public class DefaultLegalEntityService implements LegalEntityService {
         legalEntity.rename(command.legalNameEn(), command.legalNameAr());
         legalEntity.updateVatNumber(command.vatRegistrationNumber());
         legalEntity.updateNationalAddress(command.nationalAddress());
-        legalEntity.changeCity(command.city());
+        applyLocation(legalEntity, command.city(), command.cityId(), command.neighborhoodId());
         if (StringUtils.hasText(command.countryCode())) {
             legalEntity.changeCountryCode(command.countryCode());
         }
@@ -134,7 +140,7 @@ public class DefaultLegalEntityService implements LegalEntityService {
         LegalEntity legalEntity = loadLegalEntity(id);
         requireCompanyMembership(legalEntity, user);
         requireRead(user, legalEntity);
-        return legalEntityMapper.toResponse(legalEntity);
+        return enrich(legalEntity);
     }
 
     @Override
@@ -145,12 +151,62 @@ public class DefaultLegalEntityService implements LegalEntityService {
         UUID companyId = Objects.requireNonNull(query.ikalCompanyId(), "ikalCompanyId is required");
         permissionService.require(user, LEGAL_ENTITY_READ, RequiredScope.ikalCompany(companyId));
 
-        return legalEntityMapper.toResponses(
-                legalEntityRepository.searchAccessible(
-                        companyId,
-                        query.brandId(),
-                        query.status(),
-                        optionalText(query.query())));
+        return legalEntityRepository.searchAccessible(
+                        companyId, query.brandId(), query.status(), optionalText(query.query()))
+                .stream()
+                .filter(entity -> hasReadScope(user, entity))
+                .map(this::enrich)
+                .toList();
+    }
+
+    @Override
+    @Transactional
+    public LegalEntityResponse activateLegalEntity(UUID id, CurrentUser user) {
+        requireUser(user);
+        LegalEntity legalEntity = loadLegalEntity(id);
+        requireCompanyMembership(legalEntity, user);
+        requireManage(user, legalEntity);
+        legalEntity.activate();
+        LegalEntity saved = legalEntityRepository.save(legalEntity);
+        audit(saved, user, "legal_entity.activated", "LEGAL_ENTITY", saved.getId());
+        return enrich(saved);
+    }
+
+    @Override
+    @Transactional
+    public LegalEntityResponse deactivateLegalEntity(UUID id, String reason, CurrentUser user) {
+        requireUser(user);
+        LegalEntity legalEntity = loadLegalEntity(id);
+        requireCompanyMembership(legalEntity, user);
+        requireManage(user, legalEntity);
+        legalEntity.suspend(reason);
+        LegalEntity saved = legalEntityRepository.save(legalEntity);
+        audit(saved, user, "legal_entity.deactivated", "LEGAL_ENTITY", saved.getId());
+        return enrich(saved);
+    }
+
+    private LegalEntityResponse enrich(LegalEntity legalEntity) {
+        List<RelatedOrganizationRef> brands = brandRepository
+                .findAccessibleByLegalEntityId(legalEntity.getId())
+                .stream()
+                .map(brand -> new RelatedOrganizationRef(
+                        brand.getId(),
+                        brand.getNameEn(),
+                        brand.getNameAr(),
+                        brand.getStatus().name(),
+                        brand.getBrandCode()))
+                .toList();
+        List<RelatedOrganizationRef> outlets = outletRepository
+                .findAccessibleByLegalEntityId(legalEntity.getId())
+                .stream()
+                .map(outlet -> new RelatedOrganizationRef(
+                        outlet.getId(),
+                        outlet.getNameEn(),
+                        outlet.getNameAr(),
+                        outlet.getStatus().name(),
+                        null))
+                .toList();
+        return LegalEntityResponse.from(legalEntity, brands, outlets);
     }
 
     @Override
@@ -182,14 +238,28 @@ public class DefaultLegalEntityService implements LegalEntityService {
                 .orElseThrow(() -> new IllegalArgumentException("Legal entity not found"));
     }
 
+    private static void applyLocation(
+            LegalEntity legalEntity, String legacyCity, UUID cityId, UUID neighborhoodId) {
+        if (cityId != null) legalEntity.changeCanonicalLocation(cityId, neighborhoodId);
+        else legalEntity.changeCity(legacyCity);
+    }
+
     private void requireRead(CurrentUser user, LegalEntity legalEntity) {
-        if (permissionService.hasPermission(
-                user,
-                LEGAL_ENTITY_READ,
-                RequiredScope.ikalCompany(legalEntity.getIkalCompanyId()))) {
-            return;
+        if (!hasReadScope(user, legalEntity)) {
+            throw NotFoundOrAccessDeniedException.forResource("legalEntity");
         }
-        permissionService.require(user, LEGAL_ENTITY_READ, RequiredScope.legalEntity(legalEntity.getId()));
+    }
+
+    private boolean hasReadScope(CurrentUser user, LegalEntity legalEntity) {
+        return user.hasPermission(LEGAL_ENTITY_READ)
+                && (hasExplicitCompanyScope(user, legalEntity.getIkalCompanyId())
+                    || user.hasScope(com.ikal.ops.security.ScopeType.LEGAL_ENTITY, legalEntity.getId()));
+    }
+
+    private boolean hasExplicitCompanyScope(CurrentUser user, UUID companyId) {
+        return user.isCeo() || user.scopes().stream()
+                .anyMatch(scope -> scope.type() == com.ikal.ops.security.ScopeType.IKAL_COMPANY
+                        && scope.resourceId().equals(companyId));
     }
 
     private void requireManage(CurrentUser user, LegalEntity legalEntity) {

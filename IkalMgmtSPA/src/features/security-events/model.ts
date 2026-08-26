@@ -1,19 +1,21 @@
 import type { UtcInstant } from "@shared/api/adapters/date-time";
 import { parseUtcInstant } from "@shared/api/adapters/date-time";
+import { generatedOperationDescriptor } from "@shared/api/adapters/generated-operations";
+import { Permission } from "@shared/permissions/permission-catalogue";
 import {
   extendedScopeQueryDimensions,
   type CurrentScope,
 } from "@shared/scope/current-scope";
 
 export const securityEventPermissions = Object.freeze({
-  read: "audit.security.read",
-  resolve: "audit.security_event.resolve",
+  read: Permission.AuditSecurityRead,
+  resolve: Permission.AuditSecurityResolve,
 });
 
 export const securityEventOperations = Object.freeze({
-  list: "GET /api/v1/audit/security-events",
-  search: "POST /api/v1/audit/security-events/search",
-  resolve: "POST /api/v1/audit/security-events/{id}/resolve",
+  list: generatedOperationDescriptor("listSecurityEvents"),
+  detail: generatedOperationDescriptor("getSecurityEvent"),
+  resolve: generatedOperationDescriptor("resolveSecurityEvent"),
 });
 
 export interface SecurityEventViewModel {
@@ -26,6 +28,7 @@ export interface SecurityEventViewModel {
   readonly createdAt: UtcInstant;
   readonly resolvedAt: UtcInstant | null;
   readonly resolvedBy: string | null;
+  readonly resolutionReason: string | null;
 }
 
 export function adaptSecurityEvent(value: unknown): SecurityEventViewModel {
@@ -41,6 +44,7 @@ export function adaptSecurityEvent(value: unknown): SecurityEventViewModel {
     resolvedAt:
       value["resolvedAt"] == null ? null : parseUtcInstant(value["resolvedAt"]),
     resolvedBy: optionalUuid(value["resolvedBy"], "resolvedBy"),
+    resolutionReason: optionalText(value["resolutionReason"]),
   });
 }
 
@@ -153,8 +157,8 @@ export const securityEventDetailPolicy = Object.freeze({
 
 export const securityEventResolutionPolicy = Object.freeze({
   confirmationRequired: true,
-  endpointAcceptsBody: false,
-  resolverNote: "not-supported-by-current-contract",
+  endpointAcceptsBody: true,
+  resolverNote: "required-3-to-500-characters",
   serverAuthoritative: true,
   immutableResolutionEvidence: ["resolvedAt", "resolvedBy"],
   optimisticResolution: false,
@@ -212,4 +216,8 @@ function requiredUuid(value: unknown, field: string): string {
 
 function optionalUuid(value: unknown, field: string): string | null {
   return value == null ? null : requiredUuid(value, field);
+}
+
+function optionalText(value: unknown): string | null {
+  return value == null ? null : requiredText(value, "optional text");
 }

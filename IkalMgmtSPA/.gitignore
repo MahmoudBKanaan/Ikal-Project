@@ -3,6 +3,10 @@ dist/
 coverage/
 storybook-static/
 playwright-report/
+playwright-report-synthetic/
+playwright-report-real/
+reports/ifm-synthetic-browser.json
+reports/ifm-real-backend-e2e.json
 test-results/
 .vite/
 *.log

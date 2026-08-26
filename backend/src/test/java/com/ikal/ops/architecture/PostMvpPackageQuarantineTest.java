@@ -49,27 +49,27 @@ class PostMvpPackageQuarantineTest {
             "hr",
             "notification",
             "file",
-            "integration");
-
-    /** Non-MVP / post-MVP placeholders currently quarantined in the repository. */
-    private static final Set<String> QUARANTINED_MODULES = Set.of(
-            "loyalty",
-            "wallet",
-            "coupon",
-            "crm",
-            "delivery",
-            "marketing",
-            "social",
-            "analytics",
-            "bottleneck",
+            "integration",
+            "payroll",
             "inventory",
             "purchasing",
             "waste",
             "accounting",
+            "loyalty",
+            "wallet",
+            "delivery",
+            "marketing",
+            "analytics",
             "vat",
             "zatca",
-            "payroll",
-            "attendance",
+            "attendance");
+
+    /** Non-MVP / post-MVP placeholders currently quarantined in the repository. */
+    private static final Set<String> QUARANTINED_MODULES = Set.of(
+            "coupon",
+            "crm",
+            "social",
+            "bottleneck",
             "cashier",
             "devproject");
 
@@ -175,7 +175,7 @@ class PostMvpPackageQuarantineTest {
                 .contains(
                         "**Remove or quarantine package placeholders that are not used by MVP if they create confusion.**")
                 .contains("## Quarantined packages (current registry)")
-                .contains("loyalty")
+                .contains("coupon")
                 .contains("payroll")
                 .contains("platformorder");
 

@@ -55,9 +55,11 @@ export function MenuListPage({
       {state.kind === "success" ? (
         <>
           <div className="menu-filter-bar">
-            <label>
-              {ar ? "بحث" : "Search"}
+            <label className="md-search-control">
+              <span className="visually-hidden">{ar ? "بحث" : "Search"}</span>
               <input
+                aria-label={ar ? "بحث" : "Search"}
+                placeholder={ar ? "بحث" : "Search"}
                 type="search"
                 value={search}
                 onChange={(event) => {
@@ -65,15 +67,20 @@ export function MenuListPage({
                 }}
               />
             </label>
-            <label>
-              {ar ? "الحالة" : "Status"}
+            <label className="md-select-control">
+              <span className="visually-hidden">
+                {ar ? "الحالة" : "Status"}
+              </span>
               <select
+                aria-label={ar ? "الحالة" : "Status"}
                 value={status}
                 onChange={(event) => {
                   setStatus(event.currentTarget.value);
                 }}
               >
-                <option value="ALL">{ar ? "الكل" : "All"}</option>
+                <option value="ALL">
+                  {ar ? "الحالة: الكل" : "Status: All"}
+                </option>
                 <option value="ACTIVE">ACTIVE</option>
                 <option value="INACTIVE">INACTIVE</option>
               </select>
@@ -88,23 +95,29 @@ export function MenuListPage({
               {visibleMenus.map((menu) => (
                 <li key={menu.id}>
                   <article className="menu-card">
-                    <h2>{menu.name[locale]}</h2>
-                    <span>{menu.status}</span>
-                    {menu.categoryCount === null ? null : (
-                      <span>
-                        {ar ? "الفئات:" : "Categories:"} {menu.categoryCount}
+                    <div className="menu-card__heading">
+                      <h2>{menu.name[locale]}</h2>
+                      <span className="menu-card__status status-badge">
+                        {menu.status}
                       </span>
-                    )}
-                    {menu.itemCount === null ? null : (
-                      <span>
-                        {ar ? "العناصر:" : "Items:"} {menu.itemCount}
-                      </span>
-                    )}
+                    </div>
+                    <div className="menu-card__metadata">
+                      {menu.categoryCount === null ? null : (
+                        <span>
+                          {ar ? "الفئات:" : "Categories:"} {menu.categoryCount}
+                        </span>
+                      )}
+                      {menu.itemCount === null ? null : (
+                        <span>
+                          {ar ? "العناصر:" : "Items:"} {menu.itemCount}
+                        </span>
+                      )}
+                    </div>
                     <SpaLink href={`/menus/${menu.id}`}>
                       {ar ? "عرض التفاصيل" : "View detail"}
                     </SpaLink>
                     {state.canManage ? (
-                      <div>
+                      <div className="menu-card__actions">
                         <button
                           onClick={() => onUpdate?.(menu.id)}
                           type="button"

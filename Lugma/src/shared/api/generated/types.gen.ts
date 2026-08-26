@@ -130,6 +130,48 @@ export type PublicPageResponse = {
     contentBlocks?: Array<PublicContentBlockResponse>;
 };
 
+export type ApiResponsePageResponsePublicOfferResponse = {
+    success?: boolean;
+    data?: PageResponsePublicOfferResponse;
+    error?: ApiError;
+    meta?: ApiMeta;
+};
+
+export type PageResponsePublicOfferResponse = {
+    content?: Array<PublicOfferResponse>;
+    page?: number;
+    size?: number;
+    totalElements?: number;
+    totalPages?: number;
+    first?: boolean;
+    last?: boolean;
+    empty?: boolean;
+    hasNext?: boolean;
+    hasPrevious?: boolean;
+};
+
+export type PublicOfferResponse = {
+    id?: string;
+    code?: string;
+    title?: string;
+    titleEn?: string;
+    titleAr?: string;
+    description?: string;
+    descriptionEn?: string;
+    descriptionAr?: string;
+    terms?: string;
+    price?: number;
+    currency?: string;
+    menuItemId?: string;
+    discountType?: string;
+    discountValue?: number;
+    minimumSubtotal?: number;
+    combinable?: boolean;
+    imageUrl?: string;
+    startsAt?: string;
+    endsAt?: string;
+};
+
 export type ApiResponsePublicMenuItemDetailResponse = {
     success?: boolean;
     data?: PublicMenuItemDetailResponse;
@@ -141,6 +183,7 @@ export type BranchAvailabilityResponse = {
     id?: string;
     menuItemId?: string;
     outletId?: string;
+    kitchenId?: string;
     available?: boolean;
     unavailableReasonEn?: string;
     unavailableReasonAr?: string;
@@ -180,6 +223,8 @@ export type PublicItemSpecificationResponse = {
     displayName?: string;
     type?: 'SIZE' | 'BREAD_TYPE' | 'MEAT_TYPE' | 'RICE_TYPE' | 'SWEETNESS_LEVEL' | 'TEMPERATURE';
     required?: boolean;
+    minSelections?: number;
+    maxSelections?: number;
 };
 
 export type PublicMenuItemDetailResponse = {
@@ -207,6 +252,7 @@ export type PublicMenuItemResponse = {
     caloriesKcal?: number;
     estimatedPrepMinutes?: number;
     preparationStation?: 'GRILL' | 'FRYER' | 'PREP' | 'BEVERAGE' | 'DESSERT' | 'PACKING';
+    imageUrl?: string;
 };
 
 export type PublicModifierGroupResponse = {
@@ -229,19 +275,115 @@ export type PublicModifierResponse = {
     priceDelta?: number;
 };
 
-export type ApiResponsePublicLegalDocumentResponse = {
+export type ApiResponsePublicMenuItemRatingFeedResponse = {
     success?: boolean;
-    data?: PublicLegalDocumentResponse;
+    data?: PublicMenuItemRatingFeedResponse;
+    error?: ApiError;
+    meta?: ApiMeta;
+};
+
+export type PublicCustomerRatingResponse = {
+    id?: string;
+    displayName?: string;
+    rating?: number;
+    comment?: string;
+    createdAt?: string;
+    verifiedPurchase?: boolean;
+};
+
+export type PublicMenuItemRatingFeedResponse = {
+    average?: number;
+    total?: number;
+    distribution?: {
+        [key: string]: number;
+    };
+    ratings?: Array<PublicCustomerRatingResponse>;
+};
+
+export type ApiResponsePageResponseLocationCityResponse = {
+    success?: boolean;
+    data?: PageResponseLocationCityResponse;
+    error?: ApiError;
+    meta?: ApiMeta;
+};
+
+export type LocationCityResponse = {
+    id?: string;
+    officialCode?: string;
+    name?: string;
+    nameAr?: string;
+    nameEn?: string;
+};
+
+export type PageResponseLocationCityResponse = {
+    content?: Array<LocationCityResponse>;
+    page?: number;
+    size?: number;
+    totalElements?: number;
+    totalPages?: number;
+    first?: boolean;
+    last?: boolean;
+    empty?: boolean;
+    hasNext?: boolean;
+    hasPrevious?: boolean;
+};
+
+export type ApiResponseLocationCityResponse = {
+    success?: boolean;
+    data?: LocationCityResponse;
+    error?: ApiError;
+    meta?: ApiMeta;
+};
+
+export type ApiResponsePageResponseLocationNeighborhoodResponse = {
+    success?: boolean;
+    data?: PageResponseLocationNeighborhoodResponse;
+    error?: ApiError;
+    meta?: ApiMeta;
+};
+
+export type LocationNeighborhoodResponse = {
+    id?: string;
+    cityId?: string;
+    officialCode?: string;
+    name?: string;
+    nameAr?: string;
+    nameEn?: string;
+};
+
+export type PageResponseLocationNeighborhoodResponse = {
+    content?: Array<LocationNeighborhoodResponse>;
+    page?: number;
+    size?: number;
+    totalElements?: number;
+    totalPages?: number;
+    first?: boolean;
+    last?: boolean;
+    empty?: boolean;
+    hasNext?: boolean;
+    hasPrevious?: boolean;
+};
+
+export type ApiResponseListPublicLegalDocumentResponse = {
+    success?: boolean;
+    data?: Array<PublicLegalDocumentResponse>;
     error?: ApiError;
     meta?: ApiMeta;
 };
 
 export type PublicLegalDocumentResponse = {
-    type?: 'PRIVACY_POLICY' | 'TERMS_AND_CONDITIONS' | 'COOKIE_POLICY' | 'APPLICANT_PRIVACY_NOTICE' | 'CUSTOMER_PRIVACY_NOTICE' | 'EMPLOYEE_PRIVACY_NOTICE' | 'REFUND_POLICY' | 'DELIVERY_POLICY';
+    type?: 'PRIVACY_POLICY' | 'TERMS_AND_CONDITIONS' | 'COOKIE_POLICY' | 'LOYALTY_PROGRAM' | 'APPLICANT_PRIVACY_NOTICE' | 'CUSTOMER_PRIVACY_NOTICE' | 'EMPLOYEE_PRIVACY_NOTICE' | 'REFUND_POLICY' | 'DELIVERY_POLICY';
     version?: string;
     title?: string;
     body?: string;
     publishedAt?: string;
+};
+
+export type ApiResponsePublicLegalDocumentResponse = {
+    success?: boolean;
+    data?: PublicLegalDocumentResponse;
+    error?: ApiError;
+    meta?: ApiMeta;
 };
 
 export type ApiResponseListPublicJobResponse = {
@@ -251,6 +393,15 @@ export type ApiResponseListPublicJobResponse = {
     meta?: ApiMeta;
 };
 
+export type PublicJobQuestionResponse = {
+    id?: string;
+    prompt?: string;
+    responseType?: 'SHORT_TEXT' | 'LONG_TEXT' | 'SINGLE_CHOICE' | 'MULTIPLE_CHOICE' | 'BOOLEAN';
+    required?: boolean;
+    options?: Array<string>;
+    sortOrder?: number;
+};
+
 export type PublicJobResponse = {
     id?: string;
     title?: string;
@@ -258,6 +409,9 @@ export type PublicJobResponse = {
     requirements?: string;
     jobType?: 'FULL_TIME' | 'PART_TIME' | 'CONTRACT' | 'INTERNSHIP' | 'TEMPORARY';
     publishedAt?: string;
+    applicationsOpenAt?: string;
+    applicationsCloseAt?: string;
+    questions?: Array<PublicJobQuestionResponse>;
 };
 
 export type ApiResponsePublicJobResponse = {
@@ -284,6 +438,14 @@ export type PublicBrandResponse = {
     descriptionEn?: string;
     descriptionAr?: string;
     displayDescription?: string;
+    imageUrl?: string;
+    phone?: string;
+    email?: string;
+    googleMapsUrl?: string;
+    instagramUrl?: string;
+    tiktokUrl?: string;
+    snapchatUrl?: string;
+    whatsappUrl?: string;
 };
 
 export type ApiResponsePublicBrandResponse = {
@@ -291,6 +453,27 @@ export type ApiResponsePublicBrandResponse = {
     data?: PublicBrandResponse;
     error?: ApiError;
     meta?: ApiMeta;
+};
+
+export type ApiResponseListPublicOutletResponse = {
+    success?: boolean;
+    data?: Array<PublicOutletResponse>;
+    error?: ApiError;
+    meta?: ApiMeta;
+};
+
+export type PublicOutletResponse = {
+    id?: string;
+    nameEn?: string;
+    nameAr?: string;
+    displayName?: string;
+    outletType?: 'PHYSICAL_BRANCH' | 'DRIVE_THROUGH' | 'CLOUD_KITCHEN_LOCATION' | 'PICKUP_POINT';
+    city?: string;
+    addressEn?: string;
+    addressAr?: string;
+    latitude?: number;
+    longitude?: number;
+    isDefault?: boolean;
 };
 
 export type ApiResponsePublicMenuCatalogResponse = {
@@ -315,6 +498,7 @@ export type PublicMenuCategoryResponse = {
     nameEn?: string;
     nameAr?: string;
     displayName?: string;
+    iconUrl?: string;
     sortOrder?: number;
 };
 
@@ -324,6 +508,41 @@ export type PublicMenuResponse = {
     nameEn?: string;
     nameAr?: string;
     displayName?: string;
+};
+
+export type ApiResponseListPublicResponse = {
+    success?: boolean;
+    data?: Array<PublicResponse>;
+    error?: ApiError;
+    meta?: ApiMeta;
+};
+
+export type PublicResponse = {
+    id?: string;
+    imageUrl?: string;
+    altText?: string;
+    sortOrder?: number;
+    pixelWidth?: number;
+    pixelHeight?: number;
+};
+
+export type ApiResponsePublicBrandContactResponse = {
+    success?: boolean;
+    data?: PublicBrandContactResponse;
+    error?: ApiError;
+    meta?: ApiMeta;
+};
+
+export type PublicBrandContactResponse = {
+    brandCode?: string;
+    phone?: string;
+    email?: string;
+    googleMapsUrl?: string;
+    instagramUrl?: string;
+    tiktokUrl?: string;
+    snapchatUrl?: string;
+    imageUrl?: string;
+    whatsappUrl?: string;
 };
 
 export type PublicJobApplicationRequestWritable = {
@@ -440,6 +659,27 @@ export type GetPageResponses = {
 
 export type GetPageResponse = GetPageResponses[keyof GetPageResponses];
 
+export type ListData = {
+    body?: never;
+    path?: never;
+    query: {
+        brandCode: string;
+        menuItemId?: Array<string>;
+        page?: number;
+        size?: number;
+    };
+    url: '/api/v1/public/offers';
+};
+
+export type ListResponses = {
+    /**
+     * OK
+     */
+    200: ApiResponsePageResponsePublicOfferResponse;
+};
+
+export type ListResponse = ListResponses[keyof ListResponses];
+
 export type GetMenuItemData = {
     body?: never;
     path: {
@@ -457,6 +697,136 @@ export type GetMenuItemResponses = {
 };
 
 export type GetMenuItemResponse = GetMenuItemResponses[keyof GetMenuItemResponses];
+
+export type GetRatingsData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/public/menu-items/{id}/ratings';
+};
+
+export type GetRatingsResponses = {
+    /**
+     * OK
+     */
+    200: ApiResponsePublicMenuItemRatingFeedResponse;
+};
+
+export type GetRatingsResponse = GetRatingsResponses[keyof GetRatingsResponses];
+
+export type GetPublicMenuItemImageData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/public/menu-items/{id}/image';
+};
+
+export type GetPublicMenuItemImageResponses = {
+    /**
+     * OK
+     */
+    200: string;
+};
+
+export type GetPublicMenuItemImageResponse = GetPublicMenuItemImageResponses[keyof GetPublicMenuItemImageResponses];
+
+export type GetPublicMenuCategoryIconData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/public/menu-categories/{id}/icon';
+};
+
+export type GetPublicMenuCategoryIconResponses = {
+    /**
+     * OK
+     */
+    200: string;
+};
+
+export type GetPublicMenuCategoryIconResponse = GetPublicMenuCategoryIconResponses[keyof GetPublicMenuCategoryIconResponses];
+
+export type SearchSaudiCitiesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        query?: string;
+        page?: number;
+        size?: number;
+    };
+    url: '/api/v1/public/locations/cities';
+};
+
+export type SearchSaudiCitiesResponses = {
+    /**
+     * OK
+     */
+    200: ApiResponsePageResponseLocationCityResponse;
+};
+
+export type SearchSaudiCitiesResponse = SearchSaudiCitiesResponses[keyof SearchSaudiCitiesResponses];
+
+export type GetSaudiCityData = {
+    body?: never;
+    path: {
+        cityId: string;
+    };
+    query?: never;
+    url: '/api/v1/public/locations/cities/{cityId}';
+};
+
+export type GetSaudiCityResponses = {
+    /**
+     * OK
+     */
+    200: ApiResponseLocationCityResponse;
+};
+
+export type GetSaudiCityResponse = GetSaudiCityResponses[keyof GetSaudiCityResponses];
+
+export type SearchSaudiNeighborhoodsData = {
+    body?: never;
+    path: {
+        cityId: string;
+    };
+    query?: {
+        query?: string;
+        page?: number;
+        size?: number;
+    };
+    url: '/api/v1/public/locations/cities/{cityId}/neighborhoods';
+};
+
+export type SearchSaudiNeighborhoodsResponses = {
+    /**
+     * OK
+     */
+    200: ApiResponsePageResponseLocationNeighborhoodResponse;
+};
+
+export type SearchSaudiNeighborhoodsResponse = SearchSaudiNeighborhoodsResponses[keyof SearchSaudiNeighborhoodsResponses];
+
+export type ListLegalDocumentsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/public/legal-documents';
+};
+
+export type ListLegalDocumentsResponses = {
+    /**
+     * OK
+     */
+    200: ApiResponseListPublicLegalDocumentResponse;
+};
+
+export type ListLegalDocumentsResponse = ListLegalDocumentsResponses[keyof ListLegalDocumentsResponses];
 
 export type GetLegalDocumentData = {
     body?: never;
@@ -476,7 +846,7 @@ export type GetLegalDocumentResponses = {
 
 export type GetLegalDocumentResponse = GetLegalDocumentResponses[keyof GetLegalDocumentResponses];
 
-export type ListData = {
+export type List1Data = {
     body?: never;
     path?: never;
     query?: {
@@ -485,14 +855,14 @@ export type ListData = {
     url: '/api/v1/public/jobs';
 };
 
-export type ListResponses = {
+export type List1Responses = {
     /**
      * OK
      */
     200: ApiResponseListPublicJobResponse;
 };
 
-export type ListResponse = ListResponses[keyof ListResponses];
+export type List1Response = List1Responses[keyof List1Responses];
 
 export type GetData = {
     body?: never;
@@ -511,6 +881,24 @@ export type GetResponses = {
 };
 
 export type GetResponse = GetResponses[keyof GetResponses];
+
+export type ContentData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/public/hero-images/{id}/content';
+};
+
+export type ContentResponses = {
+    /**
+     * OK
+     */
+    200: string;
+};
+
+export type ContentResponse = ContentResponses[keyof ContentResponses];
 
 export type ListBrandsData = {
     body?: never;
@@ -546,8 +934,29 @@ export type GetBrandResponses = {
 
 export type GetBrandResponse = GetBrandResponses[keyof GetBrandResponses];
 
+export type GetBrandOutletsData = {
+    body?: never;
+    path: {
+        brandCode: string;
+    };
+    query?: never;
+    url: '/api/v1/public/brands/{brandCode}/outlets';
+};
+
+export type GetBrandOutletsResponses = {
+    /**
+     * OK
+     */
+    200: ApiResponseListPublicOutletResponse;
+};
+
+export type GetBrandOutletsResponse = GetBrandOutletsResponses[keyof GetBrandOutletsResponses];
+
 export type GetBrandMenuData = {
     body?: never;
+    headers?: {
+        'If-None-Match'?: string;
+    };
     path: {
         brandCode: string;
     };
@@ -563,3 +972,39 @@ export type GetBrandMenuResponses = {
 };
 
 export type GetBrandMenuResponse = GetBrandMenuResponses[keyof GetBrandMenuResponses];
+
+export type ListPublicHeroImagesData = {
+    body?: never;
+    path: {
+        brandCode: string;
+    };
+    query?: never;
+    url: '/api/v1/public/brands/{brandCode}/hero-images';
+};
+
+export type ListPublicHeroImagesResponses = {
+    /**
+     * OK
+     */
+    200: ApiResponseListPublicResponse;
+};
+
+export type ListPublicHeroImagesResponse = ListPublicHeroImagesResponses[keyof ListPublicHeroImagesResponses];
+
+export type Get1Data = {
+    body?: never;
+    path: {
+        brandCode: string;
+    };
+    query?: never;
+    url: '/api/v1/public/brands/{brandCode}/contact';
+};
+
+export type Get1Responses = {
+    /**
+     * OK
+     */
+    200: ApiResponsePublicBrandContactResponse;
+};
+
+export type Get1Response = Get1Responses[keyof Get1Responses];

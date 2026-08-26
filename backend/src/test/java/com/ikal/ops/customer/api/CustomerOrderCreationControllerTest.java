@@ -1,6 +1,7 @@
 package com.ikal.ops.customer.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -79,6 +80,7 @@ class CustomerOrderCreationControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"brandId":"%s","salesChannelId":"%s","orderType":"PICKUP",
+                                 "paymentMethod":"CASH",
                                  "externalOrderId":"app-123",
                                  "subtotal":0,"discountTotal":999,"deliveryFee":999,
                                  "taxTotal":999,"grandTotal":0,"currency":"USD",
@@ -113,6 +115,23 @@ class CustomerOrderCreationControllerTest {
                 .extracting(java.lang.reflect.RecordComponent::getName)
                 .doesNotContain("customerId", "subtotal", "discountTotal", "deliveryFee",
                         "taxTotal", "grandTotal", "taxRate", "discounts");
+    }
+
+    @Test
+    void rejectsClientSuppliedLegalEntityId() throws Exception {
+        UUID brand = UUID.randomUUID();
+        UUID channel = UUID.randomUUID();
+        UUID item = UUID.randomUUID();
+        assertThatThrownBy(() -> mockMvc.perform(post("/api/v1/customer/orders")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"brandId":"%s","salesChannelId":"%s","orderType":"PICKUP",
+                                 "paymentMethod":"CASH","legalEntityId":"%s",
+                                 "externalOrderId":"app-123",
+                                 "items":[{"menuItemId":"%s","quantity":1}]}
+                                """.formatted(brand, channel, UUID.randomUUID(), item))))
+                .hasCauseInstanceOf(com.ikal.ops.accounting.domain.InvoiceProblemException.class);
+        verify(creationService, never()).createOrder(any());
     }
 
     private static Order order(UUID brand, UUID channel) throws Exception {

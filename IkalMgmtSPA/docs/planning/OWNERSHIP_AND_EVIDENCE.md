@@ -1,5 +1,13 @@
 # Ownership and Evidence Register
 
+Transformation-boundary owners, reviewers, and the rule that generic UI work is not
+domain completion are defined in
+[ADR-050](../decisions/ADR-050-ifm-transformation-boundary.md). Screen status
+(operational / partial / scaffold-only / backend-blocked) is
+[IFM_SCREEN_STATUS_INVENTORY.md](IFM_SCREEN_STATUS_INVENTORY.md). Local-dev delivery
+sequence is [VERTICAL_SLICE_MILESTONES.md](VERTICAL_SLICE_MILESTONES.md) (ADR-052).
+This register does not override those records.
+
 ## Assignment rule
 
 Each group requires exactly one named accountable owner and one different named

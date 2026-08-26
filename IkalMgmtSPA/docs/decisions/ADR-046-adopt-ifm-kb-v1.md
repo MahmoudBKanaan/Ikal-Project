@@ -1,6 +1,14 @@
 # ADR-046: Adopt IKAL Management SPA KB v1.0
 
-- **Status:** Accepted
+> **HISTORICAL — not current implementation scope.**
+>
+> Recorded under IKAL Management SPA KB v1.0. Retained as source evidence only.
+>
+> **Current authority:** IKAL Unified Canonical Knowledge Base **v3.1** (15 August 2026), including both v3.1 addenda. Canonical file `/Knowledge Base.txt`, SHA-256 `4c892b3deb8825e7c0b0407014ed9ce57d0c50a0b34744b7ba8ff8b8a5fe965c`. See [repository KB authority](../../../docs/governance/KB_AUTHORITY.md) and [ADR-049](ADR-049-adopt-kb-v3-1.md).
+>
+> Do not use this document to exclude a v3.1 capability from local-dev work.
+
+- **Status:** Superseded by [ADR-049](ADR-049-adopt-kb-v3-1.md)
 - **Date:** 2026-08-01
 - **Decision owner:** IKAL product and engineering authority
 - **Approver:** IKAL implementation directive dated 2026-08-01

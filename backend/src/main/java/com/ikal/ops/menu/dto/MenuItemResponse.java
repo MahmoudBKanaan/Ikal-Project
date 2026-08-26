@@ -11,6 +11,7 @@ public record MenuItemResponse(
         UUID menuId,
         UUID menuCategoryId,
         UUID productId,
+        UUID productVariantId,
         String displayNameEn,
         String displayNameAr,
         String descriptionEn,
@@ -19,7 +20,9 @@ public record MenuItemResponse(
         Integer caloriesKcal,
         Integer estimatedPrepMinutes,
         KitchenStationType preparationStation,
-        MenuItemStatus status) {
+        String kitchenRoutingKey,
+        MenuItemStatus status,
+        Long version) {
 
     public MenuItemResponse(
             UUID id,
@@ -36,8 +39,30 @@ public record MenuItemResponse(
             Integer estimatedPrepMinutes,
             KitchenStationType preparationStation,
             MenuItemStatus status) {
-        this(id, ikalCompanyId, brandId, menuId, menuCategoryId, productId,
+        this(id, ikalCompanyId, brandId, menuId, menuCategoryId, productId, null,
                 displayNameEn, displayNameAr, descriptionEn, descriptionAr,
-                imageFileId, null, estimatedPrepMinutes, preparationStation, status);
+                imageFileId, null, estimatedPrepMinutes, preparationStation, "GENERAL", status, null);
+    }
+
+    public MenuItemResponse(
+            UUID id,
+            UUID ikalCompanyId,
+            UUID brandId,
+            UUID menuId,
+            UUID menuCategoryId,
+            UUID productId,
+            String displayNameEn,
+            String displayNameAr,
+            String descriptionEn,
+            String descriptionAr,
+            String imageFileId,
+            Integer caloriesKcal,
+            Integer estimatedPrepMinutes,
+            KitchenStationType preparationStation,
+            MenuItemStatus status) {
+        this(id, ikalCompanyId, brandId, menuId, menuCategoryId, productId, null,
+                displayNameEn, displayNameAr, descriptionEn, descriptionAr,
+                imageFileId, caloriesKcal, estimatedPrepMinutes, preparationStation, "GENERAL",
+                status, null);
     }
 }

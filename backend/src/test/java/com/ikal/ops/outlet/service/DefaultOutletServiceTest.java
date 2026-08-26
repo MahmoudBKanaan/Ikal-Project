@@ -17,11 +17,15 @@ import com.ikal.ops.legalentity.repository.LegalEntityRepository;
 import com.ikal.ops.outlet.domain.Outlet;
 import com.ikal.ops.outlet.domain.OutletStatus;
 import com.ikal.ops.outlet.domain.OutletType;
+import com.ikal.ops.outlet.domain.OutletOperatingHour;
 import com.ikal.ops.outlet.dto.CreateOutletCommand;
 import com.ikal.ops.outlet.dto.OutletSearchQuery;
 import com.ikal.ops.outlet.dto.UpdateOutletCommand;
 import com.ikal.ops.outlet.mapper.OutletMapper;
+import com.ikal.ops.outlet.repository.OutletHourExceptionRepository;
+import com.ikal.ops.outlet.repository.OutletOperatingHourRepository;
 import com.ikal.ops.outlet.repository.OutletRepository;
+import com.ikal.ops.outlet.repository.OutletServiceAreaRepository;
 import com.ikal.ops.security.CurrentUser;
 import com.ikal.ops.security.PermissionService;
 import com.ikal.ops.security.RequiredScope;
@@ -29,6 +33,8 @@ import com.ikal.ops.security.ResolvedScope;
 import com.ikal.ops.security.ScopeType;
 import java.lang.reflect.Field;
 import java.math.BigDecimal;
+import java.time.DayOfWeek;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -57,6 +63,15 @@ class DefaultOutletServiceTest {
     private LegalEntityRepository legalEntityRepository;
 
     @Mock
+    private OutletOperatingHourRepository hourRepository;
+
+    @Mock
+    private OutletHourExceptionRepository exceptionRepository;
+
+    @Mock
+    private OutletServiceAreaRepository serviceAreaRepository;
+
+    @Mock
     private PermissionService permissionService;
 
     @Mock
@@ -71,6 +86,9 @@ class DefaultOutletServiceTest {
                 outletRepository,
                 brandRepository,
                 legalEntityRepository,
+                hourRepository,
+                exceptionRepository,
+                serviceAreaRepository,
                 permissionService,
                 auditService,
                 mapper);
@@ -195,7 +213,8 @@ class DefaultOutletServiceTest {
                         null,
                         null,
                         OutletStatus.INACTIVE,
-                        "renovation"),
+                        "renovation",
+                        null),
                 user);
 
         assertThat(response.nameEn()).isEqualTo("Drive");
@@ -243,7 +262,8 @@ class DefaultOutletServiceTest {
                 null,
                 null,
                 OutletStatus.INACTIVE,
-                " ");
+                " ",
+                null);
 
         assertThatThrownBy(() -> service.updateOutlet(outletId, command, user))
                 .isInstanceOf(IllegalArgumentException.class)
@@ -266,7 +286,7 @@ class DefaultOutletServiceTest {
                 .thenReturn(true);
         UpdateOutletCommand command = new UpdateOutletCommand(
                 outlet.getNameEn(), outlet.getNameAr(), outlet.getOutletType(), null, false,
-                null, null, null, null, null, OutletStatus.INACTIVE, "renovation");
+                null, null, null, null, null, OutletStatus.INACTIVE, "renovation", null);
 
         assertThatThrownBy(() -> service.updateOutlet(outletId, command, user))
                 .isInstanceOf(IllegalStateException.class)
@@ -286,11 +306,6 @@ class DefaultOutletServiceTest {
         Outlet outlet = new Outlet(companyId, brandId, "Branch", "فرع", OutletType.PHYSICAL_BRANCH);
         setId(outlet, outletId);
         when(outletRepository.findAccessibleById(outletId)).thenReturn(Optional.of(outlet));
-        when(permissionService.hasPermission(user, "outlet.read", RequiredScope.ikalCompany(companyId)))
-                .thenReturn(false);
-        when(permissionService.hasPermission(user, "outlet.read", RequiredScope.brand(brandId)))
-                .thenReturn(true);
-
         var response = service.getOutlet(outletId, user);
 
         assertThat(response.id()).isEqualTo(outletId);
@@ -301,11 +316,44 @@ class DefaultOutletServiceTest {
     void searchOutletsRequiresCompanyReadPermission() {
         UUID companyId = UUID.randomUUID();
         CurrentUser user = user(companyId, Set.of("outlet.read"), Set.of());
-        when(outletRepository.searchAccessible(companyId, null, null, null, null)).thenReturn(List.of());
+        when(outletRepository.searchAccessible(companyId, null, null, null, null, null, null)).thenReturn(List.of());
 
-        assertThat(service.searchOutlets(new OutletSearchQuery(companyId, null, null, null, null), user))
+        assertThat(service.searchOutlets(new OutletSearchQuery(companyId, null, null, null, null, null, null), user))
                 .isEmpty();
         verify(permissionService).require(user, "outlet.read", RequiredScope.ikalCompany(companyId));
+    }
+
+    @Test
+    void searchProjectsHoursAndFiltersGuessedCrossOutletIds() throws Exception {
+        UUID companyId = UUID.randomUUID();
+        UUID brandId = UUID.randomUUID();
+        UUID allowedOutletId = UUID.randomUUID();
+        UUID guessedOutletId = UUID.randomUUID();
+        CurrentUser user = user(
+                companyId,
+                Set.of("outlet.read"),
+                Set.of(ResolvedScope.of(ScopeType.OUTLET, allowedOutletId)));
+        Brand brand = new Brand(companyId, "Brand", "علامة", "BRAND", BrandType.RESTAURANT);
+        setId(brand, brandId);
+        Outlet allowed = new Outlet(companyId, brandId, "Allowed", "مسموح", OutletType.PHYSICAL_BRANCH);
+        Outlet guessed = new Outlet(companyId, brandId, "Guessed", "مخمن", OutletType.PHYSICAL_BRANCH);
+        setId(allowed, allowedOutletId);
+        setId(guessed, guessedOutletId);
+        OutletOperatingHour sunday = new OutletOperatingHour(
+                allowedOutletId, DayOfWeek.SUNDAY, false, LocalTime.of(8, 0), LocalTime.of(22, 0));
+        when(outletRepository.searchAccessible(companyId, null, null, null, null, null, null))
+                .thenReturn(List.of(allowed, guessed));
+        when(brandRepository.findAccessibleById(brandId)).thenReturn(Optional.of(brand));
+        when(hourRepository.findAccessibleByOutletId(allowedOutletId)).thenReturn(List.of(sunday));
+        when(exceptionRepository.findAccessibleByOutletId(allowedOutletId)).thenReturn(List.of());
+
+        var summaries = service.searchOutlets(
+                new OutletSearchQuery(companyId, null, null, null, null, null, null), user);
+
+        assertThat(summaries).hasSize(1);
+        assertThat(summaries.getFirst().id()).isEqualTo(allowedOutletId);
+        assertThat(summaries.getFirst().brandNameEn()).isEqualTo("Brand");
+        assertThat(summaries.getFirst().weeklyHours()).hasSize(1);
     }
 
     @Test
@@ -390,6 +438,7 @@ class DefaultOutletServiceTest {
                 null,
                 null,
                 null,
+                null,
                 null);
 
         assertThatThrownBy(() -> service.updateOutlet(outletId, command, user))
@@ -407,12 +456,12 @@ class DefaultOutletServiceTest {
                 .when(permissionService)
                 .require(user, "outlet.read", RequiredScope.ikalCompany(companyId));
 
-        OutletSearchQuery query = new OutletSearchQuery(companyId, null, null, null, null);
+        OutletSearchQuery query = new OutletSearchQuery(companyId, null, null, null, null, null, null);
 
         assertThatThrownBy(() -> service.searchOutlets(query, user))
                 .isInstanceOf(AccessDeniedException.class)
                 .hasMessage("Missing permission: outlet.read");
-        verify(outletRepository, never()).searchAccessible(any(), any(), any(), any(), any());
+        verify(outletRepository, never()).searchAccessible(any(), any(), any(), any(), any(), any(), any());
     }
 
     @Test
@@ -424,17 +473,9 @@ class DefaultOutletServiceTest {
         Outlet outlet = new Outlet(companyId, brandId, "Branch", "فرع", OutletType.PHYSICAL_BRANCH);
         setId(outlet, outletId);
         when(outletRepository.findAccessibleById(outletId)).thenReturn(Optional.of(outlet));
-        when(permissionService.hasPermission(user, "outlet.read", RequiredScope.ikalCompany(companyId)))
-                .thenReturn(false);
-        when(permissionService.hasPermission(user, "outlet.read", RequiredScope.brand(brandId)))
-                .thenReturn(false);
-        org.mockito.Mockito.doThrow(new AccessDeniedException("Missing permission: outlet.read"))
-                .when(permissionService)
-                .require(user, "outlet.read", RequiredScope.outlet(outletId));
-
         assertThatThrownBy(() -> service.getOutlet(outletId, user))
-                .isInstanceOf(AccessDeniedException.class)
-                .hasMessage("Missing permission: outlet.read");
+                .isInstanceOf(com.ikal.ops.common.exception.NotFoundOrAccessDeniedException.class)
+                .hasMessage("outlet.not_found_or_access_denied");
     }
 
     @Test
@@ -449,8 +490,8 @@ class DefaultOutletServiceTest {
         when(outletRepository.findAccessibleById(outletId)).thenReturn(Optional.of(outlet));
 
         assertThatThrownBy(() -> service.getOutlet(outletId, user))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("Outlet not found");
+                .isInstanceOf(com.ikal.ops.common.exception.NotFoundOrAccessDeniedException.class)
+                .hasMessage("outlet.not_found_or_access_denied");
         verify(permissionService, never()).require(any(), any(), any());
     }
 

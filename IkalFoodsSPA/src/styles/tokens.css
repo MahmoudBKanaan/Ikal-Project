@@ -9,54 +9,54 @@
 :root {
   color-scheme: light;
 
-  /* Ikal Heritage Premium source palette. Components must use roles below. */
-  --ikal-ref-ivory: #f7f2e8;
-  --ikal-ref-olive: #1f3b2c;
-  --ikal-ref-gold: #b6945c;
-  --ikal-ref-sand: #d7c3a2;
-  --ikal-ref-charcoal: #1e1e1a;
+  /* Logo-derived Ikal palette. Components must use the semantic roles below. */
+  --ikal-ref-ivory: #f7f2e7;
+  --ikal-ref-olive: #154c39;
+  --ikal-ref-gold: #b09048;
+  --ikal-ref-sand: #dfcfae;
+  --ikal-ref-charcoal: #303030;
 
-  /* Material 3-style color roles derived from the Ikal source palette. */
-  --md-sys-color-primary: #315b43;
+  /* Reference-matched palette: warm ivory backgrounds with quiet sage containers. */
+  --md-sys-color-primary: #146b4b;
   --md-sys-color-on-primary: #ffffff;
-  --md-sys-color-primary-container: #d4ead9;
-  --md-sys-color-on-primary-container: #102117;
-  --md-sys-color-secondary: #715c2f;
+  --md-sys-color-primary-container: #e2eae0;
+  --md-sys-color-on-primary-container: #143127;
+  --md-sys-color-secondary: #23677f;
   --md-sys-color-on-secondary: #ffffff;
-  --md-sys-color-secondary-container: #f8e1ae;
-  --md-sys-color-on-secondary-container: #251a04;
-  --md-sys-color-tertiary: #765741;
+  --md-sys-color-secondary-container: #e9eade;
+  --md-sys-color-on-secondary-container: #303428;
+  --md-sys-color-tertiary: #256b63;
   --md-sys-color-on-tertiary: #ffffff;
-  --md-sys-color-tertiary-container: #f5dccb;
-  --md-sys-color-on-tertiary-container: #2c1609;
-  --md-sys-color-surface: #fffaf1;
-  --md-sys-color-surface-dim: #ded9d0;
-  --md-sys-color-surface-bright: #fffaf1;
-  --md-sys-color-surface-container-lowest: #ffffff;
-  --md-sys-color-surface-container-low: #faf4eb;
-  --md-sys-color-surface-container: #f4eee5;
-  --md-sys-color-surface-container-high: #eee9df;
-  --md-sys-color-surface-container-highest: #e8e3da;
-  --md-sys-color-on-surface: #1e201c;
-  --md-sys-color-on-surface-variant: #454943;
-  --md-sys-color-inverse-surface: #30312d;
-  --md-sys-color-inverse-on-surface: #f6f1e8;
-  --md-sys-color-inverse-primary: #b8d5c0;
+  --md-sys-color-tertiary-container: #eef1e8;
+  --md-sys-color-on-tertiary-container: #28352d;
+  --md-sys-color-surface: #fbf9f4;
+  --md-sys-color-surface-dim: #e4e1d8;
+  --md-sys-color-surface-bright: #fffdf8;
+  --md-sys-color-surface-container-lowest: #fffefa;
+  --md-sys-color-surface-container-low: #fdfbf6;
+  --md-sys-color-surface-container: #f8f6ee;
+  --md-sys-color-surface-container-high: #f1efe7;
+  --md-sys-color-surface-container-highest: #e9eae0;
+  --md-sys-color-on-surface: #17342b;
+  --md-sys-color-on-surface-variant: #385a51;
+  --md-sys-color-inverse-surface: #17342b;
+  --md-sys-color-inverse-on-surface: #fbf9f4;
+  --md-sys-color-inverse-primary: #8eddbb;
 
   /* Positive semantic roles communicate verified UI state only. */
-  --md-sys-color-success: #28613f;
+  --md-sys-color-success: #176846;
   --md-sys-color-on-success: #ffffff;
-  --md-sys-color-success-container: #ccebd4;
-  --md-sys-color-on-success-container: #092113;
-  --md-sys-color-information: #155b73;
+  --md-sys-color-success-container: #c4f2d9;
+  --md-sys-color-on-success-container: #062b1b;
+  --md-sys-color-information: #17657f;
   --md-sys-color-on-information: #ffffff;
-  --md-sys-color-information-container: #c7e8f4;
-  --md-sys-color-on-information-container: #061f28;
-  --md-sys-color-warning: #6b5000;
+  --md-sys-color-information-container: #c7effc;
+  --md-sys-color-on-information-container: #072a37;
+  --md-sys-color-warning: #725500;
   --md-sys-color-on-warning: #ffffff;
-  --md-sys-color-warning-container: #f7e19a;
+  --md-sys-color-warning-container: #f0dfad;
   --md-sys-color-on-warning-container: #211a00;
-  --md-sys-color-error: #ba1a1a;
+  --md-sys-color-error: #b01818;
   --md-sys-color-on-error: #ffffff;
   --md-sys-color-error-container: #ffdad6;
   --md-sys-color-on-error-container: #410002;
@@ -73,8 +73,8 @@
   --md-sys-shape-corner-extra-small: 0.25rem;
   --md-sys-shape-corner-small: 0.5rem;
   --md-sys-shape-corner-medium: 0.75rem;
-  --md-sys-shape-corner-large: 1rem;
-  --md-sys-shape-corner-extra-large: 1.75rem;
+  --md-sys-shape-corner-large: 1.25rem;
+  --md-sys-shape-corner-extra-large: 2rem;
   --md-sys-shape-corner-full: 9999px;
   --ikal-shape-card: var(--md-sys-shape-corner-large);
   --ikal-shape-menu: var(--md-sys-shape-corner-small);
@@ -83,11 +83,11 @@
   --ikal-shape-control: var(--md-sys-shape-corner-full);
 
   --md-sys-elevation-level-0: none;
-  --md-sys-elevation-level-1: 0 0.0625rem 0.1875rem rgb(30 32 28 / 18%);
-  --md-sys-elevation-level-2: 0 0.125rem 0.5rem rgb(30 32 28 / 18%);
-  --md-sys-elevation-level-3: 0 0.25rem 0.75rem rgb(30 32 28 / 20%);
-  --md-sys-elevation-level-4: 0 0.375rem 1rem rgb(30 32 28 / 22%);
-  --md-sys-elevation-level-5: 0 0.5rem 1.5rem rgb(30 32 28 / 24%);
+  --md-sys-elevation-level-1: 0 0.25rem 1rem rgb(10 80 86 / 12%);
+  --md-sys-elevation-level-2: 0 0.5rem 1.5rem rgb(10 80 86 / 17%);
+  --md-sys-elevation-level-3: 0 0.75rem 2rem rgb(10 80 86 / 19%);
+  --md-sys-elevation-level-4: 0 1rem 2.5rem rgb(10 80 86 / 22%);
+  --md-sys-elevation-level-5: 0 1.25rem 3rem rgb(10 80 86 / 24%);
   --ikal-elevation-resting: var(--md-sys-elevation-level-1);
   --ikal-elevation-hovered: var(--md-sys-elevation-level-2);
   --ikal-elevation-focused: var(--md-sys-elevation-level-2);
@@ -96,6 +96,9 @@
   --ikal-elevation-menu: var(--md-sys-elevation-level-2);
   --ikal-elevation-sheet: var(--md-sys-elevation-level-3);
   --ikal-elevation-dialog: var(--md-sys-elevation-level-5);
+  /* High hero elevation: each shadow layer is 80% transparent. */
+  --ikal-elevation-hero-high:
+    0 1.75rem 4rem rgb(10 80 86 / 20%), 0 0.625rem 1.5rem rgb(10 80 86 / 20%);
 
   --ikal-focus-ring-width: 0.1875rem;
   --ikal-focus-ring-offset: 0.1875rem;
@@ -116,35 +119,36 @@
   --md-sys-type-weight-medium: 500;
   --md-sys-type-weight-bold: 700;
 
-  --md-sys-typescale-display-large-size: clamp(2.5rem, 8vw, 3.5625rem);
+  /* Global public typography is 20% larger than the previous public scale. */
+  --md-sys-typescale-display-large-size: clamp(3.9rem, 12vw, 5.55rem);
   --md-sys-typescale-display-large-line-height: 1.18;
-  --md-sys-typescale-display-medium-size: clamp(2.25rem, 7vw, 2.8125rem);
+  --md-sys-typescale-display-medium-size: clamp(3.51rem, 10.8vw, 4.3872rem);
   --md-sys-typescale-display-medium-line-height: 1.2;
-  --md-sys-typescale-display-small-size: 2.25rem;
+  --md-sys-typescale-display-small-size: 3.51rem;
   --md-sys-typescale-display-small-line-height: 1.25;
-  --md-sys-typescale-headline-large-size: 2rem;
+  --md-sys-typescale-headline-large-size: 3.12rem;
   --md-sys-typescale-headline-large-line-height: 1.3;
-  --md-sys-typescale-headline-medium-size: 1.75rem;
+  --md-sys-typescale-headline-medium-size: 2.73rem;
   --md-sys-typescale-headline-medium-line-height: 1.35;
-  --md-sys-typescale-headline-small-size: 1.5rem;
+  --md-sys-typescale-headline-small-size: 2.34rem;
   --md-sys-typescale-headline-small-line-height: 1.4;
-  --md-sys-typescale-title-large-size: 1.375rem;
+  --md-sys-typescale-title-large-size: 2.145rem;
   --md-sys-typescale-title-large-line-height: 1.4;
-  --md-sys-typescale-title-medium-size: 1rem;
+  --md-sys-typescale-title-medium-size: 1.56rem;
   --md-sys-typescale-title-medium-line-height: 1.5;
-  --md-sys-typescale-title-small-size: 0.875rem;
+  --md-sys-typescale-title-small-size: 1.365rem;
   --md-sys-typescale-title-small-line-height: 1.5;
-  --md-sys-typescale-body-large-size: 1rem;
+  --md-sys-typescale-body-large-size: 1.56rem;
   --md-sys-typescale-body-large-line-height: 1.6;
-  --md-sys-typescale-body-medium-size: 0.875rem;
+  --md-sys-typescale-body-medium-size: 1.365rem;
   --md-sys-typescale-body-medium-line-height: 1.6;
-  --md-sys-typescale-body-small-size: 0.75rem;
+  --md-sys-typescale-body-small-size: 1.17rem;
   --md-sys-typescale-body-small-line-height: 1.6;
-  --md-sys-typescale-label-large-size: 0.875rem;
+  --md-sys-typescale-label-large-size: 1.365rem;
   --md-sys-typescale-label-large-line-height: 1.5;
-  --md-sys-typescale-label-medium-size: 0.75rem;
+  --md-sys-typescale-label-medium-size: 1.17rem;
   --md-sys-typescale-label-medium-line-height: 1.5;
-  --md-sys-typescale-label-small-size: 0.6875rem;
+  --md-sys-typescale-label-small-size: 1.0725rem;
   --md-sys-typescale-label-small-line-height: 1.5;
 
   /* Four-pixel rhythm with calm, bounded page and component density. */
@@ -162,12 +166,12 @@
   --ikal-density-touch-target: 2.75rem;
   --ikal-density-control: 3rem;
   --ikal-density-field: 3.5rem;
-  --ikal-density-navigation: 5rem;
+  --ikal-density-navigation: 5.5rem;
   --ikal-layout-inline-gap: var(--ikal-space-3);
   --ikal-layout-content-gap: var(--ikal-space-6);
   --ikal-layout-section-gap: clamp(var(--ikal-space-8), 6vw, var(--ikal-space-16));
   --ikal-layout-page-gutter: clamp(var(--ikal-space-4), 5vw, var(--ikal-space-8));
-  --ikal-layout-content-max: 75rem;
+  --ikal-layout-content-max: 80rem;
   --ikal-icon-size-small: 1.125rem;
   --ikal-icon-size-medium: 1.5rem;
   --ikal-icon-size-large: 2rem;

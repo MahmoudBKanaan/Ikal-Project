@@ -3,7 +3,9 @@ import { describe, expect, it } from "vitest";
 
 import { EmployeeListPage } from "./EmployeeListPage";
 import { employeeDetailPath, employeeListActions } from "./action-policy";
+import { Permission } from "@shared/permissions/permission-catalogue";
 import {
+  adaptEmployeeListPage,
   adaptEmployeeListItem,
   employeeListAccess,
   employeeListContract,
@@ -18,6 +20,8 @@ import {
 const employeeId = "00000000-0000-4000-8000-000000000001";
 const legalId = "00000000-0000-4000-8000-000000000002";
 const brandId = "00000000-0000-4000-8000-000000000003";
+const departmentId = "00000000-0000-4000-8000-000000000004";
+const outletId = "00000000-0000-4000-8000-000000000005";
 const scope = {
   company: { id: "company", label: "Company" },
   legalEntity: { id: "legal", label: "Legal" },
@@ -28,13 +32,27 @@ const scope = {
 const payload = {
   id: employeeId,
   legalEntityId: legalId,
+  departmentId,
   brandId,
+  outletId,
   employeeNumber: "EMP-AR-001",
   fullNameEn: "Test Employee",
   fullNameAr: "موظف اختبار",
   hireDate: "2026-01-15",
   status: "ACTIVE",
+  documentExpiryIndicator: "EXPIRED",
+  nearestDocumentExpiryDate: "2026-08-01",
 };
+
+const page = {
+  employees: [adaptEmployeeListItem(payload)],
+  page: 1,
+  size: 10,
+  totalElements: 21,
+  totalPages: 3,
+  hasNext: true,
+  hasPrevious: true,
+} as const;
 
 describe("Employee List foundation", () => {
   it("strictly adapts the privacy-minimal backend summary", () => {
@@ -44,11 +62,36 @@ describe("Employee List foundation", () => {
     ).toThrow();
   });
 
+  it("strictly adapts bounded server pagination metadata", () => {
+    expect(
+      adaptEmployeeListPage({
+        content: [payload],
+        page: 1,
+        size: 10,
+        totalElements: 21,
+        totalPages: 3,
+        hasNext: true,
+        hasPrevious: true,
+      }),
+    ).toEqual(page);
+    expect(() =>
+      adaptEmployeeListPage({
+        content: [],
+        page: 0,
+        size: 101,
+        totalElements: 0,
+        totalPages: 0,
+        hasNext: false,
+        hasPrevious: false,
+      }),
+    ).toThrow();
+  });
+
   it("requires the exact read permission", () => {
-    expect(employeeListAccess(new Set(["hr.employee.read"]))).toEqual({
+    expect(employeeListAccess(new Set([Permission.HrEmployeeRead]))).toEqual({
       mayLoad: true,
     });
-    expect(employeeListAccess(new Set(["hr.employee.manage"]))).toEqual({
+    expect(employeeListAccess(new Set([Permission.HrEmployeeManage]))).toEqual({
       mayLoad: false,
     });
   });
@@ -57,9 +100,14 @@ describe("Employee List foundation", () => {
     expect(
       employeeListQueryKey(scope, {
         legalEntityId: legalId,
+        departmentId,
         brandId,
+        outletId,
         status: "ACTIVE",
+        documentExpiry: "EXPIRED",
         query: "موظف",
+        page: 2,
+        size: 50,
       }),
     ).toEqual([
       "hr",
@@ -70,33 +118,45 @@ describe("Employee List foundation", () => {
       "outlet",
       "kitchen",
       legalId,
+      departmentId,
       brandId,
+      outletId,
       "ACTIVE",
+      "EXPIRED",
       "موظف",
+      2,
+      50,
     ]);
   });
 
   it("records backend and privacy boundaries", () => {
     expect(employeeListContract).toMatchObject({
-      serverPagination: false,
+      serverPagination: true,
       contactPiiReturned: false,
-      authorizationScope: "ikal-company",
-      outletProjection: false,
-      documentExpiryIndicators: false,
+      authorizationScope: "exact-assigned-scope-sets",
+      departmentProjection: true,
+      outletProjection: true,
+      documentExpiryIndicators: true,
       sensitiveTextSearchUrlSafe: false,
     });
     expect(employeeListPrivacyPolicy.persistentCacheAllowed).toBe(false);
-    expect(employeeListPrivacyPolicy.employeeSearchTextAllowedInUrl).toBe(
-      false,
-    );
+    expect(
+      employeeListPrivacyPolicy.employeeSearchTextAllowedInBrowserRouteUrl,
+    ).toBe(false);
+    expect(
+      employeeListPrivacyPolicy.employeeSearchTextSentOnlyToCanonicalApiQuery,
+    ).toBe(true);
     expect(employeeListPrivacyPolicy.browserStorageAllowed).toBe(false);
     expect(employeeListProjection.restrictedOrExcluded).toContain("salary");
     expect(employeeListProjection.restrictedOrExcluded).toContain("documents");
+    expect(employeeListProjection.included).toContain(
+      "documentExpiryIndicator",
+    );
     expect(employeeListPaginationPolicy).toEqual({
-      backendIsPaginated: false,
+      backendIsPaginated: true,
       clientPaginationMayClaimAuthority: false,
-      backendTicket: "IFM-BE-028",
-      activationRequiresBoundedResults: true,
+      maximumPageSize: 100,
+      defaultPageSize: 20,
     });
     expect(employeeListDisplayPolicy).toMatchObject({
       hireDateIsDateOnly: true,
@@ -109,8 +169,8 @@ describe("Employee List foundation", () => {
     expect(
       employeeListActions({
         permissions: new Set([
-          "hr.employee.sensitive.read",
-          "hr.employee.manage",
+          Permission.HrEmployeeSensitiveRead,
+          Permission.HrEmployeeManage,
         ]),
         employeeDetailRouteEnabled: false,
         employeeFormRouteEnabled: false,
@@ -118,14 +178,14 @@ describe("Employee List foundation", () => {
     ).toEqual({ mayOpenDetail: false, mayAddEmployee: false });
     expect(
       employeeListActions({
-        permissions: new Set(["hr.employee.sensitive.read"]),
+        permissions: new Set([Permission.HrEmployeeSensitiveRead]),
         employeeDetailRouteEnabled: true,
         employeeFormRouteEnabled: true,
       }),
     ).toEqual({ mayOpenDetail: true, mayAddEmployee: false });
     expect(
       employeeListActions({
-        permissions: new Set(["hr.employee.manage"]),
+        permissions: new Set([Permission.HrEmployeeManage]),
         employeeDetailRouteEnabled: true,
         employeeFormRouteEnabled: true,
       }),
@@ -138,33 +198,47 @@ describe("Employee List foundation", () => {
     expect(
       validateEmployeeListFilters({
         legalEntityId: legalId,
+        departmentId,
         brandId,
+        outletId,
         status: "ON_LEAVE",
+        documentExpiry: "EXPIRING_SOON",
         query: "  موظف اختبار  ",
+        page: 1,
+        size: 10,
       }),
     ).toEqual({
       legalEntityId: legalId,
+      departmentId,
       brandId,
+      outletId,
       status: "ON_LEAVE",
+      documentExpiry: "EXPIRING_SOON",
       query: "موظف اختبار",
+      page: 1,
+      size: 10,
     });
     expect(() =>
       validateEmployeeListFilters({
         legalEntityId: legalId,
+        departmentId,
         brandId,
+        outletId,
         status: "ACTIVE",
+        documentExpiry: null,
         query: "x".repeat(201),
+        page: 0,
+        size: 20,
       }),
     ).toThrow();
   });
 
   it("renders equivalent bilingual employee information", () => {
-    const employee = adaptEmployeeListItem(payload);
     const { rerender } = render(
       <EmployeeListPage
         locale="en"
         scope={scope}
-        state={{ kind: "success", employees: [employee] }}
+        state={{ kind: "success", page }}
       />,
     );
     expect(screen.getByRole("heading", { name: "Employees" })).toBeVisible();
@@ -174,9 +248,12 @@ describe("Employee List foundation", () => {
       "autocomplete",
       "off",
     );
-    expect(screen.getByText(/Outlet and document-expiry/u)).toBeVisible();
+    expect(screen.getByText("Expired document")).toBeVisible();
+    expect(screen.getByText("Server total: 21")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Previous page" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Next page" })).toBeEnabled();
     expect(screen.getByRole("note")).toHaveTextContent(
-      "Contact, identity, salary, and document fields are restricted",
+      "Contact, identity, salary, and document contents are restricted",
     );
     expect(
       screen.queryByRole("link", { name: /detail/iu }),
@@ -188,7 +265,7 @@ describe("Employee List foundation", () => {
       <EmployeeListPage
         locale="ar"
         scope={scope}
-        state={{ kind: "success", employees: [employee] }}
+        state={{ kind: "success", page }}
       />,
     );
     expect(screen.getByRole("heading", { name: "الموظفون" })).toBeVisible();

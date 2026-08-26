@@ -28,16 +28,19 @@ export async function invalidateAfterEmployeeSave(
 }
 
 export const employeeAccountCreationPolicy = Object.freeze({
-  selectable: false,
+  selectable: true,
   atomicContract: false,
-  resumableContract: false,
-  partialFailureRecovery: "blocked-no-backend-contract",
+  resumableContract: true,
+  partialFailureRecovery: "server-orchestration",
+  compensation: "keycloak-deprovision-on-account-failure",
+  passwordInClient: false,
 });
 
 export const employeeDocumentUploadPolicy = Object.freeze({
-  enabled: false,
+  enabled: true,
+  registerCleanFileIdsOnly: true,
   requiresProductionFileAdapters: true,
   ticketFlowRequired: true,
   signedUrlsPersisted: false,
-  dependency: "IFM-BE-029",
+  dependency: "file-module-CLEAN-EMPLOYEE_DOCUMENT",
 });

@@ -1,6 +1,7 @@
 package com.ikal.ops.security.api;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.hamcrest.Matchers.hasItems;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
@@ -17,6 +18,8 @@ import com.ikal.ops.security.PermissionService;
 import com.ikal.ops.security.CurrentUser;
 import com.ikal.ops.security.CurrentUserMethodArgumentResolver;
 import com.ikal.ops.security.CurrentUserResolver;
+import com.ikal.ops.security.ResolvedScope;
+import com.ikal.ops.security.ScopeType;
 import com.ikal.ops.security.domain.RoleStatus;
 import com.ikal.ops.security.domain.UserStatus;
 import com.ikal.ops.security.dto.AssignRoleRequest;
@@ -28,8 +31,11 @@ import com.ikal.ops.security.dto.RoleResponse;
 import com.ikal.ops.security.dto.RoleDetailResponse;
 import com.ikal.ops.security.dto.UpdateUserRequest;
 import com.ikal.ops.security.dto.UpdateRoleRequest;
+import com.ikal.ops.security.dto.RevokeSessionsResponse;
 import com.ikal.ops.security.dto.UserResponse;
+import com.ikal.ops.security.dto.UserSessionResponse;
 import com.ikal.ops.security.service.RoleService;
+import com.ikal.ops.security.service.SessionRevocationService;
 import com.ikal.ops.security.service.InternalUserCreationService;
 import com.ikal.ops.security.service.UserAdminService;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -61,6 +67,9 @@ class SecurityControllerTest {
     private PermissionService permissionService;
 
     @Mock
+    private SessionRevocationService sessionRevocationService;
+
+    @Mock
     private CurrentUserResolver currentUserResolver;
 
     private CurrentUser currentUser;
@@ -75,7 +84,11 @@ class SecurityControllerTest {
         org.mockito.Mockito.lenient().when(currentUserResolver.currentUser()).thenReturn(currentUser);
         mockMvc = MockMvcBuilders
                 .standaloneSetup(new SecurityController(
-                        userAdminService, roleService, internalUserCreationService, permissionService))
+                        userAdminService,
+                        roleService,
+                        internalUserCreationService,
+                        permissionService,
+                        sessionRevocationService))
                 .setCustomArgumentResolvers(new CurrentUserMethodArgumentResolver(currentUserResolver))
                 .build();
         objectMapper = new ObjectMapper();
@@ -125,6 +138,59 @@ class SecurityControllerTest {
                 .andExpect(jsonPath("$.data[0].status").value("ACTIVE"));
 
         verify(userAdminService).getUsers();
+    }
+
+    @Test
+    void readsCanonicalUserDetailThroughUserAdminService() throws Exception {
+        UUID userId = UUID.randomUUID();
+        UUID companyId = UUID.randomUUID();
+        when(userAdminService.getUser(userId)).thenReturn(user(userId, companyId));
+
+        mockMvc.perform(get("/api/v1/security/users/{id}", userId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.id").value(userId.toString()))
+                .andExpect(jsonPath("$.data.status").value("ACTIVE"));
+
+        verify(userAdminService).getUser(userId);
+    }
+
+    @Test
+    void activatesUserThroughCanonicalActivatePath() throws Exception {
+        UUID userId = UUID.randomUUID();
+        UUID companyId = UUID.randomUUID();
+        when(userAdminService.activateUser(userId)).thenReturn(user(userId, companyId));
+
+        mockMvc.perform(post("/api/v1/security/users/{id}/activate", userId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.id").value(userId.toString()))
+                .andExpect(jsonPath("$.data.status").value("ACTIVE"));
+
+        verify(userAdminService).activateUser(userId);
+    }
+
+    @Test
+    void listsAndRevokesUserSessionsThroughCanonicalSessionPaths() throws Exception {
+        UUID userId = UUID.randomUUID();
+        UUID sessionId = UUID.randomUUID();
+        UUID companyId = UUID.randomUUID();
+        java.time.Instant issued = java.time.Instant.parse("2026-01-01T00:00:00Z");
+        when(userAdminService.getUser(userId)).thenReturn(user(userId, companyId));
+        when(sessionRevocationService.listSessions(userId))
+                .thenReturn(List.of(new UserSessionResponse(sessionId, issued, issued.plusSeconds(3600), null, true)));
+        when(sessionRevocationService.revokeAll(userId))
+                .thenReturn(new RevokeSessionsResponse(1, issued));
+
+        mockMvc.perform(get("/api/v1/security/users/{id}/sessions", userId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].id").value(sessionId.toString()))
+                .andExpect(jsonPath("$.data[0].active").value(true))
+                .andExpect(jsonPath("$.data[0].tokenHash").doesNotExist());
+        mockMvc.perform(post("/api/v1/security/users/{userId}/sessions/revoke-all", userId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.revokedRefreshTokens").value(1));
+
+        verify(sessionRevocationService).listSessions(userId);
+        verify(sessionRevocationService).revokeAll(userId);
     }
 
     @Test
@@ -314,6 +380,29 @@ class SecurityControllerTest {
     }
 
     @Test
+    void activatesAndDeactivatesRoleThroughCanonicalLifecyclePaths() throws Exception {
+        UUID companyId = UUID.randomUUID();
+        UUID roleId = UUID.randomUUID();
+        RoleResponse active = new RoleResponse(
+                roleId, companyId, "operations.manager", "Operations Manager", "مدير العمليات", RoleStatus.ACTIVE);
+        RoleResponse inactive = new RoleResponse(
+                roleId, companyId, "operations.manager", "Operations Manager", "مدير العمليات", RoleStatus.INACTIVE);
+        when(roleService.activateRole(roleId)).thenReturn(active);
+        when(roleService.deactivateRole(roleId)).thenReturn(inactive);
+
+        mockMvc.perform(post("/api/v1/security/roles/{id}/activate", roleId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.id").value(roleId.toString()))
+                .andExpect(jsonPath("$.data.status").value("ACTIVE"));
+        mockMvc.perform(post("/api/v1/security/roles/{id}/deactivate", roleId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("INACTIVE"));
+
+        verify(roleService).activateRole(roleId);
+        verify(roleService).deactivateRole(roleId);
+    }
+
+    @Test
     void readsAndMutatesRolePermissionsThroughRoleService() throws Exception {
         UUID companyId = UUID.randomUUID();
         UUID roleId = UUID.randomUUID();
@@ -339,6 +428,29 @@ class SecurityControllerTest {
         verify(roleService).getRole(roleId);
         verify(roleService).assignPermission(roleId, permissionId);
         verify(roleService).removePermission(roleId, permissionId);
+    }
+
+    @Test
+    void effectiveAccessIncludesExactAssignedAndIdentityDerivedScopesWithoutDescendants() throws Exception {
+        UUID userId = UUID.randomUUID();
+        UUID companyId = UUID.randomUUID();
+        UUID brandId = UUID.randomUUID();
+        when(userAdminService.getUser(userId)).thenReturn(user(userId, companyId));
+        when(permissionService.getEffectivePermissions(userId)).thenReturn(Set.of("brand.read"));
+        when(permissionService.getResolvedScopes(userId))
+                .thenReturn(Set.of(new ResolvedScope(ScopeType.BRAND, brandId)));
+
+        mockMvc.perform(get("/api/v1/security/users/{userId}/effective-access", userId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.userId").value(userId.toString()))
+                .andExpect(jsonPath("$.data.resolvedScopes[*].type")
+                        .value(hasItems("IKAL_COMPANY", "BRAND", "SELF")))
+                .andExpect(jsonPath("$.data.resolvedScopes[*].resourceId")
+                        .value(hasItems(companyId.toString(), brandId.toString(), userId.toString())))
+                .andExpect(jsonPath("$.data.resolvedScopes.length()").value(3));
+
+        verify(userAdminService).getUser(userId);
+        verify(permissionService).getResolvedScopes(userId);
     }
 
     private static UserResponse user(UUID userId, UUID companyId) {

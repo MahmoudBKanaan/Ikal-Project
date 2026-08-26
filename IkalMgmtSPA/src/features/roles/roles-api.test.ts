@@ -1,11 +1,17 @@
 import { describe, expect, it, vi } from "vitest";
 import type { HttpTransport } from "@shared/api/client/transport";
+import { generatedOperationPath } from "@shared/api/adapters/generated-operations";
+import { developmentProfileFeatureFlags } from "@shared/config/feature-flags";
+import { Permission } from "@shared/permissions/permission-catalogue";
+import type { CurrentUserSession } from "@shared/auth/auth-contracts";
+import { buildNavigationItems } from "@routes/navigation-catalog";
 import { RolesClient } from "./api";
 import {
   requireRoleMutationConfirmation,
   roleMutationPolicy,
 } from "./mutation-safety";
 import { reconcileAfterRoleChange } from "./session-refresh";
+import { roleAccessRefreshPolicy } from "./model";
 
 const scope = {
   company: { id: "company", label: "Company" },
@@ -32,18 +38,38 @@ describe("Roles mutation contracts", () => {
       status: "INACTIVE",
       statusReason: "restructure",
     });
-    expect(request).toHaveBeenCalledTimes(2);
+    await client.activate("role/id");
+    await client.deactivate("role/id");
+    expect(request).toHaveBeenCalledTimes(4);
     expect(request.mock.calls[0]?.[0]).toEqual(
       expect.objectContaining({
-        path: "/api/v1/security/roles",
+        path: generatedOperationPath("createRole"),
         method: "POST",
         retryMode: "none",
       }),
     );
     expect(request.mock.calls[1]?.[0]).toEqual(
       expect.objectContaining({
-        path: "/api/v1/security/roles/role%2Fid",
+        path: generatedOperationPath("updateRole", { path: { id: "role/id" } }),
         method: "PATCH",
+        retryMode: "none",
+      }),
+    );
+    expect(request.mock.calls[2]?.[0]).toEqual(
+      expect.objectContaining({
+        path: generatedOperationPath("activateRole", {
+          path: { id: "role/id" },
+        }),
+        method: "POST",
+        retryMode: "none",
+      }),
+    );
+    expect(request.mock.calls[3]?.[0]).toEqual(
+      expect.objectContaining({
+        path: generatedOperationPath("deactivateRole", {
+          path: { id: "role/id" },
+        }),
+        method: "POST",
         retryMode: "none",
       }),
     );
@@ -106,5 +132,55 @@ describe("Roles mutation contracts", () => {
     ).toBe("current-session-refreshed-impact-unknown");
     expect(invalidateQueries).toHaveBeenCalledTimes(3);
     expect(refreshCurrentSession).toHaveBeenCalledOnce();
+    expect(roleAccessRefreshPolicy.rebuildNavigationFromSession).toBe(true);
+  });
+
+  it("uses generated permission catalogue and assignment paths", () => {
+    const roleId = "00000000-0000-4000-8000-000000000025";
+    const permissionId = "00000000-0000-4000-8000-000000000026";
+    expect(
+      generatedOperationPath("assignRolePermission", { path: { id: roleId } }),
+    ).toMatch(/roles\/.+\/permissions$/u);
+    expect(
+      generatedOperationPath("removeRolePermission", {
+        path: { id: roleId, permissionId },
+      }),
+    ).toContain(permissionId);
+    expect(generatedOperationPath("getPermissions")).toMatch(/permissions$/u);
+    expect(generatedOperationPath("getRole", { path: { id: roleId } })).toContain(
+      roleId,
+    );
+    expect(
+      generatedOperationPath("updateRole", { path: { id: roleId } }),
+    ).toContain(roleId);
+  });
+
+  it("rebuilds navigation from the refreshed session permission set", () => {
+    const company = "00000000-0000-4000-8000-000000000025";
+    const session = (
+      permissions: readonly string[],
+    ): CurrentUserSession =>
+      Object.freeze({
+        userId: company,
+        ikalCompanyId: company,
+        userType: "INTERNAL",
+        status: "ACTIVE",
+        mfaEnabled: false,
+        effectivePermissions: Object.freeze([...permissions]),
+        resolvedScopes: Object.freeze([
+          { type: "IKAL_COMPANY", resourceId: company },
+        ]),
+      }) as CurrentUserSession;
+    const before = buildNavigationItems(
+      developmentProfileFeatureFlags,
+      session([Permission.SecurityRoleRead]),
+    );
+    expect(before.some((item) => item.path === "/security/roles")).toBe(true);
+    expect(before.some((item) => item.path === "/security/users")).toBe(false);
+    const after = buildNavigationItems(
+      developmentProfileFeatureFlags,
+      session([Permission.SecurityRoleRead, Permission.SecurityUserRead]),
+    );
+    expect(after.some((item) => item.path === "/security/users")).toBe(true);
   });
 });

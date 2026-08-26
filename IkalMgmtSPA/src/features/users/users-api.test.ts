@@ -1,7 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 import type { HttpTransport } from "@shared/api/client/transport";
+import { generatedOperationPath } from "@shared/api/adapters/generated-operations";
 import { UsersClient } from "./api";
 import { criticalAccessDecision } from "./critical-access-safety";
+import {
+  isTechnicalRoleCode,
+  technicalRoleWouldImplyUnrelatedHrFinance,
+} from "./privilege-policy";
 import {
   requireUserMutationConfirmation,
   usersMutationPolicy,
@@ -26,29 +31,44 @@ describe("Users mutation contracts", () => {
     await client.provisionInternal({
       email: "synthetic@example.invalid",
       displayName: "Synthetic Admin",
-      phone: null,
       userType: "INTERNAL",
       temporaryPassword: "synthetic-temporary-password",
     });
     await client.update("user/id", { displayName: "Updated" });
     await client.disable("user/id", "security review");
+    await client.activate("user/id");
     await client.assignRole("user/id", "role-id");
     await client.assignScope("user/id", "scope-id");
+    await client.removeRole("user/id", "role-id");
+    await client.removeScope("user/id", "scope-id");
+    await client.revokeSessions("user/id");
 
-    expect(request).toHaveBeenCalledTimes(5);
+    expect(request).toHaveBeenCalledTimes(9);
     for (const [call] of request.mock.calls) {
       expect(call).toEqual(expect.objectContaining({ retryMode: "none" }));
     }
     expect(request.mock.calls[1]?.[0]).toEqual(
       expect.objectContaining({
-        path: "/api/v1/security/users/user%2Fid",
+        path: generatedOperationPath("updateUser", {
+          path: { userId: "user/id" },
+        }),
         method: "PATCH",
       }),
     );
     expect(request.mock.calls[2]?.[0]).toEqual(
       expect.objectContaining({
-        path: "/api/v1/security/users/user%2Fid/disable",
+        path: generatedOperationPath("disable", {
+          path: { userId: "user/id" },
+        }),
         body: JSON.stringify({ reason: "security review" }),
+      }),
+    );
+    expect(request.mock.calls[3]?.[0]).toEqual(
+      expect.objectContaining({
+        path: generatedOperationPath("activateUser", {
+          path: { id: "user/id" },
+        }),
+        method: "POST",
       }),
     );
   });
@@ -161,5 +181,19 @@ describe("Users mutation contracts", () => {
       ),
     ).toBe("affected-session-revocation-required");
     expect(refreshCurrentSession).toHaveBeenCalledOnce();
+  });
+
+  it("keeps technical roles from implying HR or finance permissions", () => {
+    expect(isTechnicalRoleCode("system.admin")).toBe(true);
+    expect(
+      technicalRoleWouldImplyUnrelatedHrFinance("system.admin", [
+        "security.user.manage",
+      ]),
+    ).toBe(false);
+    expect(
+      technicalRoleWouldImplyUnrelatedHrFinance("system.admin", [
+        "hr.employee.manage",
+      ]),
+    ).toBe(true);
   });
 });

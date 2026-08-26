@@ -17,6 +17,7 @@ import com.ikal.ops.complaint.domain.ComplaintStatus;
 import com.ikal.ops.complaint.service.CustomerComplaintCreationService;
 import com.ikal.ops.common.context.ClientIpResolver;
 import com.ikal.ops.common.ratelimit.PublicFormRateLimits;
+import com.ikal.ops.complaint.service.CustomerComplaintDetailService;
 import com.ikal.ops.customer.service.CustomerComplaintListService;
 import com.ikal.ops.security.CurrentUser;
 import com.ikal.ops.security.CurrentUserMethodArgumentResolver;
@@ -40,6 +41,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 class CustomerComplaintControllerTest {
     @Mock private CustomerComplaintListService complaintListService;
     @Mock private CustomerComplaintCreationService complaintCreationService;
+    @Mock private CustomerComplaintDetailService complaintDetailService;
     @Mock private PublicFormRateLimits rateLimits;
     @Mock private ClientIpResolver clientIpResolver;
     @Mock private Complaint complaint;
@@ -56,7 +58,8 @@ class CustomerComplaintControllerTest {
                 .thenReturn(currentUser);
         mockMvc = MockMvcBuilders
                 .standaloneSetup(new CustomerComplaintController(
-                        complaintListService, complaintCreationService, rateLimits, clientIpResolver))
+                        complaintListService, complaintCreationService, complaintDetailService,
+                        rateLimits, clientIpResolver))
                 .setCustomArgumentResolvers(
                         new CurrentUserMethodArgumentResolver(currentUserResolver))
                 .build();

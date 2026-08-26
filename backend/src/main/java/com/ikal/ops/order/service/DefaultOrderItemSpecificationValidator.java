@@ -67,7 +67,6 @@ public class DefaultOrderItemSpecificationValidator
                     || !requested.specificationOptionIds().get(index).equals(option.optionId())
                     || option.specificationId() == null
                     || !specificationIds.add(option.specificationId())
-                    || option.specificationType() == null
                     || option.specificationNameEn() == null || option.specificationNameEn().isBlank()
                     || option.specificationNameAr() == null || option.specificationNameAr().isBlank()
                     || option.optionNameEn() == null || option.optionNameEn().isBlank()

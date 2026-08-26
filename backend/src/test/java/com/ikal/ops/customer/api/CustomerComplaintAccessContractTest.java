@@ -3,6 +3,8 @@ package com.ikal.ops.customer.api;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ikal.ops.complaint.dto.CreateCustomerComplaintRequest;
+import com.ikal.ops.complaint.dto.CustomerComplaintDetail;
+import com.ikal.ops.complaint.dto.CustomerComplaintMessage;
 import com.ikal.ops.complaint.dto.CustomerComplaintSummary;
 import java.lang.reflect.Method;
 import java.lang.reflect.Parameter;
@@ -24,11 +26,21 @@ class CustomerComplaintAccessContractTest {
                 .filter(method -> method.getName().equals("list")).findFirst().orElseThrow();
         Method create = Arrays.stream(CustomerComplaintController.class.getDeclaredMethods())
                 .filter(method -> method.getName().equals("create")).findFirst().orElseThrow();
+        Method get = Arrays.stream(CustomerComplaintController.class.getDeclaredMethods())
+                .filter(method -> method.getName().equals("get")).findFirst().orElseThrow();
+        Method messages = Arrays.stream(CustomerComplaintController.class.getDeclaredMethods())
+                .filter(method -> method.getName().equals("messages")).findFirst().orElseThrow();
         assertThat(list.getAnnotation(PreAuthorize.class).value()).isEqualTo("isAuthenticated()");
         assertThat(create.getAnnotation(PreAuthorize.class).value()).isEqualTo("isAuthenticated()");
+        assertThat(get.getAnnotation(PreAuthorize.class).value()).isEqualTo("isAuthenticated()");
+        assertThat(messages.getAnnotation(PreAuthorize.class).value()).isEqualTo("isAuthenticated()");
         assertThat(Arrays.stream(list.getParameters()).map(Parameter::getName))
                 .doesNotContain("customerId");
         assertThat(Arrays.stream(create.getParameters()).map(Parameter::getName))
+                .doesNotContain("customerId");
+        assertThat(Arrays.stream(get.getParameters()).map(Parameter::getName))
+                .doesNotContain("customerId");
+        assertThat(Arrays.stream(messages.getParameters()).map(Parameter::getName))
                 .doesNotContain("customerId");
         assertThat(Arrays.stream(CreateCustomerComplaintRequest.class.getRecordComponents())
                 .map(java.lang.reflect.RecordComponent::getName)).doesNotContain("customerId");
@@ -40,5 +52,11 @@ class CustomerComplaintAccessContractTest {
                 .map(java.lang.reflect.RecordComponent::getName))
                 .doesNotContain("customerId", "description", "assignedTo", "deletedAt",
                         "deletedBy", "updatedBy", "version");
+        assertThat(Arrays.stream(CustomerComplaintDetail.class.getRecordComponents())
+                .map(java.lang.reflect.RecordComponent::getName))
+                .doesNotContain("customerId", "assignedTo", "authorUserId");
+        assertThat(Arrays.stream(CustomerComplaintMessage.class.getRecordComponents())
+                .map(java.lang.reflect.RecordComponent::getName))
+                .doesNotContain("authorUserId", "customerVisible");
     }
 }

@@ -1,28 +1,45 @@
+import { useMemo, useState } from "react";
 import type { CurrentScope } from "@shared/scope/current-scope";
 import { PageMeta } from "@shared/ui/PageMeta";
-import type { ReportsState } from "./model";
-import { useState } from "react";
-
-const reportSections = [
-  ["orders", "الطلبات", "Orders"],
-  ["complaints", "الشكاوى", "Complaints"],
-  ["recruitment", "التوظيف", "Recruitment"],
-  ["hr", "الموارد البشرية", "Human resources"],
-  ["security", "الأمان", "Security"],
-] as const;
+import { SpaLink } from "@shared/ui/SpaLink";
+import { formatMoney, parseMoney } from "@shared/api/adapters/money";
+import {
+  formatRiyadhInstant,
+  parseUtcInstant,
+} from "@shared/api/adapters/date-time";
+import type {
+  ReportDefinitionViewModel,
+  ReportParameters,
+  ReportResultViewModel,
+  ReportsState,
+} from "./model";
 
 export function ReportsPage({
   locale,
   scope,
   state = { kind: "disabled" },
+  onRun,
+  onExport,
 }: {
   readonly locale: "ar" | "en";
   readonly scope: CurrentScope;
   readonly state?: ReportsState;
+  readonly onRun?: (code: string, parameters: ReportParameters) => void;
+  readonly onExport?: (code: string, parameters: ReportParameters) => void;
 }) {
   const ar = locale === "ar";
+  const definitions = state.kind === "success" ? state.definitions : [];
+  const [selectedCode, setSelectedCode] = useState("");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
+  const selected = useMemo(
+    () =>
+      definitions.find((item) => item.code === selectedCode) ??
+      definitions[0] ??
+      null,
+    [definitions, selectedCode],
+  );
+  const parameters = { dateFrom, dateTo };
   return (
     <section aria-labelledby="reports-title" className="reports-page">
       <PageMeta
@@ -30,84 +47,69 @@ export function ReportsPage({
         title={ar ? "التقارير" : "Reports"}
       />
       <h1 id="reports-title">{ar ? "التقارير" : "Reports"}</h1>
-      <form
-        className="reports-filters"
-        onSubmit={(event) => {
-          event.preventDefault();
-        }}
-      >
-        <label>
-          {ar ? "من تاريخ" : "Date from"}
-          <input
-            disabled
-            onChange={(event) => {
-              setDateFrom(event.target.value);
-            }}
-            type="date"
-            value={dateFrom}
-          />
-        </label>
-        <label>
-          {ar ? "إلى تاريخ" : "Date to"}
-          <input
-            disabled
-            onChange={(event) => {
-              setDateTo(event.target.value);
-            }}
-            type="date"
-            value={dateTo}
-          />
-        </label>
-        <p>
-          {ar ? "النطاق النشط" : "Active scope"}:{" "}
-          <bdi>
-            {scope.kitchen?.label ??
-              scope.outlet?.label ??
-              scope.brand?.label ??
-              scope.legalEntity?.label ??
-              scope.company?.label ??
-              (ar ? "غير محدد" : "Not selected")}
-          </bdi>
-        </p>
-        <button disabled type="submit">
-          {ar ? "تطبيق" : "Apply"}
-        </button>
-        <button disabled type="button">
-          {ar ? "تصدير" : "Export"}
-        </button>
-      </form>
+      <p>
+        {ar
+          ? "تعريفات ونتائج مجمعة من الخادم ضمن الصلاحية والنطاق النشط."
+          : "Server-defined aggregate reports filtered by effective permission and active scope."}
+      </p>
       {state.kind === "success" ? (
-        <>
+        definitions.length === 0 ? (
           <p role="status">
             {ar
-              ? "لم يُرجع عقد معتمد أي أقسام تقارير."
-              : "No report sections were returned by an approved contract."}
+              ? "لا توجد تقارير متاحة لهذا النطاق."
+              : "No reports are available for this scope."}
           </p>
-          <div className="reports-grid">
-            {reportSections.map(([id, arabic, english]) => (
-              <article aria-labelledby={`report-${id}`} key={id}>
-                <h2 id={`report-${id}`}>{ar ? arabic : english}</h2>
-                <p>
-                  {ar
-                    ? "غير متاح حتى اعتماد عقد الخادم"
-                    : "Unavailable until the server contract is approved"}
-                </p>
-                <dl aria-label={ar ? "ملخص نصي" : "Text summary"}>
-                  <dt>{ar ? "مؤشرات الأداء" : "KPIs"}</dt>
-                  <dd>{ar ? "غير متاحة" : "Unavailable"}</dd>
-                  <dt>{ar ? "الرسم البياني" : "Chart"}</dt>
-                  <dd>
-                    {ar
-                      ? "غير معروض دون سلسلة بيانات من الخادم وبديل جدولي"
-                      : "Not shown without a server data series and table alternative"}
-                  </dd>
-                  <dt>{ar ? "التفاصيل" : "Drill-down"}</dt>
-                  <dd>{ar ? "غير متاحة" : "Unavailable"}</dd>
-                </dl>
-              </article>
-            ))}
-          </div>
-        </>
+        ) : (
+          <>
+            <label className="md-select-control">
+              <span className="visually-hidden">
+                {ar ? "التقرير" : "Report"}
+              </span>
+              <select
+                aria-label={ar ? "التقرير" : "Report"}
+                value={selected?.code ?? ""}
+                onChange={(event) => setSelectedCode(event.target.value)}
+              >
+                <option disabled value="">
+                  {ar ? "التقرير" : "Report"}
+                </option>
+                {definitions.map((definition) => (
+                  <option key={definition.code} value={definition.code}>
+                    {ar ? definition.nameAr : definition.nameEn}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {selected ? (
+              <ReportForm
+                definition={selected}
+                locale={locale}
+                scope={scope}
+                dateFrom={dateFrom}
+                dateTo={dateTo}
+                onDateFrom={setDateFrom}
+                onDateTo={setDateTo}
+                onRun={
+                  onRun ? () => onRun(selected.code, parameters) : undefined
+                }
+                onExport={
+                  onExport
+                    ? () => onExport(selected.code, parameters)
+                    : undefined
+                }
+              />
+            ) : null}
+            {state.result ? (
+              <ReportResult locale={locale} result={state.result} />
+            ) : (
+              <p role="status">
+                {ar
+                  ? "اختر المعلمات ثم شغّل التقرير."
+                  : "Choose parameters and run the report."}
+              </p>
+            )}
+          </>
+        )
       ) : (
         <p
           aria-busy={state.kind === "loading" || state.kind === "submitting"}
@@ -121,6 +123,179 @@ export function ReportsPage({
   );
 }
 
+function ReportForm(props: {
+  readonly definition: ReportDefinitionViewModel;
+  readonly locale: "ar" | "en";
+  readonly scope: CurrentScope;
+  readonly dateFrom: string;
+  readonly dateTo: string;
+  readonly onDateFrom: (value: string) => void;
+  readonly onDateTo: (value: string) => void;
+  readonly onRun?: () => void;
+  readonly onExport?: () => void;
+}) {
+  const ar = props.locale === "ar";
+  return (
+    <form
+      className="reports-filters"
+      onSubmit={(event) => {
+        event.preventDefault();
+        props.onRun?.();
+      }}
+    >
+      {props.definition.parameters.map((parameter) =>
+        parameter.type === "DATE" ? (
+          <label key={parameter.key}>
+            {ar ? parameter.labelAr : parameter.labelEn}
+            <input
+              type="date"
+              required={parameter.required}
+              value={
+                parameter.key === "dateFrom" ? props.dateFrom : props.dateTo
+              }
+              onChange={(event) =>
+                (parameter.key === "dateFrom"
+                  ? props.onDateFrom
+                  : props.onDateTo)(event.target.value)
+              }
+            />
+          </label>
+        ) : (
+          <p key={parameter.key}>
+            {ar ? parameter.labelAr : parameter.labelEn}:{" "}
+            <bdi>{scopeLabel(props.scope, parameter.key, ar)}</bdi>
+          </p>
+        ),
+      )}
+      <p>
+        {ar ? "الفئة" : "Category"}: {props.definition.category}
+      </p>
+      <button disabled={!props.onRun} type="submit">
+        {ar ? "تشغيل" : "Run"}
+      </button>
+      <button disabled={!props.onExport} onClick={props.onExport} type="button">
+        {ar ? "تصدير مجمّع" : "Export aggregates"}
+      </button>
+      <small>
+        {ar
+          ? `الحد الأقصى للتصدير ${props.definition.maximumExportRows} صفًا مجمعًا.`
+          : `Export is bounded to ${props.definition.maximumExportRows} aggregate rows.`}
+      </small>
+    </form>
+  );
+}
+
+function ReportResult({
+  locale,
+  result,
+}: {
+  readonly locale: "ar" | "en";
+  readonly result: ReportResultViewModel;
+}) {
+  const ar = locale === "ar";
+  return (
+    <section aria-labelledby="report-result-title">
+      <h2 id="report-result-title">{ar ? "نتيجة التقرير" : "Report result"}</h2>
+      <p>
+        {ar ? "تم الإنشاء" : "Generated"}:{" "}
+        {formatRiyadhInstant(parseUtcInstant(result.generatedAt), locale)}
+      </p>
+      <div className="report-result-cards">
+        {result.cards.map((card) => (
+          <article key={card.key}>
+            <h3>{ar ? card.labelAr : card.labelEn}</h3>
+            <p>
+              {card.valueType === "MONEY" && card.currency ? (
+                formatMoney(
+                  parseMoney({ amount: card.value, currency: card.currency }),
+                  locale,
+                )
+              ) : (
+                <bdi>{card.value}</bdi>
+              )}
+            </p>
+          </article>
+        ))}
+      </div>
+      {result.series.map((series) => {
+        const maximum = Math.max(
+          1,
+          ...series.points.map((point) => Number(point.value)),
+        );
+        return (
+          <figure aria-labelledby={`series-${series.key}`} key={series.key}>
+            <figcaption id={`series-${series.key}`}>
+              {ar ? series.labelAr : series.labelEn}
+            </figcaption>
+            <ul>
+              {series.points.map((point) => (
+                <li key={point.label}>
+                  <span>{point.label}</span>{" "}
+                  <meter max={maximum} value={Number(point.value)} />{" "}
+                  <bdi>{point.value}</bdi>
+                </li>
+              ))}
+            </ul>
+          </figure>
+        );
+      })}
+      <div className="report-table-region">
+        <table>
+          <caption>
+            {ar
+              ? "البديل الجدولي الكامل للرسم"
+              : "Complete tabular chart alternative"}
+          </caption>
+          <thead>
+            <tr>
+              {result.table.columns.map((column) => (
+                <th key={column}>{column}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {result.table.rows.map((row, index) => (
+              <tr key={index}>
+                {result.table.columns.map((column) => (
+                  <td key={column}>
+                    <bdi>{row[column]}</bdi>
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {result.table.truncated ? (
+        <p role="status">
+          {ar
+            ? "تم تقييد النتيجة؛ استخدم عوامل تصفية أضيق."
+            : "Result was bounded; use narrower parameters."}
+        </p>
+      ) : null}
+      <nav aria-label={ar ? "روابط التفاصيل" : "Report drill-downs"}>
+        {result.drillDowns.map((link) => (
+          <SpaLink href={link.path} key={link.path}>
+            {ar ? link.labelAr : link.labelEn}
+          </SpaLink>
+        ))}
+      </nav>
+    </section>
+  );
+}
+function scopeLabel(scope: CurrentScope, key: string, ar: boolean) {
+  const value =
+    key === "legalEntityId"
+      ? scope.legalEntity
+      : key === "brandId"
+        ? scope.brand
+        : key === "outletId"
+          ? scope.outlet
+          : key === "kitchenId"
+            ? scope.kitchen
+            : null;
+  return value?.label ?? (ar ? "غير محدد" : "Not selected");
+}
 function stateMessage(
   kind: Exclude<ReportsState["kind"], "success">,
   ar: boolean,
@@ -143,15 +318,11 @@ function stateMessage(
       "The reports service is unavailable",
     ],
     offline: ["أنت غير متصل بالإنترنت", "You are offline"],
-    disabled: [
-      "عقود التقارير والصلاحيات غير مفعّلة بعد",
-      "Report contracts and permissions are not activated",
-    ],
+    disabled: ["وحدة التقارير غير مفعّلة", "Reports are disabled"],
     submitting: ["جارٍ إرسال الطلب", "Submitting request"],
   } as const;
   return messages[kind][ar ? 0 : 1];
 }
-
 function isError(kind: Exclude<ReportsState["kind"], "success">) {
   return [
     "not-found",
@@ -163,5 +334,4 @@ function isError(kind: Exclude<ReportsState["kind"], "success">) {
     "offline",
   ].includes(kind);
 }
-
 export default ReportsPage;

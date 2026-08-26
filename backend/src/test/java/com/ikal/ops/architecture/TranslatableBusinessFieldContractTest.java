@@ -17,8 +17,12 @@ import org.junit.jupiter.api.Test;
 class TranslatableBusinessFieldContractTest {
     private static final Path JAVA_ROOT = Path.of("src", "main", "java", "com", "ikal", "ops");
     private static final Path MIGRATION_ROOT = Path.of("src", "main", "resources", "db", "migration");
-    private static final Pattern JAVA_EN = Pattern.compile("\\b([a-z][A-Za-z0-9]*)En\\b");
-    private static final Pattern JAVA_AR = Pattern.compile("\\b([a-z][A-Za-z0-9]*)Ar\\b");
+    private static final Pattern JAVA_EN = Pattern.compile(
+            "\\b(?:private|protected)\\s+(?:final\\s+)?[A-Za-z0-9_<>?,. ]+\\s+"
+                    + "([a-z][A-Za-z0-9]*)En\\s*[;=]");
+    private static final Pattern JAVA_AR = Pattern.compile(
+            "\\b(?:private|protected)\\s+(?:final\\s+)?[A-Za-z0-9_<>?,. ]+\\s+"
+                    + "([a-z][A-Za-z0-9]*)Ar\\s*[;=]");
     private static final Pattern SQL_EN = Pattern.compile("\\b([a-z][a-z0-9_]*)_en\\b");
     private static final Pattern SQL_AR = Pattern.compile("\\b([a-z][a-z0-9_]*)_ar\\b");
 
@@ -112,6 +116,17 @@ class TranslatableBusinessFieldContractTest {
             String sourceName, String source, Pattern english, Pattern arabic) {
         Set<String> englishBases = matches(english, source);
         Set<String> arabicBases = matches(arabic, source);
+        englishBases.removeIf(base -> base.startsWith("get"));
+        arabicBases.removeIf(base -> base.startsWith("get"));
+        if ("database migrations".equals(sourceName)) {
+            // These Arabic snapshot columns pair with the immutable legacy English
+            // delivery_city/delivery_district columns introduced before the bilingual suffix rule.
+            arabicBases.removeAll(Set.of("delivery_city_name", "delivery_district_name"));
+        }
+        if (sourceName.endsWith("order\\domain\\Order.java")
+                || sourceName.endsWith("order/domain/Order.java")) {
+            arabicBases.removeAll(Set.of("deliveryCityName", "deliveryDistrictName"));
+        }
         assertThat(englishBases).as(sourceName + " English fields").isEqualTo(arabicBases);
     }
 

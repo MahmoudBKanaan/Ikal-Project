@@ -1,16 +1,16 @@
-# IFM Authentication and Session Boundary
+# Authentication and session boundary
 
-The implemented clients cover login, refresh, logout, password reset, WhatsApp OTP,
-and `GET /api/v1/auth/session`. The session projection is server-authoritative and
-contains user type/status, MFA state, effective permissions and resolved scopes.
-Both backend and frontend reject non-`INTERNAL` identities.
+The Management SPA uses the public Keycloak Authorization Code + PKCE flow.
+`GET /api/v1/runtime-config` supplies the issuer, public client ID, endpoints,
+and required S256 method. No client secret or access/refresh token is stored in
+browser storage.
 
-P0D-004 remains blocked. Therefore no default browser credential store is implemented:
-tokens are never written to local/session storage, IndexedDB, URLs, logs, analytics or
-errors. The authentication client receives the same injected transport/session
-strategy as the central HTTP layer. Refresh/logout body-token calls may only be wired
-after the approved bearer/cookie/BFF architecture is recorded.
+After callback exchange, `GET /api/v1/auth/session` is the only authority for
+user type, account status, permissions, and scopes. Token claims never grant UI
+access. Refresh is single-flight; failed recovery cancels requests, clears
+private caches and scope state, and renders the revoked-session state.
 
-P0D-005 remains blocked. No inactivity duration, absolute lifetime, remember-device
-window or step-up freshness value is invented. AUTH-005 also requires backend
-logout-all/session-list/revocation projection contracts, which are currently absent.
+Logout revokes the backend session, clears all private browser state, and then
+uses the validated issuer logout endpoint. Cookie-local authentication exists
+only in the explicitly local `test-adapter` mode. Customer/applicant OTP is not
+part of Management SPA authentication and `/auth/otp` is not registered.

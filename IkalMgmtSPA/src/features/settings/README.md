@@ -3,11 +3,10 @@
 Private lazy route `/settings`, behind default-false `settings`.
 
 The hub uses frontend-specific section models rather than persistence entities.
-Its runtime calls only verified operations: current session, self-service
-revoke-all, and notification templates. The backend currently has no company
-settings controller or OpenAPI path, so that requested panel is explicitly
-unavailable rather than backed by invented data. All other settings panels are
-removed from the retained local runtime.
+Its runtime calls generated operations for current session, runtime capabilities,
+self-service revocation, organization, notification templates, provider health,
+and non-secret integration configuration. The six panels are profile/language/
+session, company, notifications, identity, provider health, and integrations.
 
 Authorization is distributed by section. Notification read/manage use
 `notification.read`/`notification.manage`; content defaults use
@@ -52,12 +51,14 @@ logout, terminal session failure, permission loss, and scope change.
 
 ## Panel ownership
 
-| Panel            | Owning API                             | Read permission            | Manage permission     | Status                  |
-| ---------------- | -------------------------------------- | -------------------------- | --------------------- | ----------------------- |
-| Profile          | `GET /api/v1/auth/session`             | Authenticated current user | None defined          | Available read-only     |
-| Notifications    | `GET /api/v1/notifications/templates`  | `notification.read`        | `notification.manage` | Available by permission |
-| Sessions         | `POST /api/v1/auth/session/revoke-all` | Authenticated current user | Self-service action   | Available               |
-| Company settings | None                                   | None                       | None                  | Explicitly unavailable  |
+| Panel | Owning API | Read permission | Manage permission |
+| --- | --- | --- | --- |
+| Profile/language/session | Auth session and revoke-all | Authenticated current user | Self-service action |
+| Company | Organization company/departments/cost centres | `organization.read` | `organization.manage` and unit permissions |
+| Notifications | Notification templates | `notification.read` | `notification.manage` |
+| Identity | Runtime config and authentication policy | `security.read` | None |
+| Provider health | Integration health | `integration.read` | None |
+| Integrations | Provider/account search | `integration.read` | `integration.manage` |
 
 There is deliberately no monolithic `/settings` operation or umbrella permission.
 Every future panel must retain its owning domain API, permission, scope, cache,
@@ -72,9 +73,10 @@ Language switching calls the existing app-state locale action, which persists on
 the safe preference, cancels locale-sensitive requests, updates HTML `lang`/`dir`,
 invalidates localized server state, and rerenders without logout.
 
-No protected integration-health projection exists. The panel remains explicitly
-unavailable and exposes no secret, token, sender credential, provider key, fake
-status, or provider configuration.
+Provider health is server-authoritative and reflects active dev fault simulation,
+failed delivery aggregates, provider/account state, and recovery after faults are
+cleared. Integration configuration exposes credential presence only, never secret
+references, tokens, sender credentials, provider keys, or raw payloads.
 
 Current-session read and revoke-all operations exist, and shared session cleanup
 cancels requests, clears query/in-memory state and signed URLs, unregisters IFM
@@ -83,8 +85,7 @@ available at `POST /api/v1/auth/session/revoke-all`. A successful revoke-all cle
 SPA session, scope, query, signed-URL, service-worker, and application cache state,
 then returns to login.
 
-Post-MVP and unavailable panels are either disabled or explicitly labeled and
-never expose functional controls.
-
-No tests, type-check, lint, build, or E2E execution was performed for
-SCR-40-001–SCR-40-026 at the user's request.
+DEV controls are shown only when the backend session confirms both the
+`system.dev.simulate` permission and an active `DEV_SUPER_ADMIN` role. The panel
+supports reset/seed, provider fault/recovery, outbox processing, message
+delivery/failure, and clock advancement through generated operations.

@@ -7,6 +7,7 @@ public record BranchAvailabilityResponse(
         UUID id,
         UUID menuItemId,
         UUID outletId,
+        UUID kitchenId,
         boolean available,
         String unavailableReasonEn,
         String unavailableReasonAr,

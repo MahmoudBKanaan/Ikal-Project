@@ -45,6 +45,7 @@ class DefaultOrderCancellationServiceTest {
     @Mock private OrderStatusHistoryRepository histories;
     @Mock private PermissionService permissions;
     @Mock private AuditService audits;
+    @Mock private OfferRedemptionLifecycleService offerRedemptions;
 
     @Test
     void cancelsAcceptedOrderAndRecordsActualPreviousStatus() throws Exception {
@@ -79,6 +80,26 @@ class DefaultOrderCancellationServiceTest {
                 "ACCEPTED", "CANCELLED", "MANAGEMENT");
         verify(audits).recordOrderCancelled(company, null, brand, actor, orderId,
                 "ACCEPTED", "Management cancellation");
+    }
+
+    @Test
+    void reversesOfferRedemptionsWhenAnOrderIsCancelled() throws Exception {
+        UUID company = UUID.randomUUID();
+        UUID brand = UUID.randomUUID();
+        UUID kitchen = UUID.randomUUID();
+        UUID orderId = UUID.randomUUID();
+        Order order = acceptedOrder(orderId, company, brand, kitchen);
+        CurrentUser user = user(UUID.randomUUID(), company,
+                Set.of(new ResolvedScope(ScopeType.KITCHEN, kitchen)));
+        when(orders.findByIdAndIkalCompanyIdAndDeletedAtIsNull(orderId, company))
+                .thenReturn(Optional.of(order));
+        DefaultOrderCancellationService cancellations = new DefaultOrderCancellationService(
+                orders, histories, permissions, audits, offerRedemptions,
+                Clock.fixed(NOW, ZoneOffset.UTC));
+
+        cancellations.cancelOrder(orderId, user);
+
+        verify(offerRedemptions).reverseForOrder(orderId);
     }
 
     @Test

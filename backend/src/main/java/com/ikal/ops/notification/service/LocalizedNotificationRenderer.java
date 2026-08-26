@@ -7,4 +7,9 @@ import java.util.Map;
 public interface LocalizedNotificationRenderer {
     LocalizedNotificationContent render(
             NotificationTemplate template, String locale, Map<String, String> variables);
+
+    default LocalizedNotificationContent preview(
+            NotificationTemplate template, String locale, Map<String, String> variables) {
+        return render(template, locale, variables);
+    }
 }

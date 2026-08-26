@@ -20,6 +20,10 @@ public interface LegalEntityService {
 
     List<LegalEntityResponse> searchLegalEntities(LegalEntitySearchQuery query, CurrentUser user);
 
+    LegalEntityResponse activateLegalEntity(UUID id, CurrentUser user);
+
+    LegalEntityResponse deactivateLegalEntity(UUID id, String reason, CurrentUser user);
+
     LegalEntityCertificateResponse addCertificate(
             UUID legalEntityId,
             AddCertificateCommand command,

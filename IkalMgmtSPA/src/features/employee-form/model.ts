@@ -1,13 +1,15 @@
 import { parseDateOnly, type DateOnly } from "@shared/api/adapters/date-time";
+import { generatedOperationDescriptor } from "@shared/api/adapters/generated-operations";
+import { Permission } from "@shared/permissions/permission-catalogue";
 import {
   extendedScopeQueryDimensions,
   type CurrentScope,
 } from "@shared/scope/current-scope";
 
 export const employeeFormPermissions = Object.freeze({
-  create: "hr.employee.manage",
-  edit: "hr.employee.sensitive.update",
-  loadEdit: "hr.employee.sensitive.read",
+  create: Permission.HrEmployeeManage,
+  edit: Permission.HrEmployeeSensitiveUpdate,
+  loadEdit: Permission.HrEmployeeSensitiveRead,
 });
 
 export function employeeFormAccess(
@@ -151,10 +153,10 @@ export const employeeFormPrivacyPolicy = Object.freeze({
 });
 
 export const employeeFormUnsupportedFields = Object.freeze({
-  outletId: "absent-from-create-and-update-contracts",
+  outletId: "assignment-step-server-selector",
   status: "server-owned",
-  createAccount: "no-approved-contract",
-  documentChecklist: "no-approved-contract",
+  createAccount: "orchestration-optional-compensated",
+  documentChecklist: "register-clean-file-ids-only",
 });
 
 export type EmployeeFormField =
@@ -194,16 +196,22 @@ export function validateEmployeeForm(
 }
 
 export const employeeFormContract = Object.freeze({
-  editLoad: "GET /api/v1/hr/employees/{id}",
-  editMutation: "PATCH /api/v1/hr/employees/{id}",
-  createMutation: "POST /api/v1/hr/employees",
-  editRouteOnly: true,
+  editLoad: generatedOperationDescriptor("getEmployee"),
+  editMutation: generatedOperationDescriptor("updateEmployee"),
+  createMutation: generatedOperationDescriptor("createEmployee"),
+  createOrchestration: generatedOperationDescriptor(
+    "orchestrateEmployeeCreation",
+  ),
+  resumeOrchestration: generatedOperationDescriptor("resumeEmployeeCreation"),
+  editRouteOnly: false,
   employeeNumberMutableOnEdit: false,
   statusMutableOnEdit: false,
   companyServerOwned: true,
   initialStatusServerOwned: true,
   optimisticVersion: false,
   editAuditEvent: "hr.employee.sensitive_data.updated",
+  recoverablePartialState: true,
+  authoritativeAssignmentAccountAccessAndDocuments: true,
 });
 
 export type EmployeeFormState =

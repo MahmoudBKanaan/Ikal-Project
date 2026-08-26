@@ -2,6 +2,7 @@ package com.ikal.ops.order.domain;
 
 import com.ikal.ops.common.domain.IkalScopedEntity;
 import com.ikal.ops.common.validation.DangerousHtmlDetection;
+import com.ikal.ops.order.dto.OrderDeliveryAddressSnapshot;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -13,14 +14,20 @@ import java.util.Currency;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.UUID;
+import org.hibernate.annotations.Generated;
+import org.hibernate.generator.EventType;
 
 /** Server-owned order aggregate with authoritative totals and guarded lifecycle transitions. */
 @Entity
 @Table(name = "orders")
 public class Order extends IkalScopedEntity {
+    @Generated(event = EventType.INSERT)
+    @Column(name = "order_number", nullable = false, insertable = false, updatable = false,
+            length = 24)
+    private String orderNumber;
     @Column(name = "legal_entity_id") private UUID legalEntityId;
     @Column(name = "brand_id", nullable = false, updatable = false) private UUID brandId;
-    @Column(name = "outlet_id", updatable = false) private UUID outletId;
+    @Column(name = "outlet_id", nullable = false, updatable = false) private UUID outletId;
     @Column(name = "kitchen_id") private UUID kitchenId;
     @Column(name = "customer_id", updatable = false) private UUID customerId;
     @Column(name = "guest_full_name", updatable = false, length = 255)
@@ -50,7 +57,28 @@ public class Order extends IkalScopedEntity {
     @Column(name = "grand_total", nullable = false, precision = 19, scale = 4) private BigDecimal grandTotal;
     @Column(name = "currency", nullable = false, updatable = false, length = 3) private String currency;
     @Column(name = "customer_note", length = 1000) private String customerNote;
+    @Column(name = "delivery_address_id", updatable = false) private UUID deliveryAddressId;
+    @Column(name = "delivery_address_label", updatable = false, length = 100)
+    private String deliveryAddressLabel;
+    @Column(name = "delivery_city_id", updatable = false) private UUID deliveryCityId;
+    @Column(name = "delivery_neighborhood_id", updatable = false) private UUID deliveryNeighborhoodId;
+    @Column(name = "delivery_city", updatable = false, length = 120) private String deliveryCity;
+    @Column(name = "delivery_district", updatable = false, length = 120)
+    private String deliveryDistrict;
+    @Column(name = "delivery_city_name_ar", updatable = false, length = 200)
+    private String deliveryCityNameAr;
+    @Column(name = "delivery_district_name_ar", updatable = false, length = 200)
+    private String deliveryDistrictNameAr;
+    @Column(name = "delivery_address_line", updatable = false, length = 500)
+    private String deliveryAddressLine;
+    @Column(name = "delivery_latitude", updatable = false, precision = 9, scale = 6)
+    private BigDecimal deliveryLatitude;
+    @Column(name = "delivery_longitude", updatable = false, precision = 9, scale = 6)
+    private BigDecimal deliveryLongitude;
     @Column(name = "placed_at") private Instant placedAt;
+    @Column(name = "preparation_started_at") private Instant preparationStartedAt;
+    @Column(name = "preparation_due_at") private Instant preparationDueAt;
+    @Column(name = "preparation_duration_minutes") private Integer preparationDurationMinutes;
 
     protected Order() { }
 
@@ -101,6 +129,29 @@ public class Order extends IkalScopedEntity {
         guestEmail = required.email();
     }
 
+    public void attachDeliveryAddress(OrderDeliveryAddressSnapshot address) {
+        requireStatus(OrderStatus.DRAFT);
+        if (orderType != OrderType.DELIVERY) {
+            throw new IllegalStateException("delivery address is allowed only for delivery orders");
+        }
+        if (deliveryAddressId != null) {
+            throw new IllegalStateException("delivery address is already attached");
+        }
+        OrderDeliveryAddressSnapshot required = Objects.requireNonNull(
+                address, "deliveryAddress is required");
+        deliveryAddressId = required.addressId();
+        deliveryAddressLabel = required.label();
+        deliveryCityId = required.cityId();
+        deliveryNeighborhoodId = required.neighborhoodId();
+        deliveryCity = required.city();
+        deliveryDistrict = required.district();
+        deliveryCityNameAr = required.cityNameAr();
+        deliveryDistrictNameAr = required.districtNameAr();
+        deliveryAddressLine = required.addressLine();
+        deliveryLatitude = required.latitude();
+        deliveryLongitude = required.longitude();
+    }
+
     public void place(Instant placedAt) {
         requireStatus(OrderStatus.DRAFT);
         this.placedAt = Objects.requireNonNull(placedAt, "placedAt is required");
@@ -110,10 +161,20 @@ public class Order extends IkalScopedEntity {
     public void accept() { transition(OrderStatus.PLACED, OrderStatus.ACCEPTED); }
     public void sendToKitchen() {
         requireStatus(OrderStatus.ACCEPTED);
-        if (kitchenId == null) throw new IllegalStateException("kitchenId is required");
         status = OrderStatus.SENT_TO_KITCHEN;
     }
-    public void markPreparing() { transition(OrderStatus.SENT_TO_KITCHEN, OrderStatus.PREPARING); }
+    /**
+     * Legacy zero-duration transition retained for callers that do not own the
+     * preparation schedule. Operational starts must use the timed overload.
+     */
+    public void markPreparing() { markPreparing(Instant.EPOCH, 0); }
+    public void markPreparing(Instant startedAt, int durationMinutes) {
+        if (durationMinutes < 0) throw new IllegalArgumentException("preparation duration is invalid");
+        transition(OrderStatus.SENT_TO_KITCHEN, OrderStatus.PREPARING);
+        preparationStartedAt = Objects.requireNonNull(startedAt, "preparation start is required");
+        preparationDurationMinutes = durationMinutes;
+        preparationDueAt = startedAt.plusSeconds(Math.multiplyExact(durationMinutes, 60L));
+    }
     public void markReady() { transition(OrderStatus.PREPARING, OrderStatus.READY); }
     public void markOutForDelivery() {
         requireStatus(OrderStatus.READY);
@@ -141,6 +202,7 @@ public class Order extends IkalScopedEntity {
     }
     public void requestRefund() { transition(OrderStatus.COMPLETED, OrderStatus.REFUND_REQUESTED); }
     public void markRefunded() { transition(OrderStatus.REFUND_REQUESTED, OrderStatus.REFUNDED); }
+    public void rejectRefundRequest() { transition(OrderStatus.REFUND_REQUESTED, OrderStatus.COMPLETED); }
 
     public boolean belongsToBrand(UUID brandId) { return this.brandId.equals(brandId); }
     public boolean belongsToOutlet(UUID outletId) {
@@ -157,6 +219,7 @@ public class Order extends IkalScopedEntity {
         return this.salesChannelId.equals(salesChannelId);
     }
     public UUID getLegalEntityId() { return legalEntityId; }
+    public String getOrderNumber() { return orderNumber; }
     public UUID getBrandId() { return brandId; }
     public UUID getOutletId() { return outletId; }
     public UUID getKitchenId() { return kitchenId; }
@@ -174,7 +237,24 @@ public class Order extends IkalScopedEntity {
     public BigDecimal getGrandTotal() { return grandTotal; }
     public String getCurrency() { return currency; }
     public String getCustomerNote() { return customerNote; }
+    public UUID getDeliveryAddressId() { return deliveryAddressId; }
+    public String getDeliveryAddressLabel() { return deliveryAddressLabel; }
+    public UUID getDeliveryCityId() { return deliveryCityId; }
+    public UUID getDeliveryNeighborhoodId() { return deliveryNeighborhoodId; }
+    public String getDeliveryCity() { return deliveryCity; }
+    public String getDeliveryDistrict() { return deliveryDistrict; }
+    public String getDeliveryCityNameAr() { return deliveryCityNameAr; }
+    public String getDeliveryDistrictNameAr() { return deliveryDistrictNameAr; }
+    public String getDeliveryAddressLine() { return deliveryAddressLine; }
+    public BigDecimal getDeliveryLatitude() { return deliveryLatitude; }
+    public BigDecimal getDeliveryLongitude() { return deliveryLongitude; }
     public Instant getPlacedAt() { return placedAt; }
+    public Instant getPreparationStartedAt() { return preparationStartedAt; }
+    public Instant getPreparationDueAt() { return preparationDueAt; }
+    public Integer getPreparationDurationMinutes() { return preparationDurationMinutes; }
+    public boolean isPreparationComplete(Instant now) {
+        return preparationDueAt != null && !preparationDueAt.isAfter(now);
+    }
 
     private void transition(OrderStatus from, OrderStatus to) { requireStatus(from); status = to; }
     private void requireStatus(OrderStatus required) {

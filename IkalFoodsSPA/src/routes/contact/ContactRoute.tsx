@@ -13,6 +13,7 @@ import { Icon } from '@shared/ui/Icon/Icon';
 import { ExternalLink } from '@shared/ui/links/ExternalLink';
 import { PageContainer } from '@shared/ui/shell/PageContainer';
 import { Skeleton } from '@shared/ui/Skeleton/Skeleton';
+import { LocalizedContactSocialIcons } from '@shared/ui/social/LocalizedContactSocialIcons';
 import { Link } from '@tanstack/react-router';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -209,6 +210,24 @@ export function ContactRoute() {
             {projection.channels.map((channel) => (
               <ContactChannelAction channel={channel} key={channel.id} />
             ))}
+          </div>
+        </section>
+      ) : null}
+
+      {pageOk ? (
+        <section
+          aria-labelledby="contact-social-heading"
+          className="contact-route__section contact-route__social contact-social-cta contact-social-cta--links-only"
+          data-testid="contact-social-links"
+        >
+          <h2 className="type-headline-small" id="contact-social-heading">
+            {t('routes.contact.socialTitle')}
+          </h2>
+          <div className="cta-section__actions">
+            <LocalizedContactSocialIcons
+              locale={i18n.language}
+              testId="contact-page-social-icons"
+            />
           </div>
         </section>
       ) : null}

@@ -20,6 +20,15 @@ import com.ikal.ops.menu.mapper.MenuItemPriceMapper;
 import com.ikal.ops.menu.repository.MenuItemPriceRepository;
 import com.ikal.ops.menu.repository.MenuItemRepository;
 import com.ikal.ops.outlet.repository.OutletRepository;
+import com.ikal.ops.outlet.domain.Outlet;
+import com.ikal.ops.outlet.domain.OutletStatus;
+import com.ikal.ops.outlet.domain.OutletType;
+import com.ikal.ops.organization.domain.IkalCompany;
+import com.ikal.ops.organization.repository.IkalCompanyRepository;
+import com.ikal.ops.platformorder.domain.SalesChannel;
+import com.ikal.ops.platformorder.domain.SalesChannelStatus;
+import com.ikal.ops.platformorder.domain.SalesChannelType;
+import com.ikal.ops.platformorder.repository.SalesChannelRepository;
 import com.ikal.ops.security.CurrentUser;
 import com.ikal.ops.security.PermissionService;
 import com.ikal.ops.security.RequiredScope;
@@ -45,6 +54,8 @@ class DefaultMenuItemPricingServiceTest {
     @Mock private MenuItemPriceRepository priceRepository;
     @Mock private MenuItemRepository itemRepository;
     @Mock private OutletRepository outletRepository;
+    @Mock private SalesChannelRepository salesChannelRepository;
+    @Mock private IkalCompanyRepository companyRepository;
     @Mock private PermissionService permissionService;
     @Mock private AuditService auditService;
     @Mock private MenuItemPriceMapper mapper;
@@ -67,10 +78,11 @@ class DefaultMenuItemPricingServiceTest {
         setId(item, UUID.randomUUID());
         user = new CurrentUser(
                 UUID.randomUUID(), companyId, "pricing-manager",
-                Set.of("menu.read", "menu.manage"),
+                Set.of("menu.read", "menu.price.manage"),
                 Set.of(new ResolvedScope(ScopeType.BRAND, brandId)));
         service = new DefaultMenuItemPricingService(
                 priceRepository, itemRepository, outletRepository,
+                salesChannelRepository, companyRepository,
                 permissionService, auditService, mapper);
     }
 
@@ -89,7 +101,7 @@ class DefaultMenuItemPricingServiceTest {
         verify(priceRepository).save(captor.capture());
         assertThat(captor.getValue().getMenuItemId()).isEqualTo(item.getId());
         assertThat(captor.getValue().getPrice()).isEqualByComparingTo("39.0000");
-        verify(permissionService).require(user, "menu.manage", RequiredScope.brand(brandId));
+        verify(permissionService).require(user, "menu.price.manage", RequiredScope.brand(brandId));
         ArgumentCaptor<AuditCommand> auditCaptor = ArgumentCaptor.forClass(AuditCommand.class);
         verify(auditService).record(auditCaptor.capture());
         AuditCommand audit = auditCaptor.getValue();
@@ -116,7 +128,7 @@ class DefaultMenuItemPricingServiceTest {
         assertThatThrownBy(() -> service.createPrice(new CreateMenuItemPriceCommand(
                         item.getId(), null, null, new BigDecimal("35.0000"), "SAR", true,
                         LocalDate.of(2026, 7, 13), null), user))
-                .isInstanceOf(IllegalArgumentException.class)
+                .isInstanceOf(jakarta.persistence.OptimisticLockException.class)
                 .hasMessage("Active menu item price date range overlaps");
 
         verify(priceRepository, never()).save(any());
@@ -134,7 +146,7 @@ class DefaultMenuItemPricingServiceTest {
 
         service.updatePrice(price.getId(), new UpdateMenuItemPriceCommand(
                 new BigDecimal("39.0000"), "SAR", true,
-                LocalDate.of(2026, 7, 1), null), user);
+                LocalDate.of(2026, 7, 1), null, 0L), user);
 
         assertThat(price.getPrice()).isEqualByComparingTo("39.0000");
         verify(auditService).recordMenuPriceChanged(
@@ -155,7 +167,7 @@ class DefaultMenuItemPricingServiceTest {
                         price.getId(),
                         new UpdateMenuItemPriceCommand(
                                 new BigDecimal("39.0000"), "SAR", true,
-                                LocalDate.of(2026, 7, 1), null),
+                                LocalDate.of(2026, 7, 1), null, 0L),
                         user))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("database unavailable");
@@ -177,7 +189,7 @@ class DefaultMenuItemPricingServiceTest {
                 price.getId(),
                 new UpdateMenuItemPriceCommand(
                         new BigDecimal("30.0000"), "SAR", true,
-                        LocalDate.of(2026, 8, 1), LocalDate.of(2026, 8, 31)),
+                        LocalDate.of(2026, 8, 1), LocalDate.of(2026, 8, 31), 0L),
                 user);
 
         ArgumentCaptor<AuditCommand> captor = ArgumentCaptor.forClass(AuditCommand.class);
@@ -202,7 +214,7 @@ class DefaultMenuItemPricingServiceTest {
                 price.getId(),
                 new UpdateMenuItemPriceCommand(
                         new BigDecimal("30.0000"), "AED", true,
-                        LocalDate.of(2026, 7, 1), null),
+                        LocalDate.of(2026, 7, 1), null, 0L),
                 user);
 
         ArgumentCaptor<AuditCommand> captor = ArgumentCaptor.forClass(AuditCommand.class);
@@ -226,7 +238,7 @@ class DefaultMenuItemPricingServiceTest {
         when(itemRepository.findAccessibleById(item.getId())).thenReturn(Optional.of(item));
         when(priceRepository.save(price)).thenReturn(price);
 
-        service.deactivatePrice(price.getId(), "Seasonal price ended", user);
+        service.deactivatePrice(price.getId(), "Seasonal price ended", 0L, user);
 
         ArgumentCaptor<AuditCommand> captor = ArgumentCaptor.forClass(AuditCommand.class);
         verify(auditService).record(captor.capture());
@@ -255,10 +267,16 @@ class DefaultMenuItemPricingServiceTest {
         when(priceRepository.findEffectiveCandidates(item.getId(), outletId, channelId, date))
                 .thenReturn(List.of(outletSpecific, global));
         when(mapper.toResponse(outletSpecific)).thenReturn(response);
+        CurrentUser customerPricingUser = new CurrentUser(
+                UUID.randomUUID(), companyId, "customer-pricing-context",
+                Set.of("menu.read"),
+                Set.of(new ResolvedScope(ScopeType.BRAND, brandId)));
 
-        assertThat(service.resolveEffectivePrice(item.getId(), outletId, channelId, date, user))
+        assertThat(service.resolveEffectivePrice(
+                        item.getId(), outletId, channelId, date, customerPricingUser))
                 .isEqualTo(response);
-        verify(permissionService).require(user, "menu.read", RequiredScope.brand(brandId));
+        verify(permissionService).require(
+                customerPricingUser, "menu.read", RequiredScope.brand(brandId));
     }
 
     @Test
@@ -279,12 +297,64 @@ class DefaultMenuItemPricingServiceTest {
         verify(priceRepository, never()).save(any());
     }
 
+    @Test
+    void returnsAuthoritativeActivePriceContextAndCompanyCurrency() throws Exception {
+        IkalCompany company = new IkalCompany("Ikal", "إكال", "IKAL");
+        setId(company, companyId);
+        Outlet outlet = new Outlet(
+                companyId, brandId, "Riyadh", "الرياض", OutletType.PHYSICAL_BRANCH);
+        setId(outlet, UUID.randomUUID());
+        SalesChannel channel = new SalesChannel(
+                "IKAL_APP", "Ikal app", "تطبيق إكال", SalesChannelType.PUBLIC);
+        setId(channel, UUID.randomUUID());
+        when(itemRepository.findAccessibleById(item.getId())).thenReturn(Optional.of(item));
+        when(companyRepository.findAccessibleById(companyId)).thenReturn(Optional.of(company));
+        when(outletRepository.findAllByBrandIdAndStatusAndDeletedAtIsNullOrderByNameEnAsc(
+                brandId, OutletStatus.ACTIVE)).thenReturn(List.of(outlet));
+        when(salesChannelRepository.findAllByStatusAndDeletedAtIsNullOrderByCodeAsc(
+                SalesChannelStatus.ACTIVE)).thenReturn(List.of(channel));
+
+        var context = service.getPriceContext(item.getId(), user);
+
+        assertThat(context.currency()).isEqualTo("SAR");
+        assertThat(context.businessDate()).isNotNull();
+        assertThat(context.outlets()).singleElement().satisfies(option -> {
+            assertThat(option.id()).isEqualTo(outlet.getId());
+            assertThat(option.nameAr()).isEqualTo("الرياض");
+        });
+        assertThat(context.salesChannels()).singleElement().satisfies(option -> {
+            assertThat(option.id()).isEqualTo(channel.getId());
+            assertThat(option.code()).isEqualTo("IKAL_APP");
+        });
+        verify(permissionService).require(
+                user, "menu.price.manage", RequiredScope.brand(brandId));
+    }
+
+    @Test
+    void rejectsStaleUpdateAndDeactivationBeforePersistence() throws Exception {
+        MenuItemPrice price = price("30.0000", LocalDate.of(2026, 7, 1), null);
+        when(priceRepository.findAccessibleById(price.getId())).thenReturn(Optional.of(price));
+
+        assertThatThrownBy(() -> service.updatePrice(
+                        price.getId(), new UpdateMenuItemPriceCommand(
+                                new BigDecimal("31.0000"), "SAR", true,
+                                LocalDate.of(2026, 7, 1), null, 9L), user))
+                .isInstanceOf(jakarta.persistence.OptimisticLockException.class);
+        assertThatThrownBy(() -> service.deactivatePrice(
+                        price.getId(), "Expired", 9L, user))
+                .isInstanceOf(jakarta.persistence.OptimisticLockException.class);
+
+        verify(priceRepository, never()).save(any());
+        verify(itemRepository, never()).findAccessibleById(any());
+    }
+
     private MenuItemPrice price(String amount, LocalDate validFrom, LocalDate validTo)
             throws Exception {
         MenuItemPrice price = new MenuItemPrice(
                 item.getId(), null, null, new BigDecimal(amount), "SAR", true,
                 validFrom, validTo);
         setId(price, UUID.randomUUID());
+        setVersion(price, 0L);
         return price;
     }
 
@@ -292,5 +362,11 @@ class DefaultMenuItemPricingServiceTest {
         Field field = BaseEntity.class.getDeclaredField("id");
         field.setAccessible(true);
         field.set(entity, id);
+    }
+
+    private static void setVersion(BaseEntity entity, Long version) throws Exception {
+        Field field = BaseEntity.class.getDeclaredField("version");
+        field.setAccessible(true);
+        field.set(entity, version);
     }
 }

@@ -50,7 +50,8 @@ class DefaultOrderOutletAvailabilityValidatorTest {
         when(outletRepository.findAccessibleById(outletId))
                 .thenReturn(Optional.of(outlet(companyId, brandId)));
         when(availabilityRepository.findAccessibleByMenuItemIdAndOutletId(itemId, outletId))
-                .thenReturn(Optional.of(new BranchAvailability(itemId, outletId, true, null, null)));
+                .thenReturn(Optional.of(new BranchAvailability(
+                        itemId, outletId, UUID.randomUUID(), true, null, null)));
 
         assertThatCode(() -> validator.validate(
                 companyId, command(brandId, outletId, itemId)))
@@ -96,7 +97,7 @@ class DefaultOrderOutletAvailabilityValidatorTest {
         UUID unavailableItemId = UUID.randomUUID();
         when(availabilityRepository.findAccessibleByMenuItemIdAndOutletId(
                 unavailableItemId, outletId)).thenReturn(Optional.of(new BranchAvailability(
-                        unavailableItemId, outletId, false, "Sold out", "نفدت الكمية")));
+                        unavailableItemId, outletId, null, false, "Sold out", "نفدت الكمية")));
         assertItemUnavailable(() -> validator.validate(
                 companyId, command(brandId, outletId, unavailableItemId)));
     }
@@ -152,7 +153,8 @@ class DefaultOrderOutletAvailabilityValidatorTest {
         when(outletRepository.findAccessibleById(outletId))
                 .thenReturn(Optional.of(outlet(companyId, brandId)));
         when(availabilityRepository.findAccessibleByMenuItemIdAndOutletId(itemId, outletId))
-                .thenReturn(Optional.of(new BranchAvailability(itemId, outletId, true, null, null)));
+                .thenReturn(Optional.of(new BranchAvailability(
+                        itemId, outletId, UUID.randomUUID(), true, null, null)));
 
         validator.validate(companyId, command(brandId, outletId, itemId, itemId));
 

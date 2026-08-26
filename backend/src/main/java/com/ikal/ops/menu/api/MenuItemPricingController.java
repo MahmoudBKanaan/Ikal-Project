@@ -3,6 +3,7 @@ package com.ikal.ops.menu.api;
 import com.ikal.ops.common.api.ApiResponse;
 import com.ikal.ops.menu.dto.CreateMenuItemPriceRequest;
 import com.ikal.ops.menu.dto.MenuItemPriceResponse;
+import com.ikal.ops.menu.dto.MenuItemPriceContextResponse;
 import com.ikal.ops.menu.dto.UpdateMenuItemPriceRequest;
 import com.ikal.ops.menu.dto.DeactivateMenuItemPriceRequest;
 import com.ikal.ops.menu.service.MenuItemPricingService;
@@ -35,7 +36,7 @@ public class MenuItemPricingController {
 
     @PostMapping("/{id}/prices")
     @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize("hasAuthority('menu.manage')")
+    @PreAuthorize("hasAuthority('menu.price.manage')")
     public ApiResponse<MenuItemPriceResponse> createPrice(
             @PathVariable UUID id,
             CurrentUser currentUser,
@@ -44,14 +45,28 @@ public class MenuItemPricingController {
     }
 
     @GetMapping("/{id}/prices")
-    @PreAuthorize("hasAuthority('menu.read')")
+    @PreAuthorize("hasAuthority('menu.price.manage')")
     public ApiResponse<List<MenuItemPriceResponse>> listPrices(
             @PathVariable UUID id, CurrentUser currentUser) {
         return ApiResponse.success(pricingService.listPrices(id, currentUser));
     }
 
+    @GetMapping("/{id}/prices/history")
+    @PreAuthorize("hasAuthority('menu.price.manage')")
+    public ApiResponse<List<MenuItemPriceResponse>> listPriceHistory(
+            @PathVariable UUID id, CurrentUser currentUser) {
+        return ApiResponse.success(pricingService.listPriceHistory(id, currentUser));
+    }
+
+    @GetMapping("/{id}/prices/context")
+    @PreAuthorize("hasAuthority('menu.price.manage')")
+    public ApiResponse<MenuItemPriceContextResponse> getPriceContext(
+            @PathVariable UUID id, CurrentUser currentUser) {
+        return ApiResponse.success(pricingService.getPriceContext(id, currentUser));
+    }
+
     @GetMapping("/{id}/prices/effective")
-    @PreAuthorize("hasAuthority('menu.read')")
+    @PreAuthorize("hasAuthority('menu.price.manage')")
     public ApiResponse<MenuItemPriceResponse> effectivePrice(
             @PathVariable UUID id,
             @RequestParam(required = false) UUID outletId,
@@ -63,14 +78,14 @@ public class MenuItemPricingController {
     }
 
     @GetMapping("/prices/{priceId}")
-    @PreAuthorize("hasAuthority('menu.read')")
+    @PreAuthorize("hasAuthority('menu.price.manage')")
     public ApiResponse<MenuItemPriceResponse> getPrice(
             @PathVariable UUID priceId, CurrentUser currentUser) {
         return ApiResponse.success(pricingService.getPrice(priceId, currentUser));
     }
 
     @PatchMapping("/prices/{priceId}")
-    @PreAuthorize("hasAuthority('menu.manage')")
+    @PreAuthorize("hasAuthority('menu.price.manage')")
     public ApiResponse<MenuItemPriceResponse> updatePrice(
             @PathVariable UUID priceId,
             @Valid @RequestBody UpdateMenuItemPriceRequest request,
@@ -80,16 +95,12 @@ public class MenuItemPricingController {
     }
 
     @PostMapping("/prices/{priceId}/deactivate")
-    @PreAuthorize("hasAuthority('menu.manage')")
+    @PreAuthorize("hasAuthority('menu.price.manage')")
     public ApiResponse<MenuItemPriceResponse> deactivatePrice(
             @PathVariable UUID priceId,
             @Valid @RequestBody DeactivateMenuItemPriceRequest request,
             CurrentUser currentUser) {
-        MenuItemPriceResponse current = pricingService.getPrice(priceId, currentUser);
-        if (!Objects.equals(current.version(), request.version())) {
-            throw new jakarta.persistence.OptimisticLockException("Menu item price version is stale");
-        }
         return ApiResponse.success(pricingService.deactivatePrice(
-                priceId, request.reason(), currentUser));
+                priceId, request.reason(), request.version(), currentUser));
     }
 }

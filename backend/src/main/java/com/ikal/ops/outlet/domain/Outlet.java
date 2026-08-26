@@ -55,6 +55,12 @@ public class Outlet extends IkalScopedEntity {
     @Column(name = "city", length = 120)
     private String city;
 
+    @Column(name = "city_id")
+    private UUID cityId;
+
+    @Column(name = "neighborhood_id")
+    private UUID neighborhoodId;
+
     @Column(name = "latitude", precision = 9, scale = 6)
     private BigDecimal latitude;
 
@@ -152,6 +158,18 @@ public class Outlet extends IkalScopedEntity {
         this.longitude = validateLongitude(longitude);
     }
 
+    public void updateCanonicalLocation(
+            UUID cityId, UUID neighborhoodId, String addressEn, String addressAr,
+            BigDecimal latitude, BigDecimal longitude) {
+        this.city = null;
+        this.cityId = Objects.requireNonNull(cityId, "cityId is required");
+        this.neighborhoodId = neighborhoodId;
+        this.addressEn = optionalText(addressEn);
+        this.addressAr = optionalText(addressAr);
+        this.latitude = validateLatitude(latitude);
+        this.longitude = validateLongitude(longitude);
+    }
+
     public boolean belongsToBrand(UUID brandId) {
         return this.brandId != null && this.brandId.equals(brandId);
     }
@@ -162,6 +180,10 @@ public class Outlet extends IkalScopedEntity {
 
     public void makeDefault() {
         this.defaultOutlet = true;
+    }
+
+    public void clearDefault() {
+        this.defaultOutlet = false;
     }
 
     public boolean isDefaultOutlet() {
@@ -208,6 +230,10 @@ public class Outlet extends IkalScopedEntity {
     public String getCity() {
         return city;
     }
+
+    public UUID getCityId() { return cityId; }
+
+    public UUID getNeighborhoodId() { return neighborhoodId; }
 
     public BigDecimal getLatitude() {
         return latitude;

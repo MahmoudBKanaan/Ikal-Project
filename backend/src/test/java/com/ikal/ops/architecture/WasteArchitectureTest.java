@@ -1,0 +1,6 @@
+package com.ikal.ops.architecture;
+import static org.assertj.core.api.Assertions.assertThat;import java.nio.file.*;import org.junit.jupiter.api.*;
+@Tag("architecture") class WasteArchitectureTest {
+ @Test void schemaLinksApprovedWasteToOneMovementAndExactCost() throws Exception {String sql=Files.readString(Path.of("src","main","resources","db","migration","V195__activate_waste_events.sql"));assertThat(sql).contains("CREATE TABLE waste_events","stock_movement_id UUID UNIQUE REFERENCES stock_movements(id)","total_cost = round(quantity * unit_cost, 2)","status = 'APPROVED'","stock_movement_id IS NOT NULL");}
+ @Test void wasteNoLongerUsesGenericDocumentsOrDirectBalances() throws Exception {Path root=Path.of("src","main","java","com","ikal","ops");String service=Files.readString(root.resolve("waste/service/WasteService.java"));String legacy=Files.readString(root.resolve("mgmt/api/IfmCompletenessController.java"));String generic=Files.readString(root.resolve("mgmt/service/ManagementDocumentService.java"));assertThat(service).contains("StockMovementType.WASTE","value.getQuantity().negate()","movements.balance").doesNotContain("inventory_balances","ManagementDocument");assertThat(legacy).doesNotContain("/waste/events");assertThat(generic).doesNotContain("WASTE_EVENT");}
+}

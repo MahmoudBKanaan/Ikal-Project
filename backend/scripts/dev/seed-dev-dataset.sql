@@ -37,12 +37,13 @@ VALUES (
   md5('dev-admin-local-identity')::uuid,
   '0828642c-b100-409f-8c91-ca36d21e0c9f',
   'LOCAL_PASSWORD',
-  'admin@ikal.test',
+  'd83ba48a-73f7-4c6e-8686-b91bb095dfb8',
   'admin@ikal.test',
   true,
   now()
 )
 ON CONFLICT (id) DO UPDATE SET
+  provider_subject = EXCLUDED.provider_subject,
   email = EXCLUDED.email,
   verified = true,
   linked_at = EXCLUDED.linked_at;
@@ -50,7 +51,7 @@ ON CONFLICT (id) DO UPDATE SET
 INSERT INTO password_credentials (user_id, password_hash, changed_at, force_reset)
 VALUES (
   '0828642c-b100-409f-8c91-ca36d21e0c9f',
-  '$2a$12$/Smb4tuaR4pn4/l6ylmH0.ztXUs4xcsaeqjgIzDjVbRYZ1xAmDNke',
+  '$2a$12$lgwPV3frpT9aBITL1G3JhOF6VB5iafvD2mwteFLOyLb8P4WPJ3/yG',
   now(),
   false
 )
@@ -249,14 +250,14 @@ SELECT
   b.ikal_company_id,
   md5('dev-legal-' || b.brand_code)::uuid,
   b.id,
-  b.name_en || ' Riyadh Flagship',
-  b.name_ar || ' فرع الرياض',
+  b.name_en || ' Abha',
+  'فرع ' || b.name_ar,
   'PHYSICAL_BRANCH',
-  'Development District, Riyadh',
-  'حي التطوير، الرياض',
-  'Riyadh',
-  24.7136 + row_number() OVER (ORDER BY b.brand_code) * 0.001,
-  46.6753 + row_number() OVER (ORDER BY b.brand_code) * 0.001,
+  'Abha, Asir',
+  'أبها، عسير',
+  'Abha',
+  18.2164 + row_number() OVER (ORDER BY b.brand_code) * 0.001,
+  42.5053 + row_number() OVER (ORDER BY b.brand_code) * 0.001,
   'ACTIVE',
   true
 FROM brands b
@@ -267,6 +268,44 @@ ON CONFLICT (id) DO UPDATE SET
   outlet_type = EXCLUDED.outlet_type,
   status = EXCLUDED.status,
   is_default = EXCLUDED.is_default,
+  updated_at = now();
+
+INSERT INTO brand_contact_profiles (
+  id, ikal_company_id, brand_id, phone, email,
+  google_maps_url, instagram_url, tiktok_url, snapchat_url
+)
+SELECT
+  md5('brand-contact-' || b.brand_code)::uuid,
+  b.ikal_company_id,
+  b.id,
+  CASE b.brand_code
+    WHEN 'LUQMA' THEN '+966172268400'
+    WHEN 'SHHALA' THEN '+966172268101'
+    WHEN 'SHABAB' THEN '+966172268102'
+    WHEN 'CHEESYPAL' THEN '+966172268103'
+  END,
+  'hello.' || lower(b.brand_code) || '@ikal.sa',
+  'https://www.google.com/maps/search/?api=1&query='
+    || replace(b.name_en, '’', '') || '+'
+    || coalesce(o.city, 'Abha') || '+'
+    || coalesce(o.latitude::text, '18.216667') || ','
+    || coalesce(o.longitude::text, '42.505278'),
+  'https://www.instagram.com/' || lower(b.brand_code) || '.ikal',
+  'https://www.tiktok.com/@' || lower(b.brand_code) || '.ikal',
+  'https://www.snapchat.com/add/' || lower(b.brand_code) || '.ikal'
+FROM brands b
+LEFT JOIN outlets o
+  ON o.brand_id = b.id AND o.is_default = TRUE AND o.deleted_at IS NULL
+WHERE b.brand_code IN ('SHHALA', 'SHABAB', 'CHEESYPAL', 'LUQMA')
+ON CONFLICT (id) DO UPDATE SET
+  phone = EXCLUDED.phone,
+  email = EXCLUDED.email,
+  google_maps_url = EXCLUDED.google_maps_url,
+  instagram_url = EXCLUDED.instagram_url,
+  tiktok_url = EXCLUDED.tiktok_url,
+  snapchat_url = EXCLUDED.snapchat_url,
+  deleted_at = NULL,
+  deleted_by = NULL,
   updated_at = now();
 
 INSERT INTO kitchens (
@@ -389,7 +428,7 @@ SELECT
   md5('dev-outlet-' || b.brand_code)::uuid,
   (SELECT id FROM sales_channels WHERE code = 'IKAL_APP'),
   CASE item.n WHEN 1 THEN 34.00 WHEN 2 THEN 26.00 WHEN 3 THEN 8.00 ELSE 32.00 END,
-  'SAR', true, DATE '2026-01-01', NULL, 'ACTIVE'
+  'SAR', false, DATE '2026-01-01', NULL, 'ACTIVE'
 FROM brands b
 CROSS JOIN generate_series(1, 4) AS item(n)
 WHERE b.brand_code IN ('SHHALA', 'SHABAB', 'CHEESYPAL', 'LUQMA')
@@ -419,19 +458,37 @@ ON CONFLICT (id) DO UPDATE SET
   updated_at = now();
 
 INSERT INTO customer_blacklist_records (
-  id, customer_id, reason, status, created_by, updated_by
+  id, customer_id, reason, status, created_by, updated_by,
+  scope_type, scope_id, reason_code, evidence, starts_at, reviewer_id
 )
 SELECT
   md5('dev-blacklist-' || n)::uuid,
   md5('dev-customer-' || n)::uuid,
   'Synthetic development review case ' || n,
-  CASE WHEN n = 4 THEN 'LIFTED' ELSE 'ACTIVE' END,
+  CASE
+    WHEN n = 1 THEN 'DRAFT'
+    WHEN n = 2 THEN 'ACTIVE'
+    WHEN n = 3 THEN 'EXPIRED'
+    ELSE 'LIFTED'
+  END,
   '0828642c-b100-409f-8c91-ca36d21e0c9f'::uuid,
-  '0828642c-b100-409f-8c91-ca36d21e0c9f'::uuid
+  '0828642c-b100-409f-8c91-ca36d21e0c9f'::uuid,
+  'IKAL_COMPANY',
+  '00000000-0000-0000-0000-000000000001'::uuid,
+  'FRAUD',
+  'Synthetic development evidence ' || n,
+  now() - make_interval(days => n),
+  CASE WHEN n = 1 THEN NULL ELSE '0828642c-b100-409f-8c91-ca36d21e0c9f'::uuid END
 FROM generate_series(1, 4) g(n)
 ON CONFLICT (id) DO UPDATE SET
   reason = EXCLUDED.reason,
   status = EXCLUDED.status,
+  reason_code = EXCLUDED.reason_code,
+  evidence = EXCLUDED.evidence,
+  scope_type = EXCLUDED.scope_type,
+  scope_id = EXCLUDED.scope_id,
+  starts_at = EXCLUDED.starts_at,
+  reviewer_id = EXCLUDED.reviewer_id,
   updated_by = EXCLUDED.updated_by,
   updated_at = now();
 
@@ -557,8 +614,20 @@ SELECT
   (ARRAY['مشرف فرع','عضو فريق المطبخ','أخصائي خدمة العملاء','متدرب تجريبي','مساعد مشروع مؤقت'])[n],
   'Synthetic development vacancy description.',
   'وصف وظيفة تجريبي لبيئة التطوير.',
-  'Development experience and bilingual communication.',
-  'خبرة مناسبة ومهارات تواصل ثنائية اللغة.',
+  (ARRAY[
+    E'Two or more years in restaurant or cafe operations, including shift leadership.\nWorking knowledge of food safety, cash handling, and daily opening and closing controls.\nAbility to coach frontline teams, resolve guest concerns, and monitor operational performance.\nFluent Arabic with practical English communication and flexibility for weekend and evening shifts.',
+    E'At least one year of commercial kitchen or food-preparation experience is preferred.\nBasic knowledge of food safety, hygiene, recipe execution, and portion control.\nAbility to work safely on foot for extended shifts and handle routine kitchen equipment.\nReliable teamwork, attention to detail, and availability for rotating shifts.',
+    E'At least one year of customer-service experience in hospitality, retail, or digital ordering.\nClear spoken and written Arabic and English communication.\nComfort using ticketing or CRM tools and documenting customer interactions accurately.\nCalm problem-solving, respectful de-escalation, and responsible handling of customer information.',
+    E'Current student or recent graduate in business, marketing, hospitality management, or a related field.\nWorking knowledge of spreadsheets, presentations, and online research.\nClear Arabic and English communication with confidence collaborating across teams.\nOrganized, curious, and able to complete agreed internship assignments on time.',
+    E'Previous administrative or project-coordination experience is preferred.\nAbility to maintain schedules, action logs, spreadsheets, and project documents accurately.\nStrong organization, follow-through, and communication with multiple stakeholders.\nArabic and English communication and availability for the full temporary assignment.'
+  ])[n],
+  (ARRAY[
+    E'خبرة لا تقل عن سنتين في تشغيل المطاعم أو المقاهي، تشمل قيادة الورديات.\nإلمام بسلامة الغذاء وإجراءات النقد وضوابط الافتتاح والإغلاق اليومية.\nالقدرة على توجيه فرق الخدمة ومعالجة ملاحظات الضيوف ومتابعة الأداء التشغيلي.\nإجادة العربية مع مهارة عملية في الإنجليزية والمرونة للعمل مساءً وفي عطلات نهاية الأسبوع.',
+    E'يُفضل وجود خبرة لا تقل عن سنة في مطبخ تجاري أو تحضير الأطعمة.\nمعرفة أساسية بسلامة الغذاء والنظافة وتنفيذ الوصفات وضبط الحصص.\nالقدرة على العمل بأمان والوقوف لفترات ممتدة واستخدام معدات المطبخ المعتادة.\nالالتزام بالعمل الجماعي والدقة والمرونة للعمل بنظام الورديات.',
+    E'خبرة لا تقل عن سنة في خدمة العملاء في الضيافة أو التجزئة أو الطلب الرقمي.\nمهارات واضحة في التواصل الشفهي والكتابي بالعربية والإنجليزية.\nالقدرة على استخدام أنظمة التذاكر أو إدارة علاقات العملاء وتوثيق التفاعلات بدقة.\nالهدوء في حل المشكلات واحتواء المواقف باحترام والتعامل المسؤول مع بيانات العملاء.',
+    E'طالب حالي أو خريج حديث في إدارة الأعمال أو التسويق أو إدارة الضيافة أو تخصص ذي صلة.\nمعرفة عملية بجداول البيانات والعروض التقديمية والبحث عبر الإنترنت.\nتواصل واضح بالعربية والإنجليزية وثقة في التعاون مع فرق مختلفة.\nالتنظيم والفضول المهني والقدرة على إنجاز مهام التدريب المتفق عليها في الوقت المحدد.',
+    E'يُفضل وجود خبرة سابقة في الأعمال الإدارية أو تنسيق المشاريع.\nالقدرة على تحديث الجداول الزمنية وسجلات المهام وجداول البيانات ومستندات المشروع بدقة.\nتنظيم قوي ومتابعة مستمرة وتواصل فعال مع أصحاب مصلحة متعددين.\nمهارات تواصل بالعربية والإنجليزية والتوفر طوال مدة التكليف المؤقت.'
+  ])[n],
   'development vacancy ' || n,
   (ARRAY['FULL_TIME','PART_TIME','CONTRACT','INTERNSHIP','TEMPORARY'])[n],
   'PUBLISHED',
@@ -566,6 +635,9 @@ SELECT
 FROM generate_series(1, 5) g(n)
 ON CONFLICT (id) DO UPDATE SET
   title_en = EXCLUDED.title_en, title_ar = EXCLUDED.title_ar,
+  description_en = EXCLUDED.description_en, description_ar = EXCLUDED.description_ar,
+  requirements_en = EXCLUDED.requirements_en, requirements_ar = EXCLUDED.requirements_ar,
+  normalized_search_text = EXCLUDED.normalized_search_text,
   job_type = EXCLUDED.job_type, status = EXCLUDED.status,
   published_at = EXCLUDED.published_at, closed_at = NULL,
   updated_at = now();

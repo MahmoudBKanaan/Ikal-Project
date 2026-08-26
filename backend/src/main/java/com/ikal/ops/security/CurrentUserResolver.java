@@ -41,7 +41,10 @@ public class CurrentUserResolver {
 
     public CurrentUser resolve(Authentication authentication) {
         Jwt jwt = authenticatedJwt(authentication);
-        String subject = jwt.getSubject();
+        return resolveSubject(jwt.getSubject());
+    }
+
+    public CurrentUser resolveSubject(String subject) {
         if (!StringUtils.hasText(subject)) {
             throw new AccessDeniedException("JWT subject is required");
         }

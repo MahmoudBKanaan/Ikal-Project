@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
 
 import { GlobalBanner } from "./GlobalBanner";
 import { ErrorSummary } from "./ErrorSummary";
@@ -43,23 +44,25 @@ describe("UI foundation", () => {
   it("provides native accessible control semantics", async () => {
     const user = userEvent.setup();
     render(
-      <form>
-        <Button>Save</Button>
-        <Link href="/help">Help</Link>
-        <IconButton label="Close">×</IconButton>
-        <TextInput aria-label="Name" />
-        <TextArea aria-label="Notes" />
-        <Select aria-label="Status">
-          <option>Active</option>
-        </Select>
-        <ComboBox aria-label="Brand" options={["Luqma"]} />
-        <DateInput aria-label="Date" />
-        <TimeInput aria-label="Time" />
-        <Toggle aria-label="Enabled" />
-        <Radio aria-label="One" />
-        <Checkbox aria-label="Agree" />
-        <FileInput aria-label="File" />
-      </form>,
+      <MemoryRouter>
+        <form>
+          <Button>Save</Button>
+          <Link href="/help">Help</Link>
+          <IconButton label="Close">×</IconButton>
+          <TextInput aria-label="Name" />
+          <TextArea aria-label="Notes" />
+          <Select aria-label="Status">
+            <option>Active</option>
+          </Select>
+          <ComboBox aria-label="Brand" options={["Luqma"]} />
+          <DateInput aria-label="Date" />
+          <TimeInput aria-label="Time" />
+          <Toggle aria-label="Enabled" />
+          <Radio aria-label="One" />
+          <Checkbox aria-label="Agree" />
+          <FileInput aria-label="File" />
+        </form>
+      </MemoryRouter>,
     );
     await user.tab();
     expect(screen.getByRole("button", { name: "Save" })).toHaveFocus();

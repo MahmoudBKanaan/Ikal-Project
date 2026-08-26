@@ -1,12 +1,9 @@
 export { default, ReportsPage } from "./ReportsPage";
 export {
   reportsAccess,
-  formatReportInstant,
-  formatReportSar,
+  adaptReportDefinitions,
+  adaptReportResult,
   reportsDisplayPolicy,
-  mvpReportCatalogue,
-  reportAggregateFeatureGates,
-  reportAggregateIsEnabled,
   reportsAggregationPolicy,
   reportsChartPolicy,
   reportsOperations,
@@ -14,10 +11,13 @@ export {
   reportsPrivacyPolicy,
   reportsQueryKey,
   reportsScopePolicy,
-  unavailableReportsHub,
 } from "./model";
 export type {
-  MvpReportCode,
+  ReportDefinitionViewModel,
+  ReportMetricViewModel,
+  ReportParameterDefinition,
+  ReportParameters,
+  ReportResultViewModel,
   ReportsFilters,
   ReportsHubViewModel,
   ReportsState,

@@ -1,4 +1,5 @@
 import type { CurrentUserSession } from "@shared/auth/auth-contracts";
+import { Permission } from "./permission-catalogue";
 import { allows, normalizePermissionSet } from "./permission-set";
 import { guardRoute } from "./route-guard";
 
@@ -8,18 +9,21 @@ const session = {
   userType: "INTERNAL",
   status: "ACTIVE",
   mfaEnabled: true,
-  effectivePermissions: [" orders.order.read ", "complaint.reply"],
+  effectivePermissions: [Permission.OrdersOrderRead, Permission.ComplaintReply],
   resolvedScopes: [{ type: "BRAND", resourceId: "brand-1" }],
 } satisfies CurrentUserSession;
 
 describe("permission and scope guards", () => {
   it("uses normalized backend codes and exact scopes", () => {
-    expect([...normalizePermissionSet(session.effectivePermissions)]).toEqual([
-      "orders.order.read",
-      "complaint.reply",
-    ]);
+    expect([
+      ...normalizePermissionSet([
+        " orders.order.read ",
+        "crm.customer.export",
+        Permission.ComplaintReply,
+      ]),
+    ]).toEqual([Permission.OrdersOrderRead, Permission.ComplaintReply]);
     const requirement = {
-      permission: "orders.order.read",
+      permission: Permission.OrdersOrderRead,
       scope: { type: "BRAND", resourceId: "brand-1" },
     } as const;
     expect(allows(session, requirement)).toBe(true);
@@ -27,7 +31,7 @@ describe("permission and scope guards", () => {
     expect(
       guardRoute(session, {
         ...requirement,
-        permission: "orders.order.refund",
+        permission: Permission.OrdersOrderRefund,
       }),
     ).toBe("forbidden");
   });

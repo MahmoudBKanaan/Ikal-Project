@@ -1,10 +1,20 @@
 # IFM continuous-integration gates
 
-The pull-request workflow is defined in
-`.github/workflows/pull-request.yml`. It uses the pinned Node and pnpm versions,
-installs with `--frozen-lockfile`, and defines separately visible required checks for
-quality, unit/accessibility coverage, build/API compatibility, dependency security,
-and mock-browser smoke journeys.
+The project workflow is `.github/workflows/ci.yml`. Management SPA verification
+installs with `--frozen-lockfile` and requires `pnpm api:verify`, `pnpm api:breaking`,
+`pnpm api:compatibility`, `pnpm permissions:verify`, and `pnpm scopes:verify` as
+merge-blocking contract gates. A missing `contracts/openapi/ikal-api.yaml` baseline,
+generated-client or compatibility drift, permission-constant drift from
+`contracts/permissions.json`, or scope-constant drift from `contracts/scopes.json`
+fails the job; those scripts must not succeed with an informational report.
+
+The same job also runs quality, unit/accessibility coverage, build, dependency
+security, and **synthetic** browser journeys (`pnpm test:e2e:synthetic`). That job
+uploads `ifm-synthetic-playwright-report` and stamps `countsAsClientDod: false`.
+Real-backend E2E is a separate job (`IFM real-backend E2E`, `pnpm test:e2e:real`)
+and is the only Playwright suite allowed to attach to Client Definition of Done.
+The SPA webServer must not start MSW or a Vite synthetic business API;
+`VITE_DATA_SOURCE=backend` is mandatory.
 
 Artifacts are retained for 30 days and are named with the immutable workflow run ID.
 They must not contain credentials, tokens, signed URLs, production PII, or raw

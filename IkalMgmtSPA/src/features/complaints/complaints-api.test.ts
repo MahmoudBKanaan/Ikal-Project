@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { HttpTransport } from "@shared/api/client/transport";
+import { generatedOperationPath } from "@shared/api/adapters/generated-operations";
 import { ComplaintsClient } from "./api";
 import { defaultComplaintQueueFilters } from "./model";
 
@@ -35,10 +36,38 @@ describe("ComplaintsClient", () => {
     await client.loadDetail("complaint-id");
     expect(request).toHaveBeenCalledWith(
       expect.objectContaining({
-        path: "/api/v1/complaints/complaint-id",
+        path: generatedOperationPath("get_7", {
+          path: { id: "complaint-id" },
+        }),
         retryMode: "safe-read",
       }),
     );
+  });
+  it("requests a scoped attachment download without putting a signed URL in the route", async () => {
+    const request = vi.fn().mockResolvedValue({});
+    const client = new ComplaintsClient(
+      { request } as unknown as HttpTransport,
+      () => "en",
+    );
+    await client.requestAttachmentDownload("complaint/id", "attachment/id");
+    expect(request).toHaveBeenCalledWith(
+      expect.objectContaining({
+        path: generatedOperationPath("createDownloadUrl", {
+          path: { complaintId: "complaint/id", attachmentId: "attachment/id" },
+        }),
+        retryMode: "safe-read",
+      }),
+    );
+  });
+  it("keeps reply bodies out of the request path", async () => {
+    const request = vi.fn().mockResolvedValue({});
+    const client = new ComplaintsClient(
+      { request } as unknown as HttpTransport,
+      () => "en",
+    );
+    await client.reply("id", "private complaint body", true);
+    const call = request.mock.calls[0]?.[0] as { path?: string };
+    expect(String(call.path)).not.toContain("private complaint body");
   });
   it("never retries reply or close", async () => {
     const request = vi.fn().mockResolvedValue({});

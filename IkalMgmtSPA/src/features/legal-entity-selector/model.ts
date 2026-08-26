@@ -1,15 +1,20 @@
+import { Permission } from "@shared/permissions/permission-catalogue";
+import type { GeneratedSchema } from "@shared/api/adapters/generated-operations";
 import {
   extendedScopeQueryDimensions,
   type CurrentScope,
 } from "@shared/scope/current-scope";
+import { ikalLogoUrl } from "@shared/assets/portfolio-images";
 
-export const legalEntityReadPermission = "legal_entity.read";
+export const legalEntityReadPermission = Permission.LegalEntityRead;
+export type LegalEntitySummaryContract = GeneratedSchema<"LegalEntitySummary">;
 
 export interface LegalEntityOptionViewModel {
   readonly id: string;
   readonly companyId: string;
   readonly legacyBrandId: string | null;
   readonly name: Readonly<{ ar: string; en: string }>;
+  readonly imageUrl: string;
   readonly city: string;
   readonly status: string;
   readonly linkedBrands:
@@ -18,6 +23,7 @@ export interface LegalEntityOptionViewModel {
         readonly name: Readonly<{ ar: string; en: string }>;
       }[]
     | null;
+  readonly linkedOutletIds: readonly string[];
 }
 
 function requiredString(record: Record<string, unknown>, key: string): string {
@@ -39,24 +45,67 @@ export function adaptLegalEntityList(
       if (typeof item !== "object" || item === null) {
         throw new TypeError("Legal entity must be an object");
       }
-      const record = item as Record<string, unknown>;
-      const brandId = record["brandId"];
-      if (brandId !== null && typeof brandId !== "string") {
-        throw new TypeError("Legal entity brandId must be a string or null");
-      }
+      const contract = item as LegalEntitySummaryContract;
+      const record = contract as Record<string, unknown>;
+      const relatedBrands = relatedOrganizations(
+        record["relatedBrands"],
+        "relatedBrands",
+      );
+      const relatedOutlets = relatedOrganizations(
+        record["relatedOutlets"],
+        "relatedOutlets",
+      );
       return Object.freeze({
         id: requiredString(record, "id"),
         companyId: requiredString(record, "ikalCompanyId"),
-        legacyBrandId: brandId,
+        legacyBrandId: null,
         name: Object.freeze({
           ar: requiredString(record, "legalNameAr"),
           en: requiredString(record, "legalNameEn"),
         }),
+        imageUrl: ikalLogoUrl,
         city: requiredString(record, "city"),
         status: requiredString(record, "status"),
-        linkedBrands: null,
+        linkedBrands: relatedBrands.map((brand) => ({
+          id: brand.id,
+          name: brand.name,
+        })),
+        linkedOutletIds: Object.freeze(
+          relatedOutlets.map((outlet) => outlet.id),
+        ),
       });
     }),
+  );
+}
+
+function relatedOrganizations(value: unknown, field: string) {
+  if (!Array.isArray(value)) throw new TypeError(`${field} must be an array`);
+  return Object.freeze(
+    value.map((item) => {
+      if (typeof item !== "object" || item === null) {
+        throw new TypeError(`${field} item must be an object`);
+      }
+      const record = item as Record<string, unknown>;
+      return Object.freeze({
+        id: requiredString(record, "id"),
+        name: Object.freeze({
+          en: requiredString(record, "nameEn"),
+          ar: requiredString(record, "nameAr"),
+        }),
+      });
+    }),
+  );
+}
+
+export function legalEntitySelectionRemainsAuthorized(
+  entities: readonly LegalEntityOptionViewModel[],
+  selectedId: string | null,
+): boolean {
+  return (
+    selectedId === null ||
+    entities.some(
+      (entity) => entity.id === selectedId && entity.status === "ACTIVE",
+    )
   );
 }
 

@@ -1,5 +1,7 @@
 package com.ikal.ops.customer.api;
 
+import com.ikal.ops.accounting.domain.InvoiceProblemCode;
+import com.ikal.ops.accounting.domain.InvoiceProblemException;
 import com.ikal.ops.common.api.ApiResponse;
 import com.ikal.ops.customer.dto.CreateCustomerOrderRequest;
 import com.ikal.ops.customer.dto.CustomerOrderCreatedResponse;
@@ -35,8 +37,14 @@ public class CustomerOrderCreationController {
     @PreAuthorize("isAuthenticated()")
     public ApiResponse<CustomerOrderCreatedResponse> create(
             CurrentUser currentUser, @Valid @RequestBody CreateCustomerOrderRequest request) {
-        OrderPricingRequest pricing = pricingContexts.create(request.toOrderCommand(), currentUser);
+        if (request.legalEntityId() != null) {
+            throw new InvoiceProblemException(InvoiceProblemCode.LEGAL_ENTITY_CLIENT_SUPPLIED);
+        }
+        OrderPricingRequest pricing = request.offerCode() == null
+                ? pricingContexts.create(request.toOrderCommand(), currentUser)
+                : pricingContexts.create(request.toOrderCommand(), currentUser, request.offerCode());
         return ApiResponse.success(CustomerOrderCreatedResponse.from(creationService.createOrder(
-                new CreateCustomerOrderCommand(pricing, request.legalEntityId(), request.kitchenId()))));
+                new CreateCustomerOrderCommand(pricing, request.kitchenId(),
+                        request.deliveryAddressId(), request.paymentMethod()))));
     }
 }

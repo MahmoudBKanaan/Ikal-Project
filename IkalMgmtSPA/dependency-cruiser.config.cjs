@@ -40,6 +40,62 @@ module.exports = {
       },
     },
     {
+      name: "features-consume-generated-api-through-adapters",
+      comment:
+        "Feature, app, and route modules must use reviewed adapters rather than importing generated OpenAPI artifacts.",
+      severity: "error",
+      from: {
+        path: "^src/(features|app|routes)",
+      },
+      to: {
+        path: "^src/shared/api/generated",
+      },
+    },
+    {
+      name: "generated-permissions-are-leaf-contract-code",
+      severity: "error",
+      from: {
+        path: "^src/shared/permissions/generated",
+      },
+      to: {
+        path: "^src/(?!shared/permissions/generated)",
+      },
+    },
+    {
+      name: "features-consume-generated-permissions-through-adapters",
+      comment:
+        "Feature, app, and route modules must use permission-catalogue rather than importing generated permission constants.",
+      severity: "error",
+      from: {
+        path: "^src/(features|app|routes)",
+      },
+      to: {
+        path: "^src/shared/permissions/generated",
+      },
+    },
+    {
+      name: "generated-scopes-are-leaf-contract-code",
+      severity: "error",
+      from: {
+        path: "^src/shared/scope/generated",
+      },
+      to: {
+        path: "^src/(?!shared/scope/generated)",
+      },
+    },
+    {
+      name: "features-consume-generated-scopes-through-adapters",
+      comment:
+        "Feature, app, and route modules must use scope-catalogue rather than importing generated scope constants.",
+      severity: "error",
+      from: {
+        path: "^src/(features|app|routes)",
+      },
+      to: {
+        path: "^src/shared/scope/generated",
+      },
+    },
+    {
       name: "routes-do-not-own-domain-or-state",
       severity: "error",
       from: {
@@ -47,6 +103,19 @@ module.exports = {
       },
       to: {
         path: "^src/app/state",
+      },
+    },
+    {
+      name: "no-runtime-msw",
+      comment:
+        "MSW may be used only by isolated Vitest. Application startup cannot intercept the business API.",
+      severity: "error",
+      from: {
+        path: "^src",
+        pathNot: "(\\.test\\.(ts|tsx)$|^src/test/)",
+      },
+      to: {
+        path: "node_modules/msw",
       },
     },
   ],

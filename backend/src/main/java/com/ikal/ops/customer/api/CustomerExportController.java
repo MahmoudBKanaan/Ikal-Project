@@ -1,39 +1,51 @@
 package com.ikal.ops.customer.api;
 
-import com.ikal.ops.customer.dto.CustomerExportResult;
+import com.ikal.ops.common.api.ApiResponse;
+import com.ikal.ops.customer.dto.CustomerExportDownloadResponse;
+import com.ikal.ops.customer.dto.CustomerExportJobResponse;
+import com.ikal.ops.customer.dto.CustomerExportRequest;
 import com.ikal.ops.customer.service.CustomerExportService;
 import com.ikal.ops.security.CurrentUser;
-import java.nio.charset.StandardCharsets;
-import java.util.Objects;
-import org.springframework.http.ContentDisposition;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
+import io.swagger.v3.oas.annotations.Operation;
+import jakarta.validation.Valid;
+import java.util.UUID;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/v1/customers/export")
+@RequestMapping("/api/v1/customers/exports")
 public class CustomerExportController {
-    private static final MediaType CSV = new MediaType("text", "csv", StandardCharsets.UTF_8);
+  private final CustomerExportService exports;
 
-    private final CustomerExportService exportService;
+  public CustomerExportController(CustomerExportService exports) {
+    this.exports = exports;
+  }
 
-    public CustomerExportController(CustomerExportService exportService) {
-        this.exportService = Objects.requireNonNull(exportService, "exportService is required");
-    }
+  @PostMapping
+  @ResponseStatus(HttpStatus.ACCEPTED)
+  @PreAuthorize("hasAuthority('customer.export')")
+  @Operation(operationId = "createCustomerExport")
+  public ApiResponse<CustomerExportJobResponse> createCustomerExport(
+      @Valid @RequestBody CustomerExportRequest request,
+      @RequestHeader("Idempotency-Key") String idempotencyKey,
+      CurrentUser user) {
+    return ApiResponse.success(exports.create(request, idempotencyKey, user));
+  }
 
-    @GetMapping
-    @PreAuthorize("hasAuthority('crm.customer.export')")
-    public ResponseEntity<byte[]> export(CurrentUser currentUser) {
-        CustomerExportResult result = exportService.exportCsv(currentUser);
-        return ResponseEntity.ok()
-                .contentType(CSV)
-                .header(HttpHeaders.CONTENT_DISPOSITION,
-                        ContentDisposition.attachment().filename(result.filename()).build().toString())
-                .header("X-Export-Id", result.exportId().toString())
-                .body(result.content());
-    }
+  @GetMapping("/{id}")
+  @PreAuthorize("hasAuthority('customer.export')")
+  @Operation(operationId = "getCustomerExport")
+  public ApiResponse<CustomerExportJobResponse> getCustomerExport(
+      @PathVariable UUID id, CurrentUser user) {
+    return ApiResponse.success(exports.get(id, user));
+  }
+
+  @PostMapping("/{id}/download")
+  @PreAuthorize("hasAuthority('customer.export')")
+  @Operation(operationId = "downloadCustomerExport")
+  public ApiResponse<CustomerExportDownloadResponse> downloadCustomerExport(
+      @PathVariable UUID id, CurrentUser user) {
+    return ApiResponse.success(exports.download(id, user));
+  }
 }

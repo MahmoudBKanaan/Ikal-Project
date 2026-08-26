@@ -41,8 +41,8 @@ consumer notification and rollback evidence.
 ## Evidence and release gate
 
 - approved current and candidate OpenAPI snapshots with digests;
-- generated-client drift and breaking-change reports;
-- API compatibility report with no unexplained missing operations;
+- generated-client drift and breaking-change reports (`pnpm api:verify`, `pnpm api:breaking`);
+- API compatibility report with no missing operations (`pnpm api:compatibility` fails CI);
 - Arabic/English success and failure adapter tests;
 - staging integration and rollback evidence;
 - linked changelog, ADR, backend release and IFM release identifiers.

@@ -1,5 +1,15 @@
 # IFM Backend Dependency Board
 
+> **HISTORICAL (post-MVP scope classification) — not current implementation scope.**
+>
+> Rows that mark a capability “post-MVP” or “out of IFM” record the pre-v3.1 split.
+> Knowledge Base **v3.1** is the sole implementation scope. See
+> [repository KB authority](../../../docs/governance/KB_AUTHORITY.md) and
+> [ADR-049](../decisions/ADR-049-adopt-kb-v3-1.md).
+>
+> Dependency tickets remain useful as defect/contract trackers. They do not exclude
+> a v3.1 capability from local-dev work.
+
 ## Policy
 
 Every screen classified `PARTIAL` or `BLOCKED` in the screen matrix requires a backend

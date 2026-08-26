@@ -86,12 +86,16 @@ describe('faq-projection (T-011)', () => {
     expect(projection).not.toBeNull();
     expect(projection?.allItems.length).toBe(2);
     expect(projection?.pageTitle).toMatch(/Frequently asked/i);
+    expect(projection?.intro).toBeUndefined();
   });
 
   it('filters items by search query', () => {
-    const items = parseFaqPairsFromContent('Alpha question|Answer A.|Beta question|Answer B.', 'G', 'x');
+    const items = parseFaqPairsFromContent(
+      'Alpha question|Answer A.|Beta question|Answer B.',
+      'G',
+      'x',
+    );
     expect(filterFaqItems(items, 'beta', null)).toHaveLength(1);
     expect(filterFaqItems(items, '', null)).toHaveLength(2);
   });
 });
-

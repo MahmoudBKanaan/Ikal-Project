@@ -8,14 +8,18 @@ until ADR-026 dependencies are complete.
 
 ## Verified backend contract
 
-| Operation    | Backend path                                   | Permission              |
-| ------------ | ---------------------------------------------- | ----------------------- |
-| List users   | `GET /api/v1/security/users`                   | `security.user.read`    |
-| Create user  | `POST /api/v1/security/users`                  | `security.user.manage`  |
-| Update user  | `PATCH /api/v1/security/users/{userId}`        | `security.user.manage`  |
-| Assign role  | `POST /api/v1/security/users/{userId}/roles`   | `security.user.manage`  |
-| Assign scope | `POST /api/v1/security/users/{userId}/scopes`  | `security.scope.manage` |
-| Disable user | `POST /api/v1/security/users/{userId}/disable` | `security.user.manage`  |
+| Operation       | Backend path                                               | Permission              |
+| --------------- | ---------------------------------------------------------- | ----------------------- |
+| List users      | `GET /api/v1/security/users`                               | `security.user.read`    |
+| User detail     | `GET /api/v1/security/users/{id}`                          | `security.user.read`    |
+| Create user     | `POST /api/v1/security/users`                              | `security.user.manage`  |
+| Activate user   | `POST /api/v1/security/users/{id}/activate`                | `security.user.manage`  |
+| Update user     | `PATCH /api/v1/security/users/{userId}`                    | `security.user.manage`  |
+| Assign role     | `POST /api/v1/security/users/{userId}/roles`               | `security.user.manage`  |
+| Assign scope    | `POST /api/v1/security/users/{userId}/scopes`              | `security.scope.manage` |
+| Disable user    | `POST /api/v1/security/users/{userId}/disable`             | `security.user.manage`  |
+| List sessions   | `GET /api/v1/security/users/{id}/sessions`                 | `security.user.manage`  |
+| Revoke sessions | `POST /api/v1/security/users/{userId}/sessions/revoke-all` | `security.user.manage`  |
 
 The implemented mutation adapter uses the safer internal-provisioning operation
 `POST /api/v1/security/internal-users`, plus update, disable, role assignment and
@@ -23,6 +27,19 @@ scope assignment. Every mutation has `retryMode: "none"`. Matching company scope
 explicit confirmation are mandatory; disable additionally requires a normalized
 reason. Duplicate controls must remain disabled while pending, and a conflict
 requires reloading and explicit reapplication.
+
+Internal provisioning is one backend-orchestrated operation across both trust domains:
+
+1. the backend uses a least-privilege confidential service account to create the
+   Keycloak identity with a temporary password and required password update;
+2. the backend stores the returned stable Keycloak subject on the Ikal identity,
+   creates the internal user, and assigns the initial company scope;
+3. database rollback triggers compensating Keycloak deletion, so a failed Ikal record
+   does not leave an orphaned sign-in identity;
+4. role and additional-scope assignment remain explicit administrator operations.
+
+The service-account secret never enters the SPA, API response, logs, or browser
+storage. Ikal stores no password for Management SPA identities.
 
 The generic create-user operation is documented but is not selected for the internal
 provisioning workflow. No invitation endpoint or invitation lifecycle exists, so the
@@ -32,16 +49,18 @@ The page adapter consumes the implemented `UserResponse` projection but exposes 
 opaque IDs, display name, masked contact, user type, status and MFA state. Backend
 identity records and raw contacts are deliberately excluded.
 
-The verified directory currently supports masked contact, user type, status and MFA.
-It does not provide role summaries, scope summaries, last login, server search,
-server filters or pagination. These fields and controls stay absent until IFM-BE-021
-adds a privacy-reviewed server projection. The browser does not load the unrestricted
-list and pretend client-side filtering is an authoritative directory contract.
+The directory list is privacy-minimized: masked email and phone, user type, status,
+MFA, last login, account lock, active session count, role codes and assigned scopes.
+Raw contacts and identity subjects are never kept in the view model. Server search,
+server filters and pagination remain absent; the browser does not invent a client-side
+directory contract over an unrestricted list.
 
-The backend session projection exposes effective permission codes for the current
-user only. It does not expose a target user's direct permissions, role-derived
-permissions or provenance. Therefore an effective-access preview and
-direct-versus-role-derived distinction are not rendered.
+Detail selection loads the same masked projection plus ordered sessions and the
+server effective-access preview (`GET /api/v1/security/users/{id}/effective-access`).
+Role and scope assign/remove, activate, disable, and revoke-all use shared
+confirmation dialogs. Technical roles such as `system.admin` are labelled as not
+granting HR, payroll or finance access; the backend rejects those permission
+assignments on technical roles.
 
 ## Account safety and session refresh
 

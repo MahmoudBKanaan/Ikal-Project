@@ -18,16 +18,12 @@ export function parsePublicPage(data: unknown): PublicPageResponse {
   }
 
   const contentBlocks = Array.isArray(data.contentBlocks)
-    ? data.contentBlocks
-        .filter(isRecord)
-        .map(
-          (block): PublicContentBlockResponse => ({
-            blockKey: asString(block.blockKey),
-            content: asString(block.content) ?? '',
-            type: asString(block.type) as PublicContentBlockResponse['type'],
-            sortOrder: typeof block.sortOrder === 'number' ? block.sortOrder : 0,
-          }),
-        )
+    ? data.contentBlocks.filter(isRecord).map((block): PublicContentBlockResponse => ({
+        blockKey: asString(block.blockKey),
+        content: asString(block.content) ?? '',
+        type: asString(block.type) as PublicContentBlockResponse['type'],
+        sortOrder: typeof block.sortOrder === 'number' ? block.sortOrder : 0,
+      }))
     : [];
 
   return {
@@ -44,4 +40,14 @@ export function sortContentBlocks(
 ): PublicContentBlockResponse[] {
   if (!blocks?.length) return [];
   return [...blocks].sort((left, right) => (left.sortOrder ?? 0) - (right.sortOrder ?? 0));
+}
+
+/** Identify explicit bilingual placeholder blocks used by local seed pages. */
+export function isSyntheticPlaceholderBlock(block: PublicContentBlockResponse): boolean {
+  const content = block.content?.trim() ?? '';
+  return /^synthetic\b/iu.test(content) || /^.{0,48}اصطناع/iu.test(content);
+}
+
+export function isSyntheticPlaceholderHero(block: PublicContentBlockResponse): boolean {
+  return block.type === 'HERO' && isSyntheticPlaceholderBlock(block);
 }

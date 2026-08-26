@@ -1,18 +1,13 @@
 package com.ikal.ops.menu.api;
 
 import com.ikal.ops.common.api.ApiResponse;
-import com.ikal.ops.menu.domain.MenuItemStatus;
 import com.ikal.ops.menu.domain.MenuStatus;
-import com.ikal.ops.menu.dto.CreateMenuItemRequest;
+import com.ikal.ops.menu.dto.ActivateMenuRequest;
 import com.ikal.ops.menu.dto.CreateMenuRequest;
 import com.ikal.ops.menu.dto.DeactivateMenuRequest;
-import com.ikal.ops.menu.dto.MenuItemResponse;
-import com.ikal.ops.menu.dto.MenuItemSearchQuery;
 import com.ikal.ops.menu.dto.MenuResponse;
 import com.ikal.ops.menu.dto.MenuSearchQuery;
 import com.ikal.ops.menu.dto.UpdateMenuRequest;
-import com.ikal.ops.menu.dto.UpdateMenuItemRequest;
-import com.ikal.ops.menu.service.MenuItemManagementService;
 import com.ikal.ops.menu.service.MenuManagementService;
 import com.ikal.ops.security.CurrentUser;
 import jakarta.validation.Valid;
@@ -32,15 +27,12 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/v1/menu")
+@RequestMapping("/api/v1/menus")
 public class MenuManagementController {
     private final MenuManagementService menus;
-    private final MenuItemManagementService items;
 
-    public MenuManagementController(
-            MenuManagementService menus, MenuItemManagementService items) {
+    public MenuManagementController(MenuManagementService menus) {
         this.menus = Objects.requireNonNull(menus, "menus is required");
-        this.items = Objects.requireNonNull(items, "items is required");
     }
 
     @GetMapping
@@ -77,8 +69,10 @@ public class MenuManagementController {
 
     @PostMapping("/{id}/activate")
     @PreAuthorize("hasAuthority('menu.manage')")
-    public ApiResponse<MenuResponse> activateMenu(@PathVariable UUID id, CurrentUser user) {
-        return ApiResponse.success(menus.activateMenu(id, user));
+    public ApiResponse<MenuResponse> activateMenu(
+            @PathVariable UUID id, CurrentUser user,
+            @Valid @RequestBody ActivateMenuRequest request) {
+        return ApiResponse.success(menus.activateMenu(id, request.version(), user));
     }
 
     @PostMapping("/{id}/deactivate")
@@ -86,50 +80,6 @@ public class MenuManagementController {
     public ApiResponse<MenuResponse> deactivateMenu(
             @PathVariable UUID id, CurrentUser user,
             @Valid @RequestBody DeactivateMenuRequest request) {
-        return ApiResponse.success(menus.deactivateMenu(id, request.reason(), user));
-    }
-
-    @GetMapping("/items")
-    @PreAuthorize("hasAuthority('menu.read')")
-    public ApiResponse<List<MenuItemResponse>> searchItems(
-            CurrentUser user,
-            @RequestParam UUID brandId,
-            @RequestParam UUID menuId,
-            @RequestParam(required = false) UUID menuCategoryId,
-            @RequestParam(required = false) MenuItemStatus status,
-            @RequestParam(required = false) String query) {
-        return ApiResponse.success(items.searchItems(
-                new MenuItemSearchQuery(brandId, menuId, menuCategoryId, status, query), user));
-    }
-
-    @PostMapping("/items")
-    @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize("hasAuthority('menu.manage')")
-    public ApiResponse<MenuItemResponse> createItem(
-            CurrentUser user, @Valid @RequestBody CreateMenuItemRequest request) {
-        return ApiResponse.success(items.createItem(request.toCommand(), user));
-    }
-
-    @GetMapping("/items/{id}")
-    @PreAuthorize("hasAuthority('menu.read')")
-    public ApiResponse<MenuItemResponse> getItem(
-            @PathVariable UUID id, CurrentUser user) {
-        return ApiResponse.success(items.getItem(id, user));
-    }
-
-    @PatchMapping("/items/{id}")
-    @PreAuthorize("hasAuthority('menu.manage')")
-    public ApiResponse<MenuItemResponse> updateItem(
-            @PathVariable UUID id,
-            CurrentUser user,
-            @Valid @RequestBody UpdateMenuItemRequest request) {
-        return ApiResponse.success(items.updateItem(id, request.toCommand(), user));
-    }
-
-    @PostMapping("/items/{id}/activate")
-    @PreAuthorize("hasAuthority('menu.manage')")
-    public ApiResponse<MenuItemResponse> activateItem(
-            @PathVariable UUID id, CurrentUser user) {
-        return ApiResponse.success(items.activateItem(id, user));
+        return ApiResponse.success(menus.deactivateMenu(id, request.reason(), request.version(), user));
     }
 }

@@ -6,22 +6,28 @@ import com.ikal.ops.brand.domain.Brand;
 import com.ikal.ops.brand.repository.BrandRepository;
 import com.ikal.ops.kitchen.domain.BrandKitchen;
 import com.ikal.ops.kitchen.domain.Kitchen;
+import com.ikal.ops.kitchen.domain.KitchenStation;
 import com.ikal.ops.kitchen.domain.KitchenStatus;
 import com.ikal.ops.kitchen.dto.BrandKitchenResponse;
 import com.ikal.ops.kitchen.dto.CreateBrandKitchenCommand;
 import com.ikal.ops.kitchen.dto.CreateKitchenCommand;
 import com.ikal.ops.kitchen.dto.KitchenResponse;
 import com.ikal.ops.kitchen.dto.KitchenSearchQuery;
+import com.ikal.ops.kitchen.dto.KitchenStationResponse;
+import com.ikal.ops.kitchen.dto.KitchenSummary;
 import com.ikal.ops.kitchen.dto.UpdateBrandKitchenCommand;
 import com.ikal.ops.kitchen.dto.UpdateKitchenCommand;
+import com.ikal.ops.kitchen.dto.UpsertKitchenStationRequest;
 import com.ikal.ops.kitchen.mapper.KitchenMapper;
 import com.ikal.ops.kitchen.repository.BrandKitchenRepository;
 import com.ikal.ops.kitchen.repository.KitchenRepository;
+import com.ikal.ops.kitchen.repository.KitchenStationRepository;
 import com.ikal.ops.outlet.domain.Outlet;
 import com.ikal.ops.outlet.repository.OutletRepository;
 import com.ikal.ops.security.CurrentUser;
 import com.ikal.ops.security.PermissionService;
 import com.ikal.ops.security.RequiredScope;
+import com.ikal.ops.common.exception.NotFoundOrAccessDeniedException;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -39,6 +45,7 @@ public class DefaultKitchenService implements KitchenService {
 
     private final KitchenRepository kitchenRepository;
     private final BrandKitchenRepository brandKitchenRepository;
+    private final KitchenStationRepository stationRepository;
     private final OutletRepository outletRepository;
     private final BrandRepository brandRepository;
     private final PermissionService permissionService;
@@ -48,6 +55,7 @@ public class DefaultKitchenService implements KitchenService {
     public DefaultKitchenService(
             KitchenRepository kitchenRepository,
             BrandKitchenRepository brandKitchenRepository,
+            KitchenStationRepository stationRepository,
             OutletRepository outletRepository,
             BrandRepository brandRepository,
             PermissionService permissionService,
@@ -56,6 +64,7 @@ public class DefaultKitchenService implements KitchenService {
         this.kitchenRepository = Objects.requireNonNull(kitchenRepository, "kitchenRepository is required");
         this.brandKitchenRepository =
                 Objects.requireNonNull(brandKitchenRepository, "brandKitchenRepository is required");
+        this.stationRepository = Objects.requireNonNull(stationRepository, "stationRepository is required");
         this.outletRepository = Objects.requireNonNull(outletRepository, "outletRepository is required");
         this.brandRepository = Objects.requireNonNull(brandRepository, "brandRepository is required");
         this.permissionService = Objects.requireNonNull(permissionService, "permissionService is required");
@@ -81,6 +90,7 @@ public class DefaultKitchenService implements KitchenService {
                 outlet.getId(),
                 command.nameEn(),
                 command.nameAr(),
+                command.routingKey(),
                 command.kitchenType());
         kitchen.changeCapacityLevel(command.capacityLevel());
 
@@ -100,6 +110,7 @@ public class DefaultKitchenService implements KitchenService {
         KitchenAuditSnapshot before = KitchenAuditSnapshot.capture(kitchen);
 
         kitchen.rename(command.nameEn(), command.nameAr());
+        kitchen.changeRoutingKey(command.routingKey());
         kitchen.changeKitchenType(command.kitchenType());
         kitchen.changeCapacityLevel(command.capacityLevel());
         if (command.status() != null) {
@@ -127,19 +138,31 @@ public class DefaultKitchenService implements KitchenService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<KitchenResponse> searchKitchens(KitchenSearchQuery query, CurrentUser user) {
+    public List<KitchenSummary> searchKitchens(KitchenSearchQuery query, CurrentUser user) {
         Objects.requireNonNull(query, "query is required");
         requireUser(user);
         UUID companyId = Objects.requireNonNull(query.ikalCompanyId(), "ikalCompanyId is required");
         permissionService.require(user, KITCHEN_READ, RequiredScope.ikalCompany(companyId));
 
-        return kitchenMapper.toResponses(
-                kitchenRepository.searchAccessible(
+        return kitchenRepository.searchAccessible(
                         companyId,
                         query.outletId(),
                         query.kitchenType() == null ? null : query.kitchenType().name(),
                         query.status() == null ? null : query.status().name(),
-                        optionalText(query.query())));
+                        optionalText(query.query())).stream()
+                .filter(kitchen -> hasReadScope(user, kitchen))
+                .map(this::toSummary)
+                .toList();
+    }
+
+    private KitchenSummary toSummary(Kitchen kitchen) {
+        Outlet outlet = outletRepository.findAccessibleById(kitchen.getOutletId())
+                .filter(found -> found.belongsToIkalCompany(kitchen.getIkalCompanyId()))
+                .orElseThrow(() -> new IllegalStateException("Kitchen outlet not found"));
+        Brand brand = brandRepository.findAccessibleById(outlet.getBrandId())
+                .filter(found -> found.belongsToIkalCompany(kitchen.getIkalCompanyId()))
+                .orElseThrow(() -> new IllegalStateException("Kitchen brand not found"));
+        return KitchenSummary.from(kitchen, outlet, brand);
     }
 
     @Override
@@ -164,7 +187,7 @@ public class DefaultKitchenService implements KitchenService {
                     throw new IllegalArgumentException("Brand kitchen link already exists");
                 });
 
-        BrandKitchen brandKitchen = new BrandKitchen(brand.getId(), kitchen.getId());
+        BrandKitchen brandKitchen = new BrandKitchen(brand.getId(), kitchen.getId(), command.priority());
         BrandKitchen saved = brandKitchenRepository.save(brandKitchen);
         auditBrandKitchen(saved, kitchen.getIkalCompanyId(), user, "brand_kitchen.created");
         return kitchenMapper.toBrandKitchenResponse(saved);
@@ -181,7 +204,11 @@ public class DefaultKitchenService implements KitchenService {
         requireCompanyMembership(kitchen, user);
         requireManage(user, kitchen);
 
+        if (command.version() != null && !Objects.equals(brandKitchen.getVersion(), command.version())) {
+            throw new jakarta.persistence.OptimisticLockException("Brand kitchen assignment version is stale");
+        }
         brandKitchen.changeStatus(command.status(), command.statusReason());
+        if (command.priority() != null) brandKitchen.changePriority(command.priority());
 
         BrandKitchen saved = brandKitchenRepository.save(brandKitchen);
         auditBrandKitchen(saved, kitchen.getIkalCompanyId(), user, "brand_kitchen.updated");
@@ -208,6 +235,114 @@ public class DefaultKitchenService implements KitchenService {
                 brandKitchenRepository.searchAccessible(brandId, kitchenId, null));
     }
 
+    @Override
+    @Transactional
+    public KitchenResponse activateKitchen(UUID id, CurrentUser user) {
+        requireUser(user);
+        Kitchen kitchen = loadKitchen(id);
+        requireCompanyMembership(kitchen, user);
+        requireManage(user, kitchen);
+        kitchen.activate();
+        Kitchen saved = kitchenRepository.save(kitchen);
+        auditKitchen(saved, user, "kitchen.activated");
+        return kitchenMapper.toResponse(saved);
+    }
+
+    @Override
+    @Transactional
+    public KitchenResponse deactivateKitchen(UUID id, String reason, CurrentUser user) {
+        requireUser(user);
+        Kitchen kitchen = loadKitchen(id);
+        requireCompanyMembership(kitchen, user);
+        requireManage(user, kitchen);
+        kitchen.deactivate(reason);
+        Kitchen saved = kitchenRepository.save(kitchen);
+        auditKitchen(saved, user, "kitchen.deactivated");
+        return kitchenMapper.toResponse(saved);
+    }
+
+    @Override
+    @Transactional
+    public BrandKitchenResponse unassignBrand(UUID kitchenId, UUID brandId, CurrentUser user) {
+        requireUser(user);
+        Kitchen kitchen = loadKitchen(kitchenId);
+        requireCompanyMembership(kitchen, user);
+        requireManage(user, kitchen);
+        BrandKitchen brandKitchen = brandKitchenRepository
+                .findAccessibleByBrandIdAndKitchenId(brandId, kitchenId)
+                .orElseThrow(() -> new IllegalArgumentException("Brand kitchen link not found"));
+        brandKitchen.markDeleted(user.userId());
+        BrandKitchen saved = brandKitchenRepository.save(brandKitchen);
+        auditBrandKitchen(saved, kitchen.getIkalCompanyId(), user, "brand_kitchen.unassigned");
+        return kitchenMapper.toBrandKitchenResponse(saved);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<KitchenStationResponse> listStations(UUID kitchenId, CurrentUser user) {
+        requireUser(user);
+        Kitchen kitchen = loadKitchen(kitchenId);
+        requireCompanyMembership(kitchen, user);
+        requireRead(user, kitchen);
+        return stationRepository.findAccessibleByKitchenId(kitchen.getId()).stream()
+                .map(KitchenStationResponse::from)
+                .toList();
+    }
+
+    @Override
+    @Transactional
+    public KitchenStationResponse createStation(
+            UUID kitchenId, UpsertKitchenStationRequest request, CurrentUser user) {
+        requireUser(user);
+        Kitchen kitchen = loadKitchen(kitchenId);
+        requireCompanyMembership(kitchen, user);
+        requireManage(user, kitchen);
+        KitchenStation station =
+                new KitchenStation(kitchen.getId(), request.nameEn(), request.nameAr(), request.sortOrder());
+        station.markCreated(user.userId());
+        KitchenStation saved = stationRepository.save(station);
+        auditKitchen(kitchen, user, "kitchen.station.created");
+        return KitchenStationResponse.from(saved);
+    }
+
+    @Override
+    @Transactional
+    public KitchenStationResponse updateStation(
+            UUID kitchenId, UUID stationId, UpsertKitchenStationRequest request, CurrentUser user) {
+        requireUser(user);
+        Kitchen kitchen = loadKitchen(kitchenId);
+        requireCompanyMembership(kitchen, user);
+        requireManage(user, kitchen);
+        KitchenStation station = loadStation(kitchen.getId(), stationId);
+        if (request.version() != null && !Objects.equals(station.getVersion(), request.version())) {
+            throw new jakarta.persistence.OptimisticLockException("Kitchen station version is stale");
+        }
+        station.rename(request.nameEn(), request.nameAr());
+        station.changeSortOrder(request.sortOrder());
+        station.markUpdated(user.userId());
+        return KitchenStationResponse.from(stationRepository.save(station));
+    }
+
+    @Override
+    @Transactional
+    public KitchenStationResponse deactivateStation(UUID kitchenId, UUID stationId, CurrentUser user) {
+        requireUser(user);
+        Kitchen kitchen = loadKitchen(kitchenId);
+        requireCompanyMembership(kitchen, user);
+        requireManage(user, kitchen);
+        KitchenStation station = loadStation(kitchen.getId(), stationId);
+        station.deactivate();
+        station.markUpdated(user.userId());
+        return KitchenStationResponse.from(stationRepository.save(station));
+    }
+
+    private KitchenStation loadStation(UUID kitchenId, UUID stationId) {
+        return stationRepository
+                .findAccessibleById(stationId)
+                .filter(found -> found.getKitchenId().equals(kitchenId))
+                .orElseThrow(() -> new IllegalArgumentException("Kitchen station not found"));
+    }
+
     private Kitchen loadKitchen(UUID id) {
         Objects.requireNonNull(id, "id is required");
         return kitchenRepository.findAccessibleById(id)
@@ -215,14 +350,22 @@ public class DefaultKitchenService implements KitchenService {
     }
 
     private void requireRead(CurrentUser user, Kitchen kitchen) {
-        if (permissionService.hasPermission(
-                user, KITCHEN_READ, RequiredScope.ikalCompany(kitchen.getIkalCompanyId()))) {
-            return;
+        if (!hasReadScope(user, kitchen)) {
+            throw NotFoundOrAccessDeniedException.forResource("kitchen");
         }
-        if (permissionService.hasPermission(user, KITCHEN_READ, RequiredScope.outlet(kitchen.getOutletId()))) {
-            return;
-        }
-        permissionService.require(user, KITCHEN_READ, RequiredScope.kitchen(kitchen.getId()));
+    }
+
+    private boolean hasReadScope(CurrentUser user, Kitchen kitchen) {
+        return user.hasPermission(KITCHEN_READ)
+                && (hasExplicitCompanyScope(user, kitchen.getIkalCompanyId())
+                    || user.hasScope(com.ikal.ops.security.ScopeType.OUTLET, kitchen.getOutletId())
+                    || user.hasScope(com.ikal.ops.security.ScopeType.KITCHEN, kitchen.getId()));
+    }
+
+    private static boolean hasExplicitCompanyScope(CurrentUser user, UUID companyId) {
+        return user.isCeo() || user.scopes().stream()
+                .anyMatch(scope -> scope.type() == com.ikal.ops.security.ScopeType.IKAL_COMPANY
+                        && scope.resourceId().equals(companyId));
     }
 
     private void requireManage(CurrentUser user, Kitchen kitchen) {
@@ -238,7 +381,7 @@ public class DefaultKitchenService implements KitchenService {
 
     private static void requireCompanyMembership(Kitchen kitchen, CurrentUser user) {
         if (!kitchen.belongsToIkalCompany(user.ikalCompanyId()) && !user.isCeo()) {
-            throw new IllegalArgumentException("Kitchen not found");
+            throw NotFoundOrAccessDeniedException.forResource("kitchen");
         }
     }
 

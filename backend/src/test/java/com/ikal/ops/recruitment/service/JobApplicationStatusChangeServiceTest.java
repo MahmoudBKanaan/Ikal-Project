@@ -67,7 +67,7 @@ class JobApplicationStatusChangeServiceTest {
 
         assertThat(result).isEqualTo(new JobApplicationStatusChangeResult(application.getId(),
                 JobApplicationStatus.SHORTLISTED, NOW));
-        verify(permissions).require(actor, "recruitment.manage",
+        verify(permissions).require(actor, "recruitment.application.manage",
                 RequiredScope.ikalCompany(actor.ikalCompanyId()));
         InOrder order = inOrder(audit, notifications);
         order.verify(audit).recordJobApplicationStatusChanged(actor.ikalCompanyId(), actor.userId(),
@@ -180,7 +180,7 @@ class JobApplicationStatusChangeServiceTest {
     void deniedOrCrossTenantApplicationCannotBeChangedOrAudited() throws Exception {
         CurrentUser denied = actor();
         doThrow(new AccessDeniedException("denied")).when(permissions).require(denied,
-                "recruitment.manage", RequiredScope.ikalCompany(denied.ikalCompanyId()));
+                "recruitment.application.manage", RequiredScope.ikalCompany(denied.ikalCompanyId()));
         assertThatThrownBy(() -> service.change(UUID.randomUUID(),
                 JobApplicationStatus.UNDER_REVIEW, "en", denied))
                 .isInstanceOf(AccessDeniedException.class);
@@ -208,6 +208,6 @@ class JobApplicationStatusChangeServiceTest {
 
     private static CurrentUser actor() {
         return new CurrentUser(UUID.randomUUID(), UUID.randomUUID(), "recruiter",
-                Set.of("recruitment.manage"), Set.of());
+                Set.of("recruitment.application.manage"), Set.of());
     }
 }

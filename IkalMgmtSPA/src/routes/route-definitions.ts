@@ -1,15 +1,15 @@
-export interface AppRouteDefinition {
-  readonly id: string;
-  readonly path: string;
-  readonly featureFlag: string | null;
-}
+import { routeRegistry } from "./route-registry";
 
-export const appRouteDefinitions: readonly AppRouteDefinition[] = Object.freeze(
-  [
+/**
+ * Compatibility projection for consumers that only need route IDs, paths, and
+ * feature flags. Route policy lives exclusively in route-registry.ts.
+ */
+export const appRouteDefinitions = Object.freeze(
+  routeRegistry.map((route) =>
     Object.freeze({
-      id: "foundation",
-      path: "*",
-      featureFlag: null,
+      id: route.id,
+      path: route.path,
+      featureFlag: route.capability,
     }),
-  ],
+  ),
 );

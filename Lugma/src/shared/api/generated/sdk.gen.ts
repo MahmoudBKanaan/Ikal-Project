@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { CompleteData, CompleteResponses, CreateData, CreateResponses, GetBrandData, GetBrandMenuData, GetBrandMenuResponses, GetBrandResponses, GetData, GetLegalDocumentData, GetLegalDocumentResponses, GetMenuItemData, GetMenuItemResponses, GetPageData, GetPageResponses, GetResponses, ListBrandsData, ListBrandsResponses, ListData, ListResponses, Submit1Data, Submit1Responses, SubmitData, SubmitResponses } from './types.gen';
+import type { CompleteData, CompleteResponses, ContentData, ContentResponses, CreateData, CreateResponses, Get1Data, Get1Responses, GetBrandData, GetBrandMenuData, GetBrandMenuResponses, GetBrandOutletsData, GetBrandOutletsResponses, GetBrandResponses, GetData, GetLegalDocumentData, GetLegalDocumentResponses, GetMenuItemData, GetMenuItemResponses, GetPageData, GetPageResponses, GetPublicMenuCategoryIconData, GetPublicMenuCategoryIconResponses, GetPublicMenuItemImageData, GetPublicMenuItemImageResponses, GetRatingsData, GetRatingsResponses, GetResponses, GetSaudiCityData, GetSaudiCityResponses, List1Data, List1Responses, ListBrandsData, ListBrandsResponses, ListData, ListLegalDocumentsData, ListLegalDocumentsResponses, ListPublicHeroImagesData, ListPublicHeroImagesResponses, ListResponses, SearchSaudiCitiesData, SearchSaudiCitiesResponses, SearchSaudiNeighborhoodsData, SearchSaudiNeighborhoodsResponses, Submit1Data, Submit1Responses, SubmitData, SubmitResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -56,16 +56,40 @@ export const submit1 = <ThrowOnError extends boolean = false>(options: Options<S
 
 export const getPage = <ThrowOnError extends boolean = false>(options: Options<GetPageData, ThrowOnError>): RequestResult<GetPageResponses, unknown, ThrowOnError> => (options.client ?? client).get<GetPageResponses, unknown, ThrowOnError>({ url: '/api/v1/public/pages/{slug}', ...options });
 
+export const list = <ThrowOnError extends boolean = false>(options: Options<ListData, ThrowOnError>): RequestResult<ListResponses, unknown, ThrowOnError> => (options.client ?? client).get<ListResponses, unknown, ThrowOnError>({ url: '/api/v1/public/offers', ...options });
+
 export const getMenuItem = <ThrowOnError extends boolean = false>(options: Options<GetMenuItemData, ThrowOnError>): RequestResult<GetMenuItemResponses, unknown, ThrowOnError> => (options.client ?? client).get<GetMenuItemResponses, unknown, ThrowOnError>({ url: '/api/v1/public/menu-items/{id}', ...options });
+
+export const getRatings = <ThrowOnError extends boolean = false>(options: Options<GetRatingsData, ThrowOnError>): RequestResult<GetRatingsResponses, unknown, ThrowOnError> => (options.client ?? client).get<GetRatingsResponses, unknown, ThrowOnError>({ url: '/api/v1/public/menu-items/{id}/ratings', ...options });
+
+export const getPublicMenuItemImage = <ThrowOnError extends boolean = false>(options: Options<GetPublicMenuItemImageData, ThrowOnError>): RequestResult<GetPublicMenuItemImageResponses, unknown, ThrowOnError> => (options.client ?? client).get<GetPublicMenuItemImageResponses, unknown, ThrowOnError>({ url: '/api/v1/public/menu-items/{id}/image', ...options });
+
+export const getPublicMenuCategoryIcon = <ThrowOnError extends boolean = false>(options: Options<GetPublicMenuCategoryIconData, ThrowOnError>): RequestResult<GetPublicMenuCategoryIconResponses, unknown, ThrowOnError> => (options.client ?? client).get<GetPublicMenuCategoryIconResponses, unknown, ThrowOnError>({ url: '/api/v1/public/menu-categories/{id}/icon', ...options });
+
+export const searchSaudiCities = <ThrowOnError extends boolean = false>(options?: Options<SearchSaudiCitiesData, ThrowOnError>): RequestResult<SearchSaudiCitiesResponses, unknown, ThrowOnError> => (options?.client ?? client).get<SearchSaudiCitiesResponses, unknown, ThrowOnError>({ url: '/api/v1/public/locations/cities', ...options });
+
+export const getSaudiCity = <ThrowOnError extends boolean = false>(options: Options<GetSaudiCityData, ThrowOnError>): RequestResult<GetSaudiCityResponses, unknown, ThrowOnError> => (options.client ?? client).get<GetSaudiCityResponses, unknown, ThrowOnError>({ url: '/api/v1/public/locations/cities/{cityId}', ...options });
+
+export const searchSaudiNeighborhoods = <ThrowOnError extends boolean = false>(options: Options<SearchSaudiNeighborhoodsData, ThrowOnError>): RequestResult<SearchSaudiNeighborhoodsResponses, unknown, ThrowOnError> => (options.client ?? client).get<SearchSaudiNeighborhoodsResponses, unknown, ThrowOnError>({ url: '/api/v1/public/locations/cities/{cityId}/neighborhoods', ...options });
+
+export const listLegalDocuments = <ThrowOnError extends boolean = false>(options?: Options<ListLegalDocumentsData, ThrowOnError>): RequestResult<ListLegalDocumentsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ListLegalDocumentsResponses, unknown, ThrowOnError>({ url: '/api/v1/public/legal-documents', ...options });
 
 export const getLegalDocument = <ThrowOnError extends boolean = false>(options: Options<GetLegalDocumentData, ThrowOnError>): RequestResult<GetLegalDocumentResponses, unknown, ThrowOnError> => (options.client ?? client).get<GetLegalDocumentResponses, unknown, ThrowOnError>({ url: '/api/v1/public/legal-documents/{type}', ...options });
 
-export const list = <ThrowOnError extends boolean = false>(options?: Options<ListData, ThrowOnError>): RequestResult<ListResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ListResponses, unknown, ThrowOnError>({ url: '/api/v1/public/jobs', ...options });
+export const list1 = <ThrowOnError extends boolean = false>(options?: Options<List1Data, ThrowOnError>): RequestResult<List1Responses, unknown, ThrowOnError> => (options?.client ?? client).get<List1Responses, unknown, ThrowOnError>({ url: '/api/v1/public/jobs', ...options });
 
 export const get = <ThrowOnError extends boolean = false>(options: Options<GetData, ThrowOnError>): RequestResult<GetResponses, unknown, ThrowOnError> => (options.client ?? client).get<GetResponses, unknown, ThrowOnError>({ url: '/api/v1/public/jobs/{id}', ...options });
+
+export const content = <ThrowOnError extends boolean = false>(options: Options<ContentData, ThrowOnError>): RequestResult<ContentResponses, unknown, ThrowOnError> => (options.client ?? client).get<ContentResponses, unknown, ThrowOnError>({ url: '/api/v1/public/hero-images/{id}/content', ...options });
 
 export const listBrands = <ThrowOnError extends boolean = false>(options?: Options<ListBrandsData, ThrowOnError>): RequestResult<ListBrandsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ListBrandsResponses, unknown, ThrowOnError>({ url: '/api/v1/public/brands', ...options });
 
 export const getBrand = <ThrowOnError extends boolean = false>(options: Options<GetBrandData, ThrowOnError>): RequestResult<GetBrandResponses, unknown, ThrowOnError> => (options.client ?? client).get<GetBrandResponses, unknown, ThrowOnError>({ url: '/api/v1/public/brands/{brandCode}', ...options });
 
+export const getBrandOutlets = <ThrowOnError extends boolean = false>(options: Options<GetBrandOutletsData, ThrowOnError>): RequestResult<GetBrandOutletsResponses, unknown, ThrowOnError> => (options.client ?? client).get<GetBrandOutletsResponses, unknown, ThrowOnError>({ url: '/api/v1/public/brands/{brandCode}/outlets', ...options });
+
 export const getBrandMenu = <ThrowOnError extends boolean = false>(options: Options<GetBrandMenuData, ThrowOnError>): RequestResult<GetBrandMenuResponses, unknown, ThrowOnError> => (options.client ?? client).get<GetBrandMenuResponses, unknown, ThrowOnError>({ url: '/api/v1/public/brands/{brandCode}/menu', ...options });
+
+export const listPublicHeroImages = <ThrowOnError extends boolean = false>(options: Options<ListPublicHeroImagesData, ThrowOnError>): RequestResult<ListPublicHeroImagesResponses, unknown, ThrowOnError> => (options.client ?? client).get<ListPublicHeroImagesResponses, unknown, ThrowOnError>({ url: '/api/v1/public/brands/{brandCode}/hero-images', ...options });
+
+export const get1 = <ThrowOnError extends boolean = false>(options: Options<Get1Data, ThrowOnError>): RequestResult<Get1Responses, unknown, ThrowOnError> => (options.client ?? client).get<Get1Responses, unknown, ThrowOnError>({ url: '/api/v1/public/brands/{brandCode}/contact', ...options });

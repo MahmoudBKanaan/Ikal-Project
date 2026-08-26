@@ -24,6 +24,15 @@ public interface ProductVariantRepository extends JpaRepository<ProductVariant, 
     Optional<ProductVariant> findAccessibleBySku(@Param("sku") String sku);
 
     @Query("""
+            select count(variant) > 0
+            from ProductVariant variant
+            where variant.sku = :sku
+              and variant.deletedAt is null
+              and (:excludeId is null or variant.id <> :excludeId)
+            """)
+    boolean existsAccessibleSku(@Param("sku") String sku, @Param("excludeId") UUID excludeId);
+
+    @Query("""
             select variant
             from ProductVariant variant
             where variant.productId = :productId

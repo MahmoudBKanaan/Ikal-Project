@@ -7,17 +7,24 @@ import com.ikal.ops.menu.domain.MenuItemPrice;
 import com.ikal.ops.menu.domain.PriceStatus;
 import com.ikal.ops.menu.dto.CreateMenuItemPriceCommand;
 import com.ikal.ops.menu.dto.MenuItemPriceResponse;
+import com.ikal.ops.menu.dto.MenuItemPriceContextOptionResponse;
+import com.ikal.ops.menu.dto.MenuItemPriceContextResponse;
 import com.ikal.ops.menu.dto.UpdateMenuItemPriceCommand;
 import com.ikal.ops.menu.mapper.MenuItemPriceMapper;
 import com.ikal.ops.menu.repository.MenuItemPriceRepository;
 import com.ikal.ops.menu.repository.MenuItemRepository;
 import com.ikal.ops.outlet.domain.Outlet;
 import com.ikal.ops.outlet.repository.OutletRepository;
+import com.ikal.ops.outlet.domain.OutletStatus;
+import com.ikal.ops.organization.repository.IkalCompanyRepository;
+import com.ikal.ops.platformorder.domain.SalesChannelStatus;
+import com.ikal.ops.platformorder.repository.SalesChannelRepository;
 import com.ikal.ops.security.CurrentUser;
 import com.ikal.ops.security.PermissionService;
 import com.ikal.ops.security.RequiredScope;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
@@ -28,11 +35,13 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class DefaultMenuItemPricingService implements MenuItemPricingService {
     private static final String MENU_READ = "menu.read";
-    private static final String MENU_MANAGE = "menu.manage";
+    private static final String MENU_PRICE_MANAGE = "menu.price.manage";
 
     private final MenuItemPriceRepository priceRepository;
     private final MenuItemRepository itemRepository;
     private final OutletRepository outletRepository;
+    private final SalesChannelRepository salesChannelRepository;
+    private final IkalCompanyRepository companyRepository;
     private final PermissionService permissionService;
     private final AuditService auditService;
     private final MenuItemPriceMapper mapper;
@@ -41,12 +50,18 @@ public class DefaultMenuItemPricingService implements MenuItemPricingService {
             MenuItemPriceRepository priceRepository,
             MenuItemRepository itemRepository,
             OutletRepository outletRepository,
+            SalesChannelRepository salesChannelRepository,
+            IkalCompanyRepository companyRepository,
             PermissionService permissionService,
             AuditService auditService,
             MenuItemPriceMapper mapper) {
         this.priceRepository = Objects.requireNonNull(priceRepository, "priceRepository is required");
         this.itemRepository = Objects.requireNonNull(itemRepository, "itemRepository is required");
         this.outletRepository = Objects.requireNonNull(outletRepository, "outletRepository is required");
+        this.salesChannelRepository = Objects.requireNonNull(
+                salesChannelRepository, "salesChannelRepository is required");
+        this.companyRepository = Objects.requireNonNull(
+                companyRepository, "companyRepository is required");
         this.permissionService = Objects.requireNonNull(permissionService, "permissionService is required");
         this.auditService = Objects.requireNonNull(auditService, "auditService is required");
         this.mapper = Objects.requireNonNull(mapper, "mapper is required");
@@ -61,6 +76,7 @@ public class DefaultMenuItemPricingService implements MenuItemPricingService {
         requireCompany(item, requiredUser);
         requireManage(item, requiredUser);
         validateOutlet(command.outletId(), item);
+        validateSalesChannel(command.salesChannelId());
         MenuItemPrice price = new MenuItemPrice(
                 item.getId(), command.outletId(), command.salesChannelId(), command.price(),
                 command.currency(), command.taxIncluded(), command.validFrom(), command.validTo());
@@ -77,9 +93,7 @@ public class DefaultMenuItemPricingService implements MenuItemPricingService {
         Objects.requireNonNull(command, "command is required");
         CurrentUser requiredUser = requireUser(user);
         MenuItemPrice price = loadPrice(priceId);
-        if (command.version() != null && !Objects.equals(price.getVersion(), command.version())) {
-            throw new OptimisticLockException("Menu item price version is stale");
-        }
+        requireVersion(price, command.version());
         MenuItem item = loadItem(price.getMenuItemId());
         requireCompany(item, requiredUser);
         requireManage(item, requiredUser);
@@ -104,9 +118,11 @@ public class DefaultMenuItemPricingService implements MenuItemPricingService {
 
     @Override
     @Transactional
-    public MenuItemPriceResponse deactivatePrice(UUID priceId, String reason, CurrentUser user) {
+    public MenuItemPriceResponse deactivatePrice(
+            UUID priceId, String reason, Long version, CurrentUser user) {
         CurrentUser requiredUser = requireUser(user);
         MenuItemPrice price = loadPrice(priceId);
+        requireVersion(price, version);
         MenuItem item = loadItem(price.getMenuItemId());
         requireCompany(item, requiredUser);
         requireManage(item, requiredUser);
@@ -143,13 +159,49 @@ public class DefaultMenuItemPricingService implements MenuItemPricingService {
 
     @Override
     @Transactional(readOnly = true)
+    public List<MenuItemPriceResponse> listPriceHistory(UUID menuItemId, CurrentUser user) {
+        return listPrices(menuItemId, user);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public MenuItemPriceContextResponse getPriceContext(UUID menuItemId, CurrentUser user) {
+        CurrentUser requiredUser = requireUser(user);
+        MenuItem item = loadItem(menuItemId);
+        requireCompany(item, requiredUser);
+        requireRead(item, requiredUser);
+        var company = companyRepository.findAccessibleById(item.getIkalCompanyId())
+                .orElseThrow(() -> new IllegalArgumentException("Menu item not found"));
+        List<MenuItemPriceContextOptionResponse> outlets = outletRepository
+                .findAllByBrandIdAndStatusAndDeletedAtIsNullOrderByNameEnAsc(
+                        item.getBrandId(), OutletStatus.ACTIVE)
+                .stream()
+                .map(outlet -> new MenuItemPriceContextOptionResponse(
+                        outlet.getId(), null, outlet.getNameEn(), outlet.getNameAr()))
+                .toList();
+        List<MenuItemPriceContextOptionResponse> channels = salesChannelRepository
+                .findAllByStatusAndDeletedAtIsNullOrderByCodeAsc(SalesChannelStatus.ACTIVE)
+                .stream()
+                .map(channel -> new MenuItemPriceContextOptionResponse(
+                        channel.getId(), channel.getCode(),
+                        channel.getNameEn(), channel.getNameAr()))
+                .toList();
+        return new MenuItemPriceContextResponse(
+                company.getDefaultCurrency(),
+                LocalDate.now(ZoneId.of(company.getTimezone())),
+                outlets,
+                channels);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public MenuItemPriceResponse resolveEffectivePrice(
             UUID menuItemId, UUID outletId, UUID salesChannelId, LocalDate effectiveDate,
             CurrentUser user) {
         CurrentUser requiredUser = requireUser(user);
         MenuItem item = loadItem(menuItemId);
         requireCompany(item, requiredUser);
-        requireRead(item, requiredUser);
+        requireEffectivePriceRead(item, requiredUser);
         Objects.requireNonNull(effectiveDate, "effectiveDate is required");
         MenuItemPrice effective = priceRepository.findEffectiveCandidates(
                         item.getId(), outletId, salesChannelId, effectiveDate).stream()
@@ -169,7 +221,7 @@ public class DefaultMenuItemPricingService implements MenuItemPricingService {
                         existing.getValidFrom(), existing.getValidTo(),
                         candidate.getValidFrom(), candidate.getValidTo()));
         if (overlaps) {
-            throw new IllegalArgumentException("Active menu item price date range overlaps");
+            throw new OptimisticLockException("Active menu item price date range overlaps");
         }
     }
 
@@ -183,6 +235,15 @@ public class DefaultMenuItemPricingService implements MenuItemPricingService {
                 || !outlet.belongsToBrand(item.getBrandId())) {
             throw new IllegalArgumentException("Outlet not found");
         }
+    }
+
+    private void validateSalesChannel(UUID salesChannelId) {
+        if (salesChannelId == null) {
+            return;
+        }
+        salesChannelRepository.findByIdAndDeletedAtIsNull(salesChannelId)
+                .filter(channel -> channel.getStatus() == SalesChannelStatus.ACTIVE)
+                .orElseThrow(() -> new IllegalArgumentException("Sales channel not found"));
     }
 
     private static boolean rangesOverlap(
@@ -204,11 +265,20 @@ public class DefaultMenuItemPricingService implements MenuItemPricingService {
     }
 
     private void requireRead(MenuItem item, CurrentUser user) {
+        permissionService.require(user, MENU_PRICE_MANAGE, RequiredScope.brand(item.getBrandId()));
+    }
+
+    /**
+     * Effective-price resolution is part of customer/guest order validation, not a menu-price
+     * management operation. CustomerOrderPricingContextFactory grants this scoped capability to
+     * the request-local pricing principal without changing the authenticated customer's roles.
+     */
+    private void requireEffectivePriceRead(MenuItem item, CurrentUser user) {
         permissionService.require(user, MENU_READ, RequiredScope.brand(item.getBrandId()));
     }
 
     private void requireManage(MenuItem item, CurrentUser user) {
-        permissionService.require(user, MENU_MANAGE, RequiredScope.brand(item.getBrandId()));
+        permissionService.require(user, MENU_PRICE_MANAGE, RequiredScope.brand(item.getBrandId()));
     }
 
     private static void requireCompany(MenuItem item, CurrentUser user) {
@@ -219,6 +289,12 @@ public class DefaultMenuItemPricingService implements MenuItemPricingService {
 
     private static CurrentUser requireUser(CurrentUser user) {
         return Objects.requireNonNull(user, "user is required");
+    }
+
+    private static void requireVersion(MenuItemPrice price, Long expectedVersion) {
+        if (expectedVersion == null || !Objects.equals(price.getVersion(), expectedVersion)) {
+            throw new OptimisticLockException("Menu item price version is stale");
+        }
     }
 
     private void auditMutation(

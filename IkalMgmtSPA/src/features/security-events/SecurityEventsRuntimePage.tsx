@@ -3,12 +3,14 @@ import type { CurrentScope } from "@shared/scope/current-scope";
 import { useBackendResource } from "@shared/api/use-backend-resource";
 import { useState } from "react";
 import {
+  loadSecurityEvent,
   loadSecurityEvents,
   resolveSecurityEvent,
-  searchSecurityEvents,
 } from "./api";
 import type { SecurityEventViewModel, SecurityEventsState } from "./model";
 import { SecurityEventsPage } from "./SecurityEventsPage";
+import { Permission } from "@shared/permissions/permission-catalogue";
+import { sessionHasPermission } from "@shared/permissions/permission-set";
 
 export function SecurityEventsRuntimePage(props: {
   readonly locale: "ar" | "en";
@@ -16,15 +18,14 @@ export function SecurityEventsRuntimePage(props: {
   readonly session: CurrentUserSession | null;
 }) {
   const [risk, setRisk] = useState<string | null>(null);
+  const [eventType, setEventType] = useState<string | null>(null);
+  const [status, setStatus] = useState<string | null>(null);
   const [generation, setGeneration] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [detail, setDetail] = useState<SecurityEventViewModel | null>(null);
   const result = useBackendResource(
-    JSON.stringify([props.locale, props.scope, risk, generation]),
-    (signal) =>
-      risk === null
-        ? loadSecurityEvents(props.locale, signal)
-        : searchSecurityEvents(props.locale, risk, signal),
+    JSON.stringify([props.locale, props.scope, risk, eventType, status, generation]),
+    (signal) => loadSecurityEvents(props.locale, { riskLevel: risk, eventType, status }, signal),
   );
   const state: SecurityEventsState =
     result.kind === "success"
@@ -35,28 +36,33 @@ export function SecurityEventsRuntimePage(props: {
   return (
     <SecurityEventsPage
       {...props}
-      mayResolve={
-        props.session?.effectivePermissions.includes(
-          "audit.security_event.resolve",
-        ) ?? false
-      }
+      mayResolve={sessionHasPermission(
+        props.session,
+        Permission.AuditSecurityResolve,
+      )}
       state={submitting ? { kind: "submitting" } : state}
       selectedRisk={risk}
+      selectedEventType={eventType}
+      selectedStatus={status}
       onRiskChange={(value) => {
         setDetail(null);
         setRisk(value);
       }}
+      onEventTypeChange={(value) => { setDetail(null); setEventType(value); }}
+      onStatusChange={(value) => { setDetail(null); setStatus(value); }}
       detail={detail}
-      onSelect={setDetail}
+      onSelect={(event) => {
+        void loadSecurityEvent(props.locale, event.id).then(setDetail);
+      }}
       onCloseDetail={() => {
         setDetail(null);
       }}
-      onResolve={(id) => {
+      onResolve={(id, reason) => {
         void (async () => {
           if (submitting) return;
           setSubmitting(true);
           try {
-            const updated = await resolveSecurityEvent(props.locale, id);
+            const updated = await resolveSecurityEvent(props.locale, id, reason);
             setDetail(updated);
             setGeneration((value) => value + 1);
           } finally {

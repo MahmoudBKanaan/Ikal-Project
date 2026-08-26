@@ -103,6 +103,11 @@ public class Employee extends IkalScopedEntity {
     public LocalDate getHireDate() { return hireDate; }
     public EmployeeStatus getStatus() { return status; }
 
+    public void terminate() {
+        if (status == EmployeeStatus.TERMINATED) return;
+        status = EmployeeStatus.TERMINATED;
+    }
+
     public void refreshNormalizedSearchText() {
         normalizedSearchText = ArabicSearchNormalizer.normalizeForSearch(
                 fullNameAr + " " + fullNameEn + " " + employeeNumber);

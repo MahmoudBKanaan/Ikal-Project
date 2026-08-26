@@ -16,17 +16,25 @@ import java.util.UUID;
 public record CreateOutletRequest(
         @NotNull UUID ikalCompanyId,
         @NotNull UUID brandId,
-        /** Optional; null is valid — outlet can exist without legal entity data. */
         UUID legalEntityId,
         @NotBlank @NoControlCharacters String nameEn,
         @NotBlank @NoControlCharacters String nameAr,
         @NotNull OutletType outletType,
         @NoControlCharacters String city,
+        UUID cityId,
+        UUID neighborhoodId,
         @NoControlCharacters String addressEn,
         @NoControlCharacters String addressAr,
         BigDecimal latitude,
         BigDecimal longitude
 ) {
+    public CreateOutletRequest(
+            UUID ikalCompanyId, UUID brandId, UUID legalEntityId, String nameEn,
+            String nameAr, OutletType outletType, String city, String addressEn,
+            String addressAr, BigDecimal latitude, BigDecimal longitude) {
+        this(ikalCompanyId, brandId, legalEntityId, nameEn, nameAr, outletType,
+                city, null, null, addressEn, addressAr, latitude, longitude);
+    }
 
     public CreateOutletCommand toCommand() {
         return new CreateOutletCommand(
@@ -37,6 +45,8 @@ public record CreateOutletRequest(
                 nameAr,
                 outletType,
                 city,
+                cityId,
+                neighborhoodId,
                 addressEn,
                 addressAr,
                 latitude,

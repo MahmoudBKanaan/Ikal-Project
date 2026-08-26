@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import com.ikal.ops.security.CurrentUser;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,6 +20,8 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -52,6 +55,16 @@ class OpenApiGenerationIT {
                         .value("createFixture"))
                 .andExpect(jsonPath("$.paths['/api/v1/openapi-generation-test'].post.requestBody.required")
                         .value(true))
+                .andExpect(jsonPath("$.paths['/api/v1/openapi-generation-test/protected'].get"
+                        + "['x-required-permissions'][0]").value("menu.read"))
+                .andExpect(jsonPath("$.paths['/api/v1/openapi-generation-test/protected'].get"
+                        + "['x-scope-policy']").value("EXACT"))
+                .andExpect(jsonPath("$.paths['/api/v1/openapi-generation-test/protected'].get"
+                        + ".responses.403.content['application/json'].schema['$ref']")
+                        .value("#/components/schemas/ApiResponse"))
+                .andExpect(jsonPath("$.components.schemas.ApiResponse.properties.success").exists())
+                .andExpect(jsonPath("$.components.schemas.ApiResponse.properties.error['$ref']")
+                        .value("#/components/schemas/ApiError"))
                 .andExpect(jsonPath("$.components.schemas.OpenApiFixtureRequest.properties.name")
                         .exists())
                 .andExpect(jsonPath("$.components.securitySchemes.bearerAuth.type").value("http"))
@@ -75,6 +88,12 @@ class OpenApiGenerationIT {
         @PostMapping
         OpenApiFixtureResponse createFixture(@Valid @RequestBody OpenApiFixtureRequest request) {
             return new OpenApiFixtureResponse(request.name());
+        }
+
+        @GetMapping("/protected")
+        @PreAuthorize("hasAuthority('menu.read')")
+        ApiResponse<String> protectedFixture(CurrentUser user) {
+            return ApiResponse.success("ok");
         }
     }
 

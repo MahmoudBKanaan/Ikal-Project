@@ -1,9 +1,11 @@
 # Generated API boundary
 
-This directory is reserved exclusively for reproducible OpenAPI-generated artifacts.
-Files here must not be handwritten or edited. Generation remains blocked until
-P0D-017 freezes the first IFM OpenAPI baseline.
+This directory is produced by `pnpm api:generate` from
+`../contracts/openapi/ikal-api.yaml` (SHA-256 `f10f90cd5005a32528420d7f5c99a239308bca5a398ac7c54ec10d9f0407124f`).
 
-Generated transport types and clients must preserve backend wire names and envelopes.
-UI code does not import this directory directly; handwritten adapters expose domain
-models through `../adapters`.
+Do not edit these files. UI and features import adapters, not this directory.
+
+- `schema.d.ts` — OpenAPI transport types (`paths`, `components`, `operations`)
+- `operations.ts` — method/path catalogue for generated clients
+- `index.ts` — public generated exports
+- `provenance.json` — snapshot digest and generator identity

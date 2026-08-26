@@ -1,29 +1,32 @@
+import { useState } from "react";
+import { requestConfirmation } from "@shared/ui/confirmation-flow";
 import type { CurrentScope } from "@shared/scope/current-scope";
 import { PageMeta } from "@shared/ui/PageMeta";
-import type { PermissionCatalogueItem, RoleDetail, RolesState } from "./model";
+import { SpaLink } from "@shared/ui/SpaLink";
+import type { RoleListItem, RolesState } from "./model";
 
 export function RolesPage({
   locale,
   scope,
   state = { kind: "disabled" },
-  detail = null,
-  permissions = [],
   mayManage = false,
-  onSelect,
-  onAssign,
-  onRemove,
+  onActivate,
+  onDeactivate,
 }: {
   readonly locale: "ar" | "en";
   readonly scope: CurrentScope;
   readonly state?: RolesState;
-  readonly detail?: RoleDetail | null;
-  readonly permissions?: readonly PermissionCatalogueItem[];
   readonly mayManage?: boolean;
-  readonly onSelect?: (id: string) => void;
-  readonly onAssign?: (r: string, p: string) => void;
-  readonly onRemove?: (r: string, p: string) => void;
+  readonly onActivate?: (id: string) => void;
+  readonly onDeactivate?: (id: string, reason: string) => void;
 }) {
   const ar = locale === "ar";
+  const [query, setQuery] = useState("");
+  const roles = state.kind === "success" ? filterRoles(state.roles, query) : [];
+  const listKind =
+    state.kind === "success" && roles.length === 0 && query.trim() !== ""
+      ? "filtered-empty"
+      : state.kind;
   void scope;
   return (
     <section aria-labelledby="roles-title" className="roles-page">
@@ -32,113 +35,150 @@ export function RolesPage({
         title={ar ? "الأدوار" : "Roles"}
       />
       <h1 id="roles-title">{ar ? "الأدوار" : "Roles"}</h1>
+      {mayManage ? (
+        <p>
+          <SpaLink href="/security/roles/new">
+            {ar ? "إنشاء دور" : "Create role"}
+          </SpaLink>
+        </p>
+      ) : null}
       <div className="roles-layout">
         <section
           aria-busy={state.kind === "loading" || state.kind === "submitting"}
           className="roles-state"
-          role={isErrorState(state.kind) ? "alert" : "status"}
+          role={isErrorState(listKind) ? "alert" : "status"}
         >
-          <h2>{message(state.kind, ar)}</h2>
+          <h2>{message(listKind, ar)}</h2>
           {state.kind === "success" ? (
-            <ul className="roles-list">
-              {state.roles.map((role) => (
-                <li key={role.id}>
-                  <strong>
-                    {ar ? (role.name.ar ?? role.name.en) : role.name.en}
-                  </strong>
-                  <dl>
-                    <div>
-                      <dt>{ar ? "الرمز" : "Code"}</dt>
-                      <dd>
-                        <bdi>{role.code}</bdi>
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>{ar ? "الحالة" : "Status"}</dt>
-                      <dd>{role.status}</dd>
-                    </div>
-                    <div>
-                      <dt>{ar ? "المعرّف" : "Identifier"}</dt>
-                      <dd>
-                        <bdi>{role.id}</bdi>
-                      </dd>
-                    </div>
-                  </dl>
-                  {onSelect ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onSelect(role.id);
-                      }}
-                    >
-                      {ar ? "التفاصيل" : "Details"}
-                    </button>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-          ) : (
+            <>
+              <label className="md-search-control">
+                <span className="visually-hidden">{ar ? "بحث" : "Search"}</span>
+                <input
+                  aria-label={ar ? "بحث" : "Search"}
+                  placeholder={ar ? "بحث" : "Search"}
+                  type="search"
+                  value={query}
+                  onChange={(event) => {
+                    setQuery(event.currentTarget.value);
+                  }}
+                />
+              </label>
+              {listKind === "success" ? (
+                <ul className="roles-list">
+                  {roles.map((role) => (
+                    <li key={role.id}>
+                      <strong>
+                        {ar ? (role.name.ar ?? role.name.en) : role.name.en}
+                      </strong>
+                      <dl>
+                        <div>
+                          <dt>{ar ? "الرمز" : "Code"}</dt>
+                          <dd>
+                            <bdi>{role.code}</bdi>
+                          </dd>
+                        </div>
+                        <div>
+                          <dt>{ar ? "الحالة" : "Status"}</dt>
+                          <dd>{role.status}</dd>
+                        </div>
+                        <div>
+                          <dt>{ar ? "المعرّف" : "Identifier"}</dt>
+                          <dd>
+                            <bdi>{role.id}</bdi>
+                          </dd>
+                        </div>
+                      </dl>
+                      <SpaLink href={`/security/roles/${role.id}`}>
+                        {ar ? "التفاصيل" : "Details"}
+                      </SpaLink>
+                      {mayManage && role.status === "INACTIVE" ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            void (async () => {
+                              if (
+                                await requestConfirmation({
+                                  title: ar ? "تفعيل الدور" : "Activate role",
+                                  consequence: ar
+                                    ? "سيصبح الدور قابلاً للتعيين ويتحدث الوصول الفعلي للجلسات الحالية."
+                                    : "The role becomes assignable and current sessions refresh effective access.",
+                                })
+                              )
+                                onActivate?.(role.id);
+                            })();
+                          }}
+                        >
+                          {ar ? "تفعيل" : "Activate"}
+                        </button>
+                      ) : null}
+                      {mayManage && role.status === "ACTIVE" ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            void requestConfirmation({
+                              title: ar ? "إيقاف الدور" : "Deactivate role",
+                              consequence: ar
+                                ? "سيتوقف تعيين الدور. يتحدث الوصول الفعلي والجلسة والتنقل فوراً."
+                                : "The role can no longer be assigned. Effective access, session, and navigation refresh immediately.",
+                              reason: {
+                                label: ar ? "السبب" : "Reason",
+                                required: true,
+                                minimumLength: 3,
+                              },
+                              execute: (reason) =>
+                                Promise.resolve(
+                                  onDeactivate?.(role.id, reason),
+                                ),
+                            });
+                          }}
+                        >
+                          {ar ? "إيقاف" : "Deactivate"}
+                        </button>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </>
+          ) : state.kind === "disabled" ? (
             <p>
               {ar
                 ? "لا يتم تحميل الأدوار حتى اكتمال عقد الجلسة وتفعيل الوحدة."
                 : "Roles are not loaded until the session contract and module activation are complete."}
             </p>
-          )}
+          ) : null}
         </section>
         <aside
           aria-label={ar ? "حالة عقد الصلاحيات" : "Permission contract status"}
           className="roles-contract"
         >
           <h2>{ar ? "حالة التفعيل" : "Activation status"}</h2>
-          <p>{ar ? "موقوفة بأمان" : "Safely disabled"}</p>
+          <p>
+            {state.kind === "disabled"
+              ? ar
+                ? "موقوفة بأمان"
+                : "Safely disabled"
+              : ar
+                ? "متصلة بالخادم"
+                : "Backend connected"}
+          </p>
         </aside>
       </div>
-      {detail ? (
-        <aside>
-          <h2>{ar ? "تفاصيل الدور" : "Role detail"}</h2>
-          <bdi>{detail.code}</bdi>
-          <ul>
-            {detail.permissions.map((p) => (
-              <li key={p.id}>
-                {p.code}
-                {mayManage ? (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      window.confirm("Remove permission?") &&
-                      onRemove?.(detail.id, p.id)
-                    }
-                  >
-                    Remove
-                  </button>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-          {mayManage ? (
-            <label>
-              Permission
-              <select
-                defaultValue=""
-                onChange={(e) => {
-                  if (e.currentTarget.value)
-                    onAssign?.(detail.id, e.currentTarget.value);
-                }}
-              >
-                <option value="">Select</option>
-                {permissions
-                  .filter((p) => !detail.permissions.some((x) => x.id === p.id))
-                  .map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.code}
-                    </option>
-                  ))}
-              </select>
-            </label>
-          ) : null}
-        </aside>
-      ) : null}
     </section>
+  );
+}
+
+function filterRoles(
+  roles: readonly RoleListItem[],
+  query: string,
+): readonly RoleListItem[] {
+  const needle = query.trim().toLowerCase();
+  if (needle === "") return roles;
+  return roles.filter(
+    (role) =>
+      role.code.toLowerCase().includes(needle) ||
+      role.name.en.toLowerCase().includes(needle) ||
+      (role.name.ar ?? "").toLowerCase().includes(needle),
   );
 }
 

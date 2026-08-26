@@ -29,49 +29,44 @@ export function parsePublicMenuCatalog(data: unknown): PublicMenuCatalogResponse
   }
 
   const menus = Array.isArray(data.menus)
-    ? data.menus.filter(isRecord).map(
-        (menu): PublicMenuResponse => ({
-          id: asString(menu.id),
-          brandId: asString(menu.brandId),
-          nameEn: asString(menu.nameEn),
-          nameAr: asString(menu.nameAr),
-          displayName: asString(menu.displayName),
-        }),
-      )
+    ? data.menus.filter(isRecord).map((menu): PublicMenuResponse => ({
+        id: asString(menu.id),
+        brandId: asString(menu.brandId),
+        nameEn: asString(menu.nameEn),
+        nameAr: asString(menu.nameAr),
+        displayName: asString(menu.displayName),
+      }))
     : [];
 
   const categories = Array.isArray(data.categories)
-    ? data.categories.filter(isRecord).map(
-        (category): PublicMenuCategoryResponse => ({
-          id: asString(category.id),
-          menuId: asString(category.menuId),
-          parentCategoryId: asString(category.parentCategoryId),
-          nameEn: asString(category.nameEn),
-          nameAr: asString(category.nameAr),
-          displayName: asString(category.displayName),
-          sortOrder: asNumber(category.sortOrder),
-        }),
-      )
+    ? data.categories.filter(isRecord).map((category): PublicMenuCategoryResponse => ({
+        id: asString(category.id),
+        menuId: asString(category.menuId),
+        parentCategoryId: asString(category.parentCategoryId),
+        nameEn: asString(category.nameEn),
+        nameAr: asString(category.nameAr),
+        displayName: asString(category.displayName),
+        sortOrder: asNumber(category.sortOrder),
+      }))
     : [];
 
   const items = Array.isArray(data.items)
-    ? data.items.filter(isRecord).map(
-        (item): PublicMenuItemResponse => ({
-          id: asString(item.id),
-          brandId: asString(item.brandId),
-          menuId: asString(item.menuId),
-          menuCategoryId: asString(item.menuCategoryId),
-          displayNameEn: asString(item.displayNameEn),
-          displayNameAr: asString(item.displayNameAr),
-          displayName: asString(item.displayName),
-          descriptionEn: asString(item.descriptionEn),
-          descriptionAr: asString(item.descriptionAr),
-          displayDescription: asString(item.displayDescription),
-          // imageFileId may be present; no public asset resolver invents URLs
-          imageFileId: asString(item.imageFileId),
-          // prep/station are operational — omit from public SPA preview (P-012 spirit)
-        }),
-      )
+    ? data.items.filter(isRecord).map((item): PublicMenuItemResponse => ({
+        id: asString(item.id),
+        brandId: asString(item.brandId),
+        menuId: asString(item.menuId),
+        menuCategoryId: asString(item.menuCategoryId),
+        displayNameEn: asString(item.displayNameEn),
+        displayNameAr: asString(item.displayNameAr),
+        displayName: asString(item.displayName),
+        descriptionEn: asString(item.descriptionEn),
+        descriptionAr: asString(item.descriptionAr),
+        displayDescription: asString(item.displayDescription),
+        // The backend is the only authority that turns a private file ID into a public URL.
+        imageFileId: asString(item.imageFileId),
+        imageUrl: asString(item.imageUrl),
+        // prep/station are operational — omit from public SPA preview (P-012 spirit)
+      }))
     : [];
 
   return {

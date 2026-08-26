@@ -1,6 +1,7 @@
+import { Permission } from "@shared/permissions/permission-catalogue";
 export const employeeListActionPermissions = Object.freeze({
-  openDetail: "hr.employee.sensitive.read",
-  addEmployee: "hr.employee.manage",
+  openDetail: Permission.HrEmployeeSensitiveRead,
+  addEmployee: Permission.HrEmployeeManage,
 });
 
 export function employeeListActions(input: {

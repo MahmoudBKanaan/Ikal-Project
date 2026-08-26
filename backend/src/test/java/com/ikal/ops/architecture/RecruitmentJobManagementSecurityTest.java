@@ -15,29 +15,29 @@ class RecruitmentJobManagementSecurityTest {
     void createRouteRequiresRecruitmentManageAtBothHttpAndMethodBoundaries() throws Exception {
         String security = Files.readString(Path.of("src", "main", "java", "com", "ikal", "ops",
                 "security", "SecurityConfig.java"));
-        var method = RecruitmentJobManagementController.class.getDeclaredMethod("create",
+        var method = RecruitmentJobManagementController.class.getDeclaredMethod("createRecruitmentJob",
                 com.ikal.ops.security.CurrentUser.class,
                 com.ikal.ops.recruitment.dto.CreateJobPostRequest.class);
 
         assertThat(security)
                 .contains("HttpMethod.POST, \"/api/v1/recruitment/jobs\"")
-                .contains(".hasAuthority(\"recruitment.manage\")");
+                .contains(".hasAuthority(\"recruitment.job.manage\")");
         assertThat(method.getAnnotation(PreAuthorize.class).value())
-                .isEqualTo("hasAuthority('recruitment.manage')");
+                .isEqualTo("hasAuthority('recruitment.job.manage')");
     }
 
     @Test
     void updateRouteRequiresRecruitmentManageAtBothHttpAndMethodBoundaries() throws Exception {
         String security = Files.readString(Path.of("src", "main", "java", "com", "ikal", "ops",
                 "security", "SecurityConfig.java"));
-        var method = RecruitmentJobManagementController.class.getDeclaredMethod("update",
+        var method = RecruitmentJobManagementController.class.getDeclaredMethod("updateRecruitmentJob",
                 java.util.UUID.class, com.ikal.ops.security.CurrentUser.class,
                 com.ikal.ops.recruitment.dto.UpdateJobPostRequest.class);
 
         assertThat(security)
                 .contains("HttpMethod.PATCH, \"/api/v1/recruitment/jobs/*\"")
-                .contains(".hasAuthority(\"recruitment.manage\")");
+                .contains(".hasAuthority(\"recruitment.job.manage\")");
         assertThat(method.getAnnotation(PreAuthorize.class).value())
-                .isEqualTo("hasAuthority('recruitment.manage')");
+                .isEqualTo("hasAuthority('recruitment.job.manage')");
     }
 }

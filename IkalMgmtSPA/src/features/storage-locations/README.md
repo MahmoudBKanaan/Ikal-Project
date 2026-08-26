@@ -1,6 +1,6 @@
 # Storage Locations
 
-Route: `/storage-locations` (`storage-locations`, private, lazy-loaded).
+Route: `/inventory` (`storage-locations`, private, lazy-loaded).
 
 This is a post-MVP module quarantined behind the `inventory` feature flag, which
 defaults to `false`. It has no application navigation entry, API request, prefetch,

@@ -5,9 +5,58 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.MethodSource;
 
 class RequiredScopeTest {
+
+    @ParameterizedTest
+    @EnumSource(ScopeType.class)
+    void grantsOnlyAnExactTypeAndResourceAcrossAllEightScopeTypes(ScopeType type) {
+        UUID resourceId = UUID.randomUUID();
+        UUID companyId = type == ScopeType.IKAL_COMPANY ? resourceId : UUID.randomUUID();
+        UUID userId = type == ScopeType.SELF ? resourceId : UUID.randomUUID();
+        Set<ResolvedScope> assigned = type == ScopeType.IKAL_COMPANY || type == ScopeType.SELF
+                ? Set.of()
+                : Set.of(ResolvedScope.of(type, resourceId));
+        CurrentUser user = new CurrentUser(userId, companyId, "oidc-subject", Set.of(), assigned);
+
+        assertThat(RequiredScope.of(type, resourceId).isSatisfiedBy(user)).isTrue();
+        assertThat(RequiredScope.of(type, UUID.randomUUID()).isSatisfiedBy(user)).isFalse();
+    }
+
+    @ParameterizedTest
+    @MethodSource("parentDescendantCombinations")
+    void parentScopeNeverImplicitlyGrantsADescendant(
+            ScopeType parentType, ScopeType descendantType) {
+        UUID parentId = UUID.randomUUID();
+        UUID descendantId = UUID.randomUUID();
+        UUID companyId = parentType == ScopeType.IKAL_COMPANY ? parentId : UUID.randomUUID();
+        Set<ResolvedScope> assigned = parentType == ScopeType.IKAL_COMPANY
+                ? Set.of()
+                : Set.of(ResolvedScope.of(parentType, parentId));
+        CurrentUser user = new CurrentUser(
+                UUID.randomUUID(), companyId, "oidc-subject", Set.of(), assigned);
+
+        assertThat(RequiredScope.of(parentType, parentId).isSatisfiedBy(user)).isTrue();
+        assertThat(RequiredScope.of(descendantType, descendantId).isSatisfiedBy(user)).isFalse();
+    }
+
+    private static Stream<Arguments> parentDescendantCombinations() {
+        return Stream.of(
+                Arguments.of(ScopeType.IKAL_COMPANY, ScopeType.LEGAL_ENTITY),
+                Arguments.of(ScopeType.IKAL_COMPANY, ScopeType.BRAND),
+                Arguments.of(ScopeType.LEGAL_ENTITY, ScopeType.BRAND),
+                Arguments.of(ScopeType.LEGAL_ENTITY, ScopeType.DEPARTMENT),
+                Arguments.of(ScopeType.BRAND, ScopeType.OUTLET),
+                Arguments.of(ScopeType.BRAND, ScopeType.KITCHEN),
+                Arguments.of(ScopeType.BRAND, ScopeType.SALES_CHANNEL),
+                Arguments.of(ScopeType.OUTLET, ScopeType.KITCHEN));
+    }
 
     @Test
     void createsRequiredScopeForSpecificScopeTypeAndResource() {

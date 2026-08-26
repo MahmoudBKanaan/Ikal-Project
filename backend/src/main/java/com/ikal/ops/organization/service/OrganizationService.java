@@ -19,13 +19,25 @@ public interface OrganizationService {
 
     List<DepartmentResponse> getDepartments();
 
+    DepartmentResponse getDepartment(UUID departmentId);
+
     DepartmentResponse createDepartment(CreateDepartmentRequest request);
 
     DepartmentResponse updateDepartment(UUID departmentId, UpdateDepartmentRequest request);
 
+    DepartmentResponse activateDepartment(UUID departmentId);
+
+    DepartmentResponse deactivateDepartment(UUID departmentId);
+
     List<CostCenterResponse> getCostCenters();
+
+    CostCenterResponse getCostCenter(UUID costCenterId);
 
     CostCenterResponse createCostCenter(CreateCostCenterRequest request);
 
     CostCenterResponse updateCostCenter(UUID costCenterId, UpdateCostCenterRequest request);
+
+    CostCenterResponse activateCostCenter(UUID costCenterId);
+
+    CostCenterResponse deactivateCostCenter(UUID costCenterId);
 }

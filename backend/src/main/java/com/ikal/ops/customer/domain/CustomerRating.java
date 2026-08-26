@@ -45,7 +45,7 @@ public class CustomerRating extends BaseEntity {
         this.menuItemId = menuItemId;
         this.rating = requireRating(rating);
         this.comment = optionalComment(comment);
-        this.status = RatingStatus.PENDING_MODERATION;
+        this.status = initialStatus(this.comment);
     }
 
     public void update(Integer rating, String comment) {
@@ -56,9 +56,7 @@ public class CustomerRating extends BaseEntity {
         String updatedComment = optionalComment(comment);
         this.rating = updatedRating;
         this.comment = updatedComment;
-        if (status == RatingStatus.REJECTED) {
-            transitionTo(RatingStatus.PENDING_MODERATION);
-        }
+        applyAutomaticAcceptance();
     }
 
     public void approve() {
@@ -108,6 +106,25 @@ public class CustomerRating extends BaseEntity {
                     "Rating cannot transition from " + status + " to " + target);
         }
         status = target;
+    }
+
+    private void applyAutomaticAcceptance() {
+        if (comment != null) {
+            if (status == RatingStatus.REJECTED) {
+                transitionTo(RatingStatus.PENDING_MODERATION);
+            }
+            return;
+        }
+        if (status == RatingStatus.REJECTED) {
+            transitionTo(RatingStatus.PENDING_MODERATION);
+        }
+        if (status == RatingStatus.PENDING_MODERATION) {
+            transitionTo(RatingStatus.APPROVED);
+        }
+    }
+
+    private static RatingStatus initialStatus(String comment) {
+        return comment == null ? RatingStatus.APPROVED : RatingStatus.PENDING_MODERATION;
     }
 
     private static Integer requireRating(Integer value) {

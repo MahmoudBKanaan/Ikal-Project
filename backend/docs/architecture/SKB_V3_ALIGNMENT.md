@@ -915,8 +915,8 @@ Empty non-MVP packages can look like required unfinished work. SKB §6.4 allows 
 
 | Kind | Packages | Agent rule |
 |------|----------|------------|
-| **Active MVP** | common, config, security, audit, organization, legalentity, brand, outlet, kitchen, product, menu, order, payment, customer, complaint, content, recruitment, hr, notification, file, integration | Implement per MVP plan |
-| **Quarantined** | loyalty, wallet, coupon, crm, delivery, marketing, social, analytics, bottleneck, inventory, purchasing, waste, accounting, vat, zatca, payroll, attendance, cashier, platformorder, devproject | Shell only until explicitly started |
+| **Active MVP** | common, config, security, audit, organization, legalentity, brand, outlet, kitchen, product, menu, order, payment, customer, complaint, content, recruitment, hr, notification, file, integration, accounting | Implement per MVP plan |
+| **Quarantined** | coupon, crm, delivery, marketing, social, analytics, bottleneck, inventory, purchasing, waste, vat, zatca, payroll, attendance, cashier, platformorder, devproject | Shell only until explicitly started |
 
 ### Rules inside quarantined packages
 

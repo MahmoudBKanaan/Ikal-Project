@@ -7,12 +7,15 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 @Tag("unit")
 class InBranchSalesChannelSeedTest {
+    private static final Pattern IN_BRANCH_ENUM_CONSTANT = Pattern.compile(
+            "(?s)\\benum\\b[^\\{]*\\{[^}]*\\bIN_BRANCH\\b");
     private static final Path MIGRATION = Path.of(
             "src/main/resources/db/migration/V46__seed_platform_public_sales_channels.sql");
 
@@ -44,7 +47,7 @@ class InBranchSalesChannelSeedTest {
         try (Stream<Path> sources = Files.walk(Path.of("src/main/java"))) {
             assertThat(sources.filter(path -> path.toString().endsWith(".java"))
                     .map(InBranchSalesChannelSeedTest::read)
-                    .anyMatch(source -> source.contains("IN_BRANCH"))).isFalse();
+                    .anyMatch(source -> IN_BRANCH_ENUM_CONSTANT.matcher(source).find())).isFalse();
         }
     }
 

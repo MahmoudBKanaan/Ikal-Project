@@ -32,10 +32,15 @@ describe('OnboardingScreen', () => {
     expect(screen.getByTestId('welcome-notice-marquee').props.renderToHardwareTextureAndroid).toBe(true);
   });
 
-  it('skips onboarding, persists completion, and opens home', async () => {
+  it('skips onboarding, persists completion, and opens new-account registration', async () => {
     const screen = render(<OnboardingScreen />);
     fireEvent.press(screen.getByText('تخطي'));
-    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/auth'));
+    await waitFor(() =>
+      expect(mockReplace).toHaveBeenCalledWith({
+        pathname: '/auth',
+        params: { mode: 'register' },
+      }),
+    );
     expect(await AsyncStorage.getItem('luqma.onboarding.completed.v1')).toBe('true');
   });
 

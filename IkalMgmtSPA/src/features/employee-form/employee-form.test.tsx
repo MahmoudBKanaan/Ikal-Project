@@ -34,6 +34,8 @@ import {
   invalidateAfterEmployeeSave,
 } from "./mutation-safety";
 import { mapEmployeeFormErrors } from "./field-errors";
+import { Permission } from "@shared/permissions/permission-catalogue";
+import { adaptEmployeeCreationOrchestration } from "./orchestration";
 
 const id = "00000000-0000-4000-8000-000000000001";
 const legalId = "00000000-0000-4000-8000-000000000002";
@@ -77,6 +79,8 @@ const relationshipOptions = {
     },
   ],
   outlets: [],
+  departments: [],
+  costCentres: [],
 } as const;
 
 describe("Employee Form foundation", () => {
@@ -127,10 +131,10 @@ describe("Employee Form foundation", () => {
       fixtures: "synthetic-invalid-domain-only",
     });
     expect(employeeFormUnsupportedFields).toEqual({
-      outletId: "absent-from-create-and-update-contracts",
+      outletId: "assignment-step-server-selector",
       status: "server-owned",
-      createAccount: "no-approved-contract",
-      documentChecklist: "no-approved-contract",
+      createAccount: "orchestration-optional-compensated",
+      documentChecklist: "register-clean-file-ids-only",
     });
   });
 
@@ -158,7 +162,7 @@ describe("Employee Form foundation", () => {
     expect(employeeRelationshipContracts).toMatchObject({
       source: "server-only",
       backendValidationFinal: true,
-      outletFormField: false,
+      outletFormField: true,
     });
   });
 
@@ -201,13 +205,15 @@ describe("Employee Form foundation", () => {
       },
       "en",
     );
-    expect(mapped.fields).toEqual({ phone: "Invalid phone" });
+    expect(mapped.fields).toEqual({
+      phone: "Check the value and try again.",
+    });
     expect(JSON.stringify(mapped)).not.toContain("+966-secret");
   });
 
   it("fails closed for account/documents and invalidates after save", async () => {
-    expect(employeeAccountCreationPolicy.selectable).toBe(false);
-    expect(employeeDocumentUploadPolicy.enabled).toBe(false);
+    expect(employeeAccountCreationPolicy.selectable).toBe(true);
+    expect(employeeDocumentUploadPolicy.enabled).toBe(true);
     expect(employeeDetailPathAfterSave(id)).toBe(`/hr/employees/${id}`);
     expect(() => employeeDetailPathAfterSave("not-an-id")).toThrow();
     const invalidateQueries = vi.fn().mockResolvedValue(undefined);
@@ -217,17 +223,20 @@ describe("Employee Form foundation", () => {
 
   it("keeps create and edit permissions independent", () => {
     expect(
-      employeeFormAccess(new Set(["hr.employee.manage"]), "create"),
+      employeeFormAccess(new Set([Permission.HrEmployeeManage]), "create"),
     ).toEqual({ mayLoad: true, maySave: true });
     expect(
       employeeFormAccess(
-        new Set(["hr.employee.sensitive.read", "hr.employee.sensitive.update"]),
+        new Set([
+          Permission.HrEmployeeSensitiveRead,
+          Permission.HrEmployeeSensitiveUpdate,
+        ]),
         "edit",
       ),
     ).toEqual({ mayLoad: true, maySave: true });
-    expect(employeeFormAccess(new Set(["hr.employee.manage"]), "edit")).toEqual(
-      { mayLoad: false, maySave: false },
-    );
+    expect(
+      employeeFormAccess(new Set([Permission.HrEmployeeManage]), "edit"),
+    ).toEqual({ mayLoad: false, maySave: false });
   });
 
   it("keys edit reads by every scope and employee ID", () => {
@@ -288,7 +297,7 @@ describe("Employee Form foundation", () => {
     expect(screen.getByText(id)).toHaveAttribute("dir", "auto");
     expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
     expect(screen.getByRole("note")).toHaveTextContent(
-      "Outlet, status, account creation, and document checklist are unavailable",
+      "Employee status is server-owned",
     );
   });
 
@@ -315,6 +324,50 @@ describe("Employee Form foundation", () => {
     );
     expect(screen.getByLabelText("Legal entity")).toHaveValue(legalId);
     expect(screen.getByLabelText("Brand")).toHaveValue(brandId);
+    expect(
+      screen.getByRole("list", { name: "Employee creation steps" }),
+    ).toBeVisible();
+  });
+
+  it("adapts compensated and recoverable partial orchestration state", () => {
+    expect(
+      adaptEmployeeCreationOrchestration({
+        status: "PARTIAL",
+        employeeId: id,
+        userId: null,
+        assignmentId: null,
+        recoverable: true,
+        steps: [
+          {
+            id: "IDENTITY",
+            status: "COMPLETED",
+            resourceId: id,
+            errorCode: null,
+          },
+          {
+            id: "ACCOUNT",
+            status: "COMPENSATED",
+            resourceId: null,
+            errorCode: "integration-error",
+          },
+          {
+            id: "ROLES",
+            status: "BLOCKED",
+            resourceId: null,
+            errorCode: "account-missing",
+          },
+        ],
+      }),
+    ).toMatchObject({
+      status: "PARTIAL",
+      employeeId: id,
+      recoverable: true,
+      steps: [
+        { id: "IDENTITY", status: "COMPLETED" },
+        { id: "ACCOUNT", status: "COMPENSATED" },
+        { id: "ROLES", status: "BLOCKED" },
+      ],
+    });
   });
 
   it("renders equivalent Arabic RTL fields and actions", () => {

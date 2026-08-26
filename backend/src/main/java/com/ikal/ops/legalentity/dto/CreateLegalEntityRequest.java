@@ -22,6 +22,8 @@ public record CreateLegalEntityRequest(
         @NoControlCharacters String vatRegistrationNumber,
         @NoControlCharacters String nationalAddress,
         @NoControlCharacters String city,
+        UUID cityId,
+        UUID neighborhoodId,
         @Pattern(regexp = "^[A-Za-z]{2}$", message = "countryCode must be a 2-letter ISO code")
         @NoControlCharacters String countryCode
 ) {
@@ -36,6 +38,17 @@ public record CreateLegalEntityRequest(
                 vatRegistrationNumber,
                 nationalAddress,
                 city,
+                cityId,
+                neighborhoodId,
                 countryCode);
+    }
+
+    public CreateLegalEntityRequest(
+            UUID ikalCompanyId, UUID brandId, String legalNameEn, String legalNameAr,
+            String commercialRegistrationNumber, String vatRegistrationNumber,
+            String nationalAddress, String city, String countryCode) {
+        this(ikalCompanyId, brandId, legalNameEn, legalNameAr,
+                commercialRegistrationNumber, vatRegistrationNumber, nationalAddress,
+                city, null, null, countryCode);
     }
 }

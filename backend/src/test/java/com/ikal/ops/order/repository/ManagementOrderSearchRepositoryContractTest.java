@@ -30,13 +30,15 @@ class ManagementOrderSearchRepositoryContractTest {
         assertThat(query).contains(":customerId is null");
         assertThat(query).contains(":salesChannelId is null");
         assertThat(query).contains("coalesce(:status, o.status)");
+        assertThat(query).contains(":operationalOnly = false");
+        assertThat(query).contains("OrderStatus.PLACED", "OrderStatus.OUT_FOR_DELIVERY");
         assertThat(query).contains("coalesce(:orderType, o.orderType)");
         assertThat(query).contains("coalesce(:placedFrom, o.placedAt)", "coalesce(:placedTo, o.placedAt)");
         assertThat(query).contains(":broadAccess = true");
         assertThat(query).contains("o.legalEntityId in :allowedLegalEntityIds");
         assertThat(query).contains("o.brandId in :allowedBrandIds");
         assertThat(query).contains("o.outletId in :allowedOutletIds");
-        assertThat(query).contains("o.kitchenId in :allowedKitchenIds");
+        assertThat(query).contains("scopedItem.kitchenId in :allowedKitchenIds");
         assertThat(query).contains("order by o.createdAt desc, o.id desc");
     }
 
@@ -55,7 +57,7 @@ class ManagementOrderSearchRepositoryContractTest {
         assertThat(method.getReturnType()).isEqualTo(Page.class);
         assertThat(parameterNames).containsExactlyInAnyOrder(
                 "companyId", "legalEntityId", "brandId", "outletId", "kitchenId",
-                "customerId", "salesChannelId", "status", "orderType", "placedFrom",
+                "customerId", "salesChannelId", "status", "operationalOnly", "orderType", "placedFrom",
                 "placedTo", "broadAccess", "allowedLegalEntityIds", "allowedBrandIds",
                 "allowedOutletIds", "allowedKitchenIds");
         assertThat(method.getParameterCount()).isEqualTo(parameterNames.size() + 1);

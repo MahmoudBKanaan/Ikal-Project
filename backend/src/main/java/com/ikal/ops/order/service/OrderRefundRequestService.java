@@ -6,4 +6,6 @@ import java.util.UUID;
 
 public interface OrderRefundRequestService {
     OrderTransitionResult requestRefund(UUID orderId, CurrentUser user);
+
+    OrderTransitionResult rejectRefund(UUID orderId, String reason, CurrentUser user);
 }

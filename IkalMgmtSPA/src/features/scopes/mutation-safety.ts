@@ -1,3 +1,5 @@
+import { Scope } from "@shared/scope/scope-catalogue";
+
 import type { AccessScopeListItem } from "./model";
 
 export interface ScopeAssignmentResult {
@@ -38,7 +40,7 @@ export function requireScopeAssignmentConfirmation(
   )
     return false;
   if (
-    value.accessScope.scopeType === "IKAL_COMPANY" &&
+    value.accessScope.scopeType === Scope.IkalCompany &&
     !value.companyWideBroadeningAcknowledged
   )
     return false;
@@ -48,7 +50,7 @@ export function requireScopeAssignmentConfirmation(
 export const scopeAssignmentPolicy = Object.freeze({
   authorization: "backend-final-never-selected-ui-scope",
   actorScope: "backend-company-scope-final",
-  hierarchy: "unsupported-no-relationship-projection",
+  hierarchy: "exact-scope-only-no-implicit-parent-inheritance",
   inheritedAccess: "implemented-effective-access-projection",
   conflicts: "unsupported-no-conflict-projection",
   roleAssignment: "unsupported-no-contract",

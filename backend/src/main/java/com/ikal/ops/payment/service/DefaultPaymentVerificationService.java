@@ -5,6 +5,7 @@ import com.ikal.ops.common.exception.NotFoundOrAccessDeniedException;
 import com.ikal.ops.customer.domain.Customer;
 import com.ikal.ops.customer.domain.CustomerStatus;
 import com.ikal.ops.customer.repository.CustomerRepository;
+import com.ikal.ops.customer.service.CustomerPaymentMethodRegistrar;
 import com.ikal.ops.order.domain.Order;
 import com.ikal.ops.order.repository.OrderRepository;
 import com.ikal.ops.payment.domain.Payment;
@@ -28,15 +29,26 @@ public class DefaultPaymentVerificationService implements PaymentVerificationSer
     private final PaymentRepository paymentRepository;
     private final PaymentProviderRegistry providerRegistry;
     private final AuditService auditService;
+    private final CustomerPaymentMethodRegistrar paymentMethodRegistrar;
 
+    @org.springframework.beans.factory.annotation.Autowired
     public DefaultPaymentVerificationService(CustomerRepository customerRepository,
             OrderRepository orderRepository, PaymentRepository paymentRepository,
-            PaymentProviderRegistry providerRegistry, AuditService auditService) {
+            PaymentProviderRegistry providerRegistry, AuditService auditService,
+            CustomerPaymentMethodRegistrar paymentMethodRegistrar) {
         this.customerRepository = Objects.requireNonNull(customerRepository);
         this.orderRepository = Objects.requireNonNull(orderRepository);
         this.paymentRepository = Objects.requireNonNull(paymentRepository);
         this.providerRegistry = Objects.requireNonNull(providerRegistry);
         this.auditService = Objects.requireNonNull(auditService);
+        this.paymentMethodRegistrar = Objects.requireNonNull(paymentMethodRegistrar);
+    }
+
+    public DefaultPaymentVerificationService(CustomerRepository customerRepository,
+            OrderRepository orderRepository, PaymentRepository paymentRepository,
+            PaymentProviderRegistry providerRegistry, AuditService auditService) {
+        this(customerRepository, orderRepository, paymentRepository, providerRegistry,
+                auditService, CustomerPaymentMethodRegistrar.NONE);
     }
 
     @Override
@@ -64,6 +76,7 @@ public class DefaultPaymentVerificationService implements PaymentVerificationSer
                 provider.verifyPayment(payment.getProviderPaymentId()),
                 "provider payment verification is required");
         AuthoritativePaymentStatusVerifier.fromProviderApi(payment, verification);
+        paymentMethodRegistrar.registerVerified(payment, order, verification, user.userId());
         PaymentStatus previous = payment.getStatus();
         if (previous == verification.status()) {
             return new PaymentVerificationResult(paymentId, previous);

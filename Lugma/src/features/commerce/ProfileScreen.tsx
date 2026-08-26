@@ -1,36 +1,70 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as ImagePicker from 'expo-image-picker';
+import * as Location from 'expo-location';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
+  Animated,
+  Easing,
   Image,
+  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
-  TextInput,
   View,
 } from 'react-native';
 import { catalogAssets } from '@/features/catalog/assets';
+import { useSupportComplaint } from './use-support-complaint';
 import { CommerceBottomNav } from '@/features/catalog/CommerceChrome';
 import { ScreenBackground } from '@/features/entry/ScreenBackground';
 import { loadSession } from '@/shared/auth/session-store';
+import { useConnectivity } from '@/shared/connectivity/ConnectivityProvider';
 import { getLocale } from '@/shared/i18n';
 import { AppText as Text } from '@/shared/ui/AppText';
+import { AppTextInput as TextInput } from '@/shared/ui/AppTextInput';
 import {
   createAddress,
+  deleteAddress,
   loadAddresses,
   loadOrders,
   loadProfile,
+  makeDefaultAddress,
+  resolveProfileImageContentType,
+  updateAddress,
   uploadProfileImage,
   type CreateAddressInput,
+  type CustomerAddress,
+  type LocationRecord,
 } from './commerce-api';
+import { GuestSignInCard } from './GuestSignInCard';
+import { LocationSearchField } from './LocationSearchField';
+import {
+  cityRecordFromAddress,
+  localizedLocationName,
+  neighborhoodBelongsToCity,
+  neighborhoodRecordFromAddress,
+} from './location-display';
+import { useLocationSearch } from './use-location-search';
+import { customerOrderNumber } from './order-number';
+import { allocateProfileImageFilename } from './profile-image-filename';
+import {
+  mapProfileImageFailure,
+  profileImageErrorMessage,
+} from './profile-image-errors';
 
-const emptyAddress: CreateAddressInput = {
+const PROFILE_NAME_LOOP_GAP = 34;
+const PROFILE_NAME_SCROLL_SPEED = 36;
+const ADDRESS_TITLE_LOOP_GAP = 24;
+const ADDRESS_TITLE_SCROLL_SPEED = 32;
+
+type AddressDraft = Omit<CreateAddressInput, 'latitude' | 'longitude'> &
+  Partial<Pick<CreateAddressInput, 'latitude' | 'longitude'>>;
+
+const emptyAddress: AddressDraft = {
   label: '',
-  city: '',
-  district: '',
+  cityId: '',
+  neighborhoodId: '',
   addressLine: '',
 };
 const emptyOrders = {
@@ -59,15 +93,62 @@ async function loadProfilePageData() {
 }
 
 export function ProfileScreen() {
+  const { isOnline } = useConnectivity();
   const locale = getLocale();
   const rtl = locale === 'ar';
+  const { openSupport, supportHost } = useSupportComplaint();
   const queryClient = useQueryClient();
   const [showAddressForm, setShowAddressForm] = useState(false);
-  const [addressDraft, setAddressDraft] =
-    useState<CreateAddressInput>(emptyAddress);
+  const [addressDraft, setAddressDraft] = useState<AddressDraft>(emptyAddress);
+  const [selectedCity, setSelectedCity] = useState<LocationRecord | null>(null);
+  const [selectedNeighborhood, setSelectedNeighborhood] =
+    useState<LocationRecord | null>(null);
+  const [editingAddressId, setEditingAddressId] = useState<string | null>(null);
+  const [gpsCaptured, setGpsCaptured] = useState(false);
+  const [gpsLocating, setGpsLocating] = useState(false);
+  const [gpsError, setGpsError] = useState<string>();
+  const gpsRequestId = useRef(0);
+  const locationSearch = useLocationSearch(selectedCity?.id);
   const [imagePickerError, setImagePickerError] = useState<string | null>(null);
+  const [imageSourceOpen, setImageSourceOpen] = useState(false);
+  const [localPreviewUri, setLocalPreviewUri] = useState<string | null>(null);
+  const [addressPendingDelete, setAddressPendingDelete] = useState<{
+    id: string;
+    label: string;
+  } | null>(null);
+  const resetAddressForm = () => {
+    gpsRequestId.current += 1;
+    setAddressDraft(emptyAddress);
+    setSelectedCity(null);
+    setSelectedNeighborhood(null);
+    setEditingAddressId(null);
+    setGpsCaptured(false);
+    setGpsLocating(false);
+    setGpsError(undefined);
+    locationSearch.setCityQuery('');
+    locationSearch.setNeighborhoodQuery('');
+    setShowAddressForm(false);
+  };
+  const startEditAddress = (address: CustomerAddress) => {
+    gpsRequestId.current += 1;
+    setEditingAddressId(address.id);
+    setAddressDraft({
+      label: address.label,
+      cityId: address.cityId ?? '',
+      neighborhoodId: address.neighborhoodId ?? '',
+      addressLine: address.addressLine,
+    });
+    setSelectedCity(cityRecordFromAddress(address, locale));
+    setSelectedNeighborhood(neighborhoodRecordFromAddress(address, locale));
+    setGpsCaptured(false);
+    setGpsLocating(false);
+    setGpsError(undefined);
+    locationSearch.setCityQuery('');
+    locationSearch.setNeighborhoodQuery('');
+    setShowAddressForm(true);
+  };
   const account = useQuery({
-    queryKey: ['mobile', 'customer', 'profile-screen'],
+    queryKey: ['mobile', 'customer', 'profile-screen', locale],
     queryFn: async () => {
       if (!(await loadSession())) return null;
       return loadProfilePageData();
@@ -75,10 +156,9 @@ export function ProfileScreen() {
     retry: false,
   });
   const addAddress = useMutation({
-    mutationFn: () => createAddress(addressDraft),
+    mutationFn: () => createAddress(requireCompleteAddress(addressDraft)),
     onSuccess: async () => {
-      setAddressDraft(emptyAddress);
-      setShowAddressForm(false);
+      resetAddressForm();
       await queryClient.invalidateQueries({
         queryKey: ['mobile', 'customer', 'profile-screen'],
       });
@@ -86,8 +166,43 @@ export function ProfileScreen() {
   });
   const avatarUpload = useMutation({
     mutationFn: uploadProfileImage,
-    onSuccess: async () => {
+    onSuccess: async (uploaded) => {
       setImagePickerError(null);
+      await queryClient.invalidateQueries({
+        queryKey: ['mobile', 'customer', 'profile-screen'],
+      });
+      if (uploaded.profileImageUrl) {
+        setLocalPreviewUri(null);
+      }
+    },
+    onError: (error) => {
+      setLocalPreviewUri(null);
+      setImagePickerError(mapProfileImageFailure(error, locale));
+    },
+  });
+  const updateDraftAddress = useMutation({
+    mutationFn: function updateDraftAddress(addressId: string) {
+      return updateAddress(addressId, requireCompleteAddress(addressDraft));
+    },
+    onSuccess: async () => {
+      resetAddressForm();
+      await queryClient.invalidateQueries({
+        queryKey: ['mobile', 'customer', 'profile-screen'],
+      });
+    },
+  });
+  const setDefaultAddress = useMutation({
+    mutationFn: makeDefaultAddress,
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({
+        queryKey: ['mobile', 'customer', 'profile-screen'],
+      });
+    },
+  });
+  const removeAddress = useMutation({
+    mutationFn: deleteAddress,
+    onSuccess: async () => {
+      setAddressPendingDelete(null);
       await queryClient.invalidateQueries({
         queryKey: ['mobile', 'customer', 'profile-screen'],
       });
@@ -95,6 +210,7 @@ export function ProfileScreen() {
   });
 
   const chooseProfileImage = (source: 'camera' | 'gallery') => {
+    setImageSourceOpen(false);
     void (async () => {
       setImagePickerError(null);
       const permission =
@@ -103,9 +219,7 @@ export function ProfileScreen() {
           : await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!permission.granted) {
         setImagePickerError(
-          rtl
-            ? 'يلزم السماح بالوصول لاختيار صورة الحساب.'
-            : 'Permission is required to choose a profile photo.',
+          profileImageErrorMessage('PERMISSION_DENIED', locale),
         );
         return;
       }
@@ -120,7 +234,30 @@ export function ProfileScreen() {
           ? await ImagePicker.launchCameraAsync(options)
           : await ImagePicker.launchImageLibraryAsync(options);
       if (!result.canceled && result.assets[0]) {
-        avatarUpload.mutate(result.assets[0]);
+        const asset = result.assets[0];
+        const contentType = resolveProfileImageContentType(asset);
+        if (!contentType) {
+          setImagePickerError(
+            profileImageErrorMessage('UNSUPPORTED_FORMAT', locale),
+          );
+          setLocalPreviewUri(null);
+          return;
+        }
+        if (!data?.profile.id) {
+          setImagePickerError(
+            rtl
+              ? 'تعذر تحديد حساب العميل لرفع الصورة.'
+              : 'The customer account could not be identified for this upload.',
+          );
+          return;
+        }
+        const uploadFilename = await allocateProfileImageFilename(
+          data.profile.id,
+          data.profile.fullName,
+          contentType,
+        );
+        setLocalPreviewUri(asset.uri);
+        avatarUpload.mutate({ ...asset, uploadFilename });
       }
     })().catch(() => {
       setImagePickerError(
@@ -129,39 +266,115 @@ export function ProfileScreen() {
     });
   };
 
-  const showImageSourcePicker = () => {
-    Alert.alert(
-      rtl ? 'تغيير صورة الحساب' : 'Change profile photo',
-      rtl ? 'اختر مصدر الصورة' : 'Choose a photo source',
-      [
-        {
-          text: rtl ? 'الكاميرا' : 'Camera',
-          onPress: () => chooseProfileImage('camera'),
-        },
-        {
-          text: rtl ? 'معرض الصور' : 'Photo gallery',
-          onPress: () => chooseProfileImage('gallery'),
-        },
-        { text: rtl ? 'إلغاء' : 'Cancel', style: 'cancel' },
-      ],
-    );
+  const showImageSourcePicker = () => setImageSourceOpen(true);
+  const invalidateGpsCapture = () => {
+    gpsRequestId.current += 1;
+    setGpsCaptured(false);
+    setGpsLocating(false);
+    setGpsError(undefined);
+    setAddressDraft((current) => ({
+      ...current,
+      latitude: undefined,
+      longitude: undefined,
+    }));
   };
-  const validAddress = Object.values(addressDraft)
-    .slice(0, 4)
-    .every((value) => typeof value === 'string' && value.trim().length > 0);
+  const captureAutomaticLocation = async () => {
+    if (!selectedCity || !selectedNeighborhood || gpsLocating) return;
+    const requestId = ++gpsRequestId.current;
+    setGpsLocating(true);
+    setGpsCaptured(false);
+    setGpsError(undefined);
+    setAddressDraft((current) => ({
+      ...current,
+      latitude: undefined,
+      longitude: undefined,
+    }));
+    try {
+      const permission = await Location.requestForegroundPermissionsAsync();
+      if (requestId !== gpsRequestId.current) return;
+      if (!permission.granted) {
+        setGpsError(
+          rtl
+            ? 'يجب السماح بالوصول إلى الموقع لحفظ العنوان.'
+            : 'Location permission is required to save the address.',
+        );
+        return;
+      }
+      if (!(await Location.hasServicesEnabledAsync())) {
+        if (requestId !== gpsRequestId.current) return;
+        setGpsError(
+          rtl
+            ? 'فعّل خدمات الموقع في الجهاز ثم حاول مرة أخرى.'
+            : 'Enable device location services and try again.',
+        );
+        return;
+      }
+      const position = await Location.getCurrentPositionAsync({
+        accuracy: Location.Accuracy.High,
+      });
+      if (requestId !== gpsRequestId.current) return;
+      const latitude = Number(position.coords.latitude.toFixed(6));
+      const longitude = Number(position.coords.longitude.toFixed(6));
+      if (!validCoordinates(latitude, longitude)) {
+        throw new Error('Invalid GPS coordinates');
+      }
+      setAddressDraft((current) => ({ ...current, latitude, longitude }));
+      setGpsCaptured(true);
+    } catch {
+      if (requestId !== gpsRequestId.current) return;
+      setGpsError(
+        rtl
+          ? 'تعذر تحديد موقعك تلقائياً. حاول مرة أخرى.'
+          : 'Your location could not be determined automatically. Try again.',
+      );
+    } finally {
+      if (requestId === gpsRequestId.current) setGpsLocating(false);
+    }
+  };
+  const validAddress =
+    addressDraft.label.trim().length > 0 &&
+    addressDraft.addressLine.trim().length > 0 &&
+    selectedCity?.id === addressDraft.cityId &&
+    selectedNeighborhood?.id === addressDraft.neighborhoodId &&
+    neighborhoodBelongsToCity(selectedNeighborhood, selectedCity?.id) &&
+    gpsCaptured &&
+    validCoordinates(addressDraft.latitude, addressDraft.longitude);
   const data = account.data;
 
   return (
     <ScreenBackground source={catalogAssets.profileBackground}>
       <View style={styles.root}>
         <ScrollView bounces={false} contentContainerStyle={styles.page}>
-          <View style={styles.header}>
-            <Image source={catalogAssets.cart} style={styles.cart} />
+          <View
+            testID="profile-header"
+            style={[styles.header, !rtl && styles.englishPhysicalReverse]}
+          >
+            <Pressable
+              accessibilityLabel={rtl ? 'فتح السلة' : 'Open cart'}
+              accessibilityRole="button"
+              onPress={() => router.push('/cart')}
+              testID="profile-cart-button"
+            >
+              <Image
+                source={catalogAssets.cart}
+                style={[styles.cart, !rtl && styles.cartEnglish]}
+                testID="profile-cart-icon"
+              />
+            </Pressable>
             <Text style={styles.title}>
               {rtl ? 'بيانات حسابك' : 'Your account'}
             </Text>
-            <Pressable onPress={() => router.back()}>
-              <Image source={catalogAssets.back} style={styles.back} />
+            <Pressable
+              accessibilityLabel={rtl ? 'رجوع' : 'Back'}
+              accessibilityRole="button"
+              onPress={() => router.replace('/menu')}
+              testID="profile-return"
+            >
+              <Image
+                source={catalogAssets.back}
+                style={[styles.back, !rtl && styles.backEnglish]}
+                testID="profile-return-icon"
+              />
             </Pressable>
           </View>
           {account.isLoading ? (
@@ -169,23 +382,7 @@ export function ProfileScreen() {
               text={rtl ? 'جارٍ تحميل حسابك…' : 'Loading your account…'}
             />
           ) : null}
-          {data === null ? (
-            <View style={styles.signIn}>
-              <Text style={styles.integration}>
-                {rtl
-                  ? 'سجل الدخول لعرض بياناتك وعناوينك وطلباتك.'
-                  : 'Sign in to view your profile, addresses, and orders.'}
-              </Text>
-              <Pressable
-                onPress={() => router.replace('/auth')}
-                style={styles.primary}
-              >
-                <Text style={styles.primaryText}>
-                  {rtl ? 'تسجيل الدخول' : 'Sign in'}
-                </Text>
-              </Pressable>
-            </View>
-          ) : null}
+          {data === null ? <GuestSignInCard rtl={rtl} /> : null}
           {account.isError ? (
             <StateCard
               error
@@ -199,13 +396,68 @@ export function ProfileScreen() {
           ) : null}
           {data ? (
             <>
-              <View style={styles.identity}>
-                <View style={styles.identityCopy}>
-                  <Text numberOfLines={2} style={styles.name}>
-                    {data.profile.fullName || '—'}
-                  </Text>
-                  <View style={styles.contact}>
-                    <Text numberOfLines={1} style={styles.email}>
+              <View
+                testID="profile-identity-card"
+                style={[
+                  styles.identity,
+                  !rtl && styles.englishPhysicalReverse,
+                  rtl && styles.identityRtl,
+                ]}
+              >
+                <View
+                  testID="profile-identity-actions"
+                  style={[
+                    styles.identityActions,
+                    !rtl && styles.englishPhysicalReverse,
+                    !rtl && styles.identityActionsEnglish,
+                    rtl && styles.identityActionsRtl,
+                  ]}
+                >
+                  <Pressable
+                    accessibilityLabel={rtl ? 'الإعدادات' : 'Settings'}
+                    accessibilityRole="button"
+                    onPress={() => router.push('/settings')}
+                    style={styles.iconButton}
+                    testID="profile-settings-button"
+                  >
+                    <Image
+                      source={catalogAssets.profile.settings}
+                      style={styles.settingsIcon}
+                    />
+                  </Pressable>
+                  <Pressable
+                    accessibilityLabel={rtl ? 'الدعم' : 'Contact us'}
+                    accessibilityRole="button"
+                    onPress={() => openSupport()}
+                    style={styles.iconButton}
+                    testID="profile-contact-button"
+                  >
+                    <Image
+                      source={catalogAssets.support}
+                      style={styles.supportIcon}
+                    />
+                  </Pressable>
+                </View>
+                <View
+                  testID="profile-identity-copy"
+                  style={styles.identityCopy}
+                >
+                  <LoopingProfileName
+                    name={data.profile.fullName || '—'}
+                    rtl={rtl}
+                  />
+                  <View
+                    testID="profile-email-row"
+                    style={[
+                      styles.contact,
+                      !rtl && styles.englishPhysicalReverse,
+                    ]}
+                  >
+                    <Text
+                      numberOfLines={1}
+                      style={[styles.email, rtl && styles.contactTextRtl]}
+                      testID="profile-email-text"
+                    >
                       {data.profile.email || '—'}
                     </Text>
                     <Image
@@ -213,8 +465,25 @@ export function ProfileScreen() {
                       style={styles.contactIcon}
                     />
                   </View>
-                  <View style={styles.contact}>
-                    <Text style={styles.phone}>
+                  <View
+                    testID="profile-phone-row"
+                    style={[
+                      styles.contact,
+                      !rtl && styles.englishPhysicalReverse,
+                      !rtl && styles.phoneRowEnglish,
+                      rtl && styles.phoneRowRtl,
+                    ]}
+                  >
+                    <Text
+                      numberOfLines={1}
+                      style={[
+                        styles.phone,
+                        !rtl && styles.phoneEnglish,
+                        rtl && styles.contactTextRtl,
+                        rtl && styles.phoneTextRtl,
+                      ]}
+                      testID="profile-phone-text"
+                    >
                       {formatPhone(data.profile.phone)}
                     </Text>
                     <Image
@@ -222,40 +491,28 @@ export function ProfileScreen() {
                       style={styles.contactIcon}
                     />
                   </View>
-                  <View style={styles.identityActions}>
-                    <Pressable
-                      accessibilityLabel={rtl ? 'الإعدادات' : 'Settings'}
-                      accessibilityRole="button"
-                      onPress={() => router.push('/settings')}
-                      style={styles.iconButton}
-                    >
-                      <Image
-                        source={catalogAssets.profile.settings}
-                        style={styles.settingsIcon}
-                      />
-                    </Pressable>
-                    <Pressable
-                      accessibilityLabel={rtl ? 'الدعم' : 'Support'}
-                      accessibilityRole="button"
-                      onPress={() => router.push('/support')}
-                      style={styles.iconButton}
-                    >
-                      <Image
-                        source={catalogAssets.support}
-                        style={styles.supportIcon}
-                      />
-                    </Pressable>
-                  </View>
                 </View>
-                <View style={styles.avatarWrap}>
+                <View testID="profile-avatar-wrap" style={styles.avatarWrap}>
                   <Image
+                    testID="profile-avatar-image"
                     source={
+                      localPreviewUri ||
+                      avatarUpload.data?.profileImageUrl ||
                       data.profile.profileImageUrl
-                        ? { uri: data.profile.profileImageUrl }
+                        ? {
+                            uri:
+                              localPreviewUri ??
+                              avatarUpload.data?.profileImageUrl ??
+                              data.profile.profileImageUrl,
+                          }
                         : catalogAssets.profileAvatar
                     }
                     resizeMode={
-                      data.profile.profileImageUrl ? 'cover' : 'contain'
+                      localPreviewUri ||
+                      avatarUpload.data?.profileImageUrl ||
+                      data.profile.profileImageUrl
+                        ? 'cover'
+                        : 'contain'
                     }
                     style={styles.avatar}
                   />
@@ -264,9 +521,9 @@ export function ProfileScreen() {
                       rtl ? 'تغيير صورة الحساب' : 'Change profile photo'
                     }
                     accessibilityRole="button"
-                    disabled={avatarUpload.isPending}
+                    disabled={!isOnline || avatarUpload.isPending}
                     onPress={showImageSourcePicker}
-                    style={styles.camera}
+                    style={[styles.camera, !rtl && styles.cameraEnglish]}
                   >
                     {avatarUpload.isPending ? (
                       <ActivityIndicator color="#08764F" size="small" />
@@ -274,93 +531,280 @@ export function ProfileScreen() {
                       <Image
                         source={catalogAssets.profile.camera}
                         style={styles.cameraIcon}
+                        testID="profile-camera-icon"
                       />
                     )}
                   </Pressable>
                 </View>
               </View>
               {imagePickerError || avatarUpload.isError ? (
-                <Text accessibilityRole="alert" style={styles.imageError}>
-                  {imagePickerError ||
-                    (rtl
-                      ? 'تعذر تحديث صورة الحساب. حاول مرة أخرى.'
-                      : 'The profile photo could not be updated. Try again.')}
-                </Text>
+                <View
+                  accessibilityRole="alert"
+                  style={[
+                    styles.imageMessageCard,
+                    !rtl && styles.englishPhysicalReverse,
+                    rtl && styles.imageMessageCardRtl,
+                  ]}
+                  testID="profile-image-message-card"
+                >
+                  <View style={styles.imageMessageAccent} />
+                  <Text style={styles.imageError}>
+                    {imagePickerError ||
+                      (avatarUpload.error
+                        ? mapProfileImageFailure(avatarUpload.error, locale)
+                        : profileImageErrorMessage(
+                            'COMPLETION_FAILED',
+                            locale,
+                          ))}
+                  </Text>
+                </View>
               ) : null}
               <View style={styles.addresses}>
-                <View style={styles.sectionHeader}>
+                <View
+                  testID="profile-addresses-header"
+                  style={[
+                    styles.sectionHeader,
+                    !rtl && styles.englishPhysicalReverse,
+                  ]}
+                >
                   <Pressable
                     testID="add-address-toggle"
-                    onPress={() => setShowAddressForm((value) => !value)}
+                    onPress={() => {
+                      if (showAddressForm) {
+                        resetAddressForm();
+                        return;
+                      }
+                      setEditingAddressId(null);
+                      setAddressDraft(emptyAddress);
+                      setSelectedCity(null);
+                      setSelectedNeighborhood(null);
+                      gpsRequestId.current += 1;
+                      setGpsCaptured(false);
+                      setGpsLocating(false);
+                      setGpsError(undefined);
+                      locationSearch.setCityQuery('');
+                      locationSearch.setNeighborhoodQuery('');
+                      setShowAddressForm(true);
+                    }}
                   >
                     <Image
                       source={catalogAssets.profile.add}
                       style={styles.add}
                     />
                   </Pressable>
-                  <Text style={styles.sectionTitle}>
+                  <Text
+                    style={[
+                      styles.sectionTitle,
+                      !rtl && styles.englishSectionTitle,
+                    ]}
+                  >
                     {rtl ? 'العناوين المحفوظة:' : 'Saved addresses'}
                   </Text>
                 </View>
                 {showAddressForm ? (
                   <View style={styles.addressForm}>
-                    {(
-                      ['label', 'city', 'district', 'addressLine'] as const
-                    ).map((key) => (
-                      <TextInput
-                        key={key}
-                        testID={`address-${key}`}
-                        value={addressDraft[key]}
-                        onChangeText={(value) =>
-                          setAddressDraft((current) => ({
-                            ...current,
-                            [key]: value,
-                          }))
-                        }
-                        placeholder={
-                          rtl
-                            ? (
-                                {
-                                  label: 'اسم العنوان',
-                                  city: 'المدينة',
-                                  district: 'الحي',
-                                  addressLine: 'تفاصيل العنوان',
-                                } as const
-                              )[key]
-                            : (
-                                {
-                                  label: 'Address label',
-                                  city: 'City',
-                                  district: 'District',
-                                  addressLine: 'Address details',
-                                } as const
-                              )[key]
-                        }
-                        placeholderTextColor="#08764F"
-                        style={[
-                          styles.input,
-                          {
-                            fontFamily: rtl ? 'SadaRegular' : 'GirlsMarks',
-                            textAlign: rtl ? 'right' : 'left',
-                          },
-                        ]}
-                      />
-                    ))}
+                    <TextInput
+                      testID="address-label"
+                      value={addressDraft.label}
+                      onChangeText={(value) =>
+                        setAddressDraft((current) => ({
+                          ...current,
+                          label: value,
+                        }))
+                      }
+                      placeholder={rtl ? 'اسم العنوان' : 'Address label'}
+                      placeholderTextColor="#08764F"
+                      style={[
+                        styles.input,
+                        {
+                          fontFamily: rtl ? 'SadaRegular' : 'GirlsMarks',
+                          textAlign: rtl ? 'right' : 'left',
+                        },
+                      ]}
+                    />
+                    <LocationSearchField
+                      testID="address-city"
+                      label={rtl ? 'المدينة' : 'City'}
+                      query={locationSearch.cityQuery}
+                      selected={selectedCity}
+                      results={locationSearch.cities}
+                      loading={locationSearch.cityLoading}
+                      error={locationSearch.cityError}
+                      emptyLabel={
+                        rtl ? 'لا توجد مدن مطابقة' : 'No matching cities'
+                      }
+                      locale={locale}
+                      rtl={rtl}
+                      onQueryChange={(value) => {
+                        invalidateGpsCapture();
+                        setSelectedCity(null);
+                        setSelectedNeighborhood(null);
+                        locationSearch.setNeighborhoodQuery('');
+                        setAddressDraft((current) => ({
+                          ...current,
+                          cityId: '',
+                          neighborhoodId: '',
+                        }));
+                        locationSearch.setCityQuery(value);
+                      }}
+                      onSelect={(city) => {
+                        invalidateGpsCapture();
+                        const keepNeighborhood = neighborhoodBelongsToCity(
+                          selectedNeighborhood,
+                          city.id,
+                        );
+                        setSelectedCity(city);
+                        setSelectedNeighborhood(
+                          keepNeighborhood ? selectedNeighborhood : null,
+                        );
+                        locationSearch.setCityQuery('');
+                        locationSearch.setNeighborhoodQuery('');
+                        setAddressDraft((current) => ({
+                          ...current,
+                          cityId: city.id,
+                          neighborhoodId: keepNeighborhood
+                            ? current.neighborhoodId
+                            : '',
+                        }));
+                      }}
+                      onRetry={locationSearch.retryCities}
+                    />
+                    <LocationSearchField
+                      testID="address-district"
+                      label={rtl ? 'الحي' : 'Neighborhood'}
+                      query={locationSearch.neighborhoodQuery}
+                      selected={selectedNeighborhood}
+                      results={locationSearch.neighborhoods}
+                      loading={locationSearch.neighborhoodLoading}
+                      error={locationSearch.neighborhoodError}
+                      emptyLabel={
+                        rtl
+                          ? 'لا توجد أحياء مطابقة'
+                          : 'No matching neighborhoods'
+                      }
+                      disabled={!selectedCity}
+                      locale={locale}
+                      rtl={rtl}
+                      onQueryChange={(value) => {
+                        invalidateGpsCapture();
+                        setSelectedNeighborhood(null);
+                        setAddressDraft((current) => ({
+                          ...current,
+                          neighborhoodId: '',
+                        }));
+                        locationSearch.setNeighborhoodQuery(value);
+                      }}
+                      onSelect={(neighborhood) => {
+                        invalidateGpsCapture();
+                        setSelectedNeighborhood(neighborhood);
+                        locationSearch.setNeighborhoodQuery('');
+                        setAddressDraft((current) => ({
+                          ...current,
+                          neighborhoodId: neighborhood.id,
+                        }));
+                      }}
+                      onRetry={locationSearch.retryNeighborhoods}
+                    />
+                    <Pressable
+                      accessibilityRole="button"
+                      disabled={
+                        !selectedCity || !selectedNeighborhood || gpsLocating
+                      }
+                      onPress={() => void captureAutomaticLocation()}
+                      style={[
+                        styles.gpsButton,
+                        !rtl && styles.englishPhysicalReverse,
+                        gpsCaptured && styles.gpsButtonCaptured,
+                        (!selectedCity ||
+                          !selectedNeighborhood ||
+                          gpsLocating) &&
+                          styles.disabled,
+                      ]}
+                      testID="address-gps-locator"
+                    >
+                      {gpsLocating ? (
+                        <ActivityIndicator color="#FFFFFF" size="small" />
+                      ) : (
+                        <Image
+                          source={catalogAssets.locationAutomatic}
+                          style={styles.gpsIcon}
+                        />
+                      )}
+                      <Text style={styles.gpsButtonText}>
+                        {gpsLocating
+                          ? rtl
+                            ? 'جارٍ تحديد الموقع…'
+                            : 'Locating…'
+                          : gpsCaptured
+                            ? rtl
+                              ? 'تم تحديد الموقع تلقائياً'
+                              : 'Automatic location captured'
+                            : rtl
+                              ? 'تحديد الموقع تلقائياً (مطلوب)'
+                              : 'Use automatic GPS location (required)'}
+                      </Text>
+                    </Pressable>
+                    {gpsError ? (
+                      <Text
+                        accessibilityRole="alert"
+                        style={styles.gpsError}
+                        testID="address-gps-error"
+                      >
+                        {gpsError}
+                      </Text>
+                    ) : null}
+                    <TextInput
+                      testID="address-addressLine"
+                      value={addressDraft.addressLine}
+                      onChangeText={(value) =>
+                        setAddressDraft((current) => ({
+                          ...current,
+                          addressLine: value,
+                        }))
+                      }
+                      placeholder={rtl ? 'تفاصيل العنوان' : 'Address details'}
+                      placeholderTextColor="#08764F"
+                      style={[
+                        styles.input,
+                        {
+                          fontFamily: rtl ? 'SadaRegular' : 'GirlsMarks',
+                          textAlign: rtl ? 'right' : 'left',
+                        },
+                      ]}
+                    />
                     <Pressable
                       testID="save-address"
-                      disabled={!validAddress || addAddress.isPending}
-                      onPress={() => addAddress.mutate()}
+                      disabled={
+                        !isOnline ||
+                        !validAddress ||
+                        addAddress.isPending ||
+                        updateDraftAddress.isPending
+                      }
+                      onPress={() =>
+                        editingAddressId
+                          ? updateDraftAddress.mutate(editingAddressId)
+                          : addAddress.mutate()
+                      }
                       style={[
                         styles.saveAddress,
-                        (!validAddress || addAddress.isPending) &&
+                        (!isOnline ||
+                          !validAddress ||
+                          addAddress.isPending ||
+                          updateDraftAddress.isPending) &&
                           styles.disabled,
                       ]}
                     >
                       <Text style={styles.saveAddressText}>
-                        {rtl ? 'حفظ العنوان' : 'Save address'}
+                        {editingAddressId
+                          ? rtl
+                            ? 'تحديث العنوان'
+                            : 'Update address'
+                          : rtl
+                            ? 'حفظ العنوان'
+                            : 'Save address'}
                       </Text>
                     </Pressable>
-                    {addAddress.isError ? (
+                    {addAddress.isError || updateDraftAddress.isError ? (
                       <Text accessibilityRole="alert" style={styles.error}>
                         {rtl
                           ? 'رفض الخادم حفظ العنوان.'
@@ -369,38 +813,176 @@ export function ProfileScreen() {
                     ) : null}
                   </View>
                 ) : null}
-                <View style={styles.addressGrid}>
+                <View
+                  testID="profile-address-grid"
+                  style={[
+                    styles.addressGrid,
+                    !rtl && styles.englishPhysicalReverse,
+                  ]}
+                >
                   {(rtl ? [...data.addresses].reverse() : data.addresses).map(
                     (address) => {
                       const isWorkAddress = /work|عمل/i.test(address.label);
 
                       return (
                         <View key={address.id} style={styles.address}>
-                          <Image
-                            source={
-                              isWorkAddress
-                                ? catalogAssets.profile.work
-                                : catalogAssets.profile.home
-                            }
-                            style={styles.addressIcon}
-                          />
-                          <Text style={styles.addressTitle}>
-                            {address.label}
-                          </Text>
+                          {rtl ? (
+                            <>
+                              <Image
+                                source={
+                                  isWorkAddress
+                                    ? catalogAssets.profile.work
+                                    : catalogAssets.profile.home
+                                }
+                                style={[
+                                  styles.addressIcon,
+                                  styles.addressIconRight,
+                                ]}
+                                testID={`address-icon-${address.id}`}
+                              />
+                              <Text style={styles.addressTitle}>
+                                {address.label}
+                              </Text>
+                            </>
+                          ) : (
+                            <View
+                              style={styles.englishAddressHeading}
+                              testID={`address-heading-${address.id}`}
+                            >
+                              <Image
+                                source={
+                                  isWorkAddress
+                                    ? catalogAssets.profile.work
+                                    : catalogAssets.profile.home
+                                }
+                                style={styles.englishAddressIcon}
+                                testID={`address-icon-${address.id}`}
+                              />
+                              <LoopingAddressTitle
+                                addressId={address.id}
+                                title={address.label}
+                              />
+                            </View>
+                          )}
                           <Text style={styles.addressText}>
-                            {address.city}، {address.district}
+                            {localizedLocationName(
+                              {
+                                name: address.city,
+                                nameAr: address.cityAr ?? undefined,
+                                nameEn: address.cityEn ?? undefined,
+                              },
+                              locale,
+                            )}
+                            ،{' '}
+                            {localizedLocationName(
+                              {
+                                name: address.district,
+                                nameAr: address.districtAr ?? undefined,
+                                nameEn: address.districtEn ?? undefined,
+                              },
+                              locale,
+                            )}
                             {`\n${address.addressLine}`}
                           </Text>
-                          {address.defaultAddress ? (
-                            <Text style={styles.defaultText}>
-                              {rtl ? 'الافتراضي' : 'Default'}
-                            </Text>
-                          ) : null}
+                          <View
+                            style={[
+                              styles.addressActions,
+                              !rtl && styles.englishPhysicalReverse,
+                            ]}
+                            testID={`address-actions-${address.id}`}
+                          >
+                            <Pressable
+                              accessibilityRole="button"
+                              accessibilityLabel={
+                                address.defaultAddress
+                                  ? rtl
+                                    ? `${address.label} هو العنوان الافتراضي`
+                                    : `${address.label} is the default address`
+                                  : rtl
+                                    ? `تعيين ${address.label} كعنوان افتراضي`
+                                    : `Set ${address.label} as default address`
+                              }
+                              disabled={
+                                !isOnline ||
+                                address.defaultAddress ||
+                                setDefaultAddress.isPending
+                              }
+                              onPress={() =>
+                                setDefaultAddress.mutate(address.id)
+                              }
+                              style={[
+                                styles.addressAction,
+                                address.defaultAddress &&
+                                  styles.addressDefaultAction,
+                              ]}
+                              testID={
+                                address.defaultAddress
+                                  ? `address-default-badge-${address.id}`
+                                  : `address-set-default-${address.id}`
+                              }
+                            >
+                              <Text
+                                style={[
+                                  styles.addressActionText,
+                                  address.defaultAddress &&
+                                    styles.addressDefaultText,
+                                ]}
+                              >
+                                {rtl ? 'افتراضي' : 'Default'}
+                              </Text>
+                            </Pressable>
+                            <Pressable
+                              accessibilityRole="button"
+                              accessibilityLabel={
+                                rtl
+                                  ? `تعديل عنوان ${address.label}`
+                                  : `Edit ${address.label} address`
+                              }
+                              onPress={() => startEditAddress(address)}
+                              style={styles.addressAction}
+                              testID={`address-edit-${address.id}`}
+                            >
+                              <Text style={styles.addressActionText}>
+                                {rtl ? 'تعديل' : 'Edit'}
+                              </Text>
+                            </Pressable>
+                            <Pressable
+                              accessibilityRole="button"
+                              accessibilityLabel={
+                                rtl
+                                  ? `حذف عنوان ${address.label}`
+                                  : `Delete ${address.label} address`
+                              }
+                              disabled={!isOnline || removeAddress.isPending}
+                              onPress={() =>
+                                setAddressPendingDelete({
+                                  id: address.id,
+                                  label: address.label,
+                                })
+                              }
+                              style={[
+                                styles.addressAction,
+                                styles.addressDeleteAction,
+                              ]}
+                              testID={`address-delete-${address.id}`}
+                            >
+                              <Text style={styles.addressDeleteText}>
+                                {rtl ? 'حذف' : 'Delete'}
+                              </Text>
+                            </Pressable>
+                          </View>
                         </View>
                       );
                     },
                   )}
                 </View>
+                {setDefaultAddress.isError || removeAddress.isError ? (
+                  <Text accessibilityRole="alert" style={styles.error}>
+                    {rtl
+                      ? 'تعذر تحديث العناوين المحفوظة.'
+                      : 'Saved addresses could not be updated.'}
+                  </Text>
+                ) : null}
                 {data.addressesUnavailable ? (
                   <InlineUnavailable
                     text={
@@ -417,8 +999,19 @@ export function ProfileScreen() {
                 ) : null}
               </View>
               <View style={styles.history}>
-                <View style={styles.historyHeader}>
-                  <Text style={styles.sectionTitle}>
+                <View
+                  testID="profile-history-header"
+                  style={[
+                    styles.historyHeader,
+                    !rtl && styles.englishHistoryHeader,
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.sectionTitle,
+                      !rtl && styles.englishSectionTitle,
+                    ]}
+                  >
                     {rtl ? 'تاريخ الطلبات:' : 'Order history'}
                   </Text>
                 </View>
@@ -427,7 +1020,11 @@ export function ProfileScreen() {
                     key={order.id}
                     accessibilityRole="button"
                     onPress={() => router.push(`/orders/${order.id}`)}
-                    style={styles.order}
+                    style={[
+                      styles.order,
+                      !rtl && styles.englishPhysicalReverse,
+                    ]}
+                    testID={`profile-order-${order.id}`}
                   >
                     <View style={styles.orderCopy}>
                       <View style={styles.datePill}>
@@ -439,7 +1036,13 @@ export function ProfileScreen() {
                       <Text style={styles.orderStatus}>
                         {statusLabel(order.status, rtl)}
                       </Text>
-                      <View style={styles.orderTotal}>
+                      <View
+                        style={[
+                          styles.orderTotal,
+                          !rtl && styles.englishPhysicalReverse,
+                        ]}
+                        testID={`profile-order-total-${order.id}`}
+                      >
                         <Image
                           source={catalogAssets.currency}
                           style={styles.currencyIcon}
@@ -448,7 +1051,7 @@ export function ProfileScreen() {
                           {order.grandTotal}
                         </Text>
                         <Text numberOfLines={1} style={styles.orderId}>
-                          {shortOrderId(order.id)}
+                          {customerOrderNumber(order)}
                         </Text>
                       </View>
                     </View>
@@ -477,9 +1080,385 @@ export function ProfileScreen() {
           ) : null}
         </ScrollView>
         <CommerceBottomNav active="profile" />
+        <Modal
+          animationType="fade"
+          hardwareAccelerated
+          navigationBarTranslucent
+          onRequestClose={() => setImageSourceOpen(false)}
+          statusBarTranslucent
+          transparent
+          visible={imageSourceOpen}
+        >
+          <View style={styles.photoModalShade}>
+            <Pressable
+              accessibilityLabel={rtl ? 'إغلاق' : 'Close'}
+              onPress={() => setImageSourceOpen(false)}
+              style={StyleSheet.absoluteFill}
+              testID="profile-photo-source-backdrop"
+            />
+            <View
+              accessibilityViewIsModal
+              style={[styles.photoSourceCard, rtl && styles.photoSourceCardRtl]}
+              testID="profile-photo-source-card"
+            >
+              <View style={styles.photoSourceAccent} />
+              <Text style={styles.photoSourceTitle}>
+                {rtl ? 'تغيير صورة الحساب' : 'Change profile photo'}
+              </Text>
+              <Text style={styles.photoSourceSubtitle}>
+                {rtl ? 'اختر مصدر الصورة' : 'Choose a photo source'}
+              </Text>
+              <View
+                testID="profile-photo-source-options"
+                style={[
+                  styles.photoSourceOptions,
+                  !rtl && styles.englishPhysicalReverse,
+                  rtl && styles.rowRtl,
+                ]}
+              >
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => chooseProfileImage('camera')}
+                  style={styles.photoSourceOption}
+                  testID="profile-photo-camera-option"
+                >
+                  <View style={styles.photoSourceIconBubble}>
+                    <Image
+                      source={catalogAssets.profile.camera}
+                      style={styles.photoSourceIcon}
+                    />
+                  </View>
+                  <Text style={styles.photoSourceOptionText}>
+                    {rtl ? 'الكاميرا' : 'Camera'}
+                  </Text>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => chooseProfileImage('gallery')}
+                  style={styles.photoSourceOption}
+                  testID="profile-photo-gallery-option"
+                >
+                  <View style={styles.photoSourceIconBubble}>
+                    <Image
+                      source={catalogAssets.settings.upload}
+                      style={styles.photoSourceIcon}
+                    />
+                  </View>
+                  <Text style={styles.photoSourceOptionText}>
+                    {rtl ? 'معرض الصور' : 'Photo gallery'}
+                  </Text>
+                </Pressable>
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setImageSourceOpen(false)}
+                style={styles.photoSourceCancel}
+                testID="profile-photo-source-cancel"
+              >
+                <Text style={styles.photoSourceCancelText}>
+                  {rtl ? 'إلغاء' : 'Cancel'}
+                </Text>
+              </Pressable>
+            </View>
+          </View>
+        </Modal>
+        <Modal
+          animationType="fade"
+          hardwareAccelerated
+          onRequestClose={() => setAddressPendingDelete(null)}
+          transparent
+          visible={addressPendingDelete !== null}
+        >
+          <View style={styles.photoModalShade}>
+            <Pressable
+              accessibilityLabel={rtl ? 'إغلاق' : 'Close'}
+              onPress={() => setAddressPendingDelete(null)}
+              style={StyleSheet.absoluteFill}
+              testID="address-delete-backdrop"
+            />
+            <View
+              accessibilityViewIsModal
+              style={[styles.photoSourceCard, styles.canvaslessConfirmation]}
+              testID="address-delete-card"
+            >
+              <Text style={[styles.photoSourceTitle, styles.confirmationTitle]}>
+                {rtl ? 'حذف العنوان' : 'Delete address'}
+              </Text>
+              <Text
+                style={[
+                  styles.photoSourceSubtitle,
+                  styles.confirmationSubtitle,
+                ]}
+              >
+                {rtl
+                  ? `هل تريد حذف عنوان ${addressPendingDelete?.label ?? ''}؟`
+                  : `Delete the ${addressPendingDelete?.label ?? ''} address?`}
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                disabled={!isOnline || removeAddress.isPending}
+                onPress={() => {
+                  if (addressPendingDelete) {
+                    removeAddress.mutate(addressPendingDelete.id);
+                  }
+                }}
+                style={[styles.addressAction, styles.addressDeleteAction]}
+                testID="address-delete-confirm"
+              >
+                <Text style={styles.addressDeleteText}>
+                  {rtl ? 'تأكيد الحذف' : 'Confirm delete'}
+                </Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setAddressPendingDelete(null)}
+                style={styles.photoSourceCancel}
+                testID="address-delete-cancel"
+              >
+                <Text style={styles.photoSourceCancelText}>
+                  {rtl ? 'إلغاء' : 'Cancel'}
+                </Text>
+              </Pressable>
+            </View>
+          </View>
+        </Modal>
+        {supportHost}
       </View>
     </ScreenBackground>
   );
+}
+
+function LoopingProfileName({ name, rtl }: { name: string; rtl: boolean }) {
+  const [offset] = useState(() => new Animated.Value(0));
+  const [viewportWidth, setViewportWidth] = useState(0);
+  const [textWidth, setTextWidth] = useState(0);
+  const overflowing = viewportWidth > 0 && textWidth > viewportWidth + 1;
+  const cycleWidth = textWidth + PROFILE_NAME_LOOP_GAP;
+
+  useEffect(() => {
+    offset.stopAnimation();
+    if (!overflowing || cycleWidth <= PROFILE_NAME_LOOP_GAP) {
+      offset.setValue(0);
+      return;
+    }
+    const start = rtl ? -cycleWidth : 0;
+    const end = rtl ? 0 : -cycleWidth;
+    offset.setValue(start);
+    const animation = Animated.loop(
+      Animated.timing(offset, {
+        toValue: end,
+        duration: Math.max(
+          5_000,
+          Math.round((cycleWidth / PROFILE_NAME_SCROLL_SPEED) * 1_000),
+        ),
+        easing: Easing.linear,
+        useNativeDriver: true,
+      }),
+    );
+    animation.start();
+    return () => animation.stop();
+  }, [cycleWidth, offset, overflowing, rtl]);
+
+  const nameStyle = [styles.name, rtl ? styles.nameRtl : styles.nameLtr];
+  return (
+    <View
+      accessible
+      accessibilityLabel={name}
+      accessibilityHint={
+        overflowing
+          ? rtl
+            ? 'يتحرك الاسم باستمرار من اليسار إلى اليمين'
+            : 'Name scrolls continuously from right to left'
+          : undefined
+      }
+      onLayout={(event) =>
+        setViewportWidth(Math.ceil(event.nativeEvent.layout.width))
+      }
+      style={styles.nameViewport}
+      testID="profile-name-viewport"
+    >
+      <Text
+        accessible={false}
+        numberOfLines={1}
+        onTextLayout={(event) =>
+          setTextWidth(Math.ceil(event.nativeEvent.lines[0]?.width ?? 0))
+        }
+        style={[nameStyle, styles.nameMeasure]}
+        testID="profile-name-measure"
+      >
+        {name}
+      </Text>
+      {overflowing ? (
+        <Animated.View
+          renderToHardwareTextureAndroid
+          shouldRasterizeIOS
+          style={[
+            styles.nameTrack,
+            {
+              width: cycleWidth * 2,
+              transform: [{ translateX: offset }],
+            },
+          ]}
+          testID="profile-name-marquee"
+        >
+          {[0, 1].map((copy) => (
+            <View key={copy} style={{ width: cycleWidth }}>
+              <Text
+                accessible={false}
+                numberOfLines={1}
+                style={[nameStyle, { width: textWidth }]}
+              >
+                {name}
+              </Text>
+            </View>
+          ))}
+        </Animated.View>
+      ) : (
+        <Text
+          accessible={false}
+          ellipsizeMode="clip"
+          numberOfLines={1}
+          style={nameStyle}
+          testID="profile-name-static"
+        >
+          {name}
+        </Text>
+      )}
+    </View>
+  );
+}
+
+function LoopingAddressTitle({
+  addressId,
+  title,
+}: {
+  addressId: string;
+  title: string;
+}) {
+  const [offset] = useState(() => new Animated.Value(0));
+  const [viewportWidth, setViewportWidth] = useState(0);
+  const [textWidth, setTextWidth] = useState(0);
+  const overflowing = viewportWidth > 0 && textWidth > viewportWidth + 1;
+  const cycleWidth = textWidth + ADDRESS_TITLE_LOOP_GAP;
+
+  useEffect(() => {
+    offset.stopAnimation();
+    if (!overflowing || cycleWidth <= ADDRESS_TITLE_LOOP_GAP) {
+      offset.setValue(0);
+      return;
+    }
+    offset.setValue(0);
+    const animation = Animated.loop(
+      Animated.timing(offset, {
+        toValue: -cycleWidth,
+        duration: Math.max(
+          4_000,
+          Math.round((cycleWidth / ADDRESS_TITLE_SCROLL_SPEED) * 1_000),
+        ),
+        easing: Easing.linear,
+        useNativeDriver: true,
+      }),
+    );
+    animation.start();
+    return () => animation.stop();
+  }, [cycleWidth, offset, overflowing]);
+
+  return (
+    <View
+      accessible
+      accessibilityLabel={title}
+      accessibilityHint={
+        overflowing
+          ? 'Address title scrolls continuously from right to left'
+          : undefined
+      }
+      onLayout={(event) =>
+        setViewportWidth(Math.ceil(event.nativeEvent.layout.width))
+      }
+      style={styles.addressTitleViewport}
+      testID={`address-title-viewport-${addressId}`}
+    >
+      <Text
+        accessible={false}
+        numberOfLines={1}
+        onTextLayout={(event) =>
+          setTextWidth(Math.ceil(event.nativeEvent.lines[0]?.width ?? 0))
+        }
+        style={[
+          styles.addressTitle,
+          styles.englishAddressTitle,
+          styles.addressTitleMeasure,
+        ]}
+        testID={`address-title-measure-${addressId}`}
+      >
+        {title}
+      </Text>
+      {overflowing ? (
+        <Animated.View
+          renderToHardwareTextureAndroid
+          shouldRasterizeIOS
+          style={[
+            styles.addressTitleTrack,
+            {
+              width: cycleWidth * 2,
+              transform: [{ translateX: offset }],
+            },
+          ]}
+          testID={`address-title-marquee-${addressId}`}
+        >
+          {[0, 1].map((copy) => (
+            <View key={copy} style={{ width: cycleWidth }}>
+              <Text
+                accessible={false}
+                numberOfLines={1}
+                style={[
+                  styles.addressTitle,
+                  styles.englishAddressTitle,
+                  { width: textWidth },
+                ]}
+              >
+                {title}
+              </Text>
+            </View>
+          ))}
+        </Animated.View>
+      ) : (
+        <Text
+          accessible={false}
+          ellipsizeMode="clip"
+          numberOfLines={1}
+          style={[styles.addressTitle, styles.englishAddressTitle]}
+          testID={`address-title-static-${addressId}`}
+        >
+          {title}
+        </Text>
+      )}
+    </View>
+  );
+}
+
+function validCoordinates(latitude?: number, longitude?: number): boolean {
+  return (
+    typeof latitude === 'number' &&
+    Number.isFinite(latitude) &&
+    latitude >= -90 &&
+    latitude <= 90 &&
+    typeof longitude === 'number' &&
+    Number.isFinite(longitude) &&
+    longitude >= -180 &&
+    longitude <= 180
+  );
+}
+
+function requireCompleteAddress(draft: AddressDraft): CreateAddressInput {
+  if (!validCoordinates(draft.latitude, draft.longitude)) {
+    throw new Error('A captured GPS location is required');
+  }
+  return {
+    ...draft,
+    latitude: draft.latitude!,
+    longitude: draft.longitude!,
+  };
 }
 
 function statusLabel(value: string, rtl: boolean): string {
@@ -512,11 +1491,6 @@ function formatPhone(value: string | undefined): string {
   if (!match) return value;
   const local = `0${match[1]}`;
   return `${local.slice(0, 3)} ${local.slice(3, 6)} ${local.slice(6)}`;
-}
-function shortOrderId(value: string): string {
-  return value.startsWith('LQ-')
-    ? value
-    : `LQ-${value.slice(0, 8).toUpperCase()}`;
 }
 function StateCard({
   text,
@@ -571,6 +1545,11 @@ const shadow = {
 } as const;
 const styles = StyleSheet.create({
   root: { flex: 1 },
+  rowRtl: { flexDirection: 'row-reverse', direction: 'ltr' },
+  englishPhysicalReverse: {
+    flexDirection: 'row-reverse',
+    direction: 'ltr',
+  },
   page: { paddingHorizontal: 17, paddingBottom: 28 },
   header: {
     height: 82,
@@ -580,10 +1559,17 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   cart: { width: 50, height: 50 },
+  cartEnglish: { width: 55, height: 55 },
   back: { width: 46, height: 46 },
+  backEnglish: {
+    width: 50.6,
+    height: 50.6,
+    transform: [{ scaleX: -1 }],
+  },
   title: { color: '#08764F', fontSize: 27 },
   identity: {
-    minHeight: 150,
+    position: 'relative',
+    minHeight: 160,
     padding: 14,
     borderRadius: 28,
     backgroundColor: '#E4EEE8',
@@ -592,25 +1578,72 @@ const styles = StyleSheet.create({
     gap: 8,
     ...shadow,
   },
-  identityCopy: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  name: { color: '#08764F', fontSize: 25, lineHeight: 31, textAlign: 'center' },
+  identityRtl: { gap: 8 },
+  identityCopy: {
+    flex: 1,
+    minWidth: 0,
+    justifyContent: 'center',
+    alignItems: 'stretch',
+  },
+  nameViewport: {
+    width: '100%',
+    height: 39,
+    overflow: 'hidden',
+    justifyContent: 'center',
+  },
+  name: { color: '#08764F', fontSize: 25, lineHeight: 34 },
+  nameRtl: { textAlign: 'right', writingDirection: 'rtl' },
+  nameLtr: { textAlign: 'left', writingDirection: 'ltr' },
+  nameMeasure: {
+    position: 'absolute',
+    left: 0,
+    width: 10_000,
+    opacity: 0,
+  },
+  nameTrack: {
+    position: 'absolute',
+    left: 0,
+    direction: 'ltr',
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
   contact: {
     minHeight: 32,
     width: '100%',
     flexDirection: 'row',
     direction: 'ltr',
     alignItems: 'center',
-    justifyContent: 'center',
     gap: 7,
   },
   contactIcon: { width: 30, height: 30 },
-  email: { flexShrink: 1, color: '#08764F', fontSize: 17, textAlign: 'center' },
-  phone: { color: '#08764F', fontSize: 17 },
+  email: { flex: 1, minWidth: 0, color: '#08764F', fontSize: 17 },
+  phone: { flex: 1, minWidth: 0, color: '#08764F', fontSize: 17 },
+  phoneEnglish: { fontSize: 13.77 },
+  contactTextRtl: { textAlign: 'right', writingDirection: 'rtl' },
+  phoneRowEnglish: { paddingRight: 94 },
+  phoneRowRtl: { paddingLeft: 94 },
+  phoneTextRtl: { fontSize: 13.6 },
   identityActions: {
+    width: 86,
+    flexShrink: 0,
     flexDirection: 'row',
     direction: 'ltr',
     gap: 8,
-    marginTop: 3,
+    alignItems: 'flex-end',
+    justifyContent: 'flex-start',
+    paddingBottom: 2,
+  },
+  identityActionsEnglish: {
+    position: 'absolute',
+    right: 14,
+    bottom: 14,
+    zIndex: 2,
+  },
+  identityActionsRtl: {
+    position: 'absolute',
+    left: 14,
+    bottom: 14,
+    zIndex: 2,
   },
   iconButton: {
     width: 39,
@@ -642,11 +1675,120 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     ...shadow,
   },
-  cameraIcon: { width: 30, height: 30 },
+  cameraEnglish: { left: 'auto', right: 0 },
+  cameraIcon: { width: 24, height: 24 },
+  photoModalShade: {
+    flex: 1,
+    padding: 24,
+    backgroundColor: 'rgba(10,35,25,0.42)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  photoSourceCard: {
+    width: '100%',
+    maxWidth: 420,
+    overflow: 'hidden',
+    padding: 22,
+    borderRadius: 34,
+    backgroundColor: '#E4EEE8',
+    alignItems: 'center',
+    ...shadow,
+    elevation: 18,
+  },
+  photoSourceCardRtl: { direction: 'rtl' },
+  canvaslessConfirmation: {
+    backgroundColor: 'transparent',
+    shadowOpacity: 0,
+    elevation: 0,
+  },
+  confirmationTitle: { color: '#FFFFFF' },
+  confirmationSubtitle: { color: '#EAF2ED' },
+  photoSourceAccent: {
+    width: 68,
+    height: 6,
+    marginBottom: 18,
+    borderRadius: 3,
+    backgroundColor: '#FF6554',
+  },
+  photoSourceTitle: {
+    color: '#08764F',
+    fontSize: 29,
+    lineHeight: 38,
+    textAlign: 'center',
+  },
+  photoSourceSubtitle: {
+    marginTop: 4,
+    color: '#547267',
+    fontSize: 17,
+    textAlign: 'center',
+  },
+  photoSourceOptions: {
+    width: '100%',
+    marginTop: 22,
+    flexDirection: 'row',
+    direction: 'ltr',
+    gap: 14,
+  },
+  photoSourceOption: {
+    flex: 1,
+    minHeight: 132,
+    padding: 14,
+    borderRadius: 27,
+    backgroundColor: '#F2F7F4',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 9,
+    ...shadow,
+  },
+  photoSourceIconBubble: {
+    width: 58,
+    height: 58,
+    borderRadius: 29,
+    backgroundColor: '#DCEAE2',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  photoSourceIcon: { width: 31, height: 31, resizeMode: 'contain' },
+  photoSourceOptionText: {
+    color: '#08764F',
+    fontSize: 18,
+    textAlign: 'center',
+  },
+  photoSourceCancel: {
+    minWidth: 150,
+    minHeight: 52,
+    marginTop: 20,
+    paddingHorizontal: 26,
+    borderRadius: 26,
+    backgroundColor: '#FF6554',
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...shadow,
+  },
+  photoSourceCancelText: { color: '#FFFFFF', fontSize: 19 },
+  imageMessageCard: {
+    width: '100%',
+    minHeight: 58,
+    marginTop: 12,
+    overflow: 'hidden',
+    borderRadius: 22,
+    backgroundColor: '#EAF2ED',
+    flexDirection: 'row',
+    alignItems: 'center',
+    ...shadow,
+  },
+  imageMessageCardRtl: { direction: 'rtl' },
+  imageMessageAccent: {
+    width: 7,
+    alignSelf: 'stretch',
+    backgroundColor: '#FF6554',
+  },
   imageError: {
-    marginTop: 10,
+    flex: 1,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
     color: '#C53A2D',
-    fontSize: 13,
+    fontSize: 14,
     textAlign: 'center',
   },
   addresses: {
@@ -668,12 +1810,14 @@ const styles = StyleSheet.create({
     textAlign: 'right',
     marginBottom: 10,
   },
+  englishSectionTitle: { textAlign: 'left' },
   historyHeader: {
     width: '100%',
     flexDirection: 'row',
     direction: 'ltr',
     justifyContent: 'flex-end',
   },
+  englishHistoryHeader: { justifyContent: 'flex-start' },
   add: { width: 42, height: 42 },
   addressGrid: {
     flexDirection: 'row',
@@ -692,12 +1836,48 @@ const styles = StyleSheet.create({
   },
   addressIcon: {
     position: 'absolute',
-    right: 9,
     top: 9,
     width: 34,
     height: 34,
   },
+  addressIconRight: { right: 9 },
+  addressIconLeft: { left: 9 },
   addressTitle: { color: '#FF6554', fontSize: 20, marginTop: 12 },
+  englishAddressTitle: {
+    marginTop: 0,
+    lineHeight: 27,
+    textAlign: 'left',
+    writingDirection: 'ltr',
+  },
+  englishAddressHeading: {
+    width: '100%',
+    height: 34,
+    flexDirection: 'row',
+    direction: 'ltr',
+    alignItems: 'center',
+    gap: 7,
+  },
+  englishAddressIcon: { width: 34, height: 34, flexShrink: 0 },
+  addressTitleViewport: {
+    flex: 1,
+    minWidth: 0,
+    height: 30,
+    overflow: 'hidden',
+    justifyContent: 'center',
+  },
+  addressTitleMeasure: {
+    position: 'absolute',
+    left: 0,
+    width: 10_000,
+    opacity: 0,
+  },
+  addressTitleTrack: {
+    position: 'absolute',
+    left: 0,
+    direction: 'ltr',
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
   addressText: {
     color: '#FF6554',
     fontSize: 14,
@@ -705,12 +1885,60 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: 8,
   },
-  defaultText: { color: '#08764F', fontSize: 12, marginTop: 4 },
+  addressActions: {
+    width: '100%',
+    marginTop: 10,
+    flexDirection: 'row',
+    direction: 'ltr',
+    gap: 5,
+  },
+  addressAction: {
+    flex: 1,
+    minWidth: 0,
+    minHeight: 38,
+    paddingHorizontal: 3,
+    borderRadius: 18,
+    backgroundColor: '#08764F',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  addressActionText: { color: 'white', fontSize: 11, textAlign: 'center' },
+  addressDefaultAction: { backgroundColor: '#D8EADF' },
+  addressDefaultText: { color: '#08764F' },
+  addressDeleteAction: { backgroundColor: '#FF6554' },
+  addressDeleteText: { color: 'white', fontSize: 11, textAlign: 'center' },
   addressForm: {
     marginBottom: 13,
     padding: 11,
     borderRadius: 22,
     backgroundColor: '#DCE9E2',
+  },
+  gpsButton: {
+    minHeight: 54,
+    marginBottom: 8,
+    paddingHorizontal: 14,
+    borderRadius: 22,
+    backgroundColor: '#08764F',
+    flexDirection: 'row',
+    direction: 'ltr',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 9,
+    ...shadow,
+  },
+  gpsButtonCaptured: { backgroundColor: '#07913D' },
+  gpsIcon: { width: 34, height: 34, resizeMode: 'contain' },
+  gpsButtonText: {
+    flexShrink: 1,
+    color: 'white',
+    fontSize: 15,
+    textAlign: 'center',
+  },
+  gpsError: {
+    marginBottom: 8,
+    color: '#B32727',
+    fontSize: 14,
+    textAlign: 'center',
   },
   input: {
     minHeight: 48,
@@ -795,14 +2023,6 @@ const styles = StyleSheet.create({
     fontSize: 15,
     textDecorationLine: 'underline',
     marginTop: 5,
-  },
-  signIn: {
-    marginTop: 120,
-    padding: 25,
-    borderRadius: 30,
-    backgroundColor: '#E4EEE8',
-    alignItems: 'center',
-    ...shadow,
   },
   state: {
     marginTop: 100,

@@ -33,7 +33,7 @@ Authority:
 
 These packages are in scope for MVP work (SKB §6.4):
 
-`common`, `config`, `security`, `audit`, `organization`, `legalentity`, `brand`, `outlet`, `kitchen`, `product`, `menu`, `order`, `payment`, `customer`, `complaint`, `content`, `recruitment`, `hr`, `notification`, `file`, `integration`
+`common`, `config`, `security`, `audit`, `organization`, `legalentity`, `brand`, `outlet`, `kitchen`, `product`, `menu`, `order`, `payment`, `customer`, `complaint`, `content`, `recruitment`, `hr`, `notification`, `file`, `integration`, `accounting`
 
 Empty MVP shells (e.g. `product` before MVP 2) are **reserved for MVP**, not quarantined.
 
@@ -41,8 +41,6 @@ Empty MVP shells (e.g. `product` before MVP 2) are **reserved for MVP**, not qua
 
 | Package | Classification | Notes |
 |---------|----------------|-------|
-| `loyalty` | post-MVP | SKB §30.1 |
-| `wallet` | post-MVP | SKB §30.2 |
 | `coupon` | post-MVP | advanced coupons/promotions |
 | `crm` | post-MVP | advanced CRM |
 | `delivery` | post-MVP | advanced delivery |
@@ -53,7 +51,6 @@ Empty MVP shells (e.g. `product` before MVP 2) are **reserved for MVP**, not qua
 | `inventory` | post-MVP | SKB §30.4 |
 | `purchasing` | post-MVP | SKB §30.4 |
 | `waste` | post-MVP | SKB §30.4 |
-| `accounting` | post-MVP | SKB §30.5 |
 | `vat` | post-MVP | unless legally required earlier |
 | `zatca` | post-MVP | unless legally required earlier |
 | `payroll` | post-MVP | SKB §30.6 |

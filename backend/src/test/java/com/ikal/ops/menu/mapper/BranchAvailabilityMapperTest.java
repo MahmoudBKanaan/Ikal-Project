@@ -18,6 +18,7 @@ class BranchAvailabilityMapperTest {
         BranchAvailability availability = new BranchAvailability(
                 menuItemId,
                 outletId,
+                null,
                 false,
                 "Sold out",
                 "\u0646\u0641\u062f \u0627\u0644\u0645\u062e\u0632\u0648\u0646");

@@ -29,21 +29,22 @@ class EmployeeIfmApiContractTest {
         assertBasePath(EmployeeDetailController.class);
         assertBasePath(EmployeeUpdateController.class);
 
-        assertRoute(EmployeeManagementController.class, "search", GetMapping.class,
+        assertRoute(EmployeeManagementController.class, "searchEmployees", GetMapping.class,
                 "", "hr.employee.read");
-        assertRoute(EmployeeCreationController.class, "create", PostMapping.class,
+        assertRoute(EmployeeCreationController.class, "createEmployee", PostMapping.class,
                 "", "hr.employee.manage");
-        assertRoute(EmployeeDetailController.class, "get", GetMapping.class,
+        assertRoute(EmployeeDetailController.class, "getEmployee", GetMapping.class,
                 "/{id}", "hr.employee.sensitive.read");
-        assertRoute(EmployeeUpdateController.class, "update", PatchMapping.class,
+        assertRoute(EmployeeUpdateController.class, "updateEmployee", PatchMapping.class,
                 "/{id}", "hr.employee.sensitive.update");
     }
 
     @Test
     void ifmEmployeeContractsSeparateSearchDataFromSensitiveDetail() {
         assertThat(componentNames(EmployeeSummary.class))
-                .containsExactly("id", "legalEntityId", "brandId", "employeeNumber",
-                        "fullNameEn", "fullNameAr", "hireDate", "status")
+                .containsExactly("id", "legalEntityId", "departmentId", "brandId", "outletId",
+                        "employeeNumber", "fullNameEn", "fullNameAr", "hireDate", "status",
+                        "documentExpiryIndicator", "nearestDocumentExpiryDate")
                 .doesNotContain("phone", "email");
         assertThat(componentNames(EmployeeResponse.class))
                 .containsExactly("id", "legalEntityId", "brandId", "employeeNumber",
@@ -70,11 +71,14 @@ class EmployeeIfmApiContractTest {
         String createRequest = source("hr/dto/CreateEmployeeRequest.java");
         String updateRequest = source("hr/dto/UpdateEmployeeRequest.java");
 
-        assertThat(searchController).contains("UUID legalEntityId", "UUID brandId",
-                "EmployeeStatus status", "name = \"q\"");
+        assertThat(searchController).contains("UUID legalEntityId", "UUID departmentId",
+                "UUID brandId", "UUID outletId", "EmployeeStatus status",
+                "EmployeeDocumentExpiryIndicator documentExpiry", "Integer page", "Integer size",
+                "name = \"q\"");
         assertThat(search).contains("RequiredScope.ikalCompany(user.ikalCompanyId())",
                 "ArabicSearchNormalizer.normalizeForSearch",
-                "searchAccessible(user.ikalCompanyId(), legalEntityId, brandId");
+                "ScopeType.LEGAL_ENTITY", "ScopeType.BRAND", "ScopeType.OUTLET",
+                "ScopeType.DEPARTMENT", "pagination.toPageable(stableSort)");
         assertThat(create).contains("RequiredScope.ikalCompany(companyId)",
                 "validateLegalEntity", "validateBrand",
                 "new Employee(companyId, command.legalEntityId()");

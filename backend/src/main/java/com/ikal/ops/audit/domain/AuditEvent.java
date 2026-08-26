@@ -52,6 +52,9 @@ public class AuditEvent {
     @Column(name = "request_id", updatable = false)
     private UUID requestId;
 
+    @Column(name = "correlation_id", length = 180, updatable = false)
+    private String correlationId;
+
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "details_json", columnDefinition = "jsonb", updatable = false)
     private String detailsJson;
@@ -90,9 +93,14 @@ public class AuditEvent {
     }
 
     public void attachRequest(String ipAddress, String userAgent, UUID requestId) {
+        attachRequest(ipAddress, userAgent, requestId, requestId == null ? null : requestId.toString());
+    }
+
+    public void attachRequest(String ipAddress, String userAgent, UUID requestId, String correlationId) {
         this.ipAddress = optionalText(ipAddress);
         this.userAgent = optionalText(userAgent);
         this.requestId = requestId;
+        this.correlationId = optionalText(correlationId);
     }
 
     public void attachDetails(String detailsJson) {
@@ -141,6 +149,10 @@ public class AuditEvent {
 
     public UUID getRequestId() {
         return requestId;
+    }
+
+    public String getCorrelationId() {
+        return correlationId;
     }
 
     public String getDetailsJson() {

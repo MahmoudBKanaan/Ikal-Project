@@ -285,7 +285,7 @@ test.describe('Z-007–Z-013 local acceptance pack', () => {
       timeout: 20_000,
     });
     // Backend-owned brand names (Arabic projection) — not hard-coded SPA inventory.
-    await expect(page.locator('[data-shell="public"]')).toContainText(/شباب|شهالة|لقمة|تشيزي|بال/u, {
+    await expect(page.locator('[data-shell="public"]')).toContainText(/شبب|شهلا|لقمة|تشيزي|بال/u, {
       timeout: 15_000,
     });
 

@@ -20,6 +20,7 @@ public final class FileMimeTypePolicy {
                     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")),
             Map.entry("csv", Set.of("text/csv", "application/csv")),
             Map.entry("txt", Set.of("text/plain")),
+            Map.entry("xml", Set.of("application/xml", "text/xml")),
             Map.entry("bin", Set.of("application/octet-stream")));
 
     private FileMimeTypePolicy() {

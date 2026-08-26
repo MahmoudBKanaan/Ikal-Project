@@ -36,6 +36,18 @@ class PublicLegalDocumentQueryServiceTest {
     }
 
     @Test
+    void listsOnlyPublishedNonDeletedDocuments() throws Exception {
+        LegalDocument document = publishedDocument();
+        when(documents.findAllByStatusAndDeletedAtIsNullOrderByTypeAsc(LegalDocumentStatus.PUBLISHED))
+                .thenReturn(java.util.List.of(document));
+
+        assertThat(service.listPublished("en"))
+                .extracting(PublicLegalDocumentResponse::type)
+                .containsExactly(LegalDocumentType.PRIVACY_POLICY);
+        assertThat(service.listPublished("ar").getFirst().title()).isEqualTo("سياسة الخصوصية");
+    }
+
+    @Test
     void returnsLatestPublishedNonDeletedDocumentByNormalizedType() throws Exception {
         LegalDocument document = publishedDocument();
         when(documents.findFirstByTypeAndStatusAndDeletedAtIsNullOrderByPublishedAtDesc(

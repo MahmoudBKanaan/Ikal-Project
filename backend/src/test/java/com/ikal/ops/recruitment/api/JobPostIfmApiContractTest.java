@@ -21,85 +21,133 @@ import org.springframework.web.bind.annotation.RequestMapping;
 @Tag("architecture")
 class JobPostIfmApiContractTest {
 
-    @Test
-    void exposesCompleteSkbIfmJobPostRouteSurface() {
-        assertThat(RecruitmentJobManagementController.class
-                .getAnnotation(RequestMapping.class).value())
-                .containsExactly("/api/v1/recruitment/jobs");
+  @Test
+  void exposesCompleteSkbIfmJobPostRouteSurface() {
+    assertThat(RecruitmentJobManagementController.class.getAnnotation(RequestMapping.class).value())
+        .containsExactly("/api/v1/recruitment/jobs");
 
-        assertRoute("list", GetMapping.class, "");
-        assertRoute("create", PostMapping.class, "");
-        assertRoute("update", PatchMapping.class, "/{id}");
+    assertRoute("listRecruitmentJobs", GetMapping.class, "");
+    assertRoute("createRecruitmentJob", PostMapping.class, "");
+    assertRoute("updateRecruitmentJob", PatchMapping.class, "/{id}");
+  }
+
+  @Test
+  void ifmJobPostContractsContainBilingualContentAndLifecycleFields() {
+    assertThat(componentNames(CreateJobPostRequest.class))
+        .containsExactly(
+            "titleEn",
+            "titleAr",
+            "descriptionEn",
+            "descriptionAr",
+            "requirementsEn",
+            "requirementsAr",
+            "jobType",
+            "brandId",
+            "departmentId",
+            "outletId",
+            "applicationsOpenAt",
+            "applicationsCloseAt");
+    assertThat(componentNames(UpdateJobPostRequest.class))
+        .containsExactly(
+            "titleEn",
+            "titleAr",
+            "descriptionEn",
+            "descriptionAr",
+            "requirementsEn",
+            "requirementsAr",
+            "jobType",
+            "brandId",
+            "departmentId",
+            "outletId",
+            "applicationsOpenAt",
+            "applicationsCloseAt",
+            "version");
+    assertThat(componentNames(JobPostManagementResponse.class))
+        .containsExactly(
+            "id",
+            "ikalCompanyId",
+            "titleEn",
+            "titleAr",
+            "descriptionEn",
+            "descriptionAr",
+            "requirementsEn",
+            "requirementsAr",
+            "jobType",
+            "status",
+            "publishedAt",
+            "closedAt",
+            "archivedAt",
+            "brandId",
+            "departmentId",
+            "outletId",
+            "applicationsOpenAt",
+            "applicationsCloseAt",
+            "version",
+            "allowedActions");
+    assertThat(componentNames(PageResponse.class))
+        .contains(
+            "content", "page", "size", "totalElements", "totalPages", "hasNext", "hasPrevious");
+  }
+
+  @Test
+  void ifmJobPostOperationsEnforceTenantScopeAndServerOwnedWorkflow() throws Exception {
+    String controller = source("recruitment/api/RecruitmentJobManagementController.java");
+    String service = source("recruitment/service/JobPostManagementService.java");
+    String createRequest = source("recruitment/dto/CreateJobPostRequest.java");
+    String updateRequest = source("recruitment/dto/UpdateJobPostRequest.java");
+    String repository = source("recruitment/repository/JobPostRepository.java");
+
+    assertThat(controller)
+        .contains(
+            "@Valid @RequestBody CreateJobPostRequest", "@Valid @RequestBody UpdateJobPostRequest");
+    assertThat(service)
+        .contains(
+            "permissions.require(user, MANAGE_PERMISSION",
+            "RequiredScope.ikalCompany(user.ikalCompanyId())",
+            "new JobPost(user.ikalCompanyId()",
+            "findByIdAndIkalCompanyIdAndDeletedAtIsNull");
+    assertThat(createRequest).doesNotContain("ikalCompanyId", "status", "publishedAt", "closedAt");
+    assertThat(updateRequest).doesNotContain("ikalCompanyId", "status", "publishedAt", "closedAt");
+    assertThat(repository)
+        .contains(
+            "findAllByIkalCompanyIdAndDeletedAtIsNullOrderByCreatedAtDesc",
+            "findByIdAndIkalCompanyIdAndDeletedAtIsNull");
+  }
+
+  private static String[] componentNames(Class<?> type) {
+    return Arrays.stream(type.getRecordComponents())
+        .map(component -> component.getName())
+        .toArray(String[]::new);
+  }
+
+  private static void assertRoute(
+      String methodName,
+      Class<? extends java.lang.annotation.Annotation> mappingType,
+      String path) {
+    Method method =
+        Arrays.stream(RecruitmentJobManagementController.class.getDeclaredMethods())
+            .filter(candidate -> candidate.getName().equals(methodName))
+            .findFirst()
+            .orElseThrow();
+    String[] paths;
+    if (mappingType == GetMapping.class) {
+      paths = method.getAnnotation(GetMapping.class).value();
+    } else if (mappingType == PostMapping.class) {
+      paths = method.getAnnotation(PostMapping.class).value();
+    } else {
+      paths = method.getAnnotation(PatchMapping.class).value();
     }
-
-    @Test
-    void ifmJobPostContractsContainBilingualContentAndLifecycleFields() {
-        assertThat(componentNames(CreateJobPostRequest.class))
-                .containsExactly("titleEn", "titleAr", "descriptionEn", "descriptionAr",
-                        "requirementsEn", "requirementsAr", "jobType");
-        assertThat(componentNames(UpdateJobPostRequest.class))
-                .containsExactly("titleEn", "titleAr", "descriptionEn", "descriptionAr",
-                        "requirementsEn", "requirementsAr", "jobType");
-        assertThat(componentNames(JobPostManagementResponse.class))
-                .containsExactly("id", "ikalCompanyId", "titleEn", "titleAr",
-                        "descriptionEn", "descriptionAr", "requirementsEn", "requirementsAr",
-                        "jobType", "status", "publishedAt", "closedAt");
-        assertThat(componentNames(PageResponse.class))
-                .contains("content", "page", "size", "totalElements", "totalPages",
-                        "hasNext", "hasPrevious");
+    if (path.isEmpty()) {
+      assertThat(paths).isEmpty();
+    } else {
+      assertThat(paths).containsExactly(path);
     }
+    assertThat(method.getAnnotation(PreAuthorize.class).value())
+        .isEqualTo("hasAuthority('recruitment.job.manage')");
+  }
 
-    @Test
-    void ifmJobPostOperationsEnforceTenantScopeAndServerOwnedWorkflow() throws Exception {
-        String controller = source("recruitment/api/RecruitmentJobManagementController.java");
-        String service = source("recruitment/service/JobPostManagementService.java");
-        String createRequest = source("recruitment/dto/CreateJobPostRequest.java");
-        String updateRequest = source("recruitment/dto/UpdateJobPostRequest.java");
-        String repository = source("recruitment/repository/JobPostRepository.java");
-
-        assertThat(controller).contains("@Valid @RequestBody CreateJobPostRequest",
-                "@Valid @RequestBody UpdateJobPostRequest");
-        assertThat(service).contains("permissions.require(user, MANAGE_PERMISSION",
-                "RequiredScope.ikalCompany(user.ikalCompanyId())",
-                "new JobPost(user.ikalCompanyId()",
-                "findByIdAndIkalCompanyIdAndDeletedAtIsNull");
-        assertThat(createRequest).doesNotContain("ikalCompanyId", "status", "publishedAt", "closedAt");
-        assertThat(updateRequest).doesNotContain("ikalCompanyId", "status", "publishedAt", "closedAt");
-        assertThat(repository).contains("findAllByIkalCompanyIdAndDeletedAtIsNullOrderByCreatedAtDesc",
-                "findByIdAndIkalCompanyIdAndDeletedAtIsNull");
-    }
-
-    private static String[] componentNames(Class<?> type) {
-        return Arrays.stream(type.getRecordComponents())
-                .map(component -> component.getName()).toArray(String[]::new);
-    }
-
-    private static void assertRoute(
-            String methodName,
-            Class<? extends java.lang.annotation.Annotation> mappingType,
-            String path) {
-        Method method = Arrays.stream(RecruitmentJobManagementController.class.getDeclaredMethods())
-                .filter(candidate -> candidate.getName().equals(methodName))
-                .findFirst().orElseThrow();
-        String[] paths;
-        if (mappingType == GetMapping.class) {
-            paths = method.getAnnotation(GetMapping.class).value();
-        } else if (mappingType == PostMapping.class) {
-            paths = method.getAnnotation(PostMapping.class).value();
-        } else {
-            paths = method.getAnnotation(PatchMapping.class).value();
-        }
-        if (path.isEmpty()) {
-            assertThat(paths).isEmpty();
-        } else {
-            assertThat(paths).containsExactly(path);
-        }
-        assertThat(method.getAnnotation(PreAuthorize.class).value())
-                .isEqualTo("hasAuthority('recruitment.manage')");
-    }
-
-    private static String source(String relativePath) throws Exception {
-        return Files.readString(Path.of("src", "main", "java", "com", "ikal", "ops")
-                .resolve(relativePath));
-    }
+  private static String source(String relativePath) throws Exception {
+    return Files.readString(
+        Path.of("src", "main", "java", "com", "ikal", "ops").resolve(relativePath));
+  }
 }

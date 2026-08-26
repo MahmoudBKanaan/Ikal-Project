@@ -49,6 +49,16 @@ import {
   Tabs,
   Tooltip,
 } from "./overlays";
+import {
+  AccessibleList,
+  AppBar,
+  Card,
+  Chip,
+  ProgressIndicator,
+  Snackbar,
+  Stepper,
+} from "./material-components";
+import { BidiValue } from "@shared/localization/BidiText";
 
 describe("design-system component families", () => {
   function FocusHarness() {
@@ -193,5 +203,44 @@ describe("design-system component families", () => {
       "bilingual-field-group",
     );
     expect(screen.getByText("Security scan passed")).toBeInTheDocument();
+  });
+
+  it("provides Material app bars, cards, chips, lists, steppers and feedback", () => {
+    render(
+      <>
+        <AppBar actions={<button type="button">Save</button>} title="Editor" />
+        <Card heading="Summary">Content</Card>
+        <Chip selected>Active</Chip>
+        <AccessibleList label="Records">
+          <li>Record</li>
+        </AccessibleList>
+        <Stepper current={1} steps={["Draft", "Review", "Published"]} />
+        <Snackbar message="Saved" />
+        <ProgressIndicator label="Loading report" value={25} />
+        <BidiValue kind="email">person@example.test</BidiValue>
+      </>,
+    );
+    expect(screen.getByRole("banner")).toHaveTextContent("Editor");
+    expect(
+      screen.getByRole("list", { name: "Progress steps" }),
+    ).toHaveTextContent("Review");
+    expect(screen.getByText("Review").closest("li")).toHaveAttribute(
+      "aria-current",
+      "step",
+    );
+    expect(screen.getByText("person@example.test")).toHaveAttribute(
+      "dir",
+      "ltr",
+    );
+  });
+
+  it("supports keyboard tab order without pointer interaction", async () => {
+    const user = userEvent.setup();
+    render(<Tabs labels={["One", "Two", "Three"]} panels={["1", "2", "3"]} />);
+    const first = screen.getByRole("tab", { name: "One" });
+    first.focus();
+    await user.keyboard("{ArrowRight}");
+    expect(screen.getByRole("tab", { name: "Two" })).toHaveFocus();
+    expect(screen.getByRole("tabpanel", { name: "Two" })).toBeVisible();
   });
 });

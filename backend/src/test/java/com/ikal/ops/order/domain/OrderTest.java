@@ -30,6 +30,9 @@ class OrderTest {
         Instant placed=Instant.parse("2026-07-14T10:00:00Z");
         order.place(placed); order.accept(); order.sendToKitchen(); order.markPreparing();
         order.markReady(); order.markOutForDelivery(); order.complete(); order.requestRefund();
+        order.rejectRefundRequest();
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.COMPLETED);
+        order.requestRefund();
         order.markRefunded();
         assertThat(order.getStatus()).isEqualTo(OrderStatus.REFUNDED);
         assertThat(order.getPlacedAt()).isEqualTo(placed);

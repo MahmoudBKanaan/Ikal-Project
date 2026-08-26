@@ -2,6 +2,7 @@ package com.ikal.ops.menu.repository;
 
 import com.ikal.ops.menu.domain.MenuItemPrice;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -20,6 +21,14 @@ public interface MenuItemPriceRepository extends JpaRepository<MenuItemPrice, UU
             order by price.validFrom desc, price.id asc
             """)
     List<MenuItemPrice> findAccessibleByMenuItemId(@Param("menuItemId") UUID menuItemId);
+
+    @Query("""
+            select price from MenuItemPrice price
+            where price.menuItemId in :menuItemIds and price.deletedAt is null
+            order by price.menuItemId asc, price.validFrom desc, price.id asc
+            """)
+    List<MenuItemPrice> findAccessibleByMenuItemIds(
+            @Param("menuItemIds") Collection<UUID> menuItemIds);
 
     @Query("""
             select price

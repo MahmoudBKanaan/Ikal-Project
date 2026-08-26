@@ -3,6 +3,7 @@ import {
   buildBrandDetailProjection,
   buildMenuPreview,
 } from './brand-detail-model';
+import { parsePublicMenuCatalog } from './public-menu-model';
 
 import type {
   PublicBrandResponse,
@@ -65,14 +66,32 @@ describe('brand detail model (P-009–P-012)', () => {
     expect(serialized).not.toMatch(/price|sar|offer|rating|open now/i);
   });
 
-  it('menu preview ignores empty names and caps length', () => {
+  it('keeps the complete backend-provided menu', () => {
     const many: PublicMenuCatalogResponse = {
       items: Array.from({ length: 12 }, (_, index) => ({
         id: `item-${String(index)}`,
         displayName: `Item ${String(index)}`,
       })),
     };
-    expect(buildMenuPreview(many)).toHaveLength(8);
+    expect(buildMenuPreview(many)).toHaveLength(12);
+  });
+
+  it('uses the backend public image URL instead of treating a file UUID as a path', () => {
+    const uploaded = parsePublicMenuCatalog({
+      items: [
+        {
+          id: 'item-id',
+          displayName: 'Uploaded item',
+          imageFileId: '36e86f4e-289e-4dab-9128-51ef4d9dca30',
+          imageUrl:
+            '/api/v1/public/menu-items/item-id/image?v=36e86f4e-289e-4dab-9128-51ef4d9dca30',
+        },
+      ],
+    });
+
+    expect(buildMenuPreview(uploaded)[0]?.imageSrc).toBe(
+      '/api/v1/public/menu-items/item-id/image?v=36e86f4e-289e-4dab-9128-51ef4d9dca30',
+    );
   });
 
   it('returns null without brandCode', () => {

@@ -12,13 +12,13 @@ const error = {
 } as const;
 
 describe("localized error fallback", () => {
-  it("prefers the backend Arabic message and safely falls back to English", () => {
+  it("maps stable codes without rendering backend-provided prose", () => {
     expect(resolveApiErrorMessage(error, "ar")).toBe("تحقق من القيم المدخلة.");
     expect(resolveApiErrorMessage(error, "en")).toBe(
       "Check the submitted values.",
     );
     expect(resolveApiErrorMessage({ ...error, messageAr: null }, "ar")).toBe(
-      "Check the submitted values.",
+      "تحقق من القيم المدخلة.",
     );
   });
 
@@ -28,6 +28,6 @@ describe("localized error fallback", () => {
         { field: "nameAr", code: "required", message: "", rejectedValue: null },
         "ar",
       ),
-    ).toBe("تحقق من القيمة وأعد المحاولة.");
+    ).toBe("هذه القيمة مطلوبة.");
   });
 });

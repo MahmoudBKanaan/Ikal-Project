@@ -2,10 +2,16 @@ import { render, screen } from "@testing-library/react";
 
 import { ErrorSummary } from "@shared/ui/ErrorSummary";
 
-import { compareConflictVersions, reapplyConflictChanges } from "./conflict";
+import {
+  compareConflictVersions,
+  createOptimisticConflict,
+  prepareConflictReapplication,
+  reapplyConflictChanges,
+} from "./conflict";
 import { recoverFormValues } from "./recovery";
 import { validateForm, type FormSchema } from "./schema";
 import { mapServerFormErrors } from "./server-errors";
+import { SchemaFormWorkflow } from "./form-workflow";
 import { FormSubmissionController } from "./submission";
 import { SubmitButton } from "./SubmitButton";
 import { shouldAllowNavigation } from "./unsaved-changes";
@@ -50,6 +56,59 @@ describe("form foundation", () => {
         active: true,
       }).errors["status"],
     ).toContain("server contract");
+    expect(
+      validateForm(schema, {
+        nameAr: " \u2003 ",
+        status: null,
+        active: true,
+      }).errors["nameAr"],
+    ).toBe("This field is required.");
+  });
+
+  it("drives summaries, server binding, and recoverable drafts from one schema", () => {
+    const workflow = new SchemaFormWorkflow({
+      schema,
+      fieldIds: { nameAr: "name-ar", status: "status", active: "active" },
+      recovery: { nameAr: "safe", status: "safe", active: "safe" },
+    });
+    const invalid = workflow.validate({
+      nameAr: "",
+      status: "INVALID",
+      active: true,
+    });
+    expect(invalid.success).toBe(false);
+    if (invalid.success) throw new Error("Expected validation failure");
+    expect(invalid.presentation.summary).toEqual([
+      { fieldId: "name-ar", message: "This field is required." },
+      {
+        fieldId: "status",
+        message: "Select a value supplied by the server contract.",
+      },
+    ]);
+    expect(
+      workflow.bindServerErrors(
+        {
+          code: "validation.failed",
+          message: "Check fields",
+          messageAr: "تحقق من الحقول",
+          details: [],
+          fieldErrors: [
+            {
+              field: "nameAr",
+              code: "required",
+              message: "Required",
+              rejectedValue: null,
+            },
+          ],
+        },
+        "en",
+      ).summary,
+    ).toEqual([{ fieldId: "name-ar", message: "This value is required." }]);
+    expect(
+      workflow.preserveDraft({ nameAr: "مسودة", status: null, active: true }),
+    ).toEqual({ nameAr: "مسودة", status: null, active: true });
+    workflow.clearDraft();
+    expect(workflow.recoverDraft()).toEqual({});
   });
 
   it("maps known 422 fields to controls and an accessible summary", () => {
@@ -74,7 +133,7 @@ describe("form foundation", () => {
     render(<ErrorSummary errors={mapped.summary} title="Fix errors" />);
     expect(screen.getByRole("alert")).toBeInTheDocument();
     expect(screen.getByRole("link")).toHaveAttribute("href", "#name-ar");
-    expect(mapped.fields["nameAr"]).toBe("Arabic name is required");
+    expect(mapped.fields["nameAr"]).toBe("This value is required.");
   });
 
   it("keeps safe values while clearing passwords and one-time tokens", () => {
@@ -135,6 +194,18 @@ describe("form foundation", () => {
       name: "Mine",
       status: "ACTIVE",
       version: 5,
+    });
+    const conflict = createOptimisticConflict(attempted, latest, [
+      "name",
+      "status",
+    ]);
+    expect(conflict.draft).toEqual(attempted);
+    expect(() => prepareConflictReapplication(conflict, [])).toThrow(
+      "explicitly selected",
+    );
+    expect(prepareConflictReapplication(conflict, ["name"])).toMatchObject({
+      status: "ready-for-explicit-submit",
+      draft: { name: "Mine", status: "ACTIVE", version: 5 },
     });
   });
 });

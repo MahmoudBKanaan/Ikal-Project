@@ -52,6 +52,24 @@ describe("shared error behavior", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
+  it("shows validated support references without exposing unsafe values", () => {
+    render(
+      <QueryErrorState
+        failure={{
+          ...failure("server-error"),
+          supportIds: {
+            requestId: "00000000-0000-4000-8000-000000000001",
+            correlationId: "raw unsafe detail",
+          },
+        }}
+      />,
+    );
+    expect(screen.getByLabelText("Support references")).toHaveTextContent(
+      "00000000-0000-4000-8000-000000000001",
+    );
+    expect(screen.queryByText("raw unsafe detail")).not.toBeInTheDocument();
+  });
+
   it("contains unexpected render failures", () => {
     function Broken(): never {
       throw new Error("sensitive raw detail");

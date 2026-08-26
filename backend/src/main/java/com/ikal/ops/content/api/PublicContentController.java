@@ -7,6 +7,7 @@ import com.ikal.ops.content.dto.PublicLegalDocumentResponse;
 import com.ikal.ops.content.dto.PublicPageResponse;
 import com.ikal.ops.content.service.PublicLegalDocumentQueryService;
 import com.ikal.ops.content.service.PublicPageQueryService;
+import java.util.List;
 import java.util.Objects;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -31,6 +32,11 @@ public class PublicContentController {
     @GetMapping("/pages/{slug}")
     public ApiResponse<PublicPageResponse> getPage(@PathVariable String slug) {
         return ApiResponse.success(pages.getBySlug(slug, locale()));
+    }
+
+    @GetMapping("/legal-documents")
+    public ApiResponse<List<PublicLegalDocumentResponse>> listLegalDocuments() {
+        return ApiResponse.success(legalDocuments.listPublished(locale()));
     }
 
     @GetMapping("/legal-documents/{type}")

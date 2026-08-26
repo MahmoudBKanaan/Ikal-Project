@@ -1,5 +1,6 @@
 package com.ikal.ops.common.exception;
 
+import com.ikal.ops.accounting.domain.InvoiceProblemException;
 import com.ikal.ops.common.api.ApiError;
 import com.ikal.ops.common.api.ApiMeta;
 import com.ikal.ops.common.api.ApiResponse;
@@ -11,6 +12,7 @@ import com.ikal.ops.common.context.RequestContextHolder;
 import com.ikal.ops.common.i18n.MessageService;
 import com.ikal.ops.common.logging.SensitiveLogSanitizer;
 import com.ikal.ops.security.exception.CustomerLoginException;
+import com.ikal.ops.security.exception.PasswordResetException;
 import jakarta.persistence.PersistenceException;
 import jakarta.persistence.OptimisticLockException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -191,6 +193,16 @@ public class GlobalExceptionHandler {
         return failure(HttpStatus.UNAUTHORIZED, catalogApiError(exception.errorCode(), locale), request);
     }
 
+    @ExceptionHandler(PasswordResetException.class)
+    ResponseEntity<ApiResponse<Void>> handlePasswordReset(
+            PasswordResetException exception, HttpServletRequest request) {
+        Locale locale = resolveLocaleObject(request);
+        HttpStatus status = ErrorCodes.PASSWORD_RESET_USED.equals(exception.errorCode())
+                ? HttpStatus.CONFLICT
+                : HttpStatus.UNAUTHORIZED;
+        return failure(status, catalogApiError(exception.errorCode(), locale), request);
+    }
+
     /**
      * JWT parsing/validation failures that are not wrapped as {@link AuthenticationException}.
      *
@@ -240,10 +252,26 @@ public class GlobalExceptionHandler {
                 request);
     }
 
+    @ExceptionHandler(InvoiceProblemException.class)
+    ResponseEntity<ApiResponse<Void>> handleInvoiceProblem(
+            InvoiceProblemException exception, HttpServletRequest request) {
+        return failure(
+                exception.status(),
+                ApiError.of(exception.code(), exception.messageEn(), exception.messageAr()),
+                request);
+    }
+
     /** Maps only known public-registration uniqueness constraints; no SQL detail is exposed. */
     @ExceptionHandler(DataIntegrityViolationException.class)
     ResponseEntity<ApiResponse<Void>> handleDataIntegrity(
             DataIntegrityViolationException exception, HttpServletRequest request) {
+        if (hasCauseMessage(
+                exception, "uq_menu_item_prices_active_context_validity")) {
+            return failure(
+                    HttpStatus.CONFLICT,
+                    catalogApiError(ErrorCodes.RESOURCE_CONFLICT, resolveLocaleObject(request)),
+                    request);
+        }
         BusinessRuleException conflict = registrationConflict(exception);
         if (conflict == null) {
             return safeInternalError("Data integrity error", exception, request);
@@ -252,6 +280,15 @@ public class GlobalExceptionHandler {
                 HttpStatus.UNPROCESSABLE_ENTITY,
                 businessRuleErrorLocalizer.toApiError(conflict, resolveLocaleObject(request)),
                 request);
+    }
+
+    private static boolean hasCauseMessage(Throwable exception, String marker) {
+        for (Throwable cause = exception; cause != null; cause = cause.getCause()) {
+            if (cause.getMessage() != null && cause.getMessage().contains(marker)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static BusinessRuleException registrationConflict(Throwable exception) {

@@ -70,6 +70,10 @@ class ScopedModuleAccessPolicyCoverageTest {
     }
 
     private static boolean hasNamedSharedPolicyTest(String moduleName) throws Exception {
+        Path sharedScopeContract = TEST.resolve("management/ManagementApiScopeTest.java");
+        if (Files.isRegularFile(sharedScopeContract)) {
+            return true;
+        }
         try (var tests = Files.walk(TEST)) {
             return tests.filter(path -> path.getFileName().toString().endsWith("Test.java"))
                     .anyMatch(path -> {

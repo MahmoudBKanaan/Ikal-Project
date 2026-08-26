@@ -11,18 +11,22 @@ public record CreateMenuItemRequest(
         @NotNull UUID menuId,
         @NotNull UUID menuCategoryId,
         UUID productId,
+        UUID productVariantId,
         @NotBlank String displayNameEn,
         @NotBlank String displayNameAr,
         @NotBlank String descriptionEn,
         @NotBlank String descriptionAr,
         String imageFileId,
         @NotNull @PositiveOrZero Integer estimatedPrepMinutes,
-        KitchenStationType preparationStation) {
+        KitchenStationType preparationStation,
+        UUID kitchenId,
+        @PositiveOrZero Integer caloriesKcal) {
 
     public CreateMenuItemCommand toCommand() {
         return new CreateMenuItemCommand(
-                brandId, menuId, menuCategoryId, productId,
+                brandId, menuId, menuCategoryId, productId, productVariantId,
                 displayNameEn, displayNameAr, descriptionEn, descriptionAr,
-                imageFileId, estimatedPrepMinutes, preparationStation);
+                imageFileId, estimatedPrepMinutes, preparationStation, kitchenId,
+                caloriesKcal);
     }
 }

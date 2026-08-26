@@ -147,6 +147,7 @@ class AuditServiceTest {
         CurrentUser user = currentUser(userId, companyId);
         RequestContext context = RequestContext
                 .forUser(requestId, "en", " 10.0.0.1 ", " Ikal Web/1.0 ", user)
+                .withCorrelationId(" upstream-chain-9 ")
                 .withLegalEntity(legalEntityId);
         AuditService service = serviceWithContext(context);
 
@@ -163,6 +164,7 @@ class AuditServiceTest {
         assertThat(event.getIpAddress()).isEqualTo("10.0.0.1");
         assertThat(event.getUserAgent()).isEqualTo("Ikal Web/1.0");
         assertThat(event.getRequestId()).isEqualTo(requestId);
+        assertThat(event.getCorrelationId()).isEqualTo("upstream-chain-9");
         assertThat(event.getDetailsJson()).isEqualTo("{\"reason\":\"sensitive_read\"}");
     }
 
@@ -358,12 +360,13 @@ class AuditServiceTest {
     void acceptsEverySkbSensitiveFilePurpose() {
         AuditService service = serviceWithoutContext();
 
-        for (String purpose : Set.of("CV", "EMPLOYEE_DOCUMENT", "LEGAL_ENTITY_CERTIFICATE")) {
+        for (String purpose : Set.of(
+                "CV", "EMPLOYEE_DOCUMENT", "LEGAL_ENTITY_CERTIFICATE", "COMPLAINT_ATTACHMENT")) {
             service.recordSensitiveFileDownloaded(
                     UUID.randomUUID(), null, null, UUID.randomUUID(), UUID.randomUUID(), purpose);
         }
 
-        verify(repository, org.mockito.Mockito.times(3)).save(any());
+        verify(repository, org.mockito.Mockito.times(4)).save(any());
     }
 
     @Test
@@ -538,6 +541,27 @@ class AuditServiceTest {
         assertThat(event.getAction()).isEqualTo("audit.sensitive.read");
         assertThat(event.getResourceType()).isEqualTo("employee_sensitive_profile");
         assertThat(event.getResourceId()).isEqualTo(resourceId);
+    }
+
+    @Test
+    void recordsCustomerSensitiveDataReadWithoutContactValues() throws Exception {
+        UUID companyId = UUID.randomUUID();
+        UUID actorUserId = UUID.randomUUID();
+        UUID customerId = UUID.randomUUID();
+        AuditService service = serviceWithoutContext();
+
+        service.recordCustomerSensitiveDataRead(companyId, actorUserId, customerId);
+
+        AuditEvent event = capturedEvent();
+        assertThat(event.getAction()).isEqualTo("customer.sensitive_data.read");
+        assertThat(event.getResourceType()).isEqualTo("CUSTOMER");
+        assertThat(event.getResourceId()).isEqualTo(customerId);
+        Map<String, String> details = OBJECT_MAPPER.readValue(event.getDetailsJson(), new TypeReference<>() {
+        });
+        assertThat(details)
+                .containsEntry("permissionCode", "customer.sensitive.read")
+                .containsEntry("sensitiveValuesIncluded", "false")
+                .doesNotContainKeys("email", "phone", "address", "fullName");
     }
 
     @Test
@@ -856,7 +880,8 @@ class AuditServiceTest {
 
         service.recordMenuItemUpdated(
                 companyId, brandId, menuItemId, actorUserId,
-                Set.of("descriptionAr", "productId", "displayNameEn"));
+                Set.of("descriptionAr", "productId", "displayNameEn", "caloriesKcal",
+                        "productVariantId", "kitchenRoutingKey"));
 
         AuditEvent event = capturedEvent();
         assertThat(event.getIkalCompanyId()).isEqualTo(companyId);
@@ -869,9 +894,11 @@ class AuditServiceTest {
                 event.getDetailsJson(), new TypeReference<>() {
                 });
         assertThat(details)
-                .containsEntry("changedFields", "descriptionAr,displayNameEn,productId")
+                .containsEntry("changedFields",
+                        "caloriesKcal,descriptionAr,displayNameEn,kitchenRoutingKey,productId,productVariantId")
                 .containsEntry("menuItemValuesIncluded", "false")
-                .doesNotContainKeys("descriptionAr", "displayNameEn", "productId");
+                .doesNotContainKeys("caloriesKcal", "descriptionAr", "displayNameEn",
+                        "kitchenRoutingKey", "productId", "productVariantId");
     }
 
     @Test

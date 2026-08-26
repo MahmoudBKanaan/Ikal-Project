@@ -52,6 +52,22 @@ export default tseslint.config(
         },
       ],
       'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: 'msw/browser',
+              message:
+                'MSW browser workers are prohibited. Isolated tests may not start a runtime mock API.',
+            },
+            {
+              name: 'msw/native',
+              message: 'MSW native workers are prohibited in Public SPA source.',
+            },
+          ],
+        },
+      ],
     },
   },
   {

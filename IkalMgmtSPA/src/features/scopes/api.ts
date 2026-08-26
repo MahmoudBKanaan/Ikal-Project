@@ -1,6 +1,7 @@
 import type { ApiLocale } from "@shared/api/contracts/api-response";
 import type { HttpTransport } from "@shared/api/client/transport";
 import { apiRequest } from "@shared/api/client/request";
+import { generatedOperationPath } from "@shared/api/adapters/generated-operations";
 import { adaptAccessScopeListItem } from "./model";
 import { adaptScopeAssignmentResult } from "./mutation-safety";
 
@@ -10,13 +11,25 @@ export class ScopesClient {
     private readonly locale: () => ApiLocale,
   ) {}
 
+  get(id: string) {
+    return this.transport.request({
+      operationKey: "security.scopes.detail",
+      path: generatedOperationPath("getScope", { path: { id } }),
+      locale: this.locale(),
+      method: "GET",
+      parseData: adaptAccessScopeListItem,
+      retryMode: "safe-read",
+    });
+  }
+
   list(query = "") {
     const normalized = query.trim();
     return this.transport.request({
       operationKey: "security.scopes.list",
-      path: `/api/v1/security/scopes${
-        normalized === "" ? "" : `?q=${encodeURIComponent(normalized)}`
-      }`,
+      path: generatedOperationPath(
+        "listAccessScopes",
+        normalized === "" ? {} : { query: { q: normalized } },
+      ),
       locale: this.locale(),
       method: "GET",
       parseData: adaptAccessScopeList,
@@ -27,7 +40,7 @@ export class ScopesClient {
   assignToUser(userId: string, accessScopeId: string) {
     return this.transport.request({
       operationKey: "security.scopes.assign-user",
-      path: `/api/v1/security/users/${encodeURIComponent(userId)}/scopes`,
+      path: generatedOperationPath("assignScope", { path: { userId } }),
       locale: this.locale(),
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -40,7 +53,9 @@ export class ScopesClient {
   removeFromUser(userId: string, accessScopeId: string) {
     return this.transport.request({
       operationKey: "security.scopes.remove-user",
-      path: `/api/v1/security/users/${encodeURIComponent(userId)}/scopes/${encodeURIComponent(accessScopeId)}`,
+      path: generatedOperationPath("removeScope", {
+        path: { userId, scopeId: accessScopeId },
+      }),
       locale: this.locale(),
       method: "DELETE",
       parseData: adaptScopeAssignmentResult,
@@ -54,11 +69,28 @@ function adaptAccessScopeList(value: unknown) {
   return Object.freeze(value.map(adaptAccessScopeListItem));
 }
 
+export async function loadScopeDetail(
+  locale: ApiLocale,
+  id: string,
+  signal?: AbortSignal,
+) {
+  return (
+    await apiRequest({
+      operationKey: "security.scopes.detail",
+      path: generatedOperationPath("getScope", { path: { id } }),
+      locale,
+      parseData: adaptAccessScopeListItem,
+      retryMode: "safe-read",
+      ...(signal === undefined ? {} : { signal }),
+    })
+  ).data;
+}
+
 export async function loadScopes(locale: ApiLocale, signal?: AbortSignal) {
   return (
     await apiRequest({
       operationKey: "security.scopes.list",
-      path: "/api/v1/security/scopes",
+      path: generatedOperationPath("listAccessScopes"),
       locale,
       parseData: adaptAccessScopeList,
       retryMode: "safe-read",
@@ -78,8 +110,10 @@ async function scopeWrite(
       operationKey: `security.scopes.${method.toLowerCase()}`,
       path:
         method === "POST"
-          ? `/api/v1/security/users/${encodeURIComponent(userId)}/scopes`
-          : `/api/v1/security/users/${encodeURIComponent(userId)}/scopes/${encodeURIComponent(scopeId)}`,
+          ? generatedOperationPath("assignScope", { path: { userId } })
+          : generatedOperationPath("removeScope", {
+              path: { userId, scopeId },
+            }),
       locale,
       method,
       ...(method === "POST"

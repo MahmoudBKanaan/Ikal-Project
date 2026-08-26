@@ -38,7 +38,8 @@ class PlatformOrderAccessTest {
         assertThatThrownBy(() -> service().read(UUID.randomUUID(), user))
                 .isInstanceOf(AccessDeniedException.class)
                 .hasMessageContaining(DefaultRestrictedRawPayloadReadService.RAW_PAYLOAD_READ);
-        verify(repository, never()).findRestrictedRawPayloadById(org.mockito.ArgumentMatchers.any());
+        verify(repository, never()).findRestrictedRawPayloadByIdAndCompanyId(
+                org.mockito.ArgumentMatchers.any(),org.mockito.ArgumentMatchers.any());
         verify(auditService).recordPermissionDenied(user,
                 DefaultRestrictedRawPayloadReadService.RAW_PAYLOAD_READ,
                 RequiredScope.ikalCompany(user.ikalCompanyId()));
@@ -50,14 +51,15 @@ class PlatformOrderAccessTest {
 
         assertThatThrownBy(() -> service().read(UUID.randomUUID(), user))
                 .isInstanceOf(AccessDeniedException.class);
-        verify(repository, never()).findRestrictedRawPayloadById(org.mockito.ArgumentMatchers.any());
+        verify(repository, never()).findRestrictedRawPayloadByIdAndCompanyId(
+                org.mockito.ArgumentMatchers.any(),org.mockito.ArgumentMatchers.any());
     }
 
     @Test
     void explicitPermissionAndCompanyBoundaryAllowAuditedRead() {
         UUID payloadId = UUID.randomUUID();
         CurrentUser user = user(Set.of(DefaultRestrictedRawPayloadReadService.RAW_PAYLOAD_READ));
-        when(repository.findRestrictedRawPayloadById(payloadId))
+        when(repository.findRestrictedRawPayloadByIdAndCompanyId(payloadId,user.ikalCompanyId()))
                 .thenReturn(Optional.of("{\"order\":\"١٢٣\"}"));
 
         assertThat(service().read(payloadId, user)).isEqualTo("{\"order\":\"١٢٣\"}");

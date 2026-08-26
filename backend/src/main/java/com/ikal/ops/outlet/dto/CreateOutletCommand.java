@@ -18,9 +18,18 @@ public record CreateOutletCommand(
         String nameAr,
         OutletType outletType,
         String city,
+        UUID cityId,
+        UUID neighborhoodId,
         String addressEn,
         String addressAr,
         BigDecimal latitude,
         BigDecimal longitude
 ) {
+    public CreateOutletCommand(
+            UUID ikalCompanyId, UUID brandId, UUID legalEntityId, String nameEn,
+            String nameAr, OutletType outletType, String city, String addressEn,
+            String addressAr, BigDecimal latitude, BigDecimal longitude) {
+        this(ikalCompanyId, brandId, legalEntityId, nameEn, nameAr, outletType,
+                city, null, null, addressEn, addressAr, latitude, longitude);
+    }
 }

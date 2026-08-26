@@ -1,8 +1,12 @@
 # IFM-BE-031 — Salary Profile activation and restricted API
 
+> **HISTORICAL (post-MVP scope) — not current implementation scope.** Salary / payroll
+> (KB IFM-33) is in v3.1 local-dev scope. Remaining work is the contract below. See
+> [ADR-049](../../decisions/ADR-049-adopt-kb-v3-1.md).
+
 ## Status
 
-Blocked pending an approved post-MVP payroll decision.
+Blocked (contract completeness). Original: blocked pending an approved post-MVP payroll decision.
 
 ## Required domain decisions
 

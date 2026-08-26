@@ -16,6 +16,13 @@ export type MenuPreviewItem = Readonly<{
   name: string;
   description?: string;
   categoryLabel?: string;
+  imageSrc?: string;
+}>;
+
+export type MenuPreviewSection = Readonly<{
+  id: string;
+  label?: string;
+  items: readonly MenuPreviewItem[];
 }>;
 
 export type BrandDetailProjection = Readonly<{
@@ -23,9 +30,18 @@ export type BrandDetailProjection = Readonly<{
   displayName: string;
   story?: string;
   positioning?: PublicBrandResponse['positioning'];
+  brandType?: PublicBrandResponse['brandType'];
   menuCue?: string;
+  imageSrc?: string;
+  socialDestinations: Readonly<{
+    instagram?: string;
+    tiktok?: string;
+    whatsapp?: string;
+    snapchat?: string;
+  }>;
   destinations: readonly BrandDestination[];
   menuPreview: readonly MenuPreviewItem[];
+  menuPreviewSections: readonly MenuPreviewSection[];
   /** Always false — no public outlet/hours contract in OpenAPI (P-011). */
   hasLocationHours: false;
   /** Always false — SPA never derives open status (P-012). */
@@ -33,8 +49,6 @@ export type BrandDetailProjection = Readonly<{
   /** Always false — no prices/offers/reviews on this surface (P-012). */
   hasCommercialSignals: false;
 }>;
-
-const MENU_PREVIEW_LIMIT = 8;
 
 function firstNonEmpty(...values: (string | undefined)[]): string | undefined {
   for (const value of values) {
@@ -82,22 +96,35 @@ export function buildMenuPreview(
 
   const preview: MenuPreviewItem[] = [];
   for (const [index, item] of sortedItems.entries()) {
-    if (preview.length >= MENU_PREVIEW_LIMIT) break;
     const name = firstNonEmpty(item.displayName, item.displayNameEn, item.displayNameAr);
     if (!name) continue;
     // P-012: name + description only — never price, availability, prep, offers
     preview.push({
       id: item.id ?? `menu-item-${String(index)}`,
       name,
-      description: firstNonEmpty(
-        item.displayDescription,
-        item.descriptionEn,
-        item.descriptionAr,
-      ),
+      description: firstNonEmpty(item.displayDescription, item.descriptionEn, item.descriptionAr),
       categoryLabel: categoryLabelForItem(item, catalog),
+      imageSrc: firstNonEmpty(item.imageUrl, item.imageFileId),
     });
   }
   return preview;
+}
+
+export function buildMenuPreviewSections(
+  items: readonly MenuPreviewItem[],
+): readonly MenuPreviewSection[] {
+  const sections = new Map<string, MenuPreviewItem[]>();
+  for (const item of items) {
+    const label = item.categoryLabel?.trim() ?? '';
+    const sectionItems = sections.get(label) ?? [];
+    sectionItems.push(item);
+    sections.set(label, sectionItems);
+  }
+  return [...sections.entries()].map(([label, sectionItems], index) => ({
+    id: `menu-section-${String(index)}`,
+    label: label || undefined,
+    items: sectionItems,
+  }));
 }
 
 export function buildBrandDetailProjection(
@@ -110,14 +137,25 @@ export function buildBrandDetailProjection(
   const displayName =
     firstNonEmpty(brand.displayName, brand.nameEn, brand.nameAr, brandCode) ?? brandCode;
 
+  const menuPreview = buildMenuPreview(menuCatalog);
+
   return {
     brandCode,
     displayName,
     story: firstNonEmpty(brand.displayDescription, brand.descriptionEn, brand.descriptionAr),
     positioning: brand.positioning,
+    brandType: brand.brandType,
     menuCue: brand.brandType ? formatEnumLabel(brand.brandType) : undefined,
+    imageSrc: firstNonEmpty(brand.imageUrl),
+    socialDestinations: {
+      instagram: firstNonEmpty(brand.instagramUrl),
+      tiktok: firstNonEmpty(brand.tiktokUrl),
+      whatsapp: firstNonEmpty(brand.whatsappUrl),
+      snapchat: firstNonEmpty(brand.snapchatUrl),
+    },
     destinations: buildBrandDestinations(brand),
-    menuPreview: buildMenuPreview(menuCatalog),
+    menuPreview,
+    menuPreviewSections: buildMenuPreviewSections(menuPreview),
     hasLocationHours: false,
     hasOpenStatus: false,
     hasCommercialSignals: false,

@@ -39,6 +39,9 @@ public class HRRequest extends IkalScopedEntity {
     @Column(name = "reviewed_at")
     private Instant reviewedAt;
 
+    @Column(name = "decision_reason", length = 2000)
+    private String decisionReason;
+
     protected HRRequest() {
     }
 
@@ -52,13 +55,16 @@ public class HRRequest extends IkalScopedEntity {
         this.status = HRRequestStatus.PENDING;
     }
 
-    public void approve(UUID reviewerId, Instant occurredAt) {
-        review(HRRequestStatus.APPROVED, reviewerId, occurredAt);
+    public void approve(UUID reviewerId, String reason, Instant occurredAt) {
+        review(HRRequestStatus.APPROVED, reviewerId, reason, occurredAt);
     }
 
-    public void reject(UUID reviewerId, Instant occurredAt) {
-        review(HRRequestStatus.REJECTED, reviewerId, occurredAt);
+    public void reject(UUID reviewerId, String reason, Instant occurredAt) {
+        review(HRRequestStatus.REJECTED, reviewerId, reason, occurredAt);
     }
+
+    public void approve(UUID reviewerId, Instant occurredAt) { approve(reviewerId, "Approved", occurredAt); }
+    public void reject(UUID reviewerId, Instant occurredAt) { reject(reviewerId, "Rejected", occurredAt); }
 
     public void cancel() {
         if (status == HRRequestStatus.CANCELLED) return;
@@ -75,13 +81,15 @@ public class HRRequest extends IkalScopedEntity {
     public HRRequestStatus getStatus() { return status; }
     public UUID getReviewedBy() { return reviewedBy; }
     public Instant getReviewedAt() { return reviewedAt; }
+    public String getDecisionReason() { return decisionReason; }
 
-    private void review(HRRequestStatus target, UUID reviewerId, Instant occurredAt) {
+    private void review(HRRequestStatus target, UUID reviewerId, String reason, Instant occurredAt) {
         if (status != HRRequestStatus.PENDING) {
             throw new IllegalStateException("only a pending HR request can be reviewed");
         }
         reviewedBy = Objects.requireNonNull(reviewerId, "reviewerId is required");
         reviewedAt = Objects.requireNonNull(occurredAt, "reviewedAt is required");
+        decisionReason = requireText(reason, "reason", 2000);
         status = target;
     }
 

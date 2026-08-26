@@ -51,8 +51,8 @@ it("never renders raw backend diagnostics while showing safe support IDs", () =>
   };
   render(<QueryErrorState failure={failure} />);
   expect(screen.queryByText(/SQL|secret|stack trace/u)).not.toBeInTheDocument();
-  expect(screen.getByText(/Request reference:/u)).toBeInTheDocument();
-  expect(screen.getByText(/Correlation reference:/u)).toBeInTheDocument();
+  expect(screen.getByText("Request reference")).toBeInTheDocument();
+  expect(screen.getByText("Correlation reference")).toBeInTheDocument();
 });
 
 describe("notification aggregates", () => {

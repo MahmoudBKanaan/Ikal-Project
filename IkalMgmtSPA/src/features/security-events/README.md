@@ -3,8 +3,8 @@
 Private lazy route `/audit/security-events`, behind default-false
 `securityEvents`.
 
-Verified backend operations are list and search with `audit.security.read`, plus
-resolution with the independent `audit.security_event.resolve` permission.
+Verified backend operations are canonical list/filter and detail with `audit.security.read`, plus
+reasoned resolution with the independent `audit.security.resolve` permission.
 Backend authorization, 403, and concealed 404 remain final. The adapter exposes a
 frontend-specific projection and omits IP address, user agent, and raw details JSON.
 
@@ -42,13 +42,13 @@ expiry, and backend failure remain reserved until integration is activated.
 ## API, query, permission, fixture, and acceptance evidence
 
 - API: `GET /api/v1/audit/security-events`,
-  `POST /api/v1/audit/security-events/search`, and
-  `POST /api/v1/audit/security-events/{id}/resolve`. The resolution operation has
-  no request body.
+  `GET /api/v1/audit/security-events/{id}`, and
+  `POST /api/v1/audit/security-events/{id}/resolve`. The resolution body requires
+  a 3–500 character `reason`.
 - Query key:
   `["audit","security-events",companyId,legalEntityId,brandId,outletId,kitchenId,actorUserId,eventType,riskLevel,status,requestId,unresolvedOnly,createdFrom,createdTo,limit,offset]`.
-- Permissions: `audit.security.read` for list/search and the independent
-  `audit.security_event.resolve` for resolution. Backend authorization and
+- Permissions: `audit.security.read` for list/detail and the independent
+  `audit.security.resolve` for resolution. Backend authorization and
   concealed 404 remain final.
 - Feature flag: `securityEvents`, default `false`; the disabled route has no
   navigation, prefetch, API request, or functional screen.
@@ -72,14 +72,14 @@ immutable `resolvedAt`/`resolvedBy` evidence. IP address is deliberately shown a
 restricted, and user agent/raw details remain excluded because the current
 response does not expose a permission/masking distinction.
 
-Resolution requires confirmation and uses the response as authority. The current
-operation accepts no resolver note. A note must not be collected until an approved
-request schema and retention/privacy policy exist. Immutable history is limited to
-the returned resolution pair; a full transition-history contract is absent.
+Resolution requires confirmation, a reason, and uses the response as authority.
+The server records `resolvedAt`, `resolvedBy`, and `resolutionReason` while keeping
+the original detection fields append-only, and writes separate audit evidence.
 
 Dashboard linkage remains unavailable until a permission-filtered aggregate and
 deep-link contract exists. No client aggregate, alert count, or severity
 calculation is performed. These gaps are tracked in IFM-BE-037.
 
-No tests, type-check, lint, build, or E2E execution was performed for
-SCR-38-001–SCR-38-024 at the user's request.
+The backend production compilation is verified. Full test compilation and SPA
+type-checking remain subject to the repository/environment blockers documented in
+the implementation handoff.

@@ -1,3 +1,4 @@
+import { generatedOperationDescriptor } from "@shared/api/adapters/generated-operations";
 import {
   extendedScopeQueryDimensions,
   type CurrentScope,
@@ -15,13 +16,21 @@ export interface EmployeeRelationshipOptions {
   readonly legalEntities: readonly EmployeeRelationshipOption[];
   readonly brands: readonly EmployeeRelationshipOption[];
   readonly outlets: readonly EmployeeRelationshipOption[];
+  readonly departments: readonly EmployeeRelationshipOption[];
+  readonly costCentres: readonly EmployeeRelationshipOption[];
+  readonly roles?: readonly EmployeeRelationshipOption[];
+  readonly accessScopes?: readonly EmployeeRelationshipOption[];
 }
 
 export const employeeRelationshipContracts = Object.freeze({
-  legalEntities: "GET /api/v1/legal-entities",
-  brands: "GET /api/v1/brands",
-  outlets: "GET /api/v1/outlets",
-  outletFormField: false,
+  legalEntities: generatedOperationDescriptor("searchLegalEntities"),
+  brands: generatedOperationDescriptor("searchBrands"),
+  outlets: generatedOperationDescriptor("searchOutlets"),
+  departments: generatedOperationDescriptor("getDepartments"),
+  costCentres: generatedOperationDescriptor("getCostCentres"),
+  roles: generatedOperationDescriptor("getRoles"),
+  accessScopes: generatedOperationDescriptor("listAccessScopes"),
+  outletFormField: true,
   source: "server-only",
   backendValidationFinal: true,
 });
@@ -48,5 +57,17 @@ export function enabledEmployeeRelationshipOptions(
     ),
     brands: Object.freeze(options.brands.filter((option) => option.active)),
     outlets: Object.freeze(options.outlets.filter((option) => option.active)),
+    departments: Object.freeze(
+      options.departments.filter((option) => option.active),
+    ),
+    costCentres: Object.freeze(
+      options.costCentres.filter((option) => option.active),
+    ),
+    roles: Object.freeze(
+      (options.roles ?? []).filter((option) => option.active),
+    ),
+    accessScopes: Object.freeze(
+      (options.accessScopes ?? []).filter((option) => option.active),
+    ),
   });
 }

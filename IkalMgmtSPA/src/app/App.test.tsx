@@ -1,11 +1,20 @@
 import { render, screen } from "@testing-library/react";
 import axe from "axe-core";
+import { delay, http, HttpResponse } from "msw";
+import { MemoryRouter, useLocation } from "react-router-dom";
 
 import { App } from "./App";
+import { Permission } from "@shared/permissions/permission-catalogue";
+import { apiSuccess } from "@test/mocks/contracts";
+import { server } from "@test/mocks/server";
 
 describe("App", () => {
   it("announces the IFM foundation with client-side retained-route links", async () => {
-    render(<App />);
+    render(
+      <MemoryRouter>
+        <App />
+      </MemoryRouter>,
+    );
 
     expect(
       await screen.findByRole("heading", {
@@ -23,7 +32,11 @@ describe("App", () => {
   });
 
   it("has no automatically detectable accessibility violations", async () => {
-    const { container } = render(<App />);
+    const { container } = render(
+      <MemoryRouter>
+        <App />
+      </MemoryRouter>,
+    );
     await screen.findByRole("heading", {
       name: "IFM application foundation",
     });
@@ -38,4 +51,70 @@ describe("App", () => {
       0,
     );
   });
+
+  it("retains a permitted deep link while configuration and session restore after refresh", async () => {
+    server.use(
+      http.get("*/actuator/health/readiness", () =>
+        HttpResponse.json({ status: "UP" }),
+      ),
+      http.get("*/api/v1/menus", () =>
+        HttpResponse.json(apiSuccess({ content: [] })),
+      ),
+      http.get("*/api/v1/runtime-config", async () => {
+        await delay(75);
+        return HttpResponse.json(
+          apiSuccess({
+            issuer: "http://localhost:8081/realms/ikal-dev",
+            managementClientId: "ikal-management-spa",
+            authorizationEndpoint:
+              "http://localhost:8081/realms/ikal-dev/protocol/openid-connect/auth",
+            tokenEndpoint:
+              "http://localhost:8081/realms/ikal-dev/protocol/openid-connect/token",
+            endSessionEndpoint:
+              "http://localhost:8081/realms/ikal-dev/protocol/openid-connect/logout",
+            pkceMethod: "S256",
+            availableModules: ["dashboardAggregate", "menuList"],
+          }),
+        );
+      }),
+      http.get("*/api/v1/auth/session", () =>
+        HttpResponse.json(
+          apiSuccess({
+            userId: "menu-manager",
+            ikalCompanyId: "synthetic-company",
+            userType: "INTERNAL",
+            status: "ACTIVE",
+            mfaEnabled: true,
+            devControlsAvailable: false,
+            effectivePermissions: [Permission.MenuRead],
+            resolvedScopes: [],
+          }),
+        ),
+      ),
+    );
+
+    render(
+      <MemoryRouter initialEntries={["/menus?status=ACTIVE"]}>
+        <App />
+        <CurrentLocation />
+      </MemoryRouter>,
+    );
+
+    expect(
+      await screen.findAllByRole("link", { name: /^(Menus|القوائم)$/u }),
+    ).not.toHaveLength(0);
+    expect(screen.getByTestId("current-location")).toHaveTextContent(
+      "/menus?status=ACTIVE",
+    );
+  });
 });
+
+function CurrentLocation() {
+  const location = useLocation();
+  return (
+    <output data-testid="current-location">
+      {location.pathname}
+      {location.search}
+    </output>
+  );
+}

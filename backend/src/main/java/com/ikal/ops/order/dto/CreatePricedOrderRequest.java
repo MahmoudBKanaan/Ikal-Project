@@ -10,7 +10,8 @@ public record CreatePricedOrderRequest(
         UUID legalEntityId,
         UUID kitchenId,
         UUID customerId,
-        GuestOrderCustomerData guestCustomerData) {
+        GuestOrderCustomerData guestCustomerData,
+        OrderDeliveryAddressSnapshot deliveryAddress) {
     public CreatePricedOrderRequest {
         Objects.requireNonNull(pricingRequest, "pricingRequest is required");
         if (customerId != null && guestCustomerData != null) {
@@ -21,6 +22,11 @@ public record CreatePricedOrderRequest(
 
     public CreatePricedOrderRequest(OrderPricingRequest pricingRequest, UUID legalEntityId,
             UUID kitchenId, UUID customerId) {
-        this(pricingRequest, legalEntityId, kitchenId, customerId, null);
+        this(pricingRequest, legalEntityId, kitchenId, customerId, null, null);
+    }
+
+    public CreatePricedOrderRequest(OrderPricingRequest pricingRequest, UUID legalEntityId,
+            UUID kitchenId, UUID customerId, GuestOrderCustomerData guestCustomerData) {
+        this(pricingRequest, legalEntityId, kitchenId, customerId, guestCustomerData, null);
     }
 }

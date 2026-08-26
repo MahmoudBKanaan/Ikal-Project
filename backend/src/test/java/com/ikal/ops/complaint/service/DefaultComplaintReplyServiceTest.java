@@ -48,6 +48,7 @@ class DefaultComplaintReplyServiceTest {
     @Mock private PermissionService permissionService;
     @Mock private AuditService auditService;
     @Mock private ApplicationEventPublisher eventPublisher;
+    @Mock private ComplaintStatusHistoryRecorder historyRecorder;
     @Mock private Brand brand;
 
     @Test
@@ -191,7 +192,7 @@ class DefaultComplaintReplyServiceTest {
     private DefaultComplaintReplyService service() {
         return new DefaultComplaintReplyService(
                 complaintRepository, replyRepository, brandRepository, permissionService,
-                auditService, eventPublisher, Clock.fixed(NOW, ZoneOffset.UTC));
+                auditService, eventPublisher, historyRecorder, Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
     private static CurrentUser manager() {

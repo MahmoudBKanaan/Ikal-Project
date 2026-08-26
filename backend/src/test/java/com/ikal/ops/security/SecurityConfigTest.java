@@ -61,6 +61,25 @@ class SecurityConfigTest {
     }
 
     @Test
+    void recognizesOnlyExplicitTokenAuthorizationForCsrfExclusion() {
+        MockHttpServletRequest bearer = new MockHttpServletRequest();
+        bearer.addHeader("Authorization", "Bearer signed-token");
+        MockHttpServletRequest local = new MockHttpServletRequest();
+        local.addHeader("Authorization", "Local signed-token");
+        MockHttpServletRequest missingToken = new MockHttpServletRequest();
+        missingToken.addHeader("Authorization", "Bearer ");
+        MockHttpServletRequest unsupported = new MockHttpServletRequest();
+        unsupported.addHeader("Authorization", "Basic credentials");
+
+        assertThat(SecurityConfig.hasExplicitTokenAuthorization(bearer)).isTrue();
+        assertThat(SecurityConfig.hasExplicitTokenAuthorization(local)).isTrue();
+        assertThat(SecurityConfig.hasExplicitTokenAuthorization(missingToken)).isFalse();
+        assertThat(SecurityConfig.hasExplicitTokenAuthorization(unsupported)).isFalse();
+        assertThat(SecurityConfig.hasExplicitTokenAuthorization(new MockHttpServletRequest()))
+                .isFalse();
+    }
+
+    @Test
     void enablesMethodSecurityForAccessPolicyChecks() {
         assertThat(SecurityConfig.class.getAnnotation(EnableMethodSecurity.class)).isNotNull();
     }

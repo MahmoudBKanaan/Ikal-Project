@@ -1,11 +1,16 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { ModifierEditorPage } from "./ModifierEditorPage";
+import { Permission } from "@shared/permissions/permission-catalogue";
+import { generatedOperationDescriptor } from "@shared/api/adapters/generated-operations";
 import {
   adaptItemModifierAssignment,
   adaptModifier,
   adaptModifierGroup,
   adaptSpecification,
+  adaptSpecificationGroup,
+  adaptSpecificationGroupOption,
   adaptSpecificationOption,
   modifierEditorAccess,
   modifierEditorQueryKey,
@@ -61,8 +66,8 @@ describe("Modifier Editor contract", () => {
     ).toBe("-1.2500");
   });
 
-  it("rejects numeric price deltas", () => {
-    expect(() =>
+  it("adapts numeric price deltas from the backend contract", () => {
+    expect(
       adaptModifier({
         id: "modifier",
         modifierGroupId: "group",
@@ -70,8 +75,8 @@ describe("Modifier Editor contract", () => {
         nameAr: "جبن",
         priceDelta: 2.5,
         status: "ACTIVE",
-      }),
-    ).toThrow("decimal string");
+      }).priceDelta,
+    ).toBe("2.5000");
   });
 
   it("validates minimum and maximum selection order", () => {
@@ -127,10 +132,35 @@ describe("Modifier Editor contract", () => {
   });
 
   it("separates read and mutation permissions", () => {
-    expect(modifierEditorAccess(new Set(["menu.read"]))).toEqual({
+    expect(modifierEditorAccess(new Set([Permission.MenuRead]))).toEqual({
       mayLoad: true,
       mayMutate: false,
     });
+    expect(
+      modifierEditorAccess(new Set([Permission.MenuModifierManage])),
+    ).toEqual({ mayLoad: false, mayMutate: true });
+    expect(
+      modifierEditorAccess(new Set([Permission.MenuManage])).mayMutate,
+    ).toBe(false);
+  });
+
+  it("uses the generated canonical group, option, lifecycle and assignment paths", () => {
+    const menuApi = ["/api", "/v1/menu"].join("");
+    expect(generatedOperationDescriptor("searchModifierGroups")).toBe(
+      `GET ${menuApi}/modifier-groups`,
+    );
+    expect(generatedOperationDescriptor("transitionModifierOption")).toBe(
+      `POST ${menuApi}/modifier-options/{id}/{action}`,
+    );
+    expect(
+      generatedOperationDescriptor("reorderSpecificationGroupOptions"),
+    ).toBe(`POST ${menuApi}/specification-groups/{id}/options/reorder`);
+    expect(generatedOperationDescriptor("assignModifierGroupToItem")).toBe(
+      `POST ${menuApi}/items/{itemId}/modifier-groups`,
+    );
+    expect(generatedOperationDescriptor("assignSpecificationGroupToItem")).toBe(
+      `POST ${menuApi}/items/{itemId}/specification-groups/{groupId}`,
+    );
   });
 
   it("adapts specification, option, and item assignment projections", () => {
@@ -192,18 +222,18 @@ describe("Modifier Editor contract", () => {
       specifications: [],
       specificationOptions: [],
       assignments: [],
+      specificationAssignments: [],
       canManage: true,
     } as const;
     const { rerender } = render(
       <ModifierEditorPage locale="en" scope={scope} state={success} />,
     );
-    expect(screen.getByLabelText("Arabic name")).toHaveAttribute("dir", "rtl");
-    expect(screen.getByLabelText("English name")).toHaveAttribute("dir", "ltr");
     expect(screen.getByText("Sauces")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Create group" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "Add option" })).toBeEnabled();
+    expect(screen.getByText(/Manage min\/max rules/)).toBeInTheDocument();
     expect(
-      screen.getByText("Currency code is absent from the modifier contract."),
+      screen.getByRole("heading", { name: "Specification groups and options" }),
     ).toBeInTheDocument();
     expect(screen.queryByText("brand")).not.toBeInTheDocument();
 
@@ -212,6 +242,356 @@ describe("Modifier Editor contract", () => {
     expect(
       screen.getByRole("heading", { name: "محرر الإضافات" }),
     ).toBeInTheDocument();
+  });
+
+  it("renders the separate specification group and ordered option editor", () => {
+    const specificationGroup = adaptSpecificationGroup({
+      id: "spec-group",
+      brandId: "brand",
+      nameEn: "Serving size",
+      nameAr: "حجم الوجبة",
+      required: true,
+      minSelections: 1,
+      maxSelections: 1,
+      status: "ACTIVE",
+      version: 3,
+    });
+    const option = adaptSpecificationGroupOption({
+      id: "large",
+      specificationGroupId: "spec-group",
+      nameEn: "Large",
+      nameAr: "كبير",
+      priceDelta: "3.0000",
+      sortOrder: 2,
+      defaultOption: true,
+      status: "ACTIVE",
+      version: 1,
+    });
+    render(
+      <ModifierEditorPage
+        locale="en"
+        scope={scope}
+        state={{
+          kind: "success",
+          groups: [],
+          modifiers: [],
+          specifications: [],
+          specificationOptions: [],
+          assignments: [],
+          specificationAssignments: [],
+          specificationGroups: [specificationGroup],
+          specificationGroupOptions: [option],
+          canManage: true,
+        }}
+      />,
+    );
+    expect(screen.getByText("Serving size")).toBeInTheDocument();
+    expect(screen.getByText(/Large \(3.0000\).*Default/)).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Create specification group" }),
+    ).toBeEnabled();
+    expect(
+      screen.getByRole("button", { name: "Add specification option" }),
+    ).toBeEnabled();
+  });
+
+  it("opens and saves the specification group editor directly below its card", async () => {
+    const user = userEvent.setup();
+    const specificationGroup = adaptSpecificationGroup({
+      id: "spec-group",
+      brandId: "brand",
+      nameEn: "Serving size",
+      nameAr: "حجم الوجبة",
+      required: true,
+      minSelections: 1,
+      maxSelections: 1,
+      status: "ACTIVE",
+      version: 3,
+    });
+    const onEditSpecificationGroup = vi.fn(() => Promise.resolve(true));
+    render(
+      <ModifierEditorPage
+        locale="en"
+        scope={scope}
+        state={{
+          kind: "success",
+          groups: [],
+          modifiers: [],
+          specifications: [],
+          specificationOptions: [],
+          assignments: [],
+          specificationAssignments: [],
+          specificationGroups: [specificationGroup],
+          specificationGroupOptions: [],
+          canManage: true,
+        }}
+        onEditSpecificationGroup={onEditSpecificationGroup}
+      />,
+    );
+
+    const card = screen
+      .getByRole("heading", { name: "Serving size" })
+      .closest("article");
+    const editButton = card?.querySelector("button");
+    expect(card).not.toBeNull();
+    expect(editButton).not.toBeNull();
+    if (!editButton) throw new Error("Specification group edit button missing");
+    await user.click(editButton);
+
+    const inlineEditor = screen.getByTestId("modifier-inline-editor");
+    expect(card?.nextElementSibling).toBe(inlineEditor);
+    expect(
+      screen.getByRole("heading", { name: "Edit specification group" }),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("English name")).toHaveValue("Serving size");
+
+    await user.clear(screen.getByLabelText("English name"));
+    await user.type(screen.getByLabelText("English name"), "Meal size");
+    await user.click(screen.getByRole("button", { name: "Save group" }));
+
+    expect(onEditSpecificationGroup).toHaveBeenCalledWith(specificationGroup, {
+      nameEn: "Meal size",
+      nameAr: "حجم الوجبة",
+      required: true,
+      minSelections: 1,
+      maxSelections: 1,
+    });
+    expect(screen.queryByTestId("modifier-inline-editor")).toBeNull();
+  });
+
+  it("creates a validated bilingual modifier group from the in-page form", async () => {
+    const user = userEvent.setup();
+    const onCreateGroup = vi.fn(() => Promise.resolve(true));
+    render(
+      <ModifierEditorPage
+        locale="en"
+        scope={scope}
+        state={{
+          kind: "success",
+          groups: [],
+          modifiers: [],
+          specifications: [],
+          specificationOptions: [],
+          assignments: [],
+          specificationAssignments: [],
+          canManage: true,
+        }}
+        onCreateGroup={onCreateGroup}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "Create group" }));
+    await user.type(screen.getByLabelText("English name"), "Sauces");
+    await user.type(screen.getByLabelText("Arabic name"), "الصلصات");
+    await user.clear(screen.getByLabelText("Minimum selections"));
+    await user.type(screen.getByLabelText("Minimum selections"), "1");
+    await user.click(screen.getByLabelText("This group is required"));
+    await user.click(screen.getByRole("button", { name: "Save group" }));
+    expect(onCreateGroup).toHaveBeenCalledWith({
+      nameEn: "Sauces",
+      nameAr: "الصلصات",
+      required: true,
+      minSelections: 1,
+      maxSelections: 1,
+      options: [],
+    });
+  });
+
+  it("offers named text choices while creating a modifier group", async () => {
+    const user = userEvent.setup();
+    render(
+      <ModifierEditorPage
+        locale="en"
+        scope={scope}
+        state={{
+          kind: "success",
+          groups: [],
+          modifiers: [],
+          specifications: [],
+          specificationOptions: [],
+          assignments: [],
+          specificationAssignments: [],
+          canManage: true,
+        }}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "Create group" }));
+    expect(screen.getByText(/numbers above only control/i)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Add text option" }));
+    expect(screen.getByLabelText("Option 1 English")).toBeInTheDocument();
+    expect(screen.getByLabelText("Option 1 Arabic")).toBeInTheDocument();
+    expect(screen.getByLabelText("Price adjustment")).toHaveValue("0.0000");
+  });
+
+  it("confirms a successful item assignment", async () => {
+    const user = userEvent.setup();
+    const group = adaptModifierGroup({
+      id: "group",
+      brandId: "brand",
+      nameEn: "Sugar",
+      nameAr: "السكر",
+      required: false,
+      minSelections: 0,
+      maxSelections: 1,
+      status: "ACTIVE",
+    });
+    const onAssignModifierGroup = vi.fn(() => Promise.resolve(true));
+    render(
+      <ModifierEditorPage
+        locale="en"
+        scope={scope}
+        state={{
+          kind: "success",
+          groups: [group],
+          modifiers: [],
+          specifications: [],
+          specificationOptions: [],
+          assignments: [],
+          specificationAssignments: [],
+          itemChoices: [{ id: "item", name: { en: "Coffee", ar: "قهوة" } }],
+          canManage: true,
+        }}
+        onAssignModifierGroup={onAssignModifierGroup}
+      />,
+    );
+    await user.selectOptions(screen.getByLabelText("Menu item"), "item");
+    await user.click(screen.getByRole("button", { name: "Assign to item" }));
+    expect(onAssignModifierGroup).toHaveBeenCalledWith("item", "group", 0);
+    expect(
+      await screen.findByRole("button", { name: "Remove from item" }),
+    ).toBeEnabled();
+  });
+
+  it("removes existing modifier and specification assignments for an embedded item", async () => {
+    const user = userEvent.setup();
+    const modifierGroup = adaptModifierGroup({
+      id: "modifier-group",
+      brandId: "brand",
+      nameEn: "Sauces",
+      nameAr: "الصلصات",
+      required: false,
+      minSelections: 0,
+      maxSelections: 2,
+      status: "ACTIVE",
+    });
+    const specificationGroup = adaptSpecificationGroup({
+      id: "specification-group",
+      brandId: "brand",
+      nameEn: "Size",
+      nameAr: "الحجم",
+      required: true,
+      minSelections: 1,
+      maxSelections: 1,
+      status: "ACTIVE",
+    });
+    const onUnassignModifierGroup = vi.fn(() => Promise.resolve(true));
+    const onUnassignSpecificationGroup = vi.fn(() => Promise.resolve(true));
+
+    render(
+      <ModifierEditorPage
+        embedded
+        fixedItemId="item"
+        locale="en"
+        scope={scope}
+        state={{
+          kind: "success",
+          groups: [modifierGroup],
+          modifiers: [],
+          specifications: [],
+          specificationOptions: [],
+          assignments: [
+            {
+              id: "modifier-assignment",
+              itemId: "item",
+              groupId: "modifier-group",
+              sortOrder: 0,
+            },
+          ],
+          specificationAssignments: [
+            {
+              id: "specification-assignment",
+              itemId: "item",
+              groupId: "specification-group",
+              sortOrder: 1,
+            },
+          ],
+          specificationGroups: [specificationGroup],
+          specificationGroupOptions: [],
+          canManage: true,
+        }}
+        onUnassignModifierGroup={onUnassignModifierGroup}
+        onUnassignSpecificationGroup={onUnassignSpecificationGroup}
+      />,
+    );
+
+    expect(
+      screen.getByRole("heading", { name: "Modifiers and specifications" }),
+    ).toBeInTheDocument();
+    const removeButtons = screen.getAllByRole("button", {
+      name: "Remove from item",
+    });
+    expect(removeButtons).toHaveLength(2);
+    for (const button of removeButtons) await user.click(button);
+    expect(onUnassignModifierGroup).toHaveBeenCalledWith(
+      "item",
+      "modifier-group",
+    );
+    expect(onUnassignSpecificationGroup).toHaveBeenCalledWith(
+      "item",
+      "specification-group",
+    );
+  });
+
+  it("creates a specification option with price, order, and default choice", async () => {
+    const user = userEvent.setup();
+    const group = adaptSpecificationGroup({
+      id: "spec-group",
+      brandId: "brand",
+      nameEn: "Size",
+      nameAr: "الحجم",
+      required: false,
+      minSelections: 0,
+      maxSelections: 1,
+      status: "DRAFT",
+      version: 1,
+    });
+    const onCreateSpecificationOption = vi.fn(() => Promise.resolve(true));
+    render(
+      <ModifierEditorPage
+        locale="en"
+        scope={scope}
+        state={{
+          kind: "success",
+          groups: [],
+          modifiers: [],
+          specifications: [],
+          specificationOptions: [],
+          assignments: [],
+          specificationAssignments: [],
+          specificationGroups: [group],
+          specificationGroupOptions: [],
+          canManage: true,
+        }}
+        onCreateSpecificationOption={onCreateSpecificationOption}
+      />,
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Add specification option" }),
+    );
+    await user.type(screen.getByLabelText("English name"), "Large");
+    await user.type(screen.getByLabelText("Arabic name"), "كبير");
+    await user.clear(screen.getByLabelText("Price delta"));
+    await user.type(screen.getByLabelText("Price delta"), "3.5000");
+    await user.clear(screen.getByLabelText("Display order"));
+    await user.type(screen.getByLabelText("Display order"), "2");
+    await user.click(screen.getByLabelText("Default option"));
+    await user.click(screen.getByRole("button", { name: "Save option" }));
+    expect(onCreateSpecificationOption).toHaveBeenCalledWith(group, {
+      nameEn: "Large",
+      nameAr: "كبير",
+      priceDelta: "3.5000",
+      sortOrder: 2,
+      defaultOption: true,
+    });
   });
 
   it("marks the customer-experience draft preview as unsaved and non-authoritative", () => {
@@ -245,6 +625,7 @@ describe("Modifier Editor contract", () => {
           specifications: [],
           specificationOptions: [],
           assignments: [],
+          specificationAssignments: [],
           canManage: false,
         }}
       />,

@@ -30,8 +30,13 @@ class ManagementApiIntegrationTest {
             Map.entry("/api/v1/brands/**", "brand/api/BrandController.java"),
             Map.entry("/api/v1/outlets/**", "outlet/api/OutletController.java"),
             Map.entry("/api/v1/kitchens/**", "kitchen/api/KitchenController.java"),
-            Map.entry("/api/v1/menu/**", "menu/api/MenuManagementController.java"),
+            Map.entry("/api/v1/menus/**", "menu/api/MenuManagementController.java"),
+            Map.entry("/api/v1/menu/**", "menu/api/MenuItemAdminController.java"),
             Map.entry("/api/v1/orders/**", "order/api/OrderManagementController.java"),
+            Map.entry("/api/v1/payments/**", "payment/api/PaymentManagementController.java"),
+            Map.entry("/api/v1/ratings/**", "rating/api/RatingManagementController.java"),
+            Map.entry("/api/v1/delivery/**", "delivery/api/DeliveryManagementController.java"),
+            Map.entry("/api/v1/deliveries/**", "delivery/api/DeliveryManagementController.java"),
             Map.entry("/api/v1/complaints/**", "complaint/api/ManagementComplaintController.java"),
             Map.entry("/api/v1/customers/**", "customer/api/CustomerManagementController.java"),
             Map.entry("/api/v1/content/**", "content/api/ContentManagementController.java"),
@@ -48,7 +53,12 @@ class ManagementApiIntegrationTest {
         REPRESENTATIVE_CONTROLLERS.forEach((pattern, relativeFile) -> {
             String source = read(relativeFile);
             String basePath = pattern.substring(0, pattern.length() - 3);
-            assertThat(source).contains("@RestController", "@RequestMapping(\"" + basePath);
+            assertThat(source).contains("@RestController");
+            assertThat(source.contains("@RequestMapping(\"" + basePath)
+                    || (source.contains("@RequestMapping(\"/api/v1\")")
+                            && source.contains("\"" + basePath.substring("/api/v1".length()))))
+                    .as("controller maps management family %s", basePath)
+                    .isTrue();
         });
     }
 
@@ -100,7 +110,9 @@ class ManagementApiIntegrationTest {
                         String source = read(path);
                         return Stream.of(OpenApiConfig.MANAGEMENT_API_PATHS)
                                 .map(pattern -> pattern.substring(0, pattern.length() - 3))
-                                .anyMatch(base -> source.contains("@RequestMapping(\"" + base));
+                                .anyMatch(base -> source.contains("@RequestMapping(\"" + base)
+                                        || (source.contains("@RequestMapping(\"/api/v1\")")
+                                                && source.contains("\"" + base.substring("/api/v1".length()))));
                     })
                     .map(ManagementApiIntegrationTest::classForSource)
                     .toList();

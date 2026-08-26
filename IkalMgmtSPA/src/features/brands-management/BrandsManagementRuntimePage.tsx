@@ -12,6 +12,8 @@ import {
 } from "./api";
 import { BrandsManagementPage } from "./BrandsManagementPage";
 import type { BrandsManagementState } from "./model";
+import { Permission } from "@shared/permissions/permission-catalogue";
+import { sessionHasPermission } from "@shared/permissions/permission-set";
 
 export function BrandsManagementRuntimePage(props: {
   readonly locale: "ar" | "en";
@@ -46,9 +48,8 @@ export function BrandsManagementRuntimePage(props: {
   return (
     <BrandsManagementPage
       {...props}
-      canManage={
-        props.session?.effectivePermissions.includes("brand.manage") ?? false
-      }
+      canRead={sessionHasPermission(props.session, Permission.BrandRead)}
+      canManage={sessionHasPermission(props.session, Permission.BrandManage)}
       onActivate={(id) => mutate(() => activateManagedBrand(props.locale, id))}
       onCreate={(request: BrandWriteRequest) =>
         mutate(() =>

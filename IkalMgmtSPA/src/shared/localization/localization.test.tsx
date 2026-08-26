@@ -2,7 +2,12 @@ import { render, screen } from "@testing-library/react";
 
 import { BidiText } from "./BidiText";
 import { applyDocumentLocale, directionForLocale } from "./document-locale";
-import { messages, translate } from "./messages";
+import {
+  assertCompleteMessageCatalogues,
+  messageKey,
+  messages,
+  translate,
+} from "./messages";
 
 describe("localization foundation", () => {
   it("keeps stable keys complete across Arabic and English catalogs", () => {
@@ -11,6 +16,10 @@ describe("localization foundation", () => {
     );
     expect(translate("ar", "navigation.orders")).toBe("الطلبات");
     expect(translate("en", "navigation.orders")).toBe("Orders");
+    expect(() => {
+      assertCompleteMessageCatalogues();
+    }).not.toThrow();
+    expect(messageKey("navigation.orders")).toBe("navigation.orders");
   });
 
   it("maps locale and backend direction to the document root", () => {

@@ -48,6 +48,14 @@ class BusinessRuleErrorLocalizerTest {
                 MessageCatalog.BUSINESS_PRICING_CLIENT_TOTAL_REJECTED,
                 Locale.forLanguageTag("ar"),
                 "لا تُقبل الإجماليات المرسلة من العميل. تُحسب الأسعار من الخادم.");
+        source.addMessage(
+                "business.delivery.not_available",
+                Locale.ENGLISH,
+                "You cannot complete the order because your delivery address is outside the service zone.");
+        source.addMessage(
+                "business.delivery.not_available",
+                Locale.forLanguageTag("ar"),
+                "لا يمكنك إكمال الطلب لأن عنوان التوصيل الخاص بك خارج نطاق الخدمة.");
         localizer = new BusinessRuleErrorLocalizer(new MessageService(source));
     }
 
@@ -122,6 +130,25 @@ class BusinessRuleErrorLocalizerTest {
 
         assertThat(error.message())
                 .isEqualTo("Client-provided totals are not accepted. Prices are calculated by the server.");
+    }
+
+    @Test
+    void deliveryZoneRejectionHasStableCodeAndRequestedBilingualCopy() {
+        ApiError english = localizer.toApiError(
+                BusinessRuleException.forMessageKey("business.delivery.not_available"),
+                Locale.ENGLISH);
+        ApiError arabic = localizer.toApiError(
+                BusinessRuleException.forMessageKey("business.delivery.not_available"),
+                Locale.forLanguageTag("ar"));
+
+        assertThat(english.code()).isEqualTo(ErrorCodes.DELIVERY_ADDRESS_OUTSIDE_SERVICE_ZONE);
+        assertThat(english.message()).isEqualTo(
+                "You cannot complete the order because your delivery address is outside the service zone.");
+        assertThat(english.messageAr()).isEqualTo(
+                "لا يمكنك إكمال الطلب لأن عنوان التوصيل الخاص بك خارج نطاق الخدمة.");
+        assertThat(arabic.code()).isEqualTo(ErrorCodes.DELIVERY_ADDRESS_OUTSIDE_SERVICE_ZONE);
+        assertThat(arabic.message()).isEqualTo(
+                "لا يمكنك إكمال الطلب لأن عنوان التوصيل الخاص بك خارج نطاق الخدمة.");
     }
 
     @Test

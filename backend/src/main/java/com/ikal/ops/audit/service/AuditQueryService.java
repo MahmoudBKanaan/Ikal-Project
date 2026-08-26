@@ -4,6 +4,7 @@ import com.ikal.ops.audit.dto.AuditEventResponse;
 import com.ikal.ops.audit.dto.AuditSearchRequest;
 import com.ikal.ops.audit.dto.SecurityEventResponse;
 import com.ikal.ops.audit.dto.SecurityEventSearchRequest;
+import com.ikal.ops.audit.domain.AuditDetailsMasker;
 import com.ikal.ops.security.CurrentUser;
 import com.ikal.ops.security.CurrentUserResolver;
 import com.ikal.ops.security.PermissionService;
@@ -40,7 +41,8 @@ public class AuditQueryService {
         request = authorizeAuditRequest(request, user);
         SqlQuery query = new SqlQuery("""
                 SELECT id, ikal_company_id, legal_entity_id, brand_id, actor_user_id, action, resource_type, resource_id,
-                       ip_address, user_agent, request_id, details_json::text AS details_json, created_at
+                       ip_address, user_agent, request_id, correlation_id,
+                       details_json::text AS details_json, created_at
                 FROM audit_events
                 WHERE 1 = 1
                 """);
@@ -52,6 +54,7 @@ public class AuditQueryService {
         query.equal("resource_type", request.resourceType());
         query.equal("resource_id", request.resourceId());
         query.equal("request_id", request.requestId());
+        query.equal("correlation_id", request.correlationId());
         query.from("created_at", request.createdFrom());
         query.to("created_at", request.createdTo());
         query.orderAndPage("created_at DESC", request.limit(), request.offset());
@@ -65,7 +68,8 @@ public class AuditQueryService {
         List<AuditEventResponse> events = jdbcTemplate.query(
                 """
                 SELECT id, ikal_company_id, legal_entity_id, brand_id, actor_user_id, action, resource_type, resource_id,
-                       ip_address, user_agent, request_id, details_json::text AS details_json, created_at
+                       ip_address, user_agent, request_id, correlation_id,
+                       details_json::text AS details_json, created_at
                 FROM audit_events
                 WHERE id = ? AND ikal_company_id = ?
                 """,
@@ -80,7 +84,8 @@ public class AuditQueryService {
         request = authorizeSecurityRequest(request, user);
         SqlQuery query = new SqlQuery("""
                 SELECT id, ikal_company_id, actor_user_id, event_type, risk_level, ip_address, user_agent,
-                       request_id, details_json::text AS details_json, created_at, resolved_at, resolved_by
+                       request_id, details_json::text AS details_json, created_at, resolved_at, resolved_by,
+                       resolution_reason
                 FROM security_events
                 WHERE 1 = 1
                 """);
@@ -101,6 +106,26 @@ public class AuditQueryService {
         return jdbcTemplate.query(query.sql(), this::mapSecurityEvent, query.args());
     }
 
+    public Optional<SecurityEventResponse> getSecurityEvent(UUID id) {
+        CurrentUser user = currentUserResolver.currentUser();
+        permissionService.require(
+                user, "audit.security.read", RequiredScope.ikalCompany(user.ikalCompanyId()));
+        return jdbcTemplate.query(
+                        """
+                        SELECT id, ikal_company_id, actor_user_id, event_type, risk_level,
+                               ip_address, user_agent, request_id,
+                               details_json::text AS details_json, created_at, resolved_at, resolved_by,
+                               resolution_reason
+                        FROM security_events
+                        WHERE id = ? AND ikal_company_id = ?
+                        """,
+                        this::mapSecurityEvent,
+                        id,
+                        user.ikalCompanyId())
+                .stream()
+                .findFirst();
+    }
+
     private AuditSearchRequest authorizeAuditRequest(AuditSearchRequest request, CurrentUser user) {
         UUID requestedCompanyId = request.ikalCompanyId() == null ? user.ikalCompanyId() : request.ikalCompanyId();
         permissionService.require(user, "audit.read", RequiredScope.ikalCompany(requestedCompanyId));
@@ -113,7 +138,8 @@ public class AuditQueryService {
         return new AuditSearchRequest(
                 user.ikalCompanyId(), request.legalEntityId(), request.brandId(), request.actorUserId(),
                 request.action(), request.resourceType(), request.resourceId(), request.requestId(),
-                request.createdFrom(), request.createdTo(), request.limit(), request.offset());
+                request.correlationId(), request.createdFrom(), request.createdTo(),
+                request.limit(), request.offset());
     }
 
     private SecurityEventSearchRequest authorizeSecurityRequest(
@@ -140,7 +166,8 @@ public class AuditQueryService {
                 resultSet.getString("ip_address"),
                 resultSet.getString("user_agent"),
                 resultSet.getObject("request_id", UUID.class),
-                resultSet.getString("details_json"),
+                resultSet.getString("correlation_id"),
+                AuditDetailsMasker.mask(resultSet.getString("details_json")),
                 instant(resultSet, "created_at"));
     }
 
@@ -157,7 +184,8 @@ public class AuditQueryService {
                 resultSet.getString("details_json"),
                 instant(resultSet, "created_at"),
                 instant(resultSet, "resolved_at"),
-                resultSet.getObject("resolved_by", UUID.class));
+                resultSet.getObject("resolved_by", UUID.class),
+                resultSet.getString("resolution_reason"));
     }
 
     private static Instant instant(ResultSet resultSet, String columnName) throws SQLException {

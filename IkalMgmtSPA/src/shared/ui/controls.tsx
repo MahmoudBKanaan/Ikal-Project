@@ -47,16 +47,28 @@ export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
   );
 }
 export function Checkbox(props: InputHTMLAttributes<HTMLInputElement>) {
-  return <input {...props} className="control checkbox" type="checkbox" />;
+  return (
+    <input
+      {...props}
+      className={`control checkbox ${props.className ?? ""}`}
+      type="checkbox"
+    />
+  );
 }
 export function Radio(props: InputHTMLAttributes<HTMLInputElement>) {
-  return <input {...props} className="control radio" type="radio" />;
+  return (
+    <input
+      {...props}
+      className={`control radio ${props.className ?? ""}`}
+      type="radio"
+    />
+  );
 }
 export function Toggle(props: InputHTMLAttributes<HTMLInputElement>) {
   return (
     <input
       {...props}
-      className="control toggle"
+      className={`control toggle ${props.className ?? ""}`}
       role="switch"
       type="checkbox"
     />

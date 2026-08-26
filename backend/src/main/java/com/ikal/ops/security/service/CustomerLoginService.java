@@ -94,13 +94,16 @@ public class CustomerLoginService {
         String canonicalPhone = normalizedPhone != null && normalizedPhone.matches("^9665[0-9]{8}$")
                 ? "+" + normalizedPhone
                 : null;
-        String normalizedName = ArabicSearchNormalizer.normalizeForSearch(identifier);
+        boolean emailIdentifier = looksLikeEmail(identifier);
+        String normalizedName = !emailIdentifier && canonicalPhone == null
+                ? ArabicSearchNormalizer.normalizeForSearch(identifier)
+                : null;
         List<AppUser> candidates = userRepository.findCustomerLoginCandidates(
                 identifier, canonicalPhone, normalizedName);
         if (candidates.isEmpty()) {
             loginAttemptThrottle.recordFailure(identifier);
             if (canonicalPhone != null) throw CustomerLoginException.mobileNotRegistered();
-            if (looksLikeEmail(identifier)) throw CustomerLoginException.emailNotRegistered();
+            if (emailIdentifier) throw CustomerLoginException.emailNotRegistered();
             throw CustomerLoginException.usernameNotRegistered();
         }
         Optional<AppUser> user = candidates.size() == 1

@@ -3,8 +3,11 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { HttpTransportError } from "@shared/api/client/transport-state";
 import { OrderDetailPage } from "./OrderDetailPage";
+import { Permission } from "@shared/permissions/permission-catalogue";
+import { configureRouterNavigation } from "@routes/navigation";
 import {
   adaptOrderDetail,
+  adaptOrderPaymentAggregate,
   orderDetailAccess,
   orderDetailPrivacyPolicy,
   orderDetailQueryKey,
@@ -20,12 +23,23 @@ const scope = {
 } as const;
 const payload = {
   id: orderId,
+  orderNumber: "IKL-2026-000001",
   legalEntityId: "legal-id",
+  legalEntityNameEn: "Ikal Foods LLC",
+  legalEntityNameAr: "شركة إكال للأغذية",
   brandId: "brand-id",
+  brandNameEn: "Lugma",
+  brandNameAr: "لقمة",
   outletId: "outlet-id",
+  outletNameEn: "Riyadh outlet",
+  outletNameAr: "فرع الرياض",
   kitchenId: "kitchen-id",
+  kitchenNameEn: "Main kitchen",
+  kitchenNameAr: "المطبخ الرئيسي",
   customerId: "customer-id",
   salesChannelId: "channel-id",
+  salesChannelNameEn: "Lugma app",
+  salesChannelNameAr: "تطبيق لقمة",
   orderType: "PICKUP",
   status: "PLACED",
   subtotal: "40.0000",
@@ -40,6 +54,9 @@ const payload = {
   items: [
     {
       id: "item-id",
+      kitchenId: "kitchen-id",
+      kitchenNameEn: "Main kitchen",
+      kitchenNameAr: "المطبخ الرئيسي",
       nameEn: "Burger",
       nameAr: "برجر",
       quantity: 2,
@@ -54,6 +71,16 @@ const payload = {
           priceDelta: "0.0000",
         },
       ],
+      specifications: [
+        {
+          id: "specification-snapshot-id",
+          specificationNameEn: "Size",
+          specificationNameAr: "الحجم",
+          optionNameEn: "Big",
+          optionNameAr: "كبير",
+          priceDelta: "2.0000",
+        },
+      ],
     },
   ],
 } as const;
@@ -63,6 +90,10 @@ describe("Order Detail", () => {
     const order = adaptOrderDetail(payload);
     expect(order.grandTotal).toEqual({ amount: "46.0000", currency: "SAR" });
     expect(order.items[0]?.nameAr).toBe("برجر");
+    expect(order.items[0]?.specifications[0]?.priceDelta).toEqual({
+      amount: "2.0000",
+      currency: "SAR",
+    });
     expect(order.serverValidActions).toEqual([]);
   });
 
@@ -93,6 +124,34 @@ describe("Order Detail", () => {
     });
   });
 
+  it("adapts and renders server-computed payment reconciliation aggregates", () => {
+    const aggregate = adaptOrderPaymentAggregate({
+      orderAggregate: {
+        attemptCount: 2,
+        statusCounts: { CAPTURED: 1, FAILED: 1 },
+        totalAttemptedAmount: "92.0000",
+        capturedAmount: "46.0000",
+        fullyRefundedAmount: "0.0000",
+        currency: "SAR",
+        latestPaymentId: "payment-id",
+        latestStatus: "CAPTURED",
+        reconciliationRequired: true,
+      },
+    });
+    render(
+      <OrderDetailPage
+        locale="en"
+        orderId={orderId}
+        paymentAggregate={aggregate}
+        scope={scope}
+        state={{ kind: "success", order: adaptOrderDetail(payload) }}
+      />,
+    );
+    expect(screen.getAllByText("Captured")).toHaveLength(2);
+    expect(screen.getAllByText("SAR 46.0000")).toHaveLength(2);
+    expect(screen.getByText("Review required")).toBeVisible();
+  });
+
   it("keys the read by all scopes and the order id", () => {
     expect(orderDetailQueryKey(scope, orderId)).toEqual([
       "orders",
@@ -109,7 +168,7 @@ describe("Order Detail", () => {
   it("keeps route and transition permissions independent", () => {
     expect(
       orderDetailAccess(
-        new Set(["orders.order.read", "orders.order.complete"]),
+        new Set([Permission.OrdersOrderRead, Permission.OrdersOrderComplete]),
       ),
     ).toEqual({
       mayLoad: true,
@@ -117,6 +176,11 @@ describe("Order Detail", () => {
       mayManage: false,
       mayComplete: true,
       mayCancel: false,
+      mayRequestRefund: false,
+      mayApproveRefund: false,
+      mayVerifyPayment: false,
+      mayAssignDelivery: false,
+      mayReadAudit: false,
     });
   });
 
@@ -132,9 +196,16 @@ describe("Order Detail", () => {
     );
     expect(screen.getByRole("heading", { name: "Order Detail" })).toBeVisible();
     expect(screen.getByText("Burger")).toBeVisible();
+    expect(screen.getByText("Size: Big — SAR 2.0000")).toBeVisible();
     expect(screen.getByText("SAR 46.0000")).toBeVisible();
     expect(screen.getByText(/13:00/u)).toBeVisible();
-    expect(screen.getByText(orderId).tagName).toBe("BDI");
+    expect(screen.getByText("IKL-2026-000001").tagName).toBe("BDI");
+    expect(screen.getByText("Ikal Foods LLC")).toBeVisible();
+    expect(screen.getByText("Lugma")).toBeVisible();
+    expect(screen.getByText("Riyadh outlet")).toBeVisible();
+    expect(screen.getByText("Main kitchen")).toBeVisible();
+    expect(screen.getByText("Lugma app")).toBeVisible();
+    expect(screen.queryByText("brand-id")).not.toBeInTheDocument();
     expect(screen.getByText("private customer note")).toBeVisible();
     expect(screen.getByText("cust…r-id")).toBeVisible();
     rerender(
@@ -147,7 +218,28 @@ describe("Order Detail", () => {
     );
     expect(screen.getByRole("heading", { name: "تفاصيل الطلب" })).toBeVisible();
     expect(screen.getByText("برجر")).toBeVisible();
-    expect(screen.getByText(/46.0000 ر.س/u)).toBeVisible();
+    expect(screen.getByText("سياق التسعير")).toBeVisible();
+  });
+
+  it("returns to the orders page through SPA navigation", async () => {
+    const navigate = vi.fn();
+    configureRouterNavigation(navigate);
+
+    try {
+      render(
+        <OrderDetailPage
+          locale="en"
+          orderId={orderId}
+          scope={scope}
+          state={{ kind: "success", order: adaptOrderDetail(payload) }}
+        />,
+      );
+
+      await userEvent.click(screen.getByRole("button", { name: "Return" }));
+      expect(navigate).toHaveBeenCalledWith("/orders", undefined);
+    } finally {
+      configureRouterNavigation(null);
+    }
   });
 
   it("shows only response-valid permitted actions and handles rejection", async () => {
@@ -158,11 +250,11 @@ describe("Order Detail", () => {
       .mockResolvedValue({ confirmed: true, reason: null });
     const order = adaptOrderDetail({
       ...payload,
-      validActions: ["ACCEPT", "COMPLETE", "CANCEL"],
+      validActions: ["ACCEPT"],
     });
     render(
       <OrderDetailPage
-        effectivePermissions={new Set(["orders.order.accept"])}
+        effectivePermissions={new Set([Permission.OrdersOrderAccept])}
         locale="en"
         onAction={action}
         onActionRejected={rejected}
@@ -173,12 +265,12 @@ describe("Order Detail", () => {
       />,
     );
     expect(
-      screen.queryByRole("button", { name: "COMPLETE" }),
+      screen.queryByRole("button", { name: "Mark collected" }),
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "CANCEL" }),
+      screen.queryByRole("button", { name: "Cancel order" }),
     ).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "ACCEPT" }));
+    await userEvent.click(screen.getByRole("button", { name: "Accept order" }));
     expect(confirm).toHaveBeenCalledWith("ACCEPT");
     expect(action).toHaveBeenCalledWith("ACCEPT", null);
     expect(rejected).toHaveBeenCalledOnce();
@@ -205,7 +297,7 @@ describe("Order Detail", () => {
     });
     render(
       <OrderDetailPage
-        effectivePermissions={new Set(["orders.order.accept"])}
+        effectivePermissions={new Set([Permission.OrdersOrderAccept])}
         locale="en"
         onAction={action}
         orderId={orderId}
@@ -217,7 +309,7 @@ describe("Order Detail", () => {
         state={{ kind: "success", order }}
       />,
     );
-    await userEvent.click(screen.getByRole("button", { name: "ACCEPT" }));
+    await userEvent.click(screen.getByRole("button", { name: "Accept order" }));
     expect(reload).toHaveBeenCalledOnce();
     expect(await screen.findByText(/retry explicitly/u)).toBeVisible();
     expect(
@@ -227,6 +319,152 @@ describe("Order Detail", () => {
       screen.getByText("00000000-0000-4000-8000-000000000032").tagName,
     ).toBe("BDI");
     expect(action).toHaveBeenCalledOnce();
+  });
+
+  it("renders quote context, tax/discount snapshots, payment events, delivery and audit", () => {
+    const order = adaptOrderDetail({
+      ...payload,
+      taxSnapshot: "6.0000",
+      appliedOffers: [
+        {
+          offerId: "00000000-0000-4000-8000-000000000099",
+          code: "WELCOME",
+          titleEn: "Welcome",
+          titleAr: "ترحيب",
+          discountAmount: "0.0000",
+          explanationEn: "Welcome offer",
+          explanationAr: "عرض ترحيبي",
+        },
+      ],
+      items: [
+        {
+          ...payload.items[0],
+          taxSnapshot: "6.0000",
+          discountSnapshot: "0.0000",
+        },
+      ],
+    });
+    render(
+      <OrderDetailPage
+        auditEvents={[
+          {
+            id: "00000000-0000-4000-8000-000000000021",
+            action: "order.status.changed",
+            createdAt: "2026-07-30T10:00:00Z",
+          },
+        ]}
+        delivery={{
+          id: "00000000-0000-4000-8000-000000000022",
+          status: "UNASSIGNED",
+          courierId: null,
+          zoneId: "00000000-0000-4000-8000-000000000023",
+          estimatedDeliveryAt: null,
+          validActions: ["ASSIGN"],
+        }}
+        locale="en"
+        orderId={orderId}
+        paymentEvents={[
+          {
+            id: "00000000-0000-4000-8000-000000000024",
+            status: "CAPTURED",
+            amount: { amount: "46.0000", currency: "SAR" } as never,
+            provider: "local-simulator",
+            createdAt: "2026-07-30T10:01:00Z",
+            validActions: ["REFUND"],
+          },
+        ]}
+        scope={scope}
+        state={{ kind: "success", order }}
+      />,
+    );
+    expect(screen.getByText("Quote context")).toBeVisible();
+    expect(screen.getByText("WELCOME")).toBeVisible();
+    expect(screen.getByText(/Tax snapshot/)).toBeVisible();
+    expect(screen.getByText("Captured")).toBeVisible();
+    expect(screen.getByText("Unassigned")).toBeVisible();
+    expect(screen.getByText("Order status changed")).toBeVisible();
+  });
+
+  it("keeps historical snapshots unchanged when compared after a later price change", () => {
+    const first = adaptOrderDetail(payload);
+    const second = adaptOrderDetail({
+      ...payload,
+      items: [
+        {
+          ...payload.items[0],
+          unitPrice: "20.0000",
+          totalPrice: "40.0000",
+        },
+      ],
+    });
+    expect(first.quote.grandTotal).toEqual(second.quote.grandTotal);
+    expect(first.items[0]?.unitPrice).toEqual(second.items[0]?.unitPrice);
+  });
+
+  it("shows permission-separated refund, payment and delivery actions", async () => {
+    const onApproveRefund = vi.fn().mockResolvedValue(undefined);
+    const onRejectRefund = vi.fn().mockResolvedValue(undefined);
+    const onVerifyPayment = vi.fn().mockResolvedValue(undefined);
+    const onRetryPayment = vi.fn().mockResolvedValue(undefined);
+    const onAssignDelivery = vi.fn().mockResolvedValue(undefined);
+    const order = adaptOrderDetail({
+      ...payload,
+      status: "REFUND_REQUESTED",
+      validActions: [],
+    });
+    render(
+      <OrderDetailPage
+        delivery={{
+          id: "delivery-id",
+          status: "PENDING",
+          courierId: null,
+          zoneId: "zone-id",
+          estimatedDeliveryAt: null,
+          validActions: ["ASSIGN"],
+        }}
+        effectivePermissions={
+          new Set([
+            Permission.OrdersRefundApprove,
+            Permission.PaymentManage,
+            Permission.DeliveryManage,
+          ])
+        }
+        locale="en"
+        onApproveRefund={onApproveRefund}
+        onAssignDelivery={onAssignDelivery}
+        onRejectRefund={onRejectRefund}
+        onRetryPayment={onRetryPayment}
+        onVerifyPayment={onVerifyPayment}
+        orderId={orderId}
+        paymentEvents={[
+          {
+            id: "pay-1",
+            status: "FAILED",
+            amount: { amount: "46.0000", currency: "SAR" } as never,
+            provider: "local-simulator",
+            createdAt: "2026-07-30T10:01:00Z",
+            validActions: ["VERIFY", "RETRY"],
+          },
+        ]}
+        scope={scope}
+        state={{ kind: "success", order }}
+      />,
+    );
+    expect(
+      screen.getByRole("button", { name: "Approve refund" }),
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: "Reject refund" })).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Verify payment" }),
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: "Retry payment" })).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Assign courier" }),
+    ).toBeVisible();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Reject refund" }),
+    );
+    expect(onRejectRefund).toHaveBeenCalledOnce();
   });
 
   it.each([

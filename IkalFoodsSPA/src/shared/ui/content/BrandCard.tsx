@@ -1,4 +1,5 @@
 import { BidiText } from '@shared/i18n/BidiText';
+import { brandPositioningLabel, brandTypeLabel } from '@shared/i18n/brand-enum-labels';
 import { Badge } from '@shared/ui/Badge/Badge';
 import { Card } from '@shared/ui/Card/Card';
 import { classNames } from '@shared/ui/class-names';
@@ -112,6 +113,7 @@ export function BrandCard({
   imageAlt,
   imageSrc: imageSrcProp,
 }: BrandCardProps) {
+  const { t } = useTranslation();
   const [mediaFailed, setMediaFailed] = useState(false);
 
   const item: BrandListItem = isListItem(brand)
@@ -184,9 +186,15 @@ export function BrandCard({
         </h3>
         {item.menuCue || item.positioning ? (
           <div className="brand-card__meta">
-            {item.menuCue ? <Badge tone="neutral">{item.menuCue}</Badge> : null}
+            {item.brandType ? (
+              <Badge tone="neutral">{brandTypeLabel(item.brandType, t)}</Badge>
+            ) : item.menuCue ? (
+              <Badge tone="neutral">{item.menuCue}</Badge>
+            ) : null}
             {item.positioning ? (
-              <Badge tone="information">{item.positioning.toLowerCase()}</Badge>
+              <Badge icon={null} tone="information">
+                {brandPositioningLabel(item.positioning, t)}
+              </Badge>
             ) : null}
           </div>
         ) : null}

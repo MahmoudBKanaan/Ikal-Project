@@ -1,6 +1,7 @@
 package com.ikal.ops.hr.repository;
 
 import com.ikal.ops.hr.domain.EmployeeDocument;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -14,4 +15,7 @@ public interface EmployeeDocumentRepository extends JpaRepository<EmployeeDocume
             UUID employeeId, UUID ikalCompanyId);
 
     boolean existsByFileIdAndIkalCompanyIdAndDeletedAtIsNull(UUID fileId, UUID ikalCompanyId);
+
+    List<EmployeeDocument> findAllByEmployeeIdInAndIkalCompanyIdAndDeletedAtIsNull(
+            Collection<UUID> employeeIds, UUID ikalCompanyId);
 }

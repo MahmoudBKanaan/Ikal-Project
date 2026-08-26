@@ -53,6 +53,48 @@ public class LegalEntity extends IkalScopedEntity {
     @Column(name = "city", length = 120)
     private String city;
 
+    @Column(name = "city_id")
+    private UUID cityId;
+
+    @Column(name = "neighborhood_id")
+    private UUID neighborhoodId;
+
+    @Column(name = "commercial_registration_scheme", length = 40)
+    private String commercialRegistrationScheme;
+
+    @Column(name = "street", length = 255)
+    private String street;
+
+    @Column(name = "building_number", length = 16)
+    private String buildingNumber;
+
+    @Column(name = "additional_number", length = 16)
+    private String additionalNumber;
+
+    @Column(name = "district", length = 120)
+    private String district;
+
+    @Column(name = "province", length = 120)
+    private String province;
+
+    @Column(name = "postal_code", length = 16)
+    private String postalCode;
+
+    @Column(name = "branch_identifier", length = 64)
+    private String branchIdentifier;
+
+    @Column(name = "contact_email", length = 255)
+    private String contactEmail;
+
+    @Column(name = "contact_phone", length = 50)
+    private String contactPhone;
+
+    @Column(name = "tax_registration_status", nullable = false, length = 40)
+    private String taxRegistrationStatus = "REGISTERED";
+
+    @Column(name = "synthetic_test_data", nullable = false)
+    private boolean syntheticTestData = true;
+
     @Column(name = "country_code", nullable = false, length = 2)
     private String countryCode;
 
@@ -95,6 +137,42 @@ public class LegalEntity extends IkalScopedEntity {
         this.commercialRegistrationNumber = optionalText(commercialRegistrationNumber);
         this.countryCode = DEFAULT_COUNTRY_CODE;
         this.status = LegalEntityStatus.ACTIVE;
+        this.commercialRegistrationScheme = "CRN";
+        this.taxRegistrationStatus = "REGISTERED";
+        this.syntheticTestData = true;
+    }
+
+    public void updateStructuredAddress(
+            String street, String buildingNumber, String additionalNumber, String district,
+            String city, String province, String postalCode, String countryCode,
+            String branchIdentifier) {
+        this.street = optionalText(street);
+        this.buildingNumber = optionalText(buildingNumber);
+        this.additionalNumber = optionalText(additionalNumber);
+        this.district = optionalText(district);
+        changeCity(city);
+        this.province = optionalText(province);
+        this.postalCode = optionalText(postalCode);
+        if (countryCode != null) {
+            changeCountryCode(countryCode);
+        }
+        this.branchIdentifier = optionalText(branchIdentifier);
+    }
+
+    public void updateIssuerIdentifiers(
+            String commercialRegistrationNumber, String commercialRegistrationScheme,
+            String vatRegistrationNumber, String taxRegistrationStatus, boolean syntheticTestData) {
+        this.commercialRegistrationNumber = optionalText(commercialRegistrationNumber);
+        this.commercialRegistrationScheme = optionalText(commercialRegistrationScheme);
+        this.vatRegistrationNumber = optionalText(vatRegistrationNumber);
+        this.taxRegistrationStatus = optionalText(taxRegistrationStatus) == null
+                ? "REGISTERED" : taxRegistrationStatus.trim();
+        this.syntheticTestData = syntheticTestData;
+    }
+
+    public void updateContact(String contactEmail, String contactPhone) {
+        this.contactEmail = optionalText(contactEmail);
+        this.contactPhone = optionalText(contactPhone);
     }
 
     /**
@@ -143,6 +221,13 @@ public class LegalEntity extends IkalScopedEntity {
         this.city = optionalText(city);
     }
 
+    public void changeCanonicalLocation(UUID cityId, UUID neighborhoodId) {
+        this.cityId = Objects.requireNonNull(cityId, "cityId is required");
+        this.neighborhoodId = neighborhoodId;
+        this.city = null;
+        this.district = null;
+    }
+
     public void changeCountryCode(String countryCode) {
         String normalizedCountryCode =
                 requireText(countryCode, "countryCode is required").toUpperCase(Locale.ROOT);
@@ -182,6 +267,58 @@ public class LegalEntity extends IkalScopedEntity {
 
     public String getCity() {
         return city;
+    }
+
+    public UUID getCityId() { return cityId; }
+
+    public UUID getNeighborhoodId() { return neighborhoodId; }
+
+    public String getCommercialRegistrationScheme() {
+        return commercialRegistrationScheme;
+    }
+
+    public String getStreet() {
+        return street;
+    }
+
+    public String getBuildingNumber() {
+        return buildingNumber;
+    }
+
+    public String getAdditionalNumber() {
+        return additionalNumber;
+    }
+
+    public String getDistrict() {
+        return district;
+    }
+
+    public String getProvince() {
+        return province;
+    }
+
+    public String getPostalCode() {
+        return postalCode;
+    }
+
+    public String getBranchIdentifier() {
+        return branchIdentifier;
+    }
+
+    public String getContactEmail() {
+        return contactEmail;
+    }
+
+    public String getContactPhone() {
+        return contactPhone;
+    }
+
+    public String getTaxRegistrationStatus() {
+        return taxRegistrationStatus;
+    }
+
+    public boolean isSyntheticTestData() {
+        return syntheticTestData;
     }
 
     public String getCountryCode() {

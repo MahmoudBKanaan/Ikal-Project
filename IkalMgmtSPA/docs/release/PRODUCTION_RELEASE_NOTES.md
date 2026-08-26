@@ -1,5 +1,10 @@
 # IFM production release notes
 
+> Draft production notes. The “post-MVP modules remain disabled” limitation below is
+> **historical for local-dev implementation scope**. Knowledge Base v3.1 is the sole
+> implementation scope ([ADR-049](../decisions/ADR-049-adopt-kb-v3-1.md)). This draft
+> is not a production release.
+
 Status: **DRAFT — NOT APPROVED FOR PRODUCTION**
 
 | Field                             | Value           |

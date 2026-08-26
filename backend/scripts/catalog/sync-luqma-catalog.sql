@@ -41,6 +41,20 @@ BEGIN
 END $$;
 
 -- Delete dependent local fixture data before replacing the Luqma menu items.
+-- Temporarily detach item-specific offers. Their stable offer records (and any
+-- order snapshots that reference them) are preserved; the companion offer sync
+-- reattaches them to the deterministic item UUIDs after this transaction.
+UPDATE public_offers offer
+SET menu_item_id = NULL,
+    discount_type = NULL,
+    discount_value = NULL,
+    updated_at = now(),
+    version = version + 1
+FROM brands brand
+WHERE offer.brand_id = brand.id
+  AND brand.brand_code = 'LUQMA'
+  AND offer.menu_item_id IS NOT NULL;
+
 DELETE FROM order_item_modifiers oim
 USING order_items oi, menu_items mi, brands b
 WHERE oim.order_item_id = oi.id AND oi.menu_item_id = mi.id
@@ -155,7 +169,7 @@ INSERT INTO menu_item_prices (
 SELECT md5('luqma-catalog-price-' || source.source_id)::uuid,
        md5('luqma-catalog-item-' || source.source_id)::uuid,
        context.outlet_id, context.sales_channel_id, source.price_sar,
-       'SAR', true, CURRENT_DATE, NULL, 'ACTIVE'
+       'SAR', false, CURRENT_DATE, NULL, 'ACTIVE'
 FROM luqma_catalog_source source CROSS JOIN context;
 
 WITH outlet AS (

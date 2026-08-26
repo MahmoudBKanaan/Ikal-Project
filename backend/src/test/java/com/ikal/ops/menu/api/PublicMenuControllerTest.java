@@ -4,6 +4,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.ikal.ops.brand.domain.BrandType;
@@ -86,11 +87,29 @@ class PublicMenuControllerTest {
 
         mockMvc.perform(get("/api/v1/public/brands/{brandCode}/menu", "LUQMA"))
                 .andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", "max-age=120, must-revalidate, public"))
+                .andExpect(header().string("Vary", "Accept-Language"))
+                .andExpect(header().exists("ETag"))
                 .andExpect(jsonPath("$.data.brand.brandCode").value("LUQMA"))
                 .andExpect(jsonPath("$.data.menus").isArray())
                 .andExpect(jsonPath("$.data.categories").isArray())
                 .andExpect(jsonPath("$.data.items").isArray());
         verify(queries).getBrandMenu("LUQMA", "en");
+    }
+
+    @Test
+    void returnsNotModifiedForMatchingCatalogEtag() throws Exception {
+        PublicMenuCatalogResponse catalog =
+                new PublicMenuCatalogResponse(brand(), List.of(), List.of(), List.of());
+        when(queries.getBrandMenu("LUQMA", "en")).thenReturn(catalog);
+        String etag = mockMvc.perform(get("/api/v1/public/brands/{brandCode}/menu", "LUQMA"))
+                .andReturn().getResponse().getHeader("ETag");
+
+        mockMvc.perform(get("/api/v1/public/brands/{brandCode}/menu", "LUQMA")
+                        .header("If-None-Match", etag))
+                .andExpect(status().isNotModified())
+                .andExpect(header().string("ETag", etag))
+                .andExpect(header().string("Cache-Control", "max-age=120, must-revalidate, public"));
     }
 
     @Test
@@ -157,7 +176,7 @@ class PublicMenuControllerTest {
                 UUID.randomUUID(), brandId, "Main", "\u0627\u0644\u0631\u0626\u064a\u0633\u064a\u0629", "\u0627\u0644\u0631\u0626\u064a\u0633\u064a\u0629");
         PublicMenuCategoryResponse category = new PublicMenuCategoryResponse(
                 UUID.randomUUID(), menu.id(), null, "Pastries", "\u0627\u0644\u0645\u0639\u062c\u0646\u0627\u062a",
-                "\u0627\u0644\u0645\u0639\u062c\u0646\u0627\u062a", 1);
+                "\u0627\u0644\u0645\u0639\u062c\u0646\u0627\u062a", "/api/v1/public/menu-categories/category-id/icon?v=file-id", 1);
         PublicMenuItemResponse item = new PublicMenuItemResponse(
                 UUID.randomUUID(), brandId, menu.id(), category.id(),
                 "Cheese pastry", "\u0645\u0639\u062c\u0646\u0627\u062a \u0627\u0644\u062c\u0628\u0646\u0629",
@@ -174,6 +193,7 @@ class PublicMenuControllerTest {
                 .andExpect(jsonPath("$.data.brand.displayDescription").value("\u0641\u0627\u062e\u0631"))
                 .andExpect(jsonPath("$.data.menus[0].displayName").value("\u0627\u0644\u0631\u0626\u064a\u0633\u064a\u0629"))
                 .andExpect(jsonPath("$.data.categories[0].displayName").value("\u0627\u0644\u0645\u0639\u062c\u0646\u0627\u062a"))
+                .andExpect(jsonPath("$.data.categories[0].iconUrl").value("/api/v1/public/menu-categories/category-id/icon?v=file-id"))
                 .andExpect(jsonPath("$.data.items[0].displayName").value("\u0645\u0639\u062c\u0646\u0627\u062a \u0627\u0644\u062c\u0628\u0646\u0629"))
                 .andExpect(jsonPath("$.data.items[0].displayDescription").value("\u062d\u0634\u0648\u0629 \u0641\u0627\u062e\u0631\u0629"));
         verify(queries).getBrandMenu("LUQMA", "ar");

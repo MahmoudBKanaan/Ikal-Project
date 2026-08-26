@@ -5,6 +5,7 @@ import java.util.UUID;
 public record SetBranchAvailabilityCommand(
         UUID menuItemId,
         UUID outletId,
+        UUID kitchenId,
         boolean available,
         String unavailableReasonEn,
         String unavailableReasonAr) {

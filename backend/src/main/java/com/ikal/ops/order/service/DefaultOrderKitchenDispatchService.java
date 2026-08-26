@@ -7,6 +7,7 @@ import com.ikal.ops.order.domain.OrderStatus;
 import com.ikal.ops.order.domain.OrderStatusHistory;
 import com.ikal.ops.order.dto.OrderTransitionResult;
 import com.ikal.ops.order.repository.OrderRepository;
+import com.ikal.ops.order.repository.OrderItemRepository;
 import com.ikal.ops.order.repository.OrderStatusHistoryRepository;
 import com.ikal.ops.security.CurrentUser;
 import com.ikal.ops.security.PermissionService;
@@ -23,6 +24,7 @@ public class DefaultOrderKitchenDispatchService implements OrderKitchenDispatchS
     private static final String ORDER_MANAGE = "orders.order.manage";
 
     private final OrderRepository orderRepository;
+    private final OrderItemRepository orderItemRepository;
     private final OrderStatusHistoryRepository historyRepository;
     private final OrderOutletAvailabilityValidator outletAvailabilityValidator;
     private final OrderKitchenAvailabilityValidator kitchenAvailabilityValidator;
@@ -33,19 +35,21 @@ public class DefaultOrderKitchenDispatchService implements OrderKitchenDispatchS
 
     @org.springframework.beans.factory.annotation.Autowired
     public DefaultOrderKitchenDispatchService(OrderRepository orderRepository,
+            OrderItemRepository orderItemRepository,
             OrderStatusHistoryRepository historyRepository,
             OrderOutletAvailabilityValidator outletAvailabilityValidator,
             OrderKitchenAvailabilityValidator kitchenAvailabilityValidator,
             OrderKitchenStatusTransitionHook kitchenStatusTransitionHook,
             PermissionService permissionService,
             AuditService auditService) {
-        this(orderRepository, historyRepository, outletAvailabilityValidator,
+        this(orderRepository, orderItemRepository, historyRepository, outletAvailabilityValidator,
                 kitchenAvailabilityValidator, kitchenStatusTransitionHook,
                 permissionService, auditService,
                 Clock.systemUTC());
     }
 
     DefaultOrderKitchenDispatchService(OrderRepository orderRepository,
+            OrderItemRepository orderItemRepository,
             OrderStatusHistoryRepository historyRepository,
             OrderOutletAvailabilityValidator outletAvailabilityValidator,
             OrderKitchenAvailabilityValidator kitchenAvailabilityValidator,
@@ -54,6 +58,7 @@ public class DefaultOrderKitchenDispatchService implements OrderKitchenDispatchS
             AuditService auditService,
             Clock clock) {
         this.orderRepository = Objects.requireNonNull(orderRepository, "orderRepository is required");
+        this.orderItemRepository = orderItemRepository;
         this.historyRepository = Objects.requireNonNull(
                 historyRepository, "historyRepository is required");
         this.outletAvailabilityValidator = Objects.requireNonNull(
@@ -66,6 +71,17 @@ public class DefaultOrderKitchenDispatchService implements OrderKitchenDispatchS
                 permissionService, "permissionService is required");
         this.auditService = Objects.requireNonNull(auditService, "auditService is required");
         this.clock = Objects.requireNonNull(clock, "clock is required");
+    }
+
+    DefaultOrderKitchenDispatchService(OrderRepository orderRepository,
+            OrderStatusHistoryRepository historyRepository,
+            OrderOutletAvailabilityValidator outletAvailabilityValidator,
+            OrderKitchenAvailabilityValidator kitchenAvailabilityValidator,
+            OrderKitchenStatusTransitionHook kitchenStatusTransitionHook,
+            PermissionService permissionService, AuditService auditService, Clock clock) {
+        this(orderRepository, null, historyRepository, outletAvailabilityValidator,
+                kitchenAvailabilityValidator, kitchenStatusTransitionHook,
+                permissionService, auditService, clock);
     }
 
     @Override
@@ -82,9 +98,13 @@ public class DefaultOrderKitchenDispatchService implements OrderKitchenDispatchS
         if (previous == OrderStatus.ACCEPTED) {
             outletAvailabilityValidator.validateRouting(order.getIkalCompanyId(),
                     order.getBrandId(), order.getOutletId());
-            if (order.getKitchenId() != null) {
+            java.util.List<UUID> kitchenIds = kitchenIds(order);
+            if (kitchenIds.isEmpty()) {
+                throw new IllegalStateException("kitchenId is required");
+            }
+            for (UUID kitchenId : kitchenIds) {
                 kitchenAvailabilityValidator.validate(order.getIkalCompanyId(), order.getBrandId(),
-                        order.getOutletId(), order.getKitchenId());
+                        order.getOutletId(), kitchenId);
             }
         }
         order.sendToKitchen();
@@ -96,9 +116,11 @@ public class DefaultOrderKitchenDispatchService implements OrderKitchenDispatchS
         auditService.recordOrderStatusChanged(order.getIkalCompanyId(), order.getLegalEntityId(),
                 order.getBrandId(), user.userId(), orderId, previous.name(),
                 OrderStatus.SENT_TO_KITCHEN.name(), "MANAGEMENT");
-        kitchenStatusTransitionHook.onTransition(new OrderKitchenStatusTransition(orderId,
-                order.getKitchenId(), previous, OrderStatus.SENT_TO_KITCHEN,
-                user.userId(), changedAt));
+        for (UUID kitchenId : kitchenIds(order)) {
+            kitchenStatusTransitionHook.onTransition(new OrderKitchenStatusTransition(orderId,
+                    kitchenId, previous, OrderStatus.SENT_TO_KITCHEN,
+                    user.userId(), changedAt));
+        }
         return new OrderTransitionResult(orderId, OrderStatus.SENT_TO_KITCHEN, changedAt);
     }
 
@@ -108,8 +130,10 @@ public class DefaultOrderKitchenDispatchService implements OrderKitchenDispatchS
                 || !user.allowedOutletIds().isEmpty()
                 || !user.allowedKitchenIds().isEmpty();
         RequiredScope scope = null;
-        if (order.getKitchenId() != null && user.allowedKitchenIds().contains(order.getKitchenId())) {
-            scope = RequiredScope.kitchen(order.getKitchenId());
+        UUID allowedOrderKitchen = kitchenIds(order).stream()
+                .filter(user.allowedKitchenIds()::contains).findFirst().orElse(null);
+        if (allowedOrderKitchen != null) {
+            scope = RequiredScope.kitchen(allowedOrderKitchen);
         } else if (order.getOutletId() != null
                 && user.allowedOutletIds().contains(order.getOutletId())) {
             scope = RequiredScope.outlet(order.getOutletId());
@@ -128,6 +152,13 @@ public class DefaultOrderKitchenDispatchService implements OrderKitchenDispatchS
             throw unavailable();
         }
         permissionService.require(user, ORDER_MANAGE, scope);
+    }
+
+    private java.util.List<UUID> kitchenIds(Order order) {
+        if (orderItemRepository != null) {
+            return orderItemRepository.findDistinctKitchenIdsByOrderId(order.getId());
+        }
+        return order.getKitchenId() == null ? java.util.List.of() : java.util.List.of(order.getKitchenId());
     }
 
     private static NotFoundOrAccessDeniedException unavailable() {

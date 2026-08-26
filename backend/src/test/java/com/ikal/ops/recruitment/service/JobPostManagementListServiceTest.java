@@ -32,7 +32,7 @@ class JobPostManagementListServiceTest {
     void listsTenantJobsIncludingDraftsWithFullBilingualManagementFields() {
         UUID companyId = UUID.randomUUID();
         CurrentUser actor = new CurrentUser(UUID.randomUUID(), companyId, "recruiter",
-                Set.of("recruitment.manage"), Set.of());
+                Set.of("recruitment.job.manage"), Set.of());
         JobPost draft = new JobPost(companyId, "Barista", "باريستا", "Description",
                 "الوصف", "Requirements", "المتطلبات", JobType.FULL_TIME);
         when(jobs.findAllByIkalCompanyIdAndDeletedAtIsNullOrderByCreatedAtDesc(companyId))
@@ -41,7 +41,7 @@ class JobPostManagementListServiceTest {
         List<JobPostManagementResponse> result =
                 new JobPostManagementService(jobs, permissions).list(actor);
 
-        verify(permissions).require(actor, "recruitment.manage",
+        verify(permissions).require(actor, "recruitment.job.manage",
                 RequiredScope.ikalCompany(companyId));
         assertThat(result).hasSize(1);
         assertThat(result.getFirst().titleEn()).isEqualTo("Barista");
@@ -54,7 +54,7 @@ class JobPostManagementListServiceTest {
         UUID companyId = UUID.randomUUID();
         UUID jobId = UUID.randomUUID();
         CurrentUser actor = new CurrentUser(UUID.randomUUID(), companyId, "recruiter",
-                Set.of("recruitment.manage"), Set.of());
+                Set.of("recruitment.job.manage"), Set.of());
         JobPost draft = new JobPost(companyId, "Barista", "باريستا", "Description",
                 "الوصف", "Requirements", "المتطلبات", JobType.FULL_TIME);
         when(jobs.findByIdAndIkalCompanyIdAndDeletedAtIsNull(jobId, companyId))
@@ -63,7 +63,7 @@ class JobPostManagementListServiceTest {
         JobPostManagementResponse result =
                 new JobPostManagementService(jobs, permissions).get(jobId, actor);
 
-        verify(permissions).require(actor, "recruitment.manage",
+        verify(permissions).require(actor, "recruitment.job.manage",
                 RequiredScope.ikalCompany(companyId));
         assertThat(result.titleEn()).isEqualTo("Barista");
     }

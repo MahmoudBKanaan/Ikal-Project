@@ -1,4 +1,5 @@
 import { type PropsWithChildren, useEffect, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
 
 import type { CurrentScope } from "@shared/scope/current-scope";
 import { ActiveScopeIndicator } from "@shared/scope/ActiveScopeIndicator";
@@ -10,6 +11,10 @@ import {
   type NavigationItem,
 } from "@routes/navigation-catalog";
 import { SpaLink } from "@shared/ui/SpaLink";
+import { matchRoute } from "@routes/route-config";
+import { embeddedParentPath } from "@routes/route-hierarchy";
+import { BackendStatusButton } from "./BackendStatusButton";
+import { TopBarAlerts } from "./TopBarAlerts";
 
 const destinations: readonly MessageKey[] = [
   "navigation.dashboard",
@@ -32,6 +37,8 @@ export function AuthenticatedShell({
   customersEnabled = false,
   ordersEnabled = false,
   moreEnabled = false,
+  alertsEnabled = false,
+  alertsResolveEnabled = false,
   navigationItems,
   children,
 }: PropsWithChildren<{
@@ -43,6 +50,8 @@ export function AuthenticatedShell({
   readonly customersEnabled?: boolean;
   readonly ordersEnabled?: boolean;
   readonly moreEnabled?: boolean;
+  readonly alertsEnabled?: boolean;
+  readonly alertsResolveEnabled?: boolean;
   readonly navigationItems?: readonly NavigationItem[];
   readonly onToggleNavigation: () => void;
   readonly onToggleLocale: () => void;
@@ -52,42 +61,19 @@ export function AuthenticatedShell({
     readonly message: string;
   };
 }>) {
-  const [isHidingSidebar, setIsHidingSidebar] = useState(false);
+  const location = useLocation();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
-  const activeItem = activeNavigationItem(
-    navigationItems ?? [],
-    window.location.pathname,
-  );
-  const hideTimer = useRef<number | null>(null);
+  const activeRoute = matchRoute(location.pathname);
+  const parentPath = embeddedParentPath(location.pathname);
+  const mainRef = useRef<HTMLElement>(null);
 
-  useEffect(
-    () => () => {
-      if (hideTimer.current !== null) {
-        window.clearTimeout(hideTimer.current);
-      }
-    },
-    [],
-  );
-
-  const hideSidebar = () => {
-    if (isHidingSidebar) {
-      return;
-    }
-    if (prefersReducedMotion()) {
-      onToggleNavigation();
-      return;
-    }
-    setIsHidingSidebar(true);
-    hideTimer.current = window.setTimeout(() => {
-      hideTimer.current = null;
-      setIsHidingSidebar(false);
-      onToggleNavigation();
-    }, 950);
-  };
+  useEffect(() => {
+    mainRef.current?.focus({ preventScroll: true });
+  }, [location.pathname]);
 
   return (
     <div
-      className={`management-shell${isHidingSidebar ? " management-shell--blasting" : ""}`}
+      className="management-shell"
       data-navigation={navigationExpanded ? "expanded" : "collapsed"}
       dir={locale === "ar" ? "rtl" : "ltr"}
       lang={locale}
@@ -95,17 +81,9 @@ export function AuthenticatedShell({
       <a className="skip-link" href="#main-content">
         {translate(locale, "app.skipToContent")}
       </a>
-      {isHidingSidebar ? (
-        <div aria-hidden="true" className="viewport-nuclear-blast">
-          <span className="blast-flash" />
-          <span className="blast-shockwave" />
-          <span className="blast-ground-wave" />
-          <span className="blast-embers" />
-        </div>
-      ) : null}
       <aside
         aria-label={translate(locale, "app.sidebar")}
-        className={`desktop-sidebar${navigationExpanded ? "" : " desktop-sidebar--collapsed"}${isHidingSidebar ? " desktop-sidebar--detonating" : ""}`}
+        className={`desktop-sidebar${navigationExpanded ? "" : " desktop-sidebar--collapsed"}`}
         hidden={!navigationExpanded}
       >
         <strong>IFM</strong>
@@ -117,8 +95,7 @@ export function AuthenticatedShell({
             navigationExpanded ? "app.hideSidebar" : "app.expandSidebar",
           )}
           className="sidebar-toggle"
-          disabled={isHidingSidebar}
-          onClick={hideSidebar}
+          onClick={onToggleNavigation}
           title={translate(
             locale,
             navigationExpanded ? "app.hideSidebar" : "app.expandSidebar",
@@ -157,7 +134,7 @@ export function AuthenticatedShell({
               (index === 4 && moreEnabled) ? (
                 <SpaLink
                   aria-current={
-                    window.location.pathname ===
+                    location.pathname ===
                     (index === 0
                       ? "/dashboard"
                       : index === 1
@@ -214,18 +191,21 @@ export function AuthenticatedShell({
           ) : null}
           <PageMeta
             breadcrumbs={
-              activeItem?.breadcrumbs[locale] ??
+              activeRoute?.breadcrumbs[locale] ??
               (locale === "ar" ? ["الرئيسية"] : ["Home"])
             }
-            title={activeItem?.label[locale] ?? "IFM"}
+            title={activeRoute?.title[locale] ?? "IFM"}
           />
-          <ActiveScopeIndicator scope={scope} />
+          <ActiveScopeIndicator locale={locale} scope={scope} />
+          <BackendStatusButton locale={locale} />
           <button onClick={onToggleLocale} type="button">
             العربية / English
           </button>
-          <button aria-label={translate(locale, "app.alerts")} type="button">
-            {translate(locale, "app.alerts")}
-          </button>
+          <TopBarAlerts
+            canResolve={alertsResolveEnabled}
+            enabled={alertsEnabled}
+            locale={locale}
+          />
           <button
             aria-label={translate(locale, "app.sessionMenu")}
             disabled={isLoggingOut}
@@ -247,9 +227,23 @@ export function AuthenticatedShell({
                 : "Sign out"}
           </button>
         </header>
-        {/* The main landmark owns the viewport's scroll region and must be keyboard-focusable. */}
-        {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
-        <main className="shell-content" id="main-content" tabIndex={0}>
+        {/* The main landmark owns the viewport's scroll region and receives route-change focus. */}
+        <main
+          className="shell-content"
+          id="main-content"
+          ref={mainRef}
+          tabIndex={-1}
+        >
+          {parentPath === null ? null : (
+            <div className="embedded-page-return-row">
+              <SpaLink className="embedded-page-return" href={parentPath}>
+                <span aria-hidden="true">
+                  {locale === "ar" ? "→" : "←"}
+                </span>
+                {locale === "ar" ? "العودة إلى الصفحة الأصلية" : "Return to parent page"}
+              </SpaLink>
+            </div>
+          )}
           {children}
         </main>
         {navigationItems !== undefined && navigationItems.length > 0 ? (
@@ -284,7 +278,7 @@ export function AuthenticatedShell({
             (index === 4 && moreEnabled) ? (
               <SpaLink
                 aria-current={
-                  pathIsSelected(window.location.pathname, mobilePath(index))
+                  pathIsSelected(location.pathname, mobilePath(index))
                     ? "page"
                     : undefined
                 }
@@ -321,16 +315,6 @@ function pathIsSelected(pathname: string, path: string): boolean {
   return pathname === path || pathname.startsWith(`${path}/`);
 }
 
-function prefersReducedMotion(): boolean {
-  const browserWindow: {
-    readonly matchMedia?: (query: string) => MediaQueryList;
-  } = window;
-  return (
-    browserWindow.matchMedia?.("(prefers-reduced-motion: reduce)").matches ??
-    false
-  );
-}
-
 function FullDesktopNavigation({
   items,
   locale,
@@ -351,7 +335,7 @@ function FullDesktopNavigation({
           {groupItems.map((item) => (
             <SpaLink
               aria-current={
-                activeNavigationItem([item], window.location.pathname) !== null
+                activeNavigationItem([item], location.pathname) !== null
                   ? "page"
                   : undefined
               }

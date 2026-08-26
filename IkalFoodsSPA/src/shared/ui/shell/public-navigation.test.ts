@@ -10,18 +10,20 @@ describe('getActivePublicDestination', () => {
     ['/careers', 'careers'],
     ['/careers/job-id', 'careers'],
     ['/contact', 'contact'],
-    ['/about', 'more'],
-    ['/services', 'more'],
-    ['/privacy', 'more'],
-    ['/terms', 'more'],
-    ['/cookies', 'more'],
-    ['/faq', 'more'],
+    ['/about', 'about'],
+    ['/services', 'services'],
+    ['/privacy', 'faq'],
+    ['/terms', 'faq'],
+    ['/cookies', 'cookies'],
+    ['/faq', 'faq'],
   ] as const)('maps %s to %s', (pathname, destination) => {
     expect(getActivePublicDestination(pathname)).toBe(destination);
   });
 
   it('normalizes trailing slashes and leaves unavailable paths unselected', () => {
     expect(getActivePublicDestination('/brands/SHABAB/')).toBe('brands');
+    expect(getActivePublicDestination('/privacy/')).toBe('faq');
+    expect(getActivePublicDestination('/terms/')).toBe('faq');
     expect(getActivePublicDestination('/missing')).toBeNull();
   });
 });

@@ -1,6 +1,10 @@
 # IFM-BE-016: Delivery module activation contract
 
-Status: BLOCKED — post-MVP activation is not approved.
+> **HISTORICAL (post-MVP scope) — not current implementation scope.** Delivery (KB IFM-19)
+> is in v3.1 local-dev scope. Remaining work is the contract below. See
+> [ADR-049](../../decisions/ADR-049-adopt-kb-v3-1.md).
+
+Status: BLOCKED (contract completeness). Original: BLOCKED — post-MVP activation is not approved.
 
 Frontend flag: `deliveryOrchestration`, default `false`.
 

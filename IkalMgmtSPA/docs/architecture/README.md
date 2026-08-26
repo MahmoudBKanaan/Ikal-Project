@@ -1,5 +1,15 @@
 # IFM Architecture
 
+> **HISTORICAL (delivery-boundary scope) — not current implementation scope.**
+>
+> The “Delivery boundary” section below recorded the pre-v3.1 MVP split. Knowledge Base
+> **v3.1** is the sole implementation scope. See
+> [repository KB authority](../../../docs/governance/KB_AUTHORITY.md) and
+> [ADR-049](../decisions/ADR-049-adopt-kb-v3-1.md).
+>
+> Architecture, authority-boundary, and module-layout rules in this file remain in
+> force except where they exclude a v3.1 capability.
+
 ## Product shape
 
 IFM is a desktop-first, mobile-friendly internal management SPA. Desktop layouts are
@@ -35,9 +45,20 @@ content, or advance a workflow.
 
 ## Delivery boundary
 
-Only active MVP capabilities backed by an implemented, permissioned server contract may
-appear as functional production features. See
-[MVP_FEATURE_FLAGS.md](MVP_FEATURE_FLAGS.md).
+**Historical MVP wording (not current local-dev scope):** only active MVP capabilities
+backed by an implemented, permissioned server contract may appear as functional
+production features. See [MVP_FEATURE_FLAGS.md](MVP_FEATURE_FLAGS.md).
+
+**Current local-dev scope:** Knowledge Base v3.1 D-004. Every documented IFM
+capability is in implementation scope. Unimplemented contracts fail closed until
+fixed; they are not out of scope. Production launch still requires the evidence in
+the [MVP definition of done](../quality/MVP_DEFINITION_OF_DONE.md) and remains
+separate from local-dev operationality (KB Part XIV).
+
+The Management SPA **transformation boundary** — frontend work, backend dependencies,
+generated contracts, local providers, production-hardening exclusions, named owners,
+and the rule that generic UI work is not domain completion — is
+[ADR-050](../decisions/ADR-050-ifm-transformation-boundary.md).
 
 An IFM release is not launchable until every P0 criterion in the
 [MVP definition of done](../quality/MVP_DEFINITION_OF_DONE.md) has objective evidence

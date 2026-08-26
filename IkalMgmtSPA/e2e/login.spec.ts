@@ -1,19 +1,22 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-test("login supports direct navigation and refresh", async ({ page }) => {
+test("login supports direct navigation without collecting credentials", async ({
+  page,
+}) => {
   await page.goto("/auth/login");
   await expect(
     page.getByRole("heading", {
       name: /Management sign in|تسجيل الدخول إلى الإدارة/u,
     }),
   ).toBeVisible();
-  await expect(page.locator(".desktop-sidebar")).toHaveCount(0);
+  await expect(page.getByRole("textbox")).toHaveCount(0);
+  await expect(page.locator('input[type="password"]')).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: /Continue to sign in/u }),
+  ).toBeVisible();
   await page.reload();
   await expect(page).toHaveURL(/\/auth\/login$/u);
-  await expect(
-    page.getByLabel(/Email address|البريد الإلكتروني/u),
-  ).toBeVisible();
 });
 
 test("@a11y login has no detectable accessibility violations", async ({
@@ -25,56 +28,13 @@ test("@a11y login has no detectable accessibility violations", async ({
   expect(results.violations).toEqual([]);
 });
 
-test("login happy path leaves no submitted data in URL or storage", async ({
+test("renders explicit management authentication recovery states", async ({
   page,
 }) => {
-  await page.goto("/auth/login");
-  await page
-    .getByLabel(/Email or Saudi mobile|البريد الإلكتروني أو رقم الجوال/u)
-    .fill("ifm-test@example.invalid");
-  await page.getByLabel(/Password|كلمة المرور/u).fill("TEST_ONLY_VALUE");
-  await page.getByRole("button", { name: /Sign in|تسجيل الدخول/u }).click();
-  await expect(
-    page.getByRole("heading", { name: "IFM application foundation" }),
-  ).toBeVisible();
-  expect(page.url()).not.toContain("ifm-test");
-  expect(page.url()).not.toContain("TEST_ONLY_VALUE");
-  expect(
-    await page.evaluate(() => ({
-      localKeys: Object.keys(localStorage),
-      sessionKeys: Object.keys(sessionStorage),
-    })),
-  ).toEqual({ localKeys: [], sessionKeys: [] });
-  await expect(page.getByLabel(/Password|كلمة المرور/u)).toHaveCount(0);
+  await page.goto("/auth/session-revoked");
+  await expect(page.getByText(/Your session was revoked/u)).toBeVisible();
+  await page.goto("/auth/account-disabled");
+  await expect(page.getByText(/This account is disabled/u)).toBeVisible();
+  await page.goto("/auth/error");
+  await expect(page.getByText(/Authentication failed/u)).toBeVisible();
 });
-
-for (const scenario of [
-  {
-    name: "denied access",
-    identifier: "denied@example.invalid",
-    expected: /Sign in is unavailable|تسجيل الدخول غير متاح/u,
-  },
-  {
-    name: "session expiry",
-    identifier: "expired@example.invalid",
-    expected: /Sign in could not be completed|تعذر تسجيل الدخول/u,
-  },
-  {
-    name: "backend failure",
-    identifier: "failure@example.invalid",
-    expected:
-      /sign-in service is currently unavailable|خدمة تسجيل الدخول غير متاحة/u,
-  },
-]) {
-  test(`login handles ${scenario.name} safely`, async ({ page }) => {
-    await page.goto("/auth/login");
-    await page
-      .getByLabel(/Email or Saudi mobile|البريد الإلكتروني أو رقم الجوال/u)
-      .fill(scenario.identifier);
-    await page.getByLabel(/Password|كلمة المرور/u).fill("TEST_ONLY_VALUE");
-    await page.getByRole("button", { name: /Sign in|تسجيل الدخول/u }).click();
-    await expect(page.getByRole("alert")).toContainText(scenario.expected, {
-      timeout: 15_000,
-    });
-  });
-}

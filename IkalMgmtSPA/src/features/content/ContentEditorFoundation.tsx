@@ -48,8 +48,8 @@ export function ContentEditorFoundation({
         />
         <AssetPicker onChange={onAsset} />
         <p role="note">
-          Reorder, protected preview, version note, and publication are
-          unavailable until their server contracts are approved.
+          Formatting is sanitized by the server. Publication uses a separate
+          publish permission and confirmation.
         </p>
       </form>
       <aside aria-label="Local draft summary" className="content-local-summary">

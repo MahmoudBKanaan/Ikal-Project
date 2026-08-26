@@ -3,9 +3,10 @@ import type { CurrentScope } from "@shared/scope/current-scope";
 import { complaintsQueryKey } from "./model";
 
 export const complaintHistoryContract = Object.freeze({
-  immutableStatusHistoryAvailable: false,
-  replyThreadReadAvailable: false,
+  immutableStatusHistoryAvailable: true,
+  replyThreadReadAvailable: true,
   rejectionAvailable: true,
+  reopenAvailable: true,
 });
 
 export interface ComplaintClosureConfirmation {

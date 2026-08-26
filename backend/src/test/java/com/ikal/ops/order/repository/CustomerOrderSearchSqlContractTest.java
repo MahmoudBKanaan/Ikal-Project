@@ -23,9 +23,15 @@ class CustomerOrderSearchSqlContractTest {
         assertThat(source).contains("order_type = ?");
         assertThat(source).contains("placed_at >= ?", "placed_at <= ?");
         assertThat(source).contains(
-                "ORDER BY placed_at DESC NULLS LAST, created_at DESC, id DESC");
+                "ORDER BY orders.placed_at DESC NULLS LAST, orders.created_at DESC, orders.id DESC");
         assertThat(source).contains("where + \"\\nORDER BY");
         assertThat(source).contains("LIMIT ? OFFSET ?");
+        assertThat(source).contains(
+                "WHERE order_items.order_id = orders.id",
+                "ORDER BY order_items.created_at, order_items.id",
+                "LIMIT 1",
+                "first_item.menu_item_id AS first_item_menu_item_id",
+                "first_item.image_file_id AS first_item_image_file_id");
         assertThat(source).doesNotContain("guest_full_name", "guest_phone", "guest_email");
     }
 }

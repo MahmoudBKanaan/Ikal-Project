@@ -53,6 +53,10 @@ public class ContactMessage extends IkalScopedEntity {
     @Column(name = "submitted_at", nullable = false, updatable = false)
     private Instant submittedAt;
 
+    @Column(name = "resolved_by") private UUID resolvedBy;
+    @Column(name = "resolved_at") private Instant resolvedAt;
+    @Column(name = "resolution_note", length = 1000) private String resolutionNote;
+
     protected ContactMessage() {
     }
 
@@ -124,8 +128,12 @@ public class ContactMessage extends IkalScopedEntity {
         transitionTo(ContactMessageStatus.IN_REVIEW);
     }
 
-    public void resolve() {
+    public void resolve(UUID actorUserId, Instant at, String note) {
+        String validatedNote = requirePlainText(note, "resolutionNote", 1000);
         transitionTo(ContactMessageStatus.RESOLVED);
+        resolvedBy = Objects.requireNonNull(actorUserId, "actorUserId is required");
+        resolvedAt = Objects.requireNonNull(at, "resolvedAt is required");
+        resolutionNote = validatedNote;
     }
 
     public void markSpam() {
@@ -135,6 +143,10 @@ public class ContactMessage extends IkalScopedEntity {
     public Instant getSubmittedAt() {
         return submittedAt;
     }
+
+    public UUID getResolvedBy() { return resolvedBy; }
+    public Instant getResolvedAt() { return resolvedAt; }
+    public String getResolutionNote() { return resolutionNote; }
 
     private void transitionTo(ContactMessageStatus target) {
         ContactMessageStatus next = Objects.requireNonNull(target, "target status is required");

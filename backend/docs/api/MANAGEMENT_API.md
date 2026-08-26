@@ -138,8 +138,9 @@ authorization.
 
 | Route family | Purpose |
 | --- | --- |
-| `GET/POST /api/v1/menu` and `GET/PATCH /api/v1/menu/{id}` | Search/create/read/update menus |
-| `POST /api/v1/menu/{id}/activate|deactivate` | Controlled menu lifecycle |
+| `GET/POST /api/v1/menus` and `GET/PATCH /api/v1/menus/{id}` | Search/create/read/update menus |
+| `POST /api/v1/menus/{id}/activate|deactivate` | Controlled menu lifecycle |
+| `GET/POST /api/v1/menus/{id}/categories` and nested category mutate routes | Menu category tree |
 | `GET/POST /api/v1/menu/items` and `GET/PATCH /api/v1/menu/items/{id}` | Item management |
 | `POST /api/v1/menu/items/{id}/activate|deactivate` | Controlled item availability state |
 | `POST /api/v1/menu/items/{id}/prices` | Server-validated price change |

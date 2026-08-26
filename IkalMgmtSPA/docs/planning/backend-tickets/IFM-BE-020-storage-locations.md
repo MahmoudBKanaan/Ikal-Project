@@ -1,6 +1,10 @@
 # IFM-BE-020: Storage Locations activation contract
 
-Status: BLOCKED / post-MVP  
+> **HISTORICAL (post-MVP scope) — not current implementation scope.** Inventory / storage
+> (KB IFM-23) is in v3.1 local-dev scope. Remaining work is the contract below. See
+> [ADR-049](../../decisions/ADR-049-adopt-kb-v3-1.md).
+
+Status: BLOCKED (contract completeness). Original: BLOCKED / post-MVP.  
 Frontend flag: `inventory`
 
 Define and implement the storage-location management projection before activating

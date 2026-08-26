@@ -36,7 +36,7 @@ class RecruitmentJobListControllerTest {
     @BeforeEach
     void setUp() {
         actor = new CurrentUser(UUID.randomUUID(), UUID.randomUUID(), "recruiter",
-                Set.of("recruitment.manage"), Set.of());
+                Set.of("recruitment.job.manage"), Set.of());
         when(userResolver.currentUser()).thenReturn(actor);
         mockMvc = MockMvcBuilders.standaloneSetup(new RecruitmentJobManagementController(jobs))
                 .setCustomArgumentResolvers(new CurrentUserMethodArgumentResolver(userResolver))

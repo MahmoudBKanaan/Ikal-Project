@@ -1,0 +1,2 @@
+package com.ikal.ops.payroll.repository;
+import com.ikal.ops.payroll.domain.PayrollRunLine; import java.util.*; import org.springframework.data.jpa.repository.*; public interface PayrollRunLineRepository extends JpaRepository<PayrollRunLine,UUID>{List<PayrollRunLine> findAllByPayrollRunIdAndIkalCompanyIdAndDeletedAtIsNullOrderByEmployeeId(UUID runId,UUID c);@Modifying void deleteAllByPayrollRunIdAndIkalCompanyId(UUID runId,UUID c);}

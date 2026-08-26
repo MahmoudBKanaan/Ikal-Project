@@ -23,6 +23,33 @@ public interface KitchenRepository extends JpaRepository<Kitchen, UUID>, JpaSpec
             """)
     Optional<Kitchen> findAccessibleById(@Param("id") UUID id);
 
+    @Query("""
+            select kitchen from Kitchen kitchen
+            where kitchen.ikalCompanyId = :ikalCompanyId
+              and kitchen.outletId = :outletId
+              and kitchen.routingKey = :routingKey
+              and kitchen.status = com.ikal.ops.kitchen.domain.KitchenStatus.ACTIVE
+              and kitchen.deletedAt is null
+            """)
+    Optional<Kitchen> findActiveByOutletAndRoutingKey(
+            @Param("ikalCompanyId") UUID ikalCompanyId,
+            @Param("outletId") UUID outletId,
+            @Param("routingKey") String routingKey);
+
+    List<Kitchen> findAllByIkalCompanyIdAndOutletIdAndStatusAndDeletedAtIsNullOrderByNameEnAsc(
+            UUID ikalCompanyId, UUID outletId, KitchenStatus status);
+
+    /** Compatibility name; candidates are derived strictly through outlet -> brand ownership. */
+    @Query("""
+            select kitchen from Kitchen kitchen join Outlet outlet on outlet.id = kitchen.outletId
+            where kitchen.ikalCompanyId = :ikalCompanyId and outlet.ikalCompanyId = :ikalCompanyId
+              and outlet.brandId = :brandId and (:outletId is null or outlet.id = :outletId)
+              and kitchen.status = com.ikal.ops.kitchen.domain.KitchenStatus.ACTIVE
+              and kitchen.deletedAt is null and outlet.deletedAt is null
+            order by kitchen.nameEn, kitchen.id
+            """)
+    List<Kitchen> findActiveBrandRoutingCandidates(UUID ikalCompanyId, UUID brandId, UUID outletId);
+
     default List<Kitchen> searchAccessible(
             UUID ikalCompanyId, UUID outletId, String kitchenType, String status, String query) {
         return findAll((root, criteriaQuery, builder) -> {
@@ -51,24 +78,4 @@ public interface KitchenRepository extends JpaRepository<Kitchen, UUID>, JpaSpec
         }, Sort.by(Sort.Direction.ASC, "nameEn"));
     }
 
-    @Query("""
-            select kitchen
-            from BrandKitchen brandKitchen
-            join Brand brand on brand.id = brandKitchen.brandId
-            join Kitchen kitchen on kitchen.id = brandKitchen.kitchenId
-            where brandKitchen.brandId = :brandId
-              and brandKitchen.status = com.ikal.ops.kitchen.domain.BrandKitchenStatus.ACTIVE
-              and brandKitchen.deletedAt is null
-              and brand.ikalCompanyId = :ikalCompanyId
-              and brand.deletedAt is null
-              and kitchen.ikalCompanyId = :ikalCompanyId
-              and kitchen.status = com.ikal.ops.kitchen.domain.KitchenStatus.ACTIVE
-              and kitchen.deletedAt is null
-              and (:outletId is null or kitchen.outletId = :outletId)
-            order by kitchen.nameEn asc, kitchen.id asc
-            """)
-    List<Kitchen> findActiveBrandRoutingCandidates(
-            @Param("ikalCompanyId") UUID ikalCompanyId,
-            @Param("brandId") UUID brandId,
-            @Param("outletId") UUID outletId);
 }

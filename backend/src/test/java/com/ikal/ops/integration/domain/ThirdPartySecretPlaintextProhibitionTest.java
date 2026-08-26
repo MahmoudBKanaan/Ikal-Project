@@ -23,7 +23,7 @@ class ThirdPartySecretPlaintextProhibitionTest {
     @Test
     void serializedIntegrationAccountContainsNeitherSecretNorSecretReference() throws Exception {
         String reference = "secret://vault/integrations/provider/account-1";
-        IntegrationAccount account = new IntegrationAccount(UUID.randomUUID(), null, null,
+        IntegrationAccount account = new IntegrationAccount(UUID.randomUUID(), UUID.randomUUID(), null, null,
                 "external-1", "Provider account", reference);
 
         String json = new ObjectMapper().writeValueAsString(account);
@@ -44,7 +44,7 @@ class ThirdPartySecretPlaintextProhibitionTest {
     }
 
     private static void assertRejected(String credential) {
-        assertThatThrownBy(() -> new IntegrationAccount(UUID.randomUUID(), null, null,
+        assertThatThrownBy(() -> new IntegrationAccount(UUID.randomUUID(), UUID.randomUUID(), null, null,
                 "external-1", "Provider account", credential))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("credentialSecretRef must be an external secret reference");

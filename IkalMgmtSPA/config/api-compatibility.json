@@ -17,18 +17,18 @@
     {
       "operationId": "logout",
       "method": "POST",
-      "path": "/api/v1/auth/logout",
-      "status": "partial",
-      "evidence": "P0D-004 blocks credential mechanism"
+      "path": "/api/v1/auth/session/logout",
+      "status": "implemented",
+      "evidence": "src/shared/auth/auth-client.ts"
     },
     {
-      "operationId": "currentSession",
+      "operationId": "current",
       "method": "GET",
       "path": "/api/v1/auth/session",
       "status": "implemented",
-      "evidence": "backend CurrentUserSessionController"
+      "evidence": "src/shared/auth/auth-client.ts"
     }
   ],
   "statuses": ["implemented", "partial", "missing", "deprecated"],
-  "note": "Add an entry when an IFM operation is introduced. Operation IDs must match the frozen staging OpenAPI baseline."
+  "note": "Add an entry when an IFM operation is introduced. Operation IDs, methods, and paths must match contracts/openapi/ikal-api.yaml. Missing baseline or drift fails CI."
 }

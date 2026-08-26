@@ -1,0 +1,3 @@
+package com.ikal.ops.attendance.repository;
+import com.ikal.ops.attendance.domain.AttendanceRecord;import java.time.*;import java.util.*;import org.springframework.data.jpa.repository.JpaRepository;
+public interface AttendanceRecordRepository extends JpaRepository<AttendanceRecord,UUID>{List<AttendanceRecord> findAllByIkalCompanyIdAndDeletedAtIsNullOrderByWorkDateDescCreatedAtDesc(UUID companyId);List<AttendanceRecord> findAllByIkalCompanyIdAndEmployeeIdAndDeletedAtIsNullOrderByWorkDateDesc(UUID companyId,UUID employeeId);Optional<AttendanceRecord> findByIdAndIkalCompanyIdAndDeletedAtIsNull(UUID id,UUID companyId);boolean existsByIkalCompanyIdAndEmployeeIdAndShiftIdAndWorkDateAndDeletedAtIsNull(UUID companyId,UUID employeeId,UUID shiftId,LocalDate workDate);}

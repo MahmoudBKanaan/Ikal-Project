@@ -37,7 +37,9 @@ class PublicUnpublishedContentSafetyTest {
                 .contains("findFirstByTypeAndStatusAndDeletedAtIsNullOrderByPublishedAtDesc(")
                 .contains("LegalDocumentStatus.PUBLISHED")
                 .contains("candidate.getPublishedAt() != null")
-                .contains("!candidate.isDeleted()");
+                .contains("!candidate.isDeleted()")
+                .contains("listPublished(")
+                .contains("findAllByStatusAndDeletedAtIsNullOrderByTypeAsc(");
     }
 
     @Test
@@ -48,9 +50,12 @@ class PublicUnpublishedContentSafetyTest {
                 .contains("findAllByStatusAndDeletedAtIsNullOrderByPublishedAtDesc(")
                 .contains("findByIdAndStatusAndDeletedAtIsNull(")
                 .contains("JobPostStatus.PUBLISHED")
-                .contains(".filter(PublicJobQueryService::isPublished)")
-                .contains("job.getPublishedAt() != null")
-                .contains("!job.isDeleted()");
+                .contains(".filter(job -> isPublished(job, clock))")
+                .contains("job.isPubliclyOpen(clock.instant())");
+        assertThat(source("recruitment/domain/JobPost.java"))
+                .contains("status == JobPostStatus.PUBLISHED")
+                .contains("publishedAt != null")
+                .contains("!isDeleted()");
     }
 
     @Test
@@ -64,7 +69,7 @@ class PublicUnpublishedContentSafetyTest {
                 .contains("MenuItemStatus.ACTIVE")
                 .contains("PriceStatus.ACTIVE")
                 .contains("ModifierGroupStatus.ACTIVE")
-                .contains("ModifierStatus.ACTIVE");
+                .contains("findActiveAccessibleByModifierGroupIds");
     }
 
     private static String source(String relative) throws Exception {

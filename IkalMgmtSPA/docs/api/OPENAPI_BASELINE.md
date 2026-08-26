@@ -7,10 +7,16 @@
 
 ## Current finding
 
-The repository defines a management OpenAPI group, but no generated IFM OpenAPI JSON or
-YAML artifact is checked in. The running local management endpoint requires
-authentication, as intended. The public or aggregate anonymous contract must not be
-substituted for the authenticated IFM baseline.
+The repository now checks in the **dev** Springdoc aggregate as
+[`contracts/openapi/ikal-api.yaml`](../../../contracts/openapi/ikal-api.yaml)
+(group `ikal-api-v1`), with SHA-256 and `HEAD:backend/src/main` in
+`ikal-api.meta.json`. That artifact is the local-dev contract export. It is **not**
+the frozen staging IFM baseline (`ikal-management-api-v1` retrieved from an approved
+staging origin). Do not label the local file as staging.
+
+The running local management endpoint still requires authentication. The public or
+aggregate anonymous contract must not be substituted for the authenticated IFM
+staging baseline.
 
 No staging URL or approved short-lived retrieval credential is present in the
 repository or environment. `.env.staging` intentionally contains
@@ -28,20 +34,23 @@ authenticated local/dev process.
 - Retrieval requires HTTPS, refuses redirects, never prints the credential, validates
   the document, canonicalizes it, and writes a versioned immutable snapshot plus
   provenance metadata and SHA-256.
-- `pnpm api:generate` validates the selected snapshot and generates
-  `src/shared/api/generated/schema.d.ts`.
-- `pnpm api:verify` regenerates in memory and fails on checked-in type drift.
+- `pnpm api:generate` validates `contracts/openapi/ikal-api.yaml` (repo root) and
+  writes only generated files under `src/shared/api/generated/` (`schema.d.ts`
+  transport types, `operations.ts` client catalogue, `index.ts`, provenance).
+- `pnpm api:verify` rebuilds those artifacts in memory and fails on checked-in drift.
 - `pnpm api:breaking -- <baseline> <candidate>` fails for removed paths, operations,
   schemas, or properties and newly required schema properties. Reviewer
   classification remains mandatory for semantic, authorization, enum, error, and
   workflow changes.
 
-CI explicitly verifies the blocked state while no snapshot exists and prohibits a
-generated schema without one. Once a versioned snapshot is committed, CI automatically
-requires deterministic generated output. Pull requests introducing a newer snapshot
-are structurally compared with the base branch and fail for unreviewed removals or
-newly required properties. API-001/API-002 remain incomplete until the first reviewed
-artifact and generated client are present.
+CI treats `contracts/openapi/ikal-api.yaml` as the required local-dev baseline.
+`pnpm api:verify`, `pnpm api:breaking`, and `pnpm api:compatibility` are required
+gates: a missing baseline or generated/compatibility drift fails the job. They do
+not emit an informational “blocked” report and continue. Staging
+`ikal-management-api-v1` capture (`pnpm api:fetch:staging`) remains a separate
+freeze; API-001/API-002 stay incomplete until that reviewed staging artifact exists.
+Pull requests structurally compare the current YAML with the base-ref YAML and fail
+for unreviewed removals or newly required properties.
 
 ## Freeze procedure
 

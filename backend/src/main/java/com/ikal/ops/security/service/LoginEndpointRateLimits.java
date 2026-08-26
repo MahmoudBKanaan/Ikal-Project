@@ -53,6 +53,10 @@ public class LoginEndpointRateLimits {
         consumeIp("login.apple.ip", clientIp, applePolicy);
     }
 
+    public void biometricLogin(String deviceId, String clientIp) {
+        consumePasswordLogin("login.biometric", "device", deviceId, clientIp, customerPolicy);
+    }
+
     private void consumePasswordLogin(
             String namespace,
             String identifierDimension,

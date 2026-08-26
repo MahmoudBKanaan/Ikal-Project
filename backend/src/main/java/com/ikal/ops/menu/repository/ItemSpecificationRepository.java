@@ -2,6 +2,7 @@ package com.ikal.ops.menu.repository;
 
 import com.ikal.ops.menu.domain.ItemSpecification;
 import com.ikal.ops.menu.domain.SpecificationType;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -16,6 +17,15 @@ public interface ItemSpecificationRepository extends JpaRepository<ItemSpecifica
             where specification.id = :id and specification.deletedAt is null
             """)
     Optional<ItemSpecification> findAccessibleById(@Param("id") UUID id);
+
+    @Query("""
+            select specification from ItemSpecification specification
+            where specification.menuItemId in :menuItemIds
+              and specification.deletedAt is null
+            order by specification.menuItemId asc, specification.nameEn asc
+            """)
+    List<ItemSpecification> findAccessibleByMenuItemIds(
+            @Param("menuItemIds") Collection<UUID> menuItemIds);
 
     @Query("""
             select specification

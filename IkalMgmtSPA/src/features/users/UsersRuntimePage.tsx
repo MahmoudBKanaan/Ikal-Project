@@ -3,11 +3,14 @@ import { useBackendResource } from "@shared/api/use-backend-resource";
 import type { CurrentUserSession } from "@shared/auth/auth-contracts";
 import { useState } from "react";
 import {
+  activateUser,
   assignUserRole,
   assignUserScope,
   createInternalUser,
   disableUser,
   loadEffectiveAccess,
+  loadUser,
+  loadUserSessions,
   loadUsers,
   removeUserRole,
   removeUserScope,
@@ -17,7 +20,10 @@ import {
   type ProvisionInternalUserRequest,
 } from "./api";
 import { UsersPage } from "./UsersPage";
-import type { UsersState } from "./model";
+import type { UserDirectoryRow, UserSessionRow, UsersState } from "./model";
+import { Permission } from "@shared/permissions/permission-catalogue";
+import { sessionHasPermission } from "@shared/permissions/permission-set";
+import { notifyAccessChanged } from "@shared/auth/access-events";
 
 export function UsersRuntimePage(props: {
   readonly locale: "ar" | "en";
@@ -27,6 +33,8 @@ export function UsersRuntimePage(props: {
   const [generation, setGeneration] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [access, setAccess] = useState<EffectiveAccess | null>(null);
+  const [detail, setDetail] = useState<UserDirectoryRow | null>(null);
+  const [sessions, setSessions] = useState<readonly UserSessionRow[]>([]);
   const result = useBackendResource(
     JSON.stringify([props.locale, props.scope, generation]),
     (signal) => loadUsers(props.locale, signal),
@@ -42,24 +50,30 @@ export function UsersRuntimePage(props: {
     setSubmitting(true);
     try {
       await action();
+      notifyAccessChanged();
       setGeneration((v) => v + 1);
     } finally {
       setSubmitting(false);
     }
   };
-  const canManage =
-    props.session?.effectivePermissions.includes("security.user.manage") ??
-    false;
-  const canManageScopes =
-    props.session?.effectivePermissions.includes("security.scope.manage") ??
-    false;
+  const canManage = sessionHasPermission(
+    props.session,
+    Permission.SecurityUserManage,
+  );
+  const canManageScopes = sessionHasPermission(
+    props.session,
+    Permission.SecurityScopeManage,
+  );
   return (
     <UsersPage
       {...props}
       state={submitting ? { kind: "submitting" } : state}
       access={access}
+      detail={detail}
+      sessions={sessions}
       canManage={canManage}
       canManageScopes={canManageScopes}
+      currentUserId={props.session?.userId ?? null}
       onCreate={(body: ProvisionInternalUserRequest) => {
         void mutate(() => createInternalUser(props.locale, body));
       }}
@@ -68,6 +82,9 @@ export function UsersRuntimePage(props: {
       }}
       onDisable={(id, reason) => {
         void mutate(() => disableUser(props.locale, id, reason));
+      }}
+      onActivate={(id) => {
+        void mutate(() => activateUser(props.locale, id));
       }}
       onAssignRole={(u, r) => {
         void mutate(() => assignUserRole(props.locale, u, r));
@@ -83,6 +100,20 @@ export function UsersRuntimePage(props: {
       }}
       onPreview={(id) => {
         void loadEffectiveAccess(props.locale, id).then(setAccess);
+      }}
+      onOpenDetail={(id) => {
+        void Promise.all([
+          loadUser(props.locale, id),
+          loadUserSessions(props.locale, id).catch(() => []),
+          loadEffectiveAccess(props.locale, id).catch(() => null),
+        ]).then(([user, nextSessions, nextAccess]) => {
+          setDetail(user);
+          setSessions(nextSessions);
+          setAccess(nextAccess);
+        });
+      }}
+      onListSessions={(id) => {
+        void loadUserSessions(props.locale, id).then(setSessions);
       }}
       onRevoke={(id) => {
         void mutate(() => revokeUserSessions(props.locale, id));

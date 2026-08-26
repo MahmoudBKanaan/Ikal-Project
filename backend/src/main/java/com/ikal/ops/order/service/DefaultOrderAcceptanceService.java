@@ -31,6 +31,7 @@ public class DefaultOrderAcceptanceService implements OrderAcceptanceService {
     private final OrderKitchenAvailabilityValidator kitchenAvailabilityValidator;
     private final PermissionService permissionService;
     private final AuditService auditService;
+    private final AcceptedOrderAutomation acceptedOrderAutomation;
     private final Clock clock;
 
     @org.springframework.beans.factory.annotation.Autowired
@@ -39,9 +40,10 @@ public class DefaultOrderAcceptanceService implements OrderAcceptanceService {
             OutletRepository outletRepository,
             OrderKitchenAvailabilityValidator kitchenAvailabilityValidator,
             PermissionService permissionService,
-            AuditService auditService) {
+            AuditService auditService,
+            AcceptedOrderAutomation acceptedOrderAutomation) {
         this(orderRepository, historyRepository, outletRepository, kitchenAvailabilityValidator,
-                permissionService, auditService, Clock.systemUTC());
+                permissionService, auditService, acceptedOrderAutomation, Clock.systemUTC());
     }
 
     DefaultOrderAcceptanceService(OrderRepository orderRepository,
@@ -50,6 +52,18 @@ public class DefaultOrderAcceptanceService implements OrderAcceptanceService {
             OrderKitchenAvailabilityValidator kitchenAvailabilityValidator,
             PermissionService permissionService,
             AuditService auditService,
+            Clock clock) {
+        this(orderRepository, historyRepository, outletRepository, kitchenAvailabilityValidator,
+                permissionService, auditService, null, clock);
+    }
+
+    DefaultOrderAcceptanceService(OrderRepository orderRepository,
+            OrderStatusHistoryRepository historyRepository,
+            OutletRepository outletRepository,
+            OrderKitchenAvailabilityValidator kitchenAvailabilityValidator,
+            PermissionService permissionService,
+            AuditService auditService,
+            AcceptedOrderAutomation acceptedOrderAutomation,
             Clock clock) {
         this.orderRepository = Objects.requireNonNull(orderRepository, "orderRepository is required");
         this.historyRepository = Objects.requireNonNull(
@@ -61,6 +75,7 @@ public class DefaultOrderAcceptanceService implements OrderAcceptanceService {
         this.permissionService = Objects.requireNonNull(
                 permissionService, "permissionService is required");
         this.auditService = Objects.requireNonNull(auditService, "auditService is required");
+        this.acceptedOrderAutomation = acceptedOrderAutomation;
         this.clock = Objects.requireNonNull(clock, "clock is required");
     }
 
@@ -88,6 +103,9 @@ public class DefaultOrderAcceptanceService implements OrderAcceptanceService {
         auditService.recordOrderStatusChanged(order.getIkalCompanyId(), order.getLegalEntityId(),
                 order.getBrandId(), user.userId(), orderId, previous.name(),
                 OrderStatus.ACCEPTED.name(), "MANAGEMENT");
+        if (acceptedOrderAutomation != null) {
+            return acceptedOrderAutomation.start(orderId, user);
+        }
         return new OrderTransitionResult(orderId, OrderStatus.ACCEPTED, changedAt);
     }
 

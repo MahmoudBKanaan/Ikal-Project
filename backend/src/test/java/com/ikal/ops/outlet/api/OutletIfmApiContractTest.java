@@ -3,6 +3,7 @@ package com.ikal.ops.outlet.api;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ikal.ops.outlet.dto.OutletResponse;
+import com.ikal.ops.outlet.dto.OutletSummary;
 import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -30,11 +31,11 @@ class OutletIfmApiContractTest {
 
     @Test
     void ifmOutletProjectionContainsBilingualLocationAndLifecycleFields() {
-        assertThat(Arrays.stream(OutletResponse.class.getRecordComponents())
+        assertThat(Arrays.stream(OutletSummary.class.getRecordComponents())
                 .map(component -> component.getName()))
                 .contains("id", "ikalCompanyId", "legalEntityId", "brandId",
-                        "nameEn", "nameAr", "outletType", "city", "addressEn", "addressAr",
-                        "latitude", "longitude", "status");
+                        "brandNameEn", "brandNameAr", "nameEn", "nameAr",
+                        "outletType", "city", "status", "weeklyHours");
     }
 
     @Test

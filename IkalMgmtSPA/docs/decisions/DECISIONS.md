@@ -1,7 +1,8 @@
 # IFM Product and Contract Decisions
 
-These decisions are normative for the Ikal Foods Management SPA. They specialize the
-project knowledge base without weakening its authority, security, or conflict rules.
+These decisions specialize Knowledge Base **v3.1** without weakening its authority,
+security, or conflict rules. Older IFM MVP/post-MVP scope claims are
+[historical](../governance/HISTORICAL_IFM_SCOPE.md).
 
 Architecture decisions are indexed in [ADR-INDEX.md](ADR-INDEX.md); new records use
 [ADR-TEMPLATE.md](ADR-TEMPLATE.md).
@@ -26,7 +27,7 @@ Resolve IFM implementation questions using this order:
 2. Applicable law, regulation, provider contracts, employment rules, tax/ZATCA
    obligations, privacy and retention requirements validated by qualified
    professionals.
-3. The authoritative project knowledge base.
+3. Knowledge Base v3.1, including both v3.1 addenda.
 4. Implemented and tested backend behavior and database migrations.
 5. The current OpenAPI contract and backend API documentation.
 6. Supporting server and company knowledge sources.
@@ -80,14 +81,21 @@ without presenting local state as committed truth.
 
 ## DEC-005: MVP boundary and feature gating
 
+> **HISTORICAL — not current implementation scope.** Knowledge Base v3.1 D-004 places
+> every documented capability in local-dev scope. [ADR-049](ADR-049-adopt-kb-v3-1.md)
+> supersedes this decision for implementation scope. Feature flags may still fail
+> closed while a contract is unimplemented; that is defect mitigation, not a scope
+> exclusion. See [HISTORICAL_IFM_SCOPE.md](../governance/HISTORICAL_IFM_SCOPE.md).
+
 **Priority:** P0  
-**Status:** Accepted  
+**Status:** Historical / superseded by ADR-049 for implementation scope  
 **Specification:** [MVP feature flags](../architecture/MVP_FEATURE_FLAGS.md)
 
-Only active MVP modules with implemented and authorized backend contracts may appear as
-functional production features. Post-MVP navigation, routes, actions, dashboards,
-reports, and background requests remain unavailable until explicitly activated through
-an approved decision, backend capability, permissions, and production configuration.
+Original text (historical): only active MVP modules with implemented and authorized
+backend contracts may appear as functional production features. Post-MVP navigation,
+routes, actions, dashboards, reports, and background requests remain unavailable until
+explicitly activated through an approved decision, backend capability, permissions, and
+production configuration.
 
 ## DEC-006: Canonical product names
 

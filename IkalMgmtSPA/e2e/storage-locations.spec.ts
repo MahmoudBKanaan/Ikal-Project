@@ -12,12 +12,12 @@ test("disabled Storage Locations route fails closed without API or storage", asy
       apiRequests.push(request.url());
     }
   });
-  await page.goto("/storage-locations");
+  await page.goto("/inventory");
   await expect(page.getByRole("alert")).toHaveText(
     /This page is unavailable|هذه الصفحة غير متاحة/u,
   );
   await page.reload();
-  await expect(page).toHaveURL(/\/storage-locations$/u);
+  await expect(page).toHaveURL(/\/inventory$/u);
   expect(apiRequests).toEqual([]);
   expect(await page.evaluate(() => Object.keys(localStorage))).not.toContain(
     "ikal-ifm.inventory",

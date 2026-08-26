@@ -10,6 +10,7 @@ import java.util.UUID;
 public record UpdateMenuItemRequest(
         @NotNull UUID menuCategoryId,
         UUID productId,
+        UUID productVariantId,
         boolean clearProduct,
         @NotBlank String displayNameEn,
         @NotBlank String displayNameAr,
@@ -17,17 +18,27 @@ public record UpdateMenuItemRequest(
         @NotBlank String descriptionAr,
         String imageFileId,
         @NotNull @PositiveOrZero Integer estimatedPrepMinutes,
-        KitchenStationType preparationStation) {
+        KitchenStationType preparationStation,
+        UUID kitchenId,
+        @NotNull Long version,
+        @PositiveOrZero Integer caloriesKcal,
+        boolean clearCalories) {
 
     @AssertFalse(message = "productId and clearProduct cannot both be supplied")
     public boolean isConflictingProductChange() {
-        return clearProduct && productId != null;
+        return clearProduct && (productId != null || productVariantId != null);
     }
 
     public UpdateMenuItemCommand toCommand() {
         return new UpdateMenuItemCommand(
-                menuCategoryId, productId, clearProduct,
+                menuCategoryId, productId, productVariantId, clearProduct,
                 displayNameEn, displayNameAr, descriptionEn, descriptionAr,
-                imageFileId, estimatedPrepMinutes, preparationStation);
+                imageFileId, estimatedPrepMinutes, preparationStation, kitchenId, version,
+                caloriesKcal, clearCalories);
+    }
+
+    @AssertFalse(message = "caloriesKcal and clearCalories cannot both be supplied")
+    public boolean isConflictingCaloriesChange() {
+        return clearCalories && caloriesKcal != null;
     }
 }

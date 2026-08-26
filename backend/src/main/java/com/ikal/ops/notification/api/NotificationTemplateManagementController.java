@@ -1,59 +1,122 @@
 package com.ikal.ops.notification.api;
 
-import com.ikal.ops.common.api.ApiResponse;
-import com.ikal.ops.common.api.PageResponse;
-import com.ikal.ops.common.api.PaginationRequest;
-import com.ikal.ops.notification.dto.NotificationTemplateManagementDtos.CreateRequest;
-import com.ikal.ops.notification.dto.NotificationTemplateManagementDtos.Response;
-import com.ikal.ops.notification.dto.NotificationTemplateManagementDtos.UpdateRequest;
-import com.ikal.ops.notification.service.NotificationTemplateManagementService;
+import static com.ikal.ops.notification.dto.NotificationManagementDtos.*;
+
+import com.ikal.ops.common.api.*;
+import com.ikal.ops.notification.dto.NotificationTemplateManagementDtos.*;
+import com.ikal.ops.notification.service.NotificationManagementService;
 import com.ikal.ops.security.CurrentUser;
+import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
-import java.util.Objects;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PatchMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.ResponseStatus;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/v1/notifications/templates")
+@RequestMapping("/api/v1/notifications")
 public class NotificationTemplateManagementController {
-    private final NotificationTemplateManagementService templates;
+    private static final String HISTORY_ACCESS =
+            "hasAnyAuthority('notification.template.manage','notification.send')";
+    private static final String TEMPLATE_ACCESS = "hasAuthority('notification.template.manage')";
+    private static final String SEND_ACCESS = "hasAuthority('notification.send')";
+    private final NotificationManagementService notifications;
 
-    public NotificationTemplateManagementController(NotificationTemplateManagementService templates) {
-        this.templates = Objects.requireNonNull(templates, "templates is required");
+    public NotificationTemplateManagementController(NotificationManagementService notifications) {
+        this.notifications = notifications;
+    }
+
+    @GetMapping("/templates")
+    @PreAuthorize(TEMPLATE_ACCESS)
+    @Operation(operationId = "searchNotificationTemplates")
+    public ApiResponse<PageResponse<Response>> searchNotificationTemplates(
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer size,
+            CurrentUser user) {
+        return ApiResponse.success(notifications.searchTemplates(PaginationRequest.of(page, size), user));
+    }
+
+    @PostMapping("/templates")
+    @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize(TEMPLATE_ACCESS)
+    @Operation(operationId = "createNotificationTemplate")
+    public ApiResponse<Response> createNotificationTemplate(
+            @RequestHeader("Idempotency-Key") String key,
+            @Valid @RequestBody CreateRequest request,
+            CurrentUser user) {
+        return ApiResponse.success(notifications.createTemplate(request, key, user));
+    }
+
+    @GetMapping("/templates/{id}")
+    @PreAuthorize(TEMPLATE_ACCESS)
+    @Operation(operationId = "getNotificationTemplate")
+    public ApiResponse<Response> getNotificationTemplate(@PathVariable UUID id, CurrentUser user) {
+        return ApiResponse.success(notifications.getTemplate(id, user));
+    }
+
+    @PatchMapping("/templates/{id}")
+    @PreAuthorize(TEMPLATE_ACCESS)
+    @Operation(operationId = "updateNotificationTemplate")
+    public ApiResponse<Response> updateNotificationTemplate(
+            @PathVariable UUID id,
+            @RequestHeader("Idempotency-Key") String key,
+            @Valid @RequestBody UpdateRequest request,
+            CurrentUser user) {
+        return ApiResponse.success(notifications.updateTemplate(id, request, key, user));
+    }
+
+    @PostMapping("/templates/{id}/preview")
+    @PreAuthorize(TEMPLATE_ACCESS)
+    @Operation(operationId = "previewNotificationTemplate")
+    public ApiResponse<PreviewResponse> previewNotificationTemplate(
+            @PathVariable UUID id,
+            @RequestHeader("Idempotency-Key") String key,
+            @Valid @RequestBody PreviewRequest request,
+            CurrentUser user) {
+        return ApiResponse.success(notifications.previewTemplate(id, request, key, user));
+    }
+
+    @PostMapping("/send")
+    @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize(SEND_ACCESS)
+    @Operation(operationId = "sendNotification")
+    public ApiResponse<NotificationResponse> sendNotification(
+            @RequestHeader("Idempotency-Key") String key,
+            @Valid @RequestBody SendRequest request,
+            CurrentUser user) {
+        return ApiResponse.success(notifications.send(request, key, user));
     }
 
     @GetMapping
-    @PreAuthorize("hasAuthority('notification.read')")
-    public ApiResponse<PageResponse<Response>> list(CurrentUser user,
+    @PreAuthorize(HISTORY_ACCESS)
+    @Operation(operationId = "searchNotifications")
+    public ApiResponse<PageResponse<NotificationResponse>> searchNotifications(
             @RequestParam(required = false) Integer page,
-            @RequestParam(required = false) Integer size) {
-        return ApiResponse.success(templates.list(PaginationRequest.of(page, size), user));
+            @RequestParam(required = false) Integer size,
+            CurrentUser user) {
+        return ApiResponse.success(notifications.searchNotifications(
+                PaginationRequest.of(page, size), user));
     }
 
-    @PostMapping
-    @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize("hasAuthority('notification.manage')")
-    public ApiResponse<Response> create(CurrentUser user, @Valid @RequestBody CreateRequest request) {
-        return ApiResponse.success(Response.from(templates.create(request.code(), request.titleEn(),
-                request.titleAr(), request.bodyEn(), request.bodyAr(), request.channel(), user)));
+    @GetMapping("/{id}/deliveries")
+    @PreAuthorize(HISTORY_ACCESS)
+    @Operation(operationId = "getNotificationDeliveries")
+    public ApiResponse<PageResponse<DeliveryAttemptResponse>> getNotificationDeliveries(
+            @PathVariable UUID id,
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer size,
+            CurrentUser user) {
+        return ApiResponse.success(notifications.deliveries(
+                id, PaginationRequest.of(page, size), user));
     }
 
-    @PatchMapping("/{id}")
-    @PreAuthorize("hasAuthority('notification.manage')")
-    public ApiResponse<Response> update(@PathVariable UUID id, CurrentUser user,
-            @Valid @RequestBody UpdateRequest request) {
-        return ApiResponse.success(Response.from(templates.update(id, request.titleEn(),
-                request.titleAr(), request.bodyEn(), request.bodyAr(), request.channel(),
-                request.status(), user)));
+    @PostMapping("/{id}/retry")
+    @PreAuthorize(SEND_ACCESS)
+    @Operation(operationId = "retryNotificationDelivery")
+    public ApiResponse<NotificationResponse> retryNotificationDelivery(
+            @PathVariable UUID id,
+            @RequestHeader("Idempotency-Key") String key,
+            CurrentUser user) {
+        return ApiResponse.success(notifications.retry(id, key, user));
     }
 }

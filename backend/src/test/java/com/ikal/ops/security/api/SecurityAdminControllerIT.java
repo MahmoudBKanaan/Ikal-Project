@@ -3,6 +3,7 @@ package com.ikal.ops.security.api;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -26,7 +27,9 @@ import com.ikal.ops.security.dto.AssignScopeRequest;
 import com.ikal.ops.security.dto.PermissionResponse;
 import com.ikal.ops.security.dto.RoleResponse;
 import com.ikal.ops.security.dto.UpdateRoleRequest;
+import com.ikal.ops.security.dto.RevokeSessionsResponse;
 import com.ikal.ops.security.dto.UserResponse;
+import com.ikal.ops.security.dto.UserSessionResponse;
 import com.ikal.ops.security.service.InternalUserCreationService;
 import com.ikal.ops.security.service.RoleService;
 import com.ikal.ops.security.service.SessionRevocationService;
@@ -98,6 +101,40 @@ class SecurityAdminControllerIT {
 
         verify(currentUserResolver).currentUser();
         verify(userAdminService).getUsers();
+    }
+
+    @Test
+    void readsDetailActivatesAndListsSessionsOnCanonicalUserLifecycleRoutes() throws Exception {
+        UUID userId = UUID.randomUUID();
+        UUID sessionId = UUID.randomUUID();
+        UserResponse response = user(userId, admin.ikalCompanyId());
+        java.time.Instant issued = java.time.Instant.parse("2026-01-01T00:00:00Z");
+        when(userAdminService.getUser(userId)).thenReturn(response);
+        when(userAdminService.activateUser(userId)).thenReturn(response);
+        when(sessionRevocationService.listSessions(userId))
+                .thenReturn(List.of(new UserSessionResponse(
+                        sessionId, issued, issued.plusSeconds(3600), null, true)));
+        when(sessionRevocationService.revokeAll(userId))
+                .thenReturn(new RevokeSessionsResponse(1, issued));
+
+        mockMvc.perform(get("/api/v1/security/users/{id}", userId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.id").value(userId.toString()));
+        mockMvc.perform(post("/api/v1/security/users/{id}/activate", userId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("ACTIVE"));
+        mockMvc.perform(get("/api/v1/security/users/{id}/sessions", userId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].id").value(sessionId.toString()))
+                .andExpect(jsonPath("$.data[0].tokenHash").doesNotExist());
+        mockMvc.perform(post("/api/v1/security/users/{userId}/sessions/revoke-all", userId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.revokedRefreshTokens").value(1));
+
+        verify(userAdminService, times(3)).getUser(userId);
+        verify(userAdminService).activateUser(userId);
+        verify(sessionRevocationService).listSessions(userId);
+        verify(sessionRevocationService).revokeAll(userId);
     }
 
     @Test

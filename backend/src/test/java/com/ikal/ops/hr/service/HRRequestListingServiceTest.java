@@ -29,6 +29,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class HRRequestListingServiceTest {
     @Mock private HRRequestRepository requests;
     @Mock private PermissionService permissions;
+    @Mock private EmployeeExactScopeAuthorizer employeeScope;
 
     @Test
     void listsTenantRequestsWithEmployeeAndStatusFilters() throws Exception {
@@ -38,11 +39,11 @@ class HRRequestListingServiceTest {
         when(requests.searchAccessible(actor.ikalCompanyId(), employeeId,
                 HRRequestStatus.PENDING)).thenReturn(List.of(request));
 
-        List<HRRequestResponse> result = new HRRequestListingService(requests, permissions)
+        List<HRRequestResponse> result = new HRRequestListingService(
+                requests, permissions, employeeScope)
                 .list(employeeId, HRRequestStatus.PENDING, actor);
 
-        verify(permissions).require(actor, "hr.request.read",
-                RequiredScope.ikalCompany(actor.ikalCompanyId()));
+        verify(employeeScope).require(employeeId, actor, "hr.request.read");
         assertThat(result).hasSize(1);
         assertThat(result.getFirst().employeeId()).isEqualTo(employeeId);
         assertThat(result.getFirst().type()).isEqualTo(HRRequestType.ANNUAL_LEAVE);
@@ -54,7 +55,7 @@ class HRRequestListingServiceTest {
         CurrentUser actor = actor();
         when(requests.searchAccessible(actor.ikalCompanyId(), null, null)).thenReturn(List.of());
 
-        assertThat(new HRRequestListingService(requests, permissions)
+        assertThat(new HRRequestListingService(requests, permissions, employeeScope)
                 .list(null, null, actor)).isEmpty();
         verify(requests).searchAccessible(actor.ikalCompanyId(), null, null);
     }

@@ -1,5 +1,22 @@
 # IFM Screen/API/Permission Matrix
 
+> **Implementation status** for IFM-01–IFM-48 is recorded in
+> [IFM_SCREEN_STATUS_INVENTORY.md](IFM_SCREEN_STATUS_INVENTORY.md). That inventory is
+> authoritative for operational / partial / scaffold-only / backend-blocked. This
+> matrix must not be read as completion evidence. A route or generic component is
+> never sufficient.
+
+> **HISTORICAL (MVP class column) — not current implementation scope.**
+>
+> `POST-MVP`, `SCOPE REVIEW`, and similar class values record the pre-v3.1 IFM split.
+> Knowledge Base **v3.1** is the sole implementation scope (IFM-01–IFM-48 plus the
+> hero-carousel addendum on IFM-21). See
+> [repository KB authority](../../../docs/governance/KB_AUTHORITY.md) and
+> [ADR-049](../decisions/ADR-049-adopt-kb-v3-1.md).
+>
+> Operation IDs, routes, and permission codes in this matrix remain a traceability
+> index, not API authority. A `POST-MVP` class is not a license to skip a v3.1 screen.
+
 ## Synchronization rule
 
 This matrix is the traceability index, not an API authority. The checked-in OpenAPI
@@ -20,7 +37,7 @@ permission, scope, or behavior.
 | 5   | Brand Selector              | MVP          | `/scope/brands`                                                                                     | `GET /api/v1/brands`                                                                                          | `brand.read`; company/optional legal entity                                         | BACKEND VERIFIED; BLOCKED: P0D-009/OpenAPI                 |
 | 6   | Legal Entity Selector       | MVP          | `/scope/legal-entities`                                                                             | `GET /api/v1/legal-entities`                                                                                  | `legal_entity.read`; company/optional brand                                         | BACKEND VERIFIED; BLOCKED: P0D-009/OpenAPI                 |
 | 7   | Branch Selector             | MVP          | `/scope/outlets`                                                                                    | `GET /api/v1/outlets`; `GET /api/v1/kitchens`                                                                 | `outlet.read` + `kitchen.read`; scoped filters                                      | BACKEND VERIFIED; BLOCKED: P0D-009/OpenAPI                 |
-| 8   | Menu List                   | MVP          | `/menus`                                                                                            | `GET /api/v1/menu`                                                                                            | `menu.read`; required backend-granted brand                                         | BACKEND VERIFIED; BLOCKED: session/OpenAPI                 |
+| 8   | Menu List                   | MVP          | `/menus`                                                                                            | `GET /api/v1/menus`                                                                                           | `menu.read`; required backend-granted brand                                         | BACKEND VERIFIED; BLOCKED: session/OpenAPI                 |
 | 9   | Item Editor                 | MVP          | `/menu/items/:itemId/edit`                                                                          | `GET`, `PATCH /api/v1/menu/items/{id}`; file upload request/complete                                          | `menu.read`; `menu.manage`; `file.manage`; backend-granted scope                    | BACKEND VERIFIED; BLOCKED: session/OpenAPI/file activation |
 | 10  | Price Editor                | MVP          | `/menu/items/:itemId/prices`                                                                        | `POST /api/v1/menu/items/{id}/prices`; reads absent                                                           | `menu.read`; `menu.manage`; backend-granted scope                                   | PARTIAL; BLOCKED: IFM-BE-007/OpenAPI/session               |
 | 11  | Modifier Editor             | MVP          | `/menu/modifiers`                                                                                   | Management operations absent                                                                                  | `menu.read`; `menu.manage`; backend-granted scope                                   | PARTIAL; BLOCKED: IFM-BE-008/OpenAPI/session               |

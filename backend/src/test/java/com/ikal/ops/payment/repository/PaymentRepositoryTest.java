@@ -3,6 +3,7 @@ package com.ikal.ops.payment.repository;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ikal.ops.payment.domain.Payment;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -21,6 +22,9 @@ class PaymentRepositoryTest {
         assertThat(PaymentRepository.class.getMethod(
                 "findAllByOrderIdAndIkalCompanyIdAndDeletedAtIsNullOrderByCreatedAtAsc",
                 UUID.class, UUID.class).getReturnType()).isEqualTo(List.class);
+        assertThat(PaymentRepository.class.getMethod(
+                "findLatestCandidatesForOrders", Collection.class, UUID.class)
+                .getReturnType()).isEqualTo(List.class);
         assertThat(PaymentRepository.class.getMethod(
                 "findByProviderAndProviderPaymentIdAndDeletedAtIsNull",
                 String.class, String.class).getReturnType()).isEqualTo(Optional.class);

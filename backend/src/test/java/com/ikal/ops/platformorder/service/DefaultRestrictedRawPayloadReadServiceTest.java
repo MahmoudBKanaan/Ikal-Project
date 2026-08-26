@@ -32,7 +32,8 @@ class DefaultRestrictedRawPayloadReadServiceTest {
     void checksDedicatedPermissionBeforeReadingAndAuditsSuccessfulAccess() {
         UUID id = UUID.randomUUID();
         CurrentUser user = user();
-        when(repository.findRestrictedRawPayloadById(id)).thenReturn(Optional.of("{\"id\":١٢٣}"));
+        when(repository.findRestrictedRawPayloadByIdAndCompanyId(id,user.ikalCompanyId()))
+                .thenReturn(Optional.of("{\"id\":١٢٣}"));
 
         String result = service().read(id, user);
 
@@ -41,7 +42,7 @@ class DefaultRestrictedRawPayloadReadServiceTest {
         order.verify(permissionService).require(user,
                 DefaultRestrictedRawPayloadReadService.RAW_PAYLOAD_READ,
                 RequiredScope.ikalCompany(user.ikalCompanyId()));
-        order.verify(repository).findRestrictedRawPayloadById(id);
+        order.verify(repository).findRestrictedRawPayloadByIdAndCompanyId(id,user.ikalCompanyId());
         order.verify(auditService).recordSensitiveRead("platform_order_payload", id);
     }
 
@@ -56,7 +57,7 @@ class DefaultRestrictedRawPayloadReadServiceTest {
 
         assertThatThrownBy(() -> service().read(id, user))
                 .isInstanceOf(AccessDeniedException.class);
-        verify(repository, never()).findRestrictedRawPayloadById(id);
+        verify(repository, never()).findRestrictedRawPayloadByIdAndCompanyId(id,user.ikalCompanyId());
         verify(auditService, never()).recordSensitiveRead("platform_order_payload", id);
     }
 

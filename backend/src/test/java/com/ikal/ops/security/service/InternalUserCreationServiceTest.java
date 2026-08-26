@@ -48,7 +48,7 @@ class InternalUserCreationServiceTest {
     @Mock private CurrentUserResolver currentUserResolver;
     @Mock private AppUserRepository userRepository;
     @Mock private UserIdentityRepository identityRepository;
-    @Mock private PasswordCredentialService credentialService;
+    @Mock private ManagementIdentityProvisioner identityProvisioner;
     @Mock private AccessScopeRepository accessScopeRepository;
     @Mock private UserAccessScopeRepository userAccessScopeRepository;
     @Mock private AccessScope companyScope;
@@ -64,7 +64,7 @@ class InternalUserCreationServiceTest {
                 currentUserResolver,
                 userRepository,
                 identityRepository,
-                credentialService,
+                identityProvisioner,
                 accessScopeRepository,
                 userAccessScopeRepository,
                 permissionService,
@@ -88,6 +88,9 @@ class InternalUserCreationServiceTest {
         when(companyScope.getId()).thenReturn(scopeId);
         when(userRepository.save(any(AppUser.class))).thenReturn(savedUser);
         when(savedUser.getId()).thenReturn(userId);
+        when(identityProvisioner.provision(
+                "employee@example.com", "Employee Name", "temporary pass 123"))
+                .thenReturn(new ManagementIdentityProvisioner.ProvisionedIdentity("keycloak-employee-subject"));
 
         InternalUserCreationResponse response = service.createEmployee(new CreateInternalUserRequest(
                 " EMPLOYEE@Example.COM ", " Employee Name ", "+966500000000",
@@ -104,15 +107,15 @@ class InternalUserCreationServiceTest {
         ArgumentCaptor<UserIdentity> identityCaptor = ArgumentCaptor.forClass(UserIdentity.class);
         verify(identityRepository).save(identityCaptor.capture());
         assertThat(identityCaptor.getValue().getProvider()).isEqualTo(LoginProvider.LOCAL_PASSWORD);
+        assertThat(identityCaptor.getValue().getProviderSubject()).isEqualTo("keycloak-employee-subject");
         assertThat(identityCaptor.getValue().isVerified()).isTrue();
-        verify(credentialService).setPassword(userId, "temporary pass 123", NOW, true);
 
         ArgumentCaptor<UserAccessScope> scopeCaptor = ArgumentCaptor.forClass(UserAccessScope.class);
         verify(userAccessScopeRepository).save(scopeCaptor.capture());
         assertThat(scopeCaptor.getValue().getUserId()).isEqualTo(userId);
         assertThat(scopeCaptor.getValue().getAccessScopeId()).isEqualTo(scopeId);
         verify(auditService).recordUserCreated(
-                companyId, creatorId, userId, UserType.EMPLOYEE, "INTERNAL_PROVISIONING");
+                companyId, creatorId, userId, UserType.EMPLOYEE, "KEYCLOAK_PROVISIONING");
     }
 
     @Test
@@ -130,6 +133,9 @@ class InternalUserCreationServiceTest {
         when(companyScope.getId()).thenReturn(scopeId);
         when(userRepository.save(any(AppUser.class))).thenReturn(savedUser);
         when(savedUser.getId()).thenReturn(userId);
+        when(identityProvisioner.provision(
+                "manager@example.com", "Manager", "temporary pass 123"))
+                .thenReturn(new ManagementIdentityProvisioner.ProvisionedIdentity("keycloak-manager-subject"));
 
         InternalUserCreationResponse response = service.createInternalUser(new CreateInternalUserRequest(
                 "manager@example.com", "Manager", null, UserType.INTERNAL, "temporary pass 123"));
@@ -137,7 +143,6 @@ class InternalUserCreationServiceTest {
         assertThat(response.userType()).isEqualTo(UserType.INTERNAL);
         assertThat(response.passwordResetRequired()).isTrue();
         assertThat(response.companyScopeAssigned()).isTrue();
-        verify(credentialService).setPassword(userId, "temporary pass 123", NOW, true);
     }
 
     @Test
@@ -178,7 +183,7 @@ class InternalUserCreationServiceTest {
                 .isInstanceOf(BusinessRuleException.class);
 
         verify(userRepository, never()).save(any());
-        verify(credentialService, never()).setPassword(any(), any(), any(), org.mockito.ArgumentMatchers.anyBoolean());
+        verify(identityProvisioner, never()).provision(any(), any(), any());
         verify(userAccessScopeRepository, never()).save(any());
     }
 
@@ -197,5 +202,30 @@ class InternalUserCreationServiceTest {
                 .isInstanceOf(AccessDeniedException.class);
         verify(userRepository, never()).existsByEmailIgnoreCaseAndDeletedAtIsNull(any());
         verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void removesKeycloakIdentityWhenBackendPersistenceFails() {
+        UUID companyId = UUID.randomUUID();
+        CurrentUser actor = new CurrentUser(
+                UUID.randomUUID(), companyId, "admin", Set.of("security.user.manage"), Set.of());
+        when(currentUserResolver.currentUser()).thenReturn(actor);
+        when(userRepository.existsByEmailIgnoreCaseAndDeletedAtIsNull("manager@example.com"))
+                .thenReturn(false);
+        when(accessScopeRepository.findByIkalCompanyIdAndScopeTypeAndScopeId(
+                companyId, ScopeType.IKAL_COMPANY, companyId)).thenReturn(Optional.of(companyScope));
+        when(companyScope.isDeleted()).thenReturn(false);
+        when(identityProvisioner.provision(
+                "manager@example.com", "Manager", "temporary pass 123"))
+                .thenReturn(new ManagementIdentityProvisioner.ProvisionedIdentity("keycloak-subject"));
+        when(userRepository.save(any(AppUser.class))).thenThrow(new IllegalStateException("database failed"));
+
+        assertThatThrownBy(() -> service.createInternalUser(new CreateInternalUserRequest(
+                        "manager@example.com", "Manager", null,
+                        UserType.INTERNAL, "temporary pass 123")))
+                .isInstanceOf(IllegalStateException.class);
+
+        verify(identityProvisioner).deprovision("keycloak-subject");
+        verify(identityRepository, never()).save(any());
     }
 }

@@ -45,6 +45,7 @@ class DefaultOrderPreparingServiceTest {
     @Mock private OrderStatusHistoryRepository histories;
     @Mock private PermissionService permissions;
     @Mock private OrderKitchenStatusTransitionHook kitchenStatusTransitionHook;
+    @Mock private OrderPreparationTimingService preparationTiming;
     @Mock private AuditService audits;
 
     @Test
@@ -84,6 +85,29 @@ class DefaultOrderPreparingServiceTest {
         verify(kitchenStatusTransitionHook).onTransition(new OrderKitchenStatusTransition(
                 orderId, kitchenId, OrderStatus.SENT_TO_KITCHEN, OrderStatus.PREPARING,
                 actorId, NOW));
+    }
+
+    @Test
+    void snapshotsTheLongestMenuItemPreparationTimeOnTheOrder() throws Exception {
+        UUID companyId = UUID.randomUUID();
+        UUID brandId = UUID.randomUUID();
+        UUID kitchenId = UUID.randomUUID();
+        UUID orderId = UUID.randomUUID();
+        Order order = sentToKitchenOrder(orderId, companyId, brandId, kitchenId);
+        CurrentUser user = user(UUID.randomUUID(), companyId,
+                Set.of(new ResolvedScope(ScopeType.KITCHEN, kitchenId)));
+        when(orders.findByIdAndIkalCompanyIdAndDeletedAtIsNull(orderId, companyId))
+                .thenReturn(Optional.of(order));
+        when(preparationTiming.longestPreparationMinutes(orderId)).thenReturn(18);
+        DefaultOrderPreparingService timedService = new DefaultOrderPreparingService(
+                orders, histories, permissions, kitchenStatusTransitionHook,
+                preparationTiming, audits, Clock.fixed(NOW, ZoneOffset.UTC));
+
+        timedService.markPreparing(orderId, user);
+
+        assertThat(order.getPreparationStartedAt()).isEqualTo(NOW);
+        assertThat(order.getPreparationDurationMinutes()).isEqualTo(18);
+        assertThat(order.getPreparationDueAt()).isEqualTo(NOW.plusSeconds(18 * 60L));
     }
 
     @Test

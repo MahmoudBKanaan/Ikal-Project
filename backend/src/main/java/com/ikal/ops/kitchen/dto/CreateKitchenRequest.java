@@ -10,12 +10,18 @@ public record CreateKitchenRequest(
         @NotNull UUID outletId,
         @NotBlank String nameEn,
         @NotBlank String nameAr,
+        @NotBlank String routingKey,
         @NotNull KitchenType kitchenType,
         Integer capacityLevel
 ) {
 
     public CreateKitchenCommand toCommand() {
         return new CreateKitchenCommand(
-                ikalCompanyId, outletId, nameEn, nameAr, kitchenType, capacityLevel);
+                ikalCompanyId, outletId, nameEn, nameAr, routingKey, kitchenType, capacityLevel);
+    }
+
+    public CreateKitchenRequest(UUID ikalCompanyId, UUID outletId, String nameEn, String nameAr,
+            KitchenType kitchenType, Integer capacityLevel) {
+        this(ikalCompanyId, outletId, nameEn, nameAr, "GENERAL", kitchenType, capacityLevel);
     }
 }

@@ -16,4 +16,6 @@ public interface ContentBlockRepository extends JpaRepository<ContentBlock, UUID
             UUID pageId, ContentBlockStatus status);
 
     boolean existsByPageIdAndBlockKeyAndDeletedAtIsNull(UUID pageId, String blockKey);
+
+    List<ContentBlock> findAllByPageIdAndDeletedAtIsNullOrderBySortOrderAsc(UUID pageId);
 }

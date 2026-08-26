@@ -1,134 +1,244 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { describe, expect, it, vi } from "vitest";
 import { DeliveryBoardPage } from "./DeliveryBoardPage";
+import { DeliveryDetailPage } from "./DeliveryDetailPage";
+import { DeliveryZonesPage } from "./DeliveryZonesPage";
 import {
+  adaptCourier,
+  adaptDelivery,
+  adaptDeliveryDetail,
+  adaptDeliveryZone,
+  assignmentConflict,
+  assignableCouriers,
+  customerTrackingFromDelivery,
   deliveryBoardQueryKey,
-  deliveryBoardDisplayPolicy,
-  deliveryBoardPrivacyPolicy,
-  deliveryPermissionContract,
-  inactiveDeliveryBoard,
+  deliveryLifecycleActions,
   mayAccessDeliveryBoard,
+  zoneCoversCoordinate,
 } from "./model";
 
 const scope = {
   company: { id: "company", label: "Company" },
-  legalEntity: { id: "legal", label: "Legal" },
-  brand: { id: "brand", label: "Brand" },
+  legalEntity: null,
+  brand: null,
   outlet: { id: "outlet", label: "Outlet" },
-  kitchen: { id: "kitchen", label: "Kitchen" },
+  kitchen: null,
 } as const;
 
-describe("Delivery Board quarantine", () => {
-  it("does not invent permissions or functional delivery data", () => {
-    expect(deliveryPermissionContract).toBeNull();
-    expect(mayAccessDeliveryBoard(new Set(["delivery.admin"]))).toBe(false);
-    expect(inactiveDeliveryBoard()).toEqual({
-      deliveries: [],
-      contractStatus: "inactive",
-    });
-  });
+const zone = adaptDeliveryZone({
+  id: "zone-1",
+  outletId: "outlet",
+  code: "ABHA",
+  nameEn: "Abha centre",
+  nameAr: "وسط أبها",
+  geometryType: "RADIUS",
+  centerLatitude: "18.216400",
+  centerLongitude: "42.505300",
+  radiusKm: "5",
+  geoJson: null,
+  deliveryFee: "8.0000",
+  minimumOrder: "0.0000",
+  estimatedMinutes: 30,
+  currency: "SAR",
+  status: "ACTIVE",
+});
+const courier = adaptCourier({
+  id: "courier-1",
+  outletId: "outlet",
+  code: "C-1",
+  displayName: "Synthetic Courier",
+  status: "ACTIVE",
+  availability: "AVAILABLE",
+});
+const delivery = adaptDelivery({
+  id: "delivery-1",
+  orderId: "order-1",
+  orderNumber: "ORD-1001",
+  outletId: "outlet",
+  zoneId: "zone-1",
+  courierId: null,
+  status: "UNASSIGNED",
+  estimatedDeliveryAt: "2026-08-20T12:00:00Z",
+  latestLatitude: null,
+  latestLongitude: null,
+  latestLocationAt: null,
+  failureReason: null,
+  validActions: ["ASSIGN", "FAILED"],
+});
 
-  it("keys any future read by all five scope dimensions", () => {
+describe("IFM-19 delivery routes and contracts", () => {
+  it("uses canonical permissions and outlet-bound query keys", () => {
+    expect(mayAccessDeliveryBoard(new Set(["delivery.read"]))).toBe(true);
+    expect(mayAccessDeliveryBoard(new Set(["delivery.manage"]))).toBe(true);
+    expect(mayAccessDeliveryBoard(new Set(["delivery.admin"]))).toBe(false);
     expect(deliveryBoardQueryKey(scope)).toEqual([
       "delivery",
       "board",
       "company",
-      "legal",
-      "brand",
       "outlet",
-      "kitchen",
     ]);
   });
 
-  it("defines fail-closed privacy and backend-authoritative display policies", () => {
-    expect(deliveryBoardPrivacyPolicy).toEqual({
-      persist: false,
-      urlFields: [
-        "customer",
-        "courier",
-        "phone",
-        "address",
-        "coordinates",
-        "route",
+  it("renders the board with dedicated zone and courier links", () => {
+    render(
+      <MemoryRouter>
+        <DeliveryBoardPage
+          canManage
+          locale="en"
+          scope={scope}
+          state={{
+            kind: "success",
+            board: {
+              deliveries: [delivery],
+              zones: [zone],
+              couriers: [courier],
+            },
+          }}
+          onAction={() => Promise.resolve()}
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText("ORD-1001")).toBeVisible();
+    expect(screen.getByRole("link", { name: "Zones" })).toHaveAttribute(
+      "href",
+      "/delivery/zones",
+    );
+    expect(screen.getByRole("link", { name: "Couriers" })).toHaveAttribute(
+      "href",
+      "/delivery/couriers",
+    );
+    expect(
+      screen.getByRole("button", { name: "Assign courier" }),
+    ).toBeVisible();
+  });
+
+  it("renders dedicated zone serviceability fields", () => {
+    render(
+      <MemoryRouter>
+        <DeliveryZonesPage
+          locale="en"
+          state={{
+            kind: "success",
+            board: { deliveries: [], zones: [zone], couriers: [] },
+          }}
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText("Abha centre")).toBeVisible();
+    expect(screen.getByText("RADIUS")).toBeVisible();
+    expect(screen.getByText("ACTIVE")).toBeVisible();
+  });
+
+  it("covers active radius serviceability and rejects inactive or distant points", () => {
+    expect(zoneCoversCoordinate(zone, 18.22, 42.51)).toBe(true);
+    expect(zoneCoversCoordinate(zone, 24.7136, 46.6753)).toBe(false);
+    expect(
+      zoneCoversCoordinate({ ...zone, status: "INACTIVE" }, 18.22, 42.51),
+    ).toBe(false);
+  });
+
+  it("rejects assignment conflicts across outlets and busy couriers", () => {
+    const busy = { ...courier, availability: "ASSIGNED" };
+    const otherOutlet = { ...courier, outletId: "other-outlet" };
+    expect(assignmentConflict(courier, delivery)).toBeNull();
+    expect(assignmentConflict(busy, delivery)).toBe("UNAVAILABLE");
+    expect(assignmentConflict(otherOutlet, delivery)).toBe("CROSS_OUTLET");
+    expect(assignableCouriers([courier, busy, otherOutlet], delivery)).toEqual([
+      courier,
+    ]);
+  });
+
+  it("exposes every server-owned lifecycle transition", () => {
+    expect(deliveryLifecycleActions.UNASSIGNED).toEqual(["ASSIGN", "FAILED"]);
+    expect(deliveryLifecycleActions.ASSIGNED).toEqual([
+      "ASSIGN",
+      "PICKED_UP",
+      "FAILED",
+    ]);
+    expect(deliveryLifecycleActions.PICKED_UP).toEqual([
+      "OUT_FOR_DELIVERY",
+      "UPDATE_LOCATION",
+      "FAILED",
+    ]);
+    expect(deliveryLifecycleActions.OUT_FOR_DELIVERY).toEqual([
+      "DELIVERED",
+      "UPDATE_LOCATION",
+      "FAILED",
+    ]);
+    expect(deliveryLifecycleActions.DELIVERED).toEqual([]);
+    expect(deliveryLifecycleActions.FAILED).toEqual([]);
+  });
+
+  it("propagates accepted courier location to customer tracking", () => {
+    const moving = adaptDeliveryDetail({
+      delivery: {
+        ...delivery,
+        status: "OUT_FOR_DELIVERY",
+        courierId: "courier-1",
+        latestLatitude: "18.216400",
+        latestLongitude: "42.505300",
+        latestLocationAt: "2026-08-20T12:15:00Z",
+        validActions: ["DELIVERED", "UPDATE_LOCATION", "FAILED"],
+      },
+      history: [
+        {
+          id: "h1",
+          fromStatus: "PICKED_UP",
+          toStatus: "OUT_FOR_DELIVERY",
+          actorUserId: "actor",
+          reason: null,
+          changedAt: "2026-08-20T12:02:00Z",
+        },
       ],
-      logPayloads: false,
-      analyticsPayloads: false,
-      fixturesContainPii: false,
     });
-    expect(deliveryBoardDisplayPolicy).toEqual({
-      timeZone: "Asia/Riyadh",
-      moneySource: "backend-exact-values",
-      directionSource: "locale-and-backend-meta",
-      bidiIsolation: true,
-      liveTracking: "prohibited-until-approved",
+    expect(customerTrackingFromDelivery(moving.delivery)).toEqual({
+      deliveryId: "delivery-1",
+      deliveryStatus: "OUT_FOR_DELIVERY",
+      latitude: "18.216400",
+      longitude: "42.505300",
+      recordedAt: "2026-08-20T12:15:00Z",
+      estimatedDeliveryAt: "2026-08-20T12:00:00Z",
     });
+    render(
+      <MemoryRouter>
+        <DeliveryDetailPage
+          locale="en"
+          state={{ kind: "success", detail: moving }}
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText("18.216400, 42.505300")).toBeVisible();
+    expect(screen.getByText("PICKED_UP → OUT_FOR_DELIVERY")).toBeVisible();
   });
 
-  it("renders localized post-MVP status without fake functionality", () => {
-    const { rerender } = render(
-      <DeliveryBoardPage locale="en" scope={scope} />,
-    );
-    expect(
-      screen.getByRole("heading", { name: "Delivery Board" }),
-    ).toBeVisible();
-    expect(
-      screen.getByText("Delivery is deferred until after MVP"),
-    ).toBeVisible();
-    rerender(<DeliveryBoardPage locale="ar" scope={scope} />);
-    expect(screen.getByRole("heading", { name: "لوحة التوصيل" })).toBeVisible();
+  it("fails closed when server data is malformed", () => {
+    expect(() =>
+      adaptDelivery({ id: "delivery-1", validActions: "ASSIGN" }),
+    ).toThrow(TypeError);
   });
 
-  it("handles permission and concealed not-found states safely", () => {
+  it("supports explicit recovery and does not disguise an empty result as loading", () => {
+    const retry = vi.fn();
     const { rerender } = render(
-      <DeliveryBoardPage
-        locale="en"
-        scope={scope}
-        state={{ kind: "permission-limited" }}
-      />,
+      <MemoryRouter>
+        <DeliveryBoardPage
+          locale="en"
+          onRetry={retry}
+          scope={scope}
+          state={{ kind: "integration-error" }}
+        />
+      </MemoryRouter>,
     );
-    expect(screen.getByText("Delivery access is unavailable")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(retry).toHaveBeenCalledOnce();
+
     rerender(
-      <DeliveryBoardPage
-        locale="en"
-        scope={scope}
-        state={{ kind: "not-found" }}
-      />,
+      <MemoryRouter>
+        <DeliveryZonesPage locale="en" state={{ kind: "empty" }} />
+      </MemoryRouter>,
     );
-    expect(screen.getByRole("alert")).toHaveTextContent("Page unavailable");
-  });
-
-  it.each([
-    ["loading", "Checking the delivery contract", "status", "true"],
-    ["empty", "No delivery data", "status", null],
-    ["filtered-empty", "No matching delivery results", "status", null],
-    ["validation", "The request could not be validated", "alert", null],
-    ["conflict", "The server data has changed", "alert", null],
-    ["rate-limited", "Too many requests", "alert", null],
-    ["integration-error", "Delivery service is unavailable", "alert", null],
-    ["offline", "You are offline", "alert", null],
-    ["disabled", "Delivery is disabled", "status", null],
-    ["submitting", "Submitting request", "status", "true"],
-  ] as const)(
-    "renders the %s state accessibly",
-    (kind, expected, role, busy) => {
-      render(<DeliveryBoardPage locale="en" scope={scope} state={{ kind }} />);
-      const stateRegion = screen.getByRole(role);
-      expect(stateRegion).toHaveTextContent(expected);
-      if (busy) {
-        expect(stateRegion).toHaveAttribute("aria-busy", busy);
-      }
-    },
-  );
-
-  it("does not render scope or sensitive operational values into the dormant page", () => {
-    const { container } = render(
-      <DeliveryBoardPage locale="en" scope={scope} />,
-    );
-    expect(container).not.toHaveTextContent("company");
-    expect(container).not.toHaveTextContent("outlet");
-    expect(container.querySelector("[data-query-scope]")).toBeNull();
-    expect(container.querySelector("button")).toBeNull();
-    expect(container.querySelector("a")).toBeNull();
-    expect(container).not.toHaveTextContent(/GPS|live tracking|تتبع مباشر/u);
+    expect(screen.getByText("No delivery zones")).toBeVisible();
+    expect(screen.queryByText("Loading zones")).not.toBeInTheDocument();
   });
 });

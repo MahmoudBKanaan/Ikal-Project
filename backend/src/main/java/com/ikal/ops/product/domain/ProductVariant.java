@@ -31,6 +31,12 @@ public class ProductVariant extends BaseEntity {
     @Column(name = "sku", nullable = false, length = 100, unique = true)
     private String sku;
 
+    @Column(name = "barcode", length = 64)
+    private String barcode;
+
+    @Column(name = "unit", length = 50)
+    private String unit;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 50)
     private ProductVariantStatus status;
@@ -44,6 +50,14 @@ public class ProductVariant extends BaseEntity {
         this.nameAr = requireText(nameAr, "nameAr is required");
         this.sku = normalizeSku(sku);
         status = ProductVariantStatus.ACTIVE;
+    }
+
+    public void updateIdentity(String barcode, String unit) {
+        this.barcode = optionalText(barcode);
+        String normalizedUnit = optionalText(unit);
+        if (normalizedUnit != null) {
+            this.unit = normalizedUnit.toUpperCase(Locale.ROOT);
+        }
     }
 
     public void rename(String nameEn, String nameAr) {
@@ -94,6 +108,14 @@ public class ProductVariant extends BaseEntity {
         return sku;
     }
 
+    public String getBarcode() {
+        return barcode;
+    }
+
+    public String getUnit() {
+        return unit;
+    }
+
     public ProductVariantStatus getStatus() {
         return status;
     }
@@ -111,5 +133,9 @@ public class ProductVariant extends BaseEntity {
             throw new IllegalArgumentException(message);
         }
         return value.trim();
+    }
+
+    private static String optionalText(String value) {
+        return StringUtils.hasText(value) ? value.trim() : null;
     }
 }

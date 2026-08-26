@@ -143,6 +143,7 @@ public final class MessageCatalog {
                 "upload.file.name_invalid",
                 "upload.file.storage_failed",
                 "upload.file.download_denied",
+                "upload.file.expired",
                 "rate_limit.generic",
                 RATE_LIMIT_LOGIN,
                 RATE_LIMIT_OTP,

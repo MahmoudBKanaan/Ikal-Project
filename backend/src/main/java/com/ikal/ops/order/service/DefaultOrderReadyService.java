@@ -5,6 +5,7 @@ import com.ikal.ops.common.exception.NotFoundOrAccessDeniedException;
 import com.ikal.ops.order.domain.Order;
 import com.ikal.ops.order.domain.OrderStatus;
 import com.ikal.ops.order.domain.OrderStatusHistory;
+import com.ikal.ops.order.domain.OrderType;
 import com.ikal.ops.order.dto.OrderTransitionResult;
 import com.ikal.ops.order.repository.OrderRepository;
 import com.ikal.ops.order.repository.OrderStatusHistoryRepository;
@@ -60,19 +61,42 @@ public class DefaultOrderReadyService implements OrderReadyService {
                 .orElseThrow(DefaultOrderReadyService::unavailable);
         requireScope(order, user);
 
+        Instant changedAt = clock.instant();
+        if (order.getStatus() != OrderStatus.PREPARING) {
+            throw new IllegalStateException("order must be PREPARING before it can become READY");
+        }
+        if (!order.isPreparationComplete(changedAt)) {
+            throw new IllegalStateException("preparation timer has not completed");
+        }
         OrderStatus previous = order.getStatus();
         order.markReady();
+        recordTransition(order, user, previous, OrderStatus.READY, changedAt);
+        OrderStatus finalStatus = OrderStatus.READY;
+        if (supportsDelivery(order.getOrderType())) {
+            order.markOutForDelivery();
+            recordTransition(order, user, OrderStatus.READY,
+                    OrderStatus.OUT_FOR_DELIVERY, changedAt);
+            finalStatus = OrderStatus.OUT_FOR_DELIVERY;
+        }
         order.markUpdated(user.userId());
         orderRepository.save(order);
-        Instant changedAt = clock.instant();
-        historyRepository.save(new OrderStatusHistory(orderId, previous, OrderStatus.READY,
+        return new OrderTransitionResult(orderId, finalStatus, changedAt);
+    }
+
+    private void recordTransition(Order order, CurrentUser user, OrderStatus from,
+            OrderStatus to, Instant changedAt) {
+        historyRepository.save(new OrderStatusHistory(order.getId(), from, to,
                 user.userId(), null, changedAt));
         auditService.recordOrderStatusChanged(order.getIkalCompanyId(), order.getLegalEntityId(),
-                order.getBrandId(), user.userId(), orderId, previous.name(),
-                OrderStatus.READY.name(), "MANAGEMENT");
-        kitchenStatusTransitionHook.onTransition(new OrderKitchenStatusTransition(orderId,
-                order.getKitchenId(), previous, OrderStatus.READY, user.userId(), changedAt));
-        return new OrderTransitionResult(orderId, OrderStatus.READY, changedAt);
+                order.getBrandId(), user.userId(), order.getId(), from.name(), to.name(),
+                "MANAGEMENT");
+        if (order.getKitchenId() != null) kitchenStatusTransitionHook.onTransition(
+                new OrderKitchenStatusTransition(order.getId(), order.getKitchenId(), from,
+                        to, user.userId(), changedAt));
+    }
+
+    private boolean supportsDelivery(OrderType type) {
+        return type == OrderType.DELIVERY || type == OrderType.PLATFORM_DELIVERY;
     }
 
     private void requireScope(Order order, CurrentUser user) {

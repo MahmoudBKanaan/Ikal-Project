@@ -1,5 +1,5 @@
 type AppEnvironment = "local" | "development" | "staging" | "production";
-type AuthMode = "local-cookie" | "disabled";
+type AuthMode = "oidc" | "test-adapter";
 
 export interface PublicEnvironmentSource {
   readonly apiBaseUrl: string;
@@ -31,14 +31,39 @@ function readAppEnvironment(value: string): AppEnvironment {
   }
 }
 
-function readApiBaseUrl(value: string): URL {
+function readApiBaseUrl(value: string, appEnvironment: AppEnvironment): URL {
   const requiredValue = readRequiredValue("VITE_API_BASE_URL", value);
 
+  let url: URL;
   try {
-    return new URL(requiredValue);
+    url = new URL(requiredValue);
   } catch {
     throw new Error("VITE_API_BASE_URL must be an absolute URL");
   }
+  const localHost =
+    url.hostname === "localhost" || url.hostname === "127.0.0.1";
+  const canonicalDevelopment =
+    (appEnvironment === "local" || appEnvironment === "development") &&
+    localHost;
+  if (url.protocol !== "https:" && !canonicalDevelopment) {
+    throw new Error(
+      "VITE_API_BASE_URL must use HTTPS outside canonical local development",
+    );
+  }
+  if (url.username !== "" || url.password !== "" || url.hash !== "") {
+    throw new Error(
+      "VITE_API_BASE_URL must not contain credentials or fragments",
+    );
+  }
+  return url;
+}
+
+function readReleaseId(value: string): string {
+  const releaseId = readRequiredValue("VITE_RELEASE_ID", value);
+  if (!/^[a-z0-9][a-z0-9._-]{0,127}$/iu.test(releaseId)) {
+    throw new Error("VITE_RELEASE_ID is invalid");
+  }
+  return releaseId;
 }
 
 function readDataSource(value: string): "backend" {
@@ -56,16 +81,12 @@ function readDataSource(value: string): "backend" {
 function readAuthMode(value: string, appEnvironment: AppEnvironment): AuthMode {
   const requiredValue = readRequiredValue("VITE_AUTH_MODE", value);
 
-  if (requiredValue !== "local-cookie" && requiredValue !== "disabled") {
+  if (requiredValue !== "oidc" && requiredValue !== "test-adapter") {
     throw new Error("VITE_AUTH_MODE is invalid");
   }
-  if (
-    requiredValue === "local-cookie" &&
-    appEnvironment !== "local" &&
-    appEnvironment !== "development"
-  ) {
+  if (requiredValue === "test-adapter" && appEnvironment !== "local") {
     throw new Error(
-      "Local cookie authentication is restricted to local/development environments",
+      "The isolated authentication test adapter is restricted to local test environments",
     );
   }
 
@@ -75,11 +96,11 @@ function readAuthMode(value: string, appEnvironment: AppEnvironment): AuthMode {
 export function createEnvironment(source: PublicEnvironmentSource) {
   const appEnvironment = readAppEnvironment(source.appEnvironment);
   return Object.freeze({
-    apiBaseUrl: readApiBaseUrl(source.apiBaseUrl),
+    apiBaseUrl: readApiBaseUrl(source.apiBaseUrl, appEnvironment),
     appEnvironment,
     authMode: readAuthMode(source.authMode, appEnvironment),
     dataSource: readDataSource(source.dataSource),
-    releaseId: readRequiredValue("VITE_RELEASE_ID", source.releaseId),
+    releaseId: readReleaseId(source.releaseId),
   });
 }
 

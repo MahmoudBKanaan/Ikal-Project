@@ -11,10 +11,7 @@ import { isGenericUnavailableFailure } from '@shared/api/error-mapping';
 import { runtimeConfig } from '@shared/config/runtime-config';
 import { useRouteDocumentMeta } from '@shared/seo/use-route-document-meta';
 import { StatePanel } from '@shared/ui/content/StatePanel';
-import {
-  LegalDocumentReader,
-  type LegalTocItem,
-} from '@shared/ui/legal/LegalDocumentReader';
+import { LegalDocumentReader, type LegalTocItem } from '@shared/ui/legal/LegalDocumentReader';
 import { PageContainer } from '@shared/ui/shell/PageContainer';
 import { Skeleton } from '@shared/ui/Skeleton/Skeleton';
 import { Link, useRouterState } from '@tanstack/react-router';
@@ -70,7 +67,7 @@ export function LegalDocumentRoute({ legalType, queryRoute, routeKey }: LegalDoc
   const documentTitle = useMemo(() => {
     const pageTitle = missing
       ? t('routes.unavailable.title')
-      : projection?.title ?? t(`routes.${routeKey}.title`);
+      : (projection?.title ?? t(`routes.${routeKey}.title`));
     return `${pageTitle} · ${t('foundation.title')}`;
   }, [missing, projection?.title, routeKey, t]);
 
@@ -196,6 +193,7 @@ export function LegalDocumentRoute({ legalType, queryRoute, routeKey }: LegalDoc
             </div>
           }
           resetLabel={t('routes.legal.textReset')}
+          showToolbar={false}
           textSizeLevel={textSize}
           toc={toc}
           tocLabel={t('routes.legal.tocLabel')}

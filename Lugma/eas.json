@@ -1,0 +1,39 @@
+{
+  "cli": {
+    "version": ">= 16.0.0",
+    "appVersionSource": "local"
+  },
+  "build": {
+    "ios-development": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_API_URL": "http://192.168.8.3:8080",
+        "IKAL_ALLOW_LOCAL_HTTP": "true"
+      },
+      "ios": {
+        "simulator": false
+      }
+    },
+    "ios-release": {
+      "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_API_URL": "http://192.168.8.3:8080",
+        "IKAL_ALLOW_LOCAL_HTTP": "true"
+      },
+      "ios": {
+        "simulator": false
+      }
+    },
+    "ios-simulator-release": {
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://simulations-enrolled-icons-gotta.trycloudflare.com",
+        "IKAL_ALLOW_LOCAL_HTTP": "false"
+      },
+      "ios": {
+        "simulator": true,
+        "buildConfiguration": "Release"
+      }
+    }
+  }
+}

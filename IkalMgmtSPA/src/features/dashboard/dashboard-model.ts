@@ -29,6 +29,12 @@ export interface DashboardCount {
   readonly count: number;
 }
 
+export interface DashboardFinanceViewModel {
+  readonly purchaseOrders: number | null;
+  readonly payrollRuns: number | null;
+  readonly unpostedJournals: number | null;
+}
+
 export interface DashboardProjectionViewModel {
   readonly state: "success";
   readonly generatedAt: UtcInstant;
@@ -41,10 +47,13 @@ export interface DashboardProjectionViewModel {
   readonly openApplications: number | null;
   readonly pendingHrRequests: number | null;
   readonly securityAlerts: number | null;
+  readonly inventoryItems: number | null;
+  readonly finance: DashboardFinanceViewModel | null;
   readonly quickActions: readonly {
     readonly code: string;
     readonly label: string;
     readonly enabled: boolean;
+    readonly href?: string;
   }[];
 }
 

@@ -43,6 +43,7 @@ class DefaultComplaintResolutionServiceTest {
     @Mock private BrandRepository brandRepository;
     @Mock private PermissionService permissionService;
     @Mock private AuditService auditService;
+    @Mock private ComplaintStatusHistoryRecorder historyRecorder;
     @Mock private Brand brand;
 
     private DefaultComplaintResolutionService service;
@@ -65,7 +66,7 @@ class DefaultComplaintResolutionServiceTest {
         id.set(complaint, complaintId);
         service = new DefaultComplaintResolutionService(
                 complaintRepository, brandRepository, permissionService, auditService,
-                Clock.fixed(NOW, ZoneOffset.UTC));
+                historyRecorder, Clock.fixed(NOW, ZoneOffset.UTC));
         org.mockito.Mockito.lenient()
                 .when(complaintRepository.findByIdAndDeletedAtIsNull(complaintId))
                 .thenReturn(Optional.of(complaint));

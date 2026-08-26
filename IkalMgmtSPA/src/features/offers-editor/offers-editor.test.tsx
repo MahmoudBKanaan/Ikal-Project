@@ -1,12 +1,13 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
+import { describe, expect, it, vi } from "vitest";
 import { OffersEditorPage } from "./OffersEditorPage";
+import { campaignFormValues } from "./form-values";
 import {
-  mayActivateOffersEditor,
+  adaptCampaign,
   offersAuthorityPolicy,
-  offersContractStatus,
   offersEditorQueryKey,
-  type OffersEditorState,
 } from "./model";
 
 const scope = {
@@ -17,9 +18,9 @@ const scope = {
   kitchen: { id: "kitchen", label: "Kitchen" },
 } as const;
 
-describe("Offers Editor quarantine", () => {
-  it("keys any future read by every scope dimension", () => {
-    expect(offersEditorQueryKey(scope)).toEqual([
+describe("Offers Editor", () => {
+  it("keys reads by scope and resource", () => {
+    expect(offersEditorQueryKey(scope, "campaign")).toEqual([
       "offers",
       "editor",
       "company",
@@ -27,80 +28,327 @@ describe("Offers Editor quarantine", () => {
       "brand",
       "outlet",
       "kitchen",
+      "campaign",
     ]);
   });
 
-  it("cannot activate without every backend decision and contract", () => {
-    expect(offersContractStatus).toEqual({
-      backendModule: "QUARANTINED_POST_MVP",
-      permissionCodesDefined: false,
-      managementOpenApiDefined: false,
-      successProjectionDefined: false,
-    });
-    expect(
-      mayActivateOffersEditor({
-        featureFlag: true,
-        backendModuleActive: false,
-        permissionsDefined: false,
-        openApiAvailable: false,
-      }),
-    ).toBe(false);
-    expect(
-      mayActivateOffersEditor({
-        featureFlag: true,
-        backendModuleActive: true,
-        permissionsDefined: true,
-        openApiAvailable: true,
-      }),
-    ).toBe(true);
-  });
-
-  it("exposes no invented permission, offer form, action, or success model", () => {
-    render(<OffersEditorPage locale="en" scope={scope} />);
-    expect(screen.queryByRole("form")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button")).not.toBeInTheDocument();
-    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
-    expect(
-      screen.getByText(/no management contracts or permissions/u),
-    ).toBeInTheDocument();
-  });
-
-  it("keeps eligibility, totals, draft preview, and impact server-authoritative", () => {
+  it("keeps eligibility and totals server-authoritative", () => {
     expect(offersAuthorityPolicy).toEqual({
       browserCalculatesEligibility: false,
       browserCalculatesDiscountedTotals: false,
-      draftPreviewRequiresServerValidation: true,
-      impactSummaryRequiresServerValidation: true,
-      permissionNamesMayBeInferred: false,
+      simulationRequiresServerValidation: true,
+      publicationRequiresExplicitConfirmation: true,
     });
   });
 
-  it.each([
-    "loading",
-    "empty",
-    "filtered-empty",
-    "permission-limited",
-    "validation",
-    "conflict",
-    "rate-limited",
-    "integration-error",
-    "offline",
-    "disabled",
-    "submitting",
-  ] satisfies readonly OffersEditorState[])(
-    "renders the %s contract-safe state in English and Arabic",
-    (state) => {
-      const { rerender } = render(
-        <OffersEditorPage locale="en" scope={scope} state={state} />,
-      );
-      expect(
-        screen.getByRole(state === "validation" ? "alert" : "status"),
-      ).toBeInTheDocument();
-      expect(screen.queryByText("brand")).not.toBeInTheDocument();
-      rerender(<OffersEditorPage locale="ar" scope={scope} state={state} />);
-      expect(
-        screen.getByRole("heading", { name: "محرر العروض" }),
-      ).toBeInTheDocument();
-    },
-  );
+  it("renders the canonical campaign list and create route", () => {
+    render(
+      <MemoryRouter>
+        <OffersEditorPage
+          locale="en"
+          scope={scope}
+          mode="list"
+          state={{
+            kind: "success",
+            campaigns: [],
+            campaign: null,
+            coupons: [],
+            redemptions: [],
+            canManage: true,
+            simulation: null,
+          }}
+        />
+      </MemoryRouter>,
+    );
+    expect(
+      screen.getByRole("heading", { name: "Offers and coupons" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Create campaign" }),
+    ).toHaveAttribute("href", "/marketing/offers/new");
+    expect(screen.getByRole("link", { name: "Create campaign" })).toHaveClass(
+      "offers-editor-primary-action",
+    );
+    expect(
+      screen
+        .getByRole("link", { name: "Create campaign" })
+        .closest(".offers-editor-title-row"),
+    ).toContainElement(
+      screen.getByRole("heading", { name: "Offers and coupons" }),
+    );
+  });
+
+  it("renders every campaign as a structured Material 3 card", () => {
+    const campaign = adaptCampaign({
+      id: "campaign-card",
+      brandId: "brand",
+      salesChannelId: "channel-id",
+      salesChannelNameEn: "Luqma app",
+      salesChannelNameAr: "تطبيق لقمة",
+      code: "WELCOME_10",
+      titleEn: "Welcome offer",
+      titleAr: "عرض الترحيب",
+      descriptionEn: "Ten percent off the first order.",
+      descriptionAr: "خصم عشرة بالمئة على الطلب الأول.",
+      promotionType: "ORDER_DISCOUNT",
+      discountType: "PERCENTAGE",
+      discountValue: "10.0000",
+      minimumSubtotal: "25.0000",
+      priority: 10,
+      combinable: false,
+      automaticApply: true,
+      menuItems: [
+        {
+          value: "menu-item-id",
+          labelEn: "Classic burger",
+          labelAr: "برجر كلاسيك",
+        },
+      ],
+      audienceType: "ALL_CUSTOMERS",
+      audienceSegmentCode: null,
+      conditions: {},
+      effectRules: {},
+      startsAt: "2026-08-25T00:00:00Z",
+      endsAt: null,
+      perCustomerLimit: null,
+      totalRedemptionLimit: null,
+      status: "PUBLISHED",
+      version: 1,
+    });
+
+    const listView = render(
+      <MemoryRouter>
+        <OffersEditorPage
+          locale="en"
+          scope={scope}
+          mode="list"
+          state={{
+            kind: "success",
+            campaigns: [campaign],
+            campaign: null,
+            coupons: [],
+            redemptions: [],
+            canManage: true,
+            simulation: null,
+          }}
+        />
+      </MemoryRouter>,
+    );
+
+    const card = screen.getByRole("article");
+    expect(card).toHaveClass("offers-campaign-card");
+    expect(card).not.toHaveClass("offer-card");
+    expect(card).toHaveAttribute("data-status", "PUBLISHED");
+    expect(screen.getByText("Ten percent off the first order.")).toBeVisible();
+    expect(screen.getByText("Automatic")).toBeVisible();
+    expect(screen.getByText("Exclusive")).toBeVisible();
+    expect(
+      screen.getByRole("link", { name: /View campaign/u }),
+    ).toHaveAttribute("href", "/marketing/offers/campaign-card");
+
+    listView.unmount();
+    render(
+      <MemoryRouter>
+        <OffersEditorPage
+          locale="en"
+          scope={scope}
+          mode="detail"
+          state={{
+            kind: "success",
+            campaigns: [],
+            campaign,
+            coupons: [],
+            redemptions: [],
+            canManage: true,
+            simulation: null,
+          }}
+        />
+      </MemoryRouter>,
+    );
+
+    expect(
+      screen.queryByRole("heading", { name: "Rule simulation" }),
+    ).toBeNull();
+    expect(screen.getByDisplayValue("Luqma app")).toHaveAttribute("readonly");
+    expect(screen.getByDisplayValue("Classic burger")).toHaveAttribute(
+      "readonly",
+    );
+    expect(screen.getByDisplayValue("channel-id")).not.toBeVisible();
+    expect(screen.getByDisplayValue("menu-item-id")).not.toBeVisible();
+    expect(
+      document.querySelector<HTMLInputElement>(
+        'input[type="hidden"][name="salesChannelId"]',
+      ),
+    ).toHaveValue("channel-id");
+    expect(
+      document.querySelector<HTMLInputElement>(
+        'input[type="hidden"][name="menuItemIds"]',
+      ),
+    ).toHaveValue("menu-item-id");
+    const couponsCard = screen
+      .getByRole("heading", { name: "Coupons" })
+      .closest(".offers-m3-card");
+    const publicationCard = screen
+      .getByRole("heading", { name: "Publication" })
+      .closest(".offers-m3-card");
+    expect(couponsCard).not.toBeNull();
+    expect(publicationCard).not.toBeNull();
+    if (couponsCard === null || publicationCard === null)
+      throw new Error("Expected both offer detail cards");
+    expect(couponsCard.compareDocumentPosition(publicationCard)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+  });
+
+  it("preserves decimal inputs as strings and parses rule JSON", () => {
+    const data = new FormData();
+    for (const [name, value] of Object.entries({
+      code: "summer",
+      titleEn: "Summer",
+      titleAr: "الصيف",
+      descriptionEn: "Offer",
+      descriptionAr: "عرض",
+      promotionType: "ORDER_DISCOUNT",
+      discountType: "PERCENTAGE",
+      discountValue: "12.5000",
+      minimumSubtotal: "50.0000",
+      priority: "10",
+      audienceType: "ALL_CUSTOMERS",
+      conditions: "{}",
+      effectRules: '{"cap":"20.0000"}',
+      startsAt: "2026-08-22T12:00",
+    }))
+      data.set(name, value);
+    data.append("menuItemIds", "burger");
+    data.append("menuItemIds", "drink");
+    const values = campaignFormValues(data, "brand");
+    expect(values.discountValue).toBe("12.5000");
+    expect(values.effectRules).toEqual({ cap: "20.0000" });
+    expect(values.menuItemIds).toEqual(["burger", "drink"]);
+  });
+
+  it("uses catalogue-backed selection lists for new campaign scope fields", () => {
+    render(
+      <MemoryRouter>
+        <OffersEditorPage
+          locale="en"
+          scope={scope}
+          mode="create"
+          state={{
+            kind: "success",
+            campaigns: [],
+            campaign: null,
+            coupons: [],
+            redemptions: [],
+            canManage: true,
+            simulation: null,
+            options: {
+              salesChannels: [
+                { value: "app", label: { en: "Luqma app", ar: "تطبيق لقمة" } },
+              ],
+              menuItems: [
+                {
+                  value: "burger",
+                  label: { en: "Classic burger", ar: "برجر كلاسيك" },
+                },
+              ],
+              audienceSegments: [
+                { value: "GOLD", label: { en: "Gold", ar: "ذهبي" } },
+              ],
+            },
+          }}
+        />
+      </MemoryRouter>,
+    );
+
+    expect(
+      screen.getByRole("combobox", { name: "Channel (optional)" }),
+    ).toHaveTextContent("Luqma app");
+    expect(
+      screen.getByRole("listbox", { name: "Menu items (optional)" }),
+    ).toHaveAttribute("multiple");
+    expect(
+      screen.getByRole("listbox", { name: "Menu items (optional)" }),
+    ).toHaveTextContent("Classic burger");
+    expect(
+      screen.getByRole("combobox", { name: "Audience segment" }),
+    ).toHaveTextContent("Gold");
+    const definitionTitle = screen.getByRole("heading", {
+      name: "Campaign definition",
+    });
+    expect(definitionTitle.closest("fieldset")).toHaveClass(
+      "offers-campaign-fieldset",
+    );
+    expect(document.querySelector('input[name="salesChannelId"]')).toBeNull();
+    expect(document.querySelector('input[name="menuItemIds"]')).toBeNull();
+    expect(
+      document.querySelector('input[name="audienceSegmentCode"]'),
+    ).toBeNull();
+  });
+
+  it("adapts the backend campaign contract without browser-side pricing", () => {
+    expect(
+      adaptCampaign({
+        id: "campaign",
+        brandId: "brand",
+        salesChannelId: null,
+        code: "WELCOME_10",
+        titleEn: "Welcome",
+        titleAr: "ترحيب",
+        descriptionEn: "Welcome offer",
+        descriptionAr: "عرض ترحيبي",
+        promotionType: "ORDER_DISCOUNT",
+        discountType: "PERCENTAGE",
+        discountValue: "10.0000",
+        minimumSubtotal: "0.0000",
+        priority: 10,
+        combinable: false,
+        automaticApply: true,
+        menuItems: [],
+        audienceType: "ALL_CUSTOMERS",
+        audienceSegmentCode: null,
+        conditions: {},
+        effectRules: {},
+        startsAt: "2026-08-25T00:00:00Z",
+        endsAt: null,
+        perCustomerLimit: null,
+        totalRedemptionLimit: null,
+        status: "PUBLISHED",
+        version: 2,
+      }).discountValue,
+    ).toBe("10.0000");
+  });
+
+  it("distinguishes permission failures and supports retryable integration failures", async () => {
+    const retry = vi.fn();
+    const { rerender } = render(
+      <MemoryRouter>
+        <OffersEditorPage
+          locale="en"
+          scope={scope}
+          mode="list"
+          state={{ kind: "permission-limited" }}
+          onRetry={retry}
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "You do not have permission to view offers for this brand.",
+    );
+    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+
+    rerender(
+      <MemoryRouter>
+        <OffersEditorPage
+          locale="en"
+          scope={scope}
+          mode="list"
+          state={{ kind: "integration-error" }}
+          onRetry={retry}
+        />
+      </MemoryRouter>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(retry).toHaveBeenCalledOnce();
+  });
 });

@@ -98,7 +98,7 @@ class SecurityEventTest {
         UUID resolvedBy = UUID.randomUUID();
         SecurityEvent event = new SecurityEvent(UUID.randomUUID(), null, "auth.login.failed", "high");
 
-        event.markResolved(resolvedBy);
+        event.markResolved(resolvedBy, "Reviewed and contained");
 
         assertThat(event.getResolvedBy()).isEqualTo(resolvedBy);
         assertThat(event.getResolvedAt()).isBetween(Instant.now().minusSeconds(5), Instant.now().plusSeconds(1));
@@ -108,7 +108,7 @@ class SecurityEventTest {
     void requiresResolvedByWhenResolving() {
         SecurityEvent event = new SecurityEvent(UUID.randomUUID(), null, "auth.login.failed", "high");
 
-        assertThatThrownBy(() -> event.markResolved(null))
+        assertThatThrownBy(() -> event.markResolved(null, "Reviewed"))
                 .isInstanceOf(NullPointerException.class)
                 .hasMessage("resolvedBy is required");
     }
@@ -116,9 +116,9 @@ class SecurityEventTest {
     @Test
     void rejectsRepeatedResolution() {
         SecurityEvent event = new SecurityEvent(UUID.randomUUID(), null, "auth.login.failed", "high");
-        event.markResolved(UUID.randomUUID());
+        event.markResolved(UUID.randomUUID(), "Reviewed once");
 
-        assertThatThrownBy(() -> event.markResolved(UUID.randomUUID()))
+        assertThatThrownBy(() -> event.markResolved(UUID.randomUUID(), "Reviewed twice"))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("Security event is already resolved");
         assertThat(event.isResolved()).isTrue();

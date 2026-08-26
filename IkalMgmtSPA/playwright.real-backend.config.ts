@@ -5,7 +5,27 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   retries: 0,
-  reporter: "list",
+  reporter: [
+    ["list"],
+    ["html", { open: "never", outputFolder: "playwright-report-real" }],
+    ["json", { outputFile: "reports/ifm-real-backend-e2e.json" }],
+  ],
+  metadata: {
+    suite: "real-backend",
+    countsAsClientDod: true,
+    syntheticRoutesAllowed: false,
+    requiredServices: [
+      "backend",
+      "postgresql",
+      "redis",
+      "keycloak",
+      "minio",
+      "clamav",
+      "message",
+      "payment",
+      "captcha",
+    ],
+  },
   timeout: 45_000,
   expect: { timeout: 15_000 },
   use: {
@@ -15,7 +35,7 @@ export default defineConfig({
   },
   projects: [
     {
-      name: "local-real-backend",
+      name: "real-backend-chromium",
       use: { ...devices["Desktop Chrome"] },
     },
   ],
@@ -27,6 +47,8 @@ export default defineConfig({
     env: {
       VITE_API_BASE_URL:
         process.env.IKAL_BACKEND_BASE_URL ?? "http://localhost:8080",
+      VITE_AUTH_MODE: "oidc",
+      VITE_DATA_SOURCE: "backend",
     },
   },
 });

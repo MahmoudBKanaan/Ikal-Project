@@ -17,6 +17,8 @@ import {
   type SafeSupportIds,
   type TransportFailureKind,
 } from "./transport-state";
+import { readUnknownJson, transportFetch } from "./fetch-bridge";
+import { supportIdsFromResponse } from "./support-reference";
 
 export type RetryMode = "none" | "safe-read" | "approved-idempotent";
 
@@ -58,29 +60,6 @@ export interface HttpTransportRequest<T> {
 }
 
 const safeMethods = new Set(["GET", "HEAD", "OPTIONS"]);
-const uuidPattern =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
-
-function safeReturnedIds(
-  response: Response,
-  envelopeRequestId?: string,
-): SafeSupportIds {
-  const headerRequestId = response.headers.get("X-Request-Id");
-  const correlationId = response.headers.get("X-Correlation-Id");
-  const requestId =
-    headerRequestId && uuidPattern.test(headerRequestId)
-      ? headerRequestId
-      : envelopeRequestId && uuidPattern.test(envelopeRequestId)
-        ? envelopeRequestId
-        : undefined;
-  return {
-    ...(requestId === undefined ? {} : { requestId }),
-    ...(correlationId && uuidPattern.test(correlationId)
-      ? { correlationId }
-      : {}),
-  };
-}
-
 function createTransportError(
   kind: TransportFailureKind,
   supportIds: SafeSupportIds = {},
@@ -132,8 +111,8 @@ export class HttpTransport {
   constructor(private readonly dependencies: HttpTransportDependencies) {
     this.session = dependencies.session ?? anonymousSessionStrategy;
     this.timeoutMs = dependencies.timeoutMs ?? 15_000;
-    this.fetchImplementation =
-      dependencies.fetch ?? ((input, init) => fetch(input, init));
+    this.fetchImplementation = (input, init) =>
+      transportFetch(dependencies.fetch, input, init);
     this.sendCorrelationHeader =
       dependencies.sendCorrelationHeader ??
       (typeof window !== "undefined" &&
@@ -234,7 +213,7 @@ export class HttpTransport {
 
       let parsed;
       try {
-        const payload: unknown = await response.json();
+        const payload = await readUnknownJson(response);
         parsed = parseApiResponse(payload, request.parseData);
         applyApiMetaToDocument(parsed.meta);
       } catch (error) {
@@ -252,11 +231,14 @@ export class HttpTransport {
           retryAt: null,
           apiError: null,
           meta: null,
-          supportIds: safeReturnedIds(response),
+          supportIds: supportIdsFromResponse(response),
         });
       }
 
-      const supportIds = safeReturnedIds(response, parsed.meta.requestId);
+      const supportIds = supportIdsFromResponse(
+        response,
+        parsed.meta.requestId,
+      );
       if (response.ok && parsed.success) return parsed;
 
       if (response.status === 429) {

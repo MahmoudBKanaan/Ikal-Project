@@ -10,7 +10,7 @@ export {
 } from "./model";
 export { selectAuthorizedBrand, writeBrandPreference } from "./scope-selection";
 export type {
-  BrandListDto,
+  BrandSummaryContract,
   BrandOptionViewModel,
   BrandSelectorState,
 } from "./model";

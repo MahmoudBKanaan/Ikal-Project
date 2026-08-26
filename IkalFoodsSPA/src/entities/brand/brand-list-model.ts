@@ -5,22 +5,12 @@ import type { PublicBrandResponse } from '@shared/api/generated/types.gen';
  * Only uses public brand projection fields — never invents marks, URLs, or destinations.
  */
 
-export type BrandDestinationKind =
-  | 'brand-detail'
-  | 'website'
-  | 'app'
-  | 'location'
-  | 'unavailable';
+export type BrandDestinationKind = 'brand-detail' | 'website' | 'app' | 'location' | 'unavailable';
 
 export type BrandDestination = Readonly<{
   kind: BrandDestinationKind;
   /** Accessible action label (chrome or projection-derived). */
-  labelKey:
-    | 'viewBrand'
-    | 'viewWebsite'
-    | 'openApp'
-    | 'findBranch'
-    | 'unavailable';
+  labelKey: 'viewBrand' | 'viewWebsite' | 'openApp' | 'findBranch' | 'unavailable';
   /** Internal path or absolute http(s) URL when actionable. */
   href?: string;
   /** True when the control must not navigate (P-004). */
@@ -70,7 +60,9 @@ function readOptionalImage(brand: PublicBrandResponse): string | undefined {
     if (typeof value !== 'string') continue;
     const trimmed = value.trim();
     if (!trimmed) continue;
-    if (trimmed.startsWith('/') || /^https?:\/\//iu.test(trimmed)) return trimmed;
+    if (trimmed.startsWith('/') || /^https?:\/\//iu.test(trimmed)) {
+      return trimmed;
+    }
   }
   return undefined;
 }
@@ -154,18 +146,13 @@ function firstNonEmpty(...values: (string | undefined)[]): string | undefined {
 export function toBrandListItem(brand: PublicBrandResponse, index: number): BrandListItem {
   const code = brand.brandCode?.trim();
   const displayName =
-    firstNonEmpty(brand.displayName, brand.nameEn, brand.nameAr, code) ??
-    `brand-${String(index)}`;
+    firstNonEmpty(brand.displayName, brand.nameEn, brand.nameAr, code) ?? `brand-${String(index)}`;
 
   return {
     id: code ?? `brand-index-${String(index)}`,
     brandCode: code,
     displayName,
-    description: firstNonEmpty(
-      brand.displayDescription,
-      brand.descriptionEn,
-      brand.descriptionAr,
-    ),
+    description: firstNonEmpty(brand.displayDescription, brand.descriptionEn, brand.descriptionAr),
     menuCue: brand.brandType ? formatEnumLabel(brand.brandType) : undefined,
     positioning: brand.positioning,
     brandType: brand.brandType,
@@ -182,9 +169,7 @@ export function buildBrandListItems(
   return brands.map((brand, index) => toBrandListItem(brand, index));
 }
 
-export function getBrandFilterOptions(
-  brands: readonly PublicBrandResponse[],
-): BrandFilterOptions {
+export function getBrandFilterOptions(brands: readonly PublicBrandResponse[]): BrandFilterOptions {
   const brandTypes = [
     ...new Set(
       brands
@@ -196,15 +181,14 @@ export function getBrandFilterOptions(
     ...new Set(
       brands
         .map((brand) => brand.positioning)
-        .filter(
-          (value): value is NonNullable<PublicBrandResponse['positioning']> => Boolean(value),
+        .filter((value): value is NonNullable<PublicBrandResponse['positioning']> =>
+          Boolean(value),
         ),
     ),
   ].sort();
 
   // P-005: only enable when stable projection fields actually vary enough to help browsing
-  const enabled =
-    brands.length > 1 && (brandTypes.length > 1 || positionings.length > 1);
+  const enabled = brands.length > 1 && (brandTypes.length > 1 || positionings.length > 1);
 
   return { enabled, brandTypes, positionings };
 }

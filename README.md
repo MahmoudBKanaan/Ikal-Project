@@ -12,12 +12,30 @@ payments, content, recruitment, HR, customer service, security, and business ope
 | `backend/`                      | Java 21 / Spring Boot operations server     | Buildable application                               |
 | `IkalFoodsSPA/`                 | Public Ikal Foods SPA                       | Product/design source; application scaffold pending |
 | `IkalMgmtSPA/`                  | React/Vite internal management SPA          | Buildable application                               |
-| `LugmaMobileApp/`               | Luqma customer ordering application         | Product/design source; application scaffold pending |
-| `Project Knowledge Base KB.txt` | Authoritative implementation knowledge base | Active source of truth                              |
+| `Lugma/`                        | Luqma customer ordering application         | Expo application                                    |
+| `Knowledge Base.txt`            | Unified Canonical Knowledge Base **v3.1**   | Sole implementation authority (see below)           |
+| `contracts/`                    | Traceability, permissions, scopes, OpenAPI  | IFM-01–IFM-48 CI gate                               |
 
 The backend remains the system of record. Client applications must not own final
 authorization, prices, discounts, tax, payment state, order state, eligibility, or other
 business truth.
+
+## Implementation authority
+
+[Knowledge Base v3.1](Knowledge%20Base.txt) (15 August 2026), including both v3.1
+addenda (brand home hero carousels; canonical Saudi city and neighborhood catalogue),
+is the sole implementation authority.
+
+| Field | Value |
+| --- | --- |
+| Canonical file | `Knowledge Base.txt` |
+| Version | 3.1 |
+| SHA-256 | `4c892b3deb8825e7c0b0407014ed9ce57d0c50a0b34744b7ba8ff8b8a5fe965c` |
+| Record | [docs/governance/KB_AUTHORITY.md](docs/governance/KB_AUTHORITY.md) |
+| IFM adoption | [ADR-049](IkalMgmtSPA/docs/decisions/ADR-049-adopt-kb-v3-1.md) |
+
+Older IFM scope documents are marked historical in
+[IkalMgmtSPA/docs/governance/HISTORICAL_IFM_SCOPE.md](IkalMgmtSPA/docs/governance/HISTORICAL_IFM_SCOPE.md).
 
 ## Local backend verification
 
@@ -113,6 +131,10 @@ npm run health:local
 5. Start IFM only when local content must be created or published:
 
    ```powershell
+   Set-Location .\backend
+   # First add IKAL_DEV_ADMIN_PASSWORD to the ignored backend/.env.dev file.
+   .\scripts\dev\Start-ManagementDevInfrastructure.ps1
+   Set-Location ..
    Set-Location .\IkalMgmtSPA
    pnpm install --frozen-lockfile
    pnpm dev:local

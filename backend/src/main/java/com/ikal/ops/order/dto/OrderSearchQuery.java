@@ -16,6 +16,7 @@ public record OrderSearchQuery(
         UUID customerId,
         UUID salesChannelId,
         OrderStatus status,
+        boolean operationalOnly,
         OrderType orderType,
         Instant placedFrom,
         Instant placedTo,
@@ -32,6 +33,14 @@ public record OrderSearchQuery(
             UUID customerId, UUID salesChannelId, OrderStatus status, OrderType orderType,
             Instant placedFrom, Instant placedTo, PaginationRequest pagination) {
         this(legalEntityId, brandId, outletId, kitchenId, customerId, salesChannelId,
-                status, orderType, placedFrom, placedTo, null, pagination);
+                status, false, orderType, placedFrom, placedTo, null, pagination);
+    }
+
+    public OrderSearchQuery(UUID legalEntityId, UUID brandId, UUID outletId, UUID kitchenId,
+            UUID customerId, UUID salesChannelId, OrderStatus status, OrderType orderType,
+            Instant placedFrom, Instant placedTo, String customerQuery,
+            PaginationRequest pagination) {
+        this(legalEntityId, brandId, outletId, kitchenId, customerId, salesChannelId,
+                status, false, orderType, placedFrom, placedTo, customerQuery, pagination);
     }
 }

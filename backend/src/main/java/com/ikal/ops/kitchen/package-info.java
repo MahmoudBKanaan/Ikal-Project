@@ -1,13 +1,13 @@
 /**
- * Minimal SKB MVP kitchen module.
+ * Outlet-owned kitchen and order-line routing module.
  *
- * <p>The module owns only the physical {@code Kitchen} operating unit, the {@code BrandKitchen}
- * routing link, scoped management operations, and availability support used by order routing.
- * Orders in kitchen lifecycle states remain the MVP operations-board work items.
+ * <p>Every physical {@code Kitchen} belongs to one outlet and exposes an outlet-local routing key.
+ * Brand menu items retain that stable key, while every order item snapshots the physical kitchen
+ * resolved inside the selected outlet. There is no direct brand-to-kitchen relationship.
  *
- * <p>Ticket-specific lifecycles, stations, recipes, production batches, printer integration,
- * inventory consumption, and other production-execution concepts are intentionally deferred until
- * an explicit operational requirement justifies them.
+ * <p>Sending an order to kitchens emits one transition event per distinct routed kitchen. Printer
+ * and kitchen-display adapters consume that boundary and select only lines carrying their kitchen
+ * identifier. Stations remain optional sub-locations inside a kitchen.
  *
  * @see com.ikal.ops.outlet
  * @see com.ikal.ops.brand

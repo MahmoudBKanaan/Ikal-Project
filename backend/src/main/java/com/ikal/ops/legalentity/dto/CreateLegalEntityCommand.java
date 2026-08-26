@@ -17,6 +17,16 @@ public record CreateLegalEntityCommand(
         String vatRegistrationNumber,
         String nationalAddress,
         String city,
+        UUID cityId,
+        UUID neighborhoodId,
         String countryCode
 ) {
+    public CreateLegalEntityCommand(
+            UUID ikalCompanyId, UUID brandId, String legalNameEn, String legalNameAr,
+            String commercialRegistrationNumber, String vatRegistrationNumber,
+            String nationalAddress, String city, String countryCode) {
+        this(ikalCompanyId, brandId, legalNameEn, legalNameAr,
+                commercialRegistrationNumber, vatRegistrationNumber, nationalAddress,
+                city, null, null, countryCode);
+    }
 }

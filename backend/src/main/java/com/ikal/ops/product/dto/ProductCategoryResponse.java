@@ -6,6 +6,7 @@ import java.util.UUID;
 public record ProductCategoryResponse(
         UUID id,
         UUID ikalCompanyId,
+        UUID parentId,
         String nameEn,
         String nameAr,
         ProductCategoryStatus status

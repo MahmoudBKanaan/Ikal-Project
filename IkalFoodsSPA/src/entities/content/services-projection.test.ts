@@ -90,7 +90,20 @@ describe('services projection (O-005–O-011)', () => {
     expect(projection.hero?.title).toBe('Services');
     expect(projection.serviceCards.length).toBeGreaterThanOrEqual(2);
     expect(projection.serviceCards[0]?.qualifier).toMatch(/varies|selected/i);
-    expect(mapServiceIcon('channel-drive-through', 'Drive-through')).toBe('storefront');
+    expect(mapServiceIcon('channel-drive-through', 'Drive-through')).toBe('driveThrough');
+    expect(mapServiceIcon('channel-in-branch', 'In-branch ordering')).toBe('storefront');
+    expect(mapServiceIcon('digital-ordering-apps', 'Brand apps')).toBe('mobileApp');
+    expect(mapServiceIcon('digital-partner-site', 'Partner website')).toBe('website');
+    expect(
+      mapServiceIcon(
+        'service-restaurant-operations',
+        'Restaurant and café operations\nIncludes drive-through service',
+      ),
+    ).toBe('restaurant');
+    const channelIcons = [...projection.serviceCards, ...projection.digitalChannels].map(
+      (card) => card.icon,
+    );
+    expect(new Set(channelIcons).size).toBe(channelIcons.length);
     expect(projection.careersCard?.ctaTo).toBe('/careers');
     expect(projection.contactCard?.ctaTo).toBe('/contact');
   });
@@ -100,9 +113,9 @@ describe('services projection (O-005–O-011)', () => {
     expect(projection.digitalGuidance).toMatch(/varies by brand/i);
     expect(projection.digitalChannels.every((card) => card.brandSpecificChannel)).toBe(true);
     expect(projection.restrictedClaimsSuppressed).toBe(true);
-    expect(projection.serviceCards.some((card) => /franchise|investment|guarantee/i.test(card.title))).toBe(
-      false,
-    );
+    expect(
+      projection.serviceCards.some((card) => /franchise|investment|guarantee/i.test(card.title)),
+    ).toBe(false);
     expect(
       (projection.page.contentBlocks ?? []).some((block) =>
         /franchise|investment/i.test(block.blockKey ?? ''),
@@ -136,8 +149,18 @@ describe('services projection (O-005–O-011)', () => {
     };
     const projection = buildServicesProjection(page);
     expect(projection.restrictedClaimsSuppressed).toBe(false);
-    expect(projection.remainingBlocks.some((block) => block.blockKey === 'authorized-franchise')).toBe(
-      true,
-    );
+    expect(
+      projection.remainingBlocks.some((block) => block.blockKey === 'authorized-franchise'),
+    ).toBe(true);
+  });
+
+  it('suppresses Arabic local synthetic placeholder heroes', () => {
+    const projection = buildServicesProjection({
+      ...sampleServices,
+      contentBlocks: [
+        { blockKey: 'hero', type: 'HERO', sortOrder: 0, content: 'واجهة خدمات اصطناعية.' },
+      ],
+    });
+    expect(projection.hero).toBeNull();
   });
 });

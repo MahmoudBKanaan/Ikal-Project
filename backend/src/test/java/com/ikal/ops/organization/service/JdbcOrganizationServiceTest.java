@@ -9,7 +9,7 @@ class JdbcOrganizationServiceTest {
 
     @Test
     void isTheProductionOrganizationServiceImplementation() {
-        assertThat(OrganizationService.class).isAssignableFrom(JdbcOrganizationService.class);
-        assertThat(JdbcOrganizationService.class.isAnnotationPresent(Service.class)).isTrue();
+        assertThat(OrganizationService.class).isAssignableFrom(DefaultOrganizationService.class);
+        assertThat(DefaultOrganizationService.class.isAnnotationPresent(Service.class)).isTrue();
     }
 }

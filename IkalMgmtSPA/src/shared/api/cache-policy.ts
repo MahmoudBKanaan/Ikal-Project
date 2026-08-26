@@ -11,7 +11,10 @@ export type CacheDomain =
   | "orders"
   | "content"
   | "settings"
+  | "pii"
   | "hr"
+  | "payroll"
+  | "complaints"
   | "applicants"
   | "customers"
   | "audit"
@@ -21,6 +24,9 @@ export type CacheDomain =
 
 const sensitiveDomains = new Set<CacheDomain>([
   "hr",
+  "pii",
+  "payroll",
+  "complaints",
   "applicants",
   "customers",
   "audit",

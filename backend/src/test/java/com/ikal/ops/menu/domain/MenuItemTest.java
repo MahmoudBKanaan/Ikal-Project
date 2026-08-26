@@ -49,6 +49,7 @@ class MenuItemTest {
         item.moveToCategory(categoryId);
         item.updateDisplay("Spicy Burger", "برغر حار", "Spicy beef", "لحم حار", "menu/spicy.webp");
         item.updatePreparation(8, KitchenStationType.FRYER);
+        item.updateNutrition(615);
         item.deactivate("temporarily unavailable");
 
         assertThat(item.getProductId()).isEqualTo(productId);
@@ -56,6 +57,7 @@ class MenuItemTest {
         assertThat(item.getImageFileId()).isEqualTo("menu/spicy.webp");
         assertThat(item.getEstimatedPrepMinutes()).isEqualTo(8);
         assertThat(item.getPreparationStation()).isEqualTo(KitchenStationType.FRYER);
+        assertThat(item.getCaloriesKcal()).isEqualTo(615);
         assertThat(item.getStatus()).isEqualTo(MenuItemStatus.INACTIVE);
         item.clearProduct();
         assertThat(item.getProductId()).isNull();
@@ -80,6 +82,9 @@ class MenuItemTest {
                         id, id, id, id, null, "Item", "عنصر", "Description", "وصف", null, -1, null))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("estimatedPrepMinutes must be non-negative");
+        assertThatThrownBy(() -> item().updateNutrition(-1))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("caloriesKcal must be zero or greater");
     }
 
     @Test

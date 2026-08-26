@@ -42,11 +42,14 @@ export function ApplicationReview({
         {fields.map((field) => (
           <div className="application-review__row" key={field.id}>
             <dt className="type-label-large">{field.label}</dt>
-            <dd className="application-review__value">
-              <span className="type-body-medium">
-                {field.kind === 'email' ||
-                field.kind === 'phone' ||
-                field.kind === 'filename' ? (
+            <dd
+              className={classNames(
+                'application-review__value',
+                field.onEdit && field.editLabel && 'application-review__value--editable',
+              )}
+            >
+              <span className="application-review__content type-body-medium">
+                {field.kind === 'email' || field.kind === 'phone' || field.kind === 'filename' ? (
                   <BidiText kind={field.kind}>{field.value}</BidiText>
                 ) : (
                   field.value

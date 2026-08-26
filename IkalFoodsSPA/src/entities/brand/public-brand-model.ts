@@ -22,6 +22,14 @@ export function parsePublicBrand(data: unknown): PublicBrandResponse {
     descriptionEn: asString(data.descriptionEn),
     descriptionAr: asString(data.descriptionAr),
     displayDescription: asString(data.displayDescription),
+    imageUrl: asString(data.imageUrl),
+    phone: asString(data.phone),
+    email: asString(data.email),
+    googleMapsUrl: asString(data.googleMapsUrl),
+    instagramUrl: asString(data.instagramUrl),
+    tiktokUrl: asString(data.tiktokUrl),
+    snapchatUrl: asString(data.snapchatUrl),
+    whatsappUrl: asString(data.whatsappUrl),
   };
 }
 

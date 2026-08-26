@@ -17,6 +17,11 @@ class CustomerRatingRepositoryTest {
         assertReturn("findByIdAndDeletedAtIsNull", java.util.Optional.class, UUID.class);
         assertReturn("findByMenuItemIdAndStatusAndDeletedAtIsNull", java.util.List.class,
                 UUID.class, RatingStatus.class);
+        assertReturn(
+                "findByMenuItemIdAndStatusAndDeletedAtIsNullOrderByCreatedAtDesc",
+                java.util.List.class,
+                UUID.class,
+                RatingStatus.class);
         assertReturn("findByCustomerIdAndDeletedAtIsNull", java.util.List.class, UUID.class);
         assertReturn("existsByCustomerIdAndOrderIdAndMenuItemIdAndDeletedAtIsNull",
                 boolean.class, UUID.class, UUID.class, UUID.class);

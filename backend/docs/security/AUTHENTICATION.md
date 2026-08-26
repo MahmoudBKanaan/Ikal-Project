@@ -5,10 +5,10 @@ Authorization rules are documented separately in [Access Policy](ACCESS_POLICY.m
 
 ## Trust boundary
 
-The backend is an OAuth2/OIDC JWT resource server for environments where the approved
-provider is configured. During the current local/development phase, the Management SPA
-instead uses the backend `LOCAL_PASSWORD` flow and a server-side cookie session. This
-development exception does not define or enable production authentication.
+The backend is an OAuth2/OIDC JWT resource server for the Management SPA. The browser
+uses Authorization Code with PKCE and the identity provider owns credentials, password
+changes and authentication sessions. Local development runs a self-hosted Keycloak
+realm; the SPA never posts a Management user password to an Ikal login endpoint.
 
 Authentication proves an identity. It never makes client claims authoritative for:
 
@@ -63,6 +63,23 @@ logs, audit payloads, exceptions, or API responses.
 The JWT subject is mapped to an internal user. Permissions and scopes are loaded from
 the backend; role/scope claims supplied by a client or identity provider do not bypass
 backend assignment and access policy.
+
+Spring method-security authorities are projected from those backend-owned effective
+permissions during JWT authentication. Keycloak roles are not business authorization.
+
+## Management user provisioning
+
+`POST /api/v1/security/internal-users` is the administrator-controlled orchestration
+boundary. The backend authenticates to Keycloak with a confidential, least-privilege
+service account, creates an enabled identity with a temporary password and mandatory
+`UPDATE_PASSWORD` action, then persists the Ikal user, stable provider subject, and
+initial company scope. Roles and narrower scopes are assigned explicitly afterward.
+
+If Ikal persistence rolls back, transaction completion invokes compensating deletion
+of the newly created Keycloak identity. The service-account secret is backend-only and
+must come from secret-managed deployment configuration. It is never returned to the
+SPA or stored in the Ikal database. Provider conflicts fail closed and do not create a
+second backend user.
 
 ## Authentication endpoints
 

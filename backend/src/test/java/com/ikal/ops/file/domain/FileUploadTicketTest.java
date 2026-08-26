@@ -44,6 +44,18 @@ class FileUploadTicketTest {
     }
 
     @Test
+    void abandonsPendingTicketsWithoutCompletingThem() {
+        UUID actorId = UUID.randomUUID();
+        FileUploadTicket ticket = ticket(UUID.randomUUID(), actorId);
+
+        ticket.abandon(actorId);
+
+        assertThat(ticket.getStatus()).isEqualTo(FileUploadTicketStatus.PENDING);
+        assertThat(ticket.isDeleted()).isTrue();
+        assertThat(ticket.getDeletedBy()).isEqualTo(actorId);
+    }
+
+    @Test
     void bindsPublicCompletionTokenOnceOnlyForAnonymousTicket() {
         String hash = "a".repeat(64);
         FileUploadTicket ticket = ticket(UUID.randomUUID(), null);

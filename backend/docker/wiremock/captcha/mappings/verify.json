@@ -1,0 +1,11 @@
+{
+  "request": { "method": "POST", "urlPath": "/siteverify" },
+  "response": {
+    "status": 200,
+    "jsonBody": {
+      "success": true,
+      "action": "{{jsonPath request.body '$.action'}}",
+      "hostname": "localhost"
+    }
+  }
+}

@@ -88,9 +88,10 @@ public class RoleService {
     public RoleDetailResponse assignPermission(UUID roleId, UUID permissionId) {
         CurrentUser actor = currentUserResolver.currentUser();
         requireRoleManage(actor);
-        accessibleRole(roleId, actor);
-        permissions().findById(permissionId)
+        Role role = accessibleRole(roleId, actor);
+        Permission permission = permissions().findById(permissionId)
                 .orElseThrow(() -> NotFoundOrAccessDeniedException.forResource("permission"));
+        com.ikal.ops.security.policy.TechnicalRolePrivilegePolicy.rejectUnrelatedHrFinance(role, permission);
         if (!rolePermissions().existsByRoleIdAndPermissionId(roleId, permissionId)) {
             rolePermissions().save(new RolePermission(roleId, permissionId));
             auditService.recordRoleChange(null, roleId, "role.permission.assigned");
@@ -159,6 +160,36 @@ public class RoleService {
         Role saved = roleRepository.save(role);
         auditService.recordRoleChange(null, saved.getId(), "role.updated");
         return toResponse(saved);
+    }
+
+    /** Canonical KB §61.12 activate; idempotent when the role is already ACTIVE. */
+    @Transactional
+    public RoleResponse activateRole(UUID roleId) {
+        Objects.requireNonNull(roleId, "roleId is required");
+        CurrentUser actor = currentUserResolver.currentUser();
+        requireRoleManage(actor);
+        Role role = accessibleRole(roleId, actor);
+        if (role.getStatus() != RoleStatus.ACTIVE) {
+            role.activate();
+            role = roleRepository.save(role);
+            auditService.recordRoleChange(null, role.getId(), "role.activated");
+        }
+        return toResponse(role);
+    }
+
+    /** Canonical KB §61.12 deactivate; idempotent when the role is already INACTIVE. */
+    @Transactional
+    public RoleResponse deactivateRole(UUID roleId) {
+        Objects.requireNonNull(roleId, "roleId is required");
+        CurrentUser actor = currentUserResolver.currentUser();
+        requireRoleManage(actor);
+        Role role = accessibleRole(roleId, actor);
+        if (role.getStatus() != RoleStatus.INACTIVE) {
+            role.deactivate("role.deactivated");
+            role = roleRepository.save(role);
+            auditService.recordRoleChange(null, role.getId(), "role.deactivated");
+        }
+        return toResponse(role);
     }
 
     private void requireRoleManage(CurrentUser actor) {

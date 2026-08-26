@@ -22,6 +22,7 @@ import type { PublicQueryRoute } from '@shared/api/query-keys';
 export function usePublicLegalDocument(
   legalType: NonNullable<PublicLegalDocumentResponse['type']>,
   route: PublicQueryRoute = 'shared',
+  enabled = true,
 ) {
   const locale = useActiveLocale();
   const policy = queryOptionsForDomain('legal');
@@ -33,6 +34,7 @@ export function usePublicLegalDocument(
   });
 
   return useQuery({
+    enabled,
     queryKey,
     staleTime: policy.staleTime,
     gcTime: policy.gcTime,

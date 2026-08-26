@@ -1,7 +1,7 @@
 import { validateFileUsability } from "./file-validation";
 import {
   directPrivateUpload,
-  executeUploadFlow,
+  executeCompleteUploadLifecycle,
   type UploadGrant,
 } from "./upload-flow";
 
@@ -17,33 +17,6 @@ const grant: UploadGrant = {
 };
 
 describe("private file flow", () => {
-  it("requests, privately uploads, then completes with the one-time ticket", async () => {
-    const order: string[] = [];
-    const receipt = await executeUploadFlow(
-      { originalFilename: "السيرة الذاتية.pdf" },
-      new Blob(["safe"]),
-      {
-        requestUpload: () => {
-          order.push("request");
-          return Promise.resolve(grant);
-        },
-        uploadPrivate: () => {
-          order.push("upload");
-          return Promise.resolve();
-        },
-        completeUpload: (id, token) => {
-          order.push("complete");
-          expect(id).toBe("ticket-opaque-id");
-          expect(token).toBe("one-time-completion-token");
-          return Promise.resolve({ scanStatus: "PENDING" });
-        },
-      },
-    );
-    expect(order).toEqual(["request", "upload", "complete"]);
-    expect(receipt).toEqual({ scanStatus: "PENDING" });
-    expect(grant).not.toHaveProperty("storageKey");
-  });
-
   it("uses required signed headers and omits browser credentials", async () => {
     const fetchMock = vi.fn<typeof fetch>((_input, init) => {
       expect(init).toMatchObject({
@@ -79,6 +52,58 @@ describe("private file flow", () => {
       "File extension is not allowed.",
       "Declared file type is not allowed.",
       "File exceeds the allowed size.",
+    ]);
+  });
+
+  it("does not finish until the server reports CLEAN and ACTIVE", async () => {
+    const states: string[] = [];
+    const readFileStatus = vi
+      .fn()
+      .mockResolvedValueOnce({
+        fileId: "file-1",
+        scanStatus: "PENDING",
+        status: "PENDING",
+      })
+      .mockResolvedValueOnce({
+        fileId: "file-1",
+        scanStatus: "CLEAN",
+        status: "ACTIVE",
+      });
+    const receipt = await executeCompleteUploadLifecycle(
+      { purpose: "APPLICANT_CV" },
+      new Blob(["safe"]),
+      {
+        requestUpload: () =>
+          Promise.resolve({
+            ...grant,
+            upload: { ...grant.upload, expiresAt: "2027-01-01T00:00:00Z" },
+          }),
+        uploadPrivate: (_upload, _file, progress) => {
+          progress(45);
+          progress(100);
+          return Promise.resolve();
+        },
+        completeUpload: () =>
+          Promise.resolve({
+            fileId: "file-1",
+            scanStatus: "PENDING",
+            status: "PENDING",
+          }),
+        readFileStatus,
+        now: () => Date.parse("2026-08-22T00:00:00Z"),
+        sleep: () => Promise.resolve(),
+        onState: (state) => states.push(state.phase),
+      },
+    );
+    expect(receipt).toMatchObject({ scanStatus: "CLEAN", status: "ACTIVE" });
+    expect(states).toEqual([
+      "ticket",
+      "upload",
+      "upload",
+      "completion",
+      "scan",
+      "scan",
+      "active",
     ]);
   });
 });

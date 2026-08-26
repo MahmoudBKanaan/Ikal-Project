@@ -19,6 +19,8 @@ import com.ikal.ops.file.domain.FileUploadTicketStatus;
 import com.ikal.ops.file.dto.FileAssetResponse;
 import com.ikal.ops.file.integration.PrivateObjectMetadata;
 import com.ikal.ops.file.integration.PrivateObjectMetadataReader;
+import com.ikal.ops.file.integration.PrivateObjectContentReader;
+import com.ikal.ops.file.validation.FileSignatureValidator;
 import com.ikal.ops.file.mapper.FileAssetMapper;
 import com.ikal.ops.file.repository.FileAssetRepository;
 import com.ikal.ops.file.repository.FileUploadTicketRepository;
@@ -40,11 +42,13 @@ class FileUploadCompletionServiceTest {
     private final FileUploadTicketRepository ticketRepository = mock(FileUploadTicketRepository.class);
     private final FileAssetRepository assetRepository = mock(FileAssetRepository.class);
     private final PrivateObjectMetadataReader metadataReader = mock(PrivateObjectMetadataReader.class);
+    private final PrivateObjectContentReader contentReader = mock(PrivateObjectContentReader.class);
+    private final FileSignatureValidator signatureValidator = new FileSignatureValidator();
     private final FileAssetMapper mapper = mock(FileAssetMapper.class);
     private final PermissionService permissionService = mock(PermissionService.class);
     private final FileUploadCompletionService service = new FileUploadCompletionService(
-            ticketRepository, assetRepository, metadataReader, mapper, permissionService,
-            Clock.fixed(NOW, ZoneOffset.UTC));
+            ticketRepository, assetRepository, metadataReader, contentReader, signatureValidator,
+            mapper, permissionService, Clock.fixed(NOW, ZoneOffset.UTC));
 
     @Test
     void completesBoundPrivateUploadAsPendingScanFileAsset() {
@@ -59,6 +63,7 @@ class FileUploadCompletionServiceTest {
                 .thenReturn(Optional.of(ticket));
         when(metadataReader.headPrivate(ticket.getStorageKey()))
                 .thenReturn(new PrivateObjectMetadata("image/png", 1024));
+        validPng(ticket);
         when(assetRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
         when(mapper.toResponse(any())).thenReturn(expected);
 
@@ -127,6 +132,7 @@ class FileUploadCompletionServiceTest {
                 .thenReturn(Optional.of(ticket));
         when(metadataReader.headPrivate(ticket.getStorageKey()))
                 .thenReturn(new PrivateObjectMetadata("IMAGE/PNG", 1024));
+        validPng(ticket);
         when(assetRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
         when(mapper.toResponse(any())).thenReturn(expected);
 
@@ -137,6 +143,47 @@ class FileUploadCompletionServiceTest {
         assertThat(asset.getValue().getScanStatus()).isEqualTo(FileScanStatus.PENDING);
         assertThat(asset.getValue().getStatus()).isEqualTo(FileStatus.PENDING);
         assertThat(asset.getValue().hasPassedVirusScan()).isFalse();
+    }
+
+    @Test
+    void rejectsSpoofedMagicBytesBeforeCompletingTicketCreatingAssetOrScanning() {
+        CurrentUser user = user();
+        UUID requestId = UUID.randomUUID();
+        FileUploadTicket ticket = ticket(user, NOW.plusSeconds(300));
+        when(ticketRepository.findByIdAndIkalCompanyId(requestId, user.ikalCompanyId()))
+                .thenReturn(Optional.of(ticket));
+        when(metadataReader.headPrivate(ticket.getStorageKey()))
+                .thenReturn(new PrivateObjectMetadata("image/png", 1024));
+        when(contentReader.readPrivate(ticket.getStorageKey(), ticket.getSizeBytes()))
+                .thenReturn("<script>not a png</script>".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+
+        assertThatThrownBy(() -> service.complete(requestId, user))
+                .isInstanceOfSatisfying(UploadException.class, exception ->
+                        assertThat(exception.reason()).contains(
+                                UploadException.UploadFailureReason.SIGNATURE_MISMATCH));
+
+        assertThat(ticket.getStatus()).isEqualTo(FileUploadTicketStatus.PENDING);
+        verify(assetRepository, never()).save(any());
+        verify(mapper, never()).toResponse(any());
+    }
+
+    @Test
+    void interruptedUploadWithoutObjectRemainsRetryableAndCreatesNoAsset() {
+        CurrentUser user = user();
+        UUID requestId = UUID.randomUUID();
+        FileUploadTicket ticket = ticket(user, NOW.plusSeconds(300));
+        when(ticketRepository.findByIdAndIkalCompanyId(requestId, user.ikalCompanyId()))
+                .thenReturn(Optional.of(ticket));
+        when(metadataReader.headPrivate(ticket.getStorageKey()))
+                .thenThrow(new IllegalStateException("private object is unavailable"));
+
+        assertThatThrownBy(() -> service.complete(requestId, user))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("private object is unavailable");
+
+        assertThat(ticket.getStatus()).isEqualTo(FileUploadTicketStatus.PENDING);
+        verify(contentReader, never()).readPrivate(any(), org.mockito.ArgumentMatchers.anyLong());
+        verify(assetRepository, never()).save(any());
     }
 
     @Test
@@ -161,6 +208,13 @@ class FileUploadCompletionServiceTest {
                 user.ikalCompanyId(), "قائمة.png", "قائمة.png",
                 "files/123e4567-e89b-12d3-a456-426614174000", "image/png", 1024,
                 FilePurpose.MENU_IMAGE, user.userId(), expiresAt);
+    }
+
+    private void validPng(FileUploadTicket ticket) {
+        when(contentReader.readPrivate(ticket.getStorageKey(), ticket.getSizeBytes()))
+                .thenReturn(new byte[] {
+                        (byte) 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a
+                });
     }
 
     private static CurrentUser user() {

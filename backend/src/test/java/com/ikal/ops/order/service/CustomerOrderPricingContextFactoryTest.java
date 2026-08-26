@@ -1,12 +1,14 @@
 package com.ikal.ops.order.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.ikal.ops.order.domain.OrderType;
 import com.ikal.ops.order.dto.CreateOrderCommand;
 import com.ikal.ops.order.dto.CreateOrderItemCommand;
 import com.ikal.ops.order.dto.OrderPricingRequest;
 import com.ikal.ops.security.CurrentUser;
+import com.ikal.ops.security.ScopeType;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Set;
@@ -30,11 +32,30 @@ class CustomerOrderPricingContextFactoryTest {
                 .create(command, user);
 
         assertThat(result.ikalCompanyId()).isEqualTo(user.ikalCompanyId());
-        assertThat(result.user()).isSameAs(user);
+        assertThat(result.user()).isNotSameAs(user);
+        assertThat(result.user().userId()).isEqualTo(user.userId());
+        assertThat(result.user().ikalCompanyId()).isEqualTo(user.ikalCompanyId());
+        assertThat(result.user().subject()).isEqualTo(user.subject());
+        assertThat(result.user().hasPermission("menu.read")).isTrue();
+        assertThat(result.user().hasScope(ScopeType.BRAND, command.brandId())).isTrue();
+        assertThat(user.hasPermission("menu.read")).isFalse();
+        assertThat(user.hasScope(ScopeType.BRAND, command.brandId())).isFalse();
         assertThat(result.command()).isSameAs(command);
         assertThat(result.discounts()).isEmpty();
         assertThat(result.deliveryFee().amount()).isEqualByComparingTo("8.0000");
         assertThat(result.taxRule().rate()).isEqualByComparingTo("0.15");
         assertThat(result.taxRule().deliveryFeeTaxable()).isTrue();
+    }
+
+    @Test
+    void rejectsAnyCustomerOrderVatRateOtherThanSaudiFifteenPercent() {
+        assertThatThrownBy(() -> new CustomerOrderPricingContextFactory(
+                BigDecimal.ZERO, BigDecimal.ZERO, true))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("customer order VAT rate must be 0.15");
+        assertThatThrownBy(() -> new CustomerOrderPricingContextFactory(
+                BigDecimal.ZERO, new BigDecimal("0.05"), true))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("customer order VAT rate must be 0.15");
     }
 }

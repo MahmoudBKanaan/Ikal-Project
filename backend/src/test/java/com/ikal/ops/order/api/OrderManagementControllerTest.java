@@ -5,11 +5,16 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.ikal.ops.order.dto.ManagementOrderDetail;
+import com.ikal.ops.order.dto.CashierOrderResponse;
+import com.ikal.ops.order.dto.CreateCashierOrderRequest;
 import com.ikal.ops.order.service.ManagementOrderDetailService;
+import com.ikal.ops.order.service.CashierMenuService;
+import com.ikal.ops.order.service.CashierOrderService;
 import com.ikal.ops.security.CurrentUser;
 import com.ikal.ops.security.CurrentUserMethodArgumentResolver;
 import com.ikal.ops.security.CurrentUserResolver;
@@ -21,6 +26,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
+import org.mockito.ArgumentCaptor;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.test.web.servlet.MockMvc;
@@ -30,6 +36,8 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 @ExtendWith(MockitoExtension.class)
 class OrderManagementControllerTest {
     @Mock private ManagementOrderDetailService detailService;
+    @Mock private CashierOrderService cashierOrderService;
+    @Mock private CashierMenuService cashierMenuService;
     @Mock private CurrentUserResolver currentUserResolver;
 
     private CurrentUser user;
@@ -41,7 +49,7 @@ class OrderManagementControllerTest {
                 Set.of("orders.order.read"), Set.of());
         org.mockito.Mockito.lenient().when(currentUserResolver.currentUser()).thenReturn(user);
         mockMvc = MockMvcBuilders.standaloneSetup(
-                        new OrderManagementController(detailService))
+                        new OrderManagementController(detailService, cashierOrderService, cashierMenuService))
                 .setCustomArgumentResolvers(
                         new CurrentUserMethodArgumentResolver(currentUserResolver))
                 .build();
@@ -73,9 +81,74 @@ class OrderManagementControllerTest {
     }
 
     @Test
+    void returnsVersionedAllowedActionsForStaleWriteProtection() throws Exception {
+        UUID orderId = UUID.randomUUID();
+        ManagementOrderDetail detail = org.mockito.Mockito.mock(
+                ManagementOrderDetail.class);
+        when(detail.version()).thenReturn(7L);
+        when(detail.validActions()).thenReturn(List.of(
+                com.ikal.ops.order.dto.OrderManagementAction.ACCEPT));
+        when(detailService.getOrder(orderId, user)).thenReturn(detail);
+
+        mockMvc.perform(get("/api/v1/orders/{id}/allowed-actions", orderId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.version").value(7))
+                .andExpect(jsonPath("$.data.validActions[0]").value("ACCEPT"));
+    }
+
+    @Test
     void rejectsMalformedOrderIdBeforeDetailLookup() throws Exception {
         mockMvc.perform(get("/api/v1/orders/not-a-uuid"))
                 .andExpect(status().isBadRequest());
         verifyNoInteractions(detailService);
+    }
+
+    @Test
+    void createsCashierOrderWithReplayProtectionAndSelectionOnlyInput() throws Exception {
+        UUID brandId = UUID.randomUUID();
+        UUID outletId = UUID.randomUUID();
+        UUID itemId = UUID.randomUUID();
+        UUID orderId = UUID.randomUUID();
+        when(cashierOrderService.create(
+                org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.eq("cashier-test-key"),
+                org.mockito.ArgumentMatchers.eq(user)))
+                .thenReturn(new CashierOrderResponse(
+                        orderId, "IK-1001", com.ikal.ops.order.domain.OrderStatus.PLACED,
+                        brandId, outletId, "20.00", "0.00", "3.00", "23.00", "SAR", null));
+
+        mockMvc.perform(post("/api/v1/orders")
+                        .header("Idempotency-Key", "cashier-test-key")
+                        .contentType("application/json")
+                        .content("""
+                                {
+                                  "brandId":"%s",
+                                  "outletId":"%s",
+                                  "orderType":"DINE_IN",
+                                  "paymentMethod":"CASH",
+                                  "items":[{"menuItemId":"%s","quantity":2,
+                                    "modifierIds":[],"specificationOptionIds":[]}]
+                                }
+                                """.formatted(brandId, outletId, itemId)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.id").value(orderId.toString()))
+                .andExpect(jsonPath("$.data.grandTotal").value("23.00"));
+
+        ArgumentCaptor<CreateCashierOrderRequest> request =
+                ArgumentCaptor.forClass(CreateCashierOrderRequest.class);
+        verify(cashierOrderService).create(request.capture(),
+                org.mockito.ArgumentMatchers.eq("cashier-test-key"),
+                org.mockito.ArgumentMatchers.eq(user));
+        assertThat(request.getValue().items()).hasSize(1);
+        assertThat(request.getValue().items().getFirst().quantity()).isEqualTo(2);
+    }
+
+    @Test
+    void rejectsCashierOrderWithoutIdempotencyKey() throws Exception {
+        mockMvc.perform(post("/api/v1/orders")
+                        .contentType("application/json")
+                        .content("{}"))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(cashierOrderService);
     }
 }

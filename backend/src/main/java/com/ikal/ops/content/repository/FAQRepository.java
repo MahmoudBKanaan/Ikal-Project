@@ -11,4 +11,6 @@ public interface FAQRepository extends JpaRepository<FAQ, UUID> {
     Optional<FAQ> findByIdAndDeletedAtIsNull(UUID id);
 
     List<FAQ> findAllByStatusAndDeletedAtIsNullOrderBySortOrderAsc(FAQStatus status);
+
+    List<FAQ> findAllByDeletedAtIsNullOrderBySortOrderAsc();
 }

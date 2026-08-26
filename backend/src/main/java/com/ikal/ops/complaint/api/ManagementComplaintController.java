@@ -7,6 +7,7 @@ import com.ikal.ops.complaint.domain.ComplaintCategory;
 import com.ikal.ops.complaint.domain.ComplaintStatus;
 import com.ikal.ops.complaint.dto.ManagementComplaintSearchCriteria;
 import com.ikal.ops.complaint.dto.ManagementComplaintSummary;
+import com.ikal.ops.complaint.dto.ManagementComplaintDetail;
 import com.ikal.ops.complaint.service.ManagementComplaintSearchService;
 import com.ikal.ops.complaint.service.ManagementComplaintDetailService;
 import com.ikal.ops.complaint.service.ComplaintReplyService;
@@ -18,9 +19,11 @@ import com.ikal.ops.complaint.dto.AssignComplaintRequest;
 import com.ikal.ops.complaint.dto.ComplaintReasonRequest;
 import com.ikal.ops.complaint.dto.ResolveComplaintCommand;
 import com.ikal.ops.complaint.dto.RejectComplaintCommand;
+import com.ikal.ops.complaint.dto.ReopenComplaintCommand;
 import com.ikal.ops.complaint.service.ComplaintAssignmentService;
 import com.ikal.ops.complaint.service.ComplaintResolutionService;
 import com.ikal.ops.complaint.service.ComplaintRejectionService;
+import com.ikal.ops.complaint.service.ComplaintReopenService;
 import jakarta.validation.Valid;
 import com.ikal.ops.security.CurrentUser;
 import java.util.Objects;
@@ -47,6 +50,7 @@ public class ManagementComplaintController {
     private final ComplaintAssignmentService assignmentService;
     private final ComplaintResolutionService resolutionService;
     private final ComplaintRejectionService rejectionService;
+    private final ComplaintReopenService reopenService;
 
     @org.springframework.beans.factory.annotation.Autowired
     public ManagementComplaintController(
@@ -56,7 +60,8 @@ public class ManagementComplaintController {
             ComplaintCloseService closeService,
             ComplaintAssignmentService assignmentService,
             ComplaintResolutionService resolutionService,
-            ComplaintRejectionService rejectionService) {
+            ComplaintRejectionService rejectionService,
+            ComplaintReopenService reopenService) {
         this.searchService = Objects.requireNonNull(searchService, "searchService is required");
         this.detailService = Objects.requireNonNull(detailService, "detailService is required");
         this.replyService = Objects.requireNonNull(replyService, "replyService is required");
@@ -64,6 +69,7 @@ public class ManagementComplaintController {
         this.assignmentService = Objects.requireNonNull(assignmentService, "assignmentService is required");
         this.resolutionService = Objects.requireNonNull(resolutionService, "resolutionService is required");
         this.rejectionService = Objects.requireNonNull(rejectionService, "rejectionService is required");
+        this.reopenService = Objects.requireNonNull(reopenService, "reopenService is required");
     }
 
     ManagementComplaintController(
@@ -78,6 +84,7 @@ public class ManagementComplaintController {
         this.assignmentService = null;
         this.resolutionService = null;
         this.rejectionService = null;
+        this.reopenService = null;
     }
 
     @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
@@ -100,7 +107,7 @@ public class ManagementComplaintController {
 
     @GetMapping(value = "/{id}", produces = MediaType.APPLICATION_JSON_VALUE)
     @PreAuthorize("hasAuthority('complaint.read')")
-    public ApiResponse<ManagementComplaintSummary> get(
+    public ApiResponse<ManagementComplaintDetail> get(
             @PathVariable UUID id, CurrentUser currentUser) {
         return ApiResponse.success(detailService.get(id, currentUser));
     }
@@ -161,5 +168,14 @@ public class ManagementComplaintController {
             @Valid @RequestBody ComplaintReasonRequest request) {
         return ApiResponse.success(ManagementComplaintSummary.from(
                 rejectionService.reject(id, new RejectComplaintCommand(request.reason()), currentUser)));
+    }
+
+    @PostMapping("/{id}/reopen")
+    @PreAuthorize("hasAuthority('complaint.manage')")
+    public ApiResponse<ManagementComplaintSummary> reopen(
+            @PathVariable UUID id, CurrentUser currentUser,
+            @Valid @RequestBody ComplaintReasonRequest request) {
+        return ApiResponse.success(ManagementComplaintSummary.from(
+                reopenService.reopen(id, new ReopenComplaintCommand(request.reason()), currentUser)));
     }
 }

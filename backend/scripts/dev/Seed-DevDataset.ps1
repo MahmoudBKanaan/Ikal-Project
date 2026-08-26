@@ -8,7 +8,9 @@ $ErrorActionPreference = "Stop"
 $backendRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $fixtures = @(
     (Join-Path $PSScriptRoot "seed-dev-dataset.sql"),
-    (Join-Path $PSScriptRoot "seed-dev-complete-dataset.sql")
+    (Join-Path $PSScriptRoot "seed-dev-complete-dataset.sql"),
+    (Join-Path $PSScriptRoot "apply-business-portfolio.sql"),
+    (Join-Path $PSScriptRoot "apply-business-public-content.sql")
 )
 $catalogSync = Join-Path $backendRoot "scripts\catalog\sync-luqma-catalog.ps1"
 

@@ -1,10 +1,12 @@
 import { parseDateOnly, type DateOnly } from "@shared/api/adapters/date-time";
+import { generatedOperationDescriptor } from "@shared/api/adapters/generated-operations";
+import { Permission } from "@shared/permissions/permission-catalogue";
 import {
   extendedScopeQueryDimensions,
   type CurrentScope,
 } from "@shared/scope/current-scope";
 
-export const employeeReadPermission = "hr.employee.read";
+export const employeeReadPermission = Permission.HrEmployeeRead;
 const employeeStatuses = [
   "ACTIVE",
   "ON_LEAVE",
@@ -12,6 +14,13 @@ const employeeStatuses = [
   "TERMINATED",
 ] as const;
 export type EmployeeStatus = (typeof employeeStatuses)[number];
+const documentExpiryIndicators = [
+  "NONE",
+  "CURRENT",
+  "EXPIRING_SOON",
+  "EXPIRED",
+] as const;
+export type DocumentExpiryIndicator = (typeof documentExpiryIndicators)[number];
 
 export function employeeListAccess(permissions: ReadonlySet<string>) {
   return Object.freeze({ mayLoad: permissions.has(employeeReadPermission) });
@@ -20,12 +29,16 @@ export function employeeListAccess(permissions: ReadonlySet<string>) {
 export interface EmployeeListItem {
   readonly id: string;
   readonly legalEntityId: string;
+  readonly departmentId: string | null;
   readonly brandId: string | null;
+  readonly outletId: string | null;
   readonly employeeNumber: string;
   readonly fullNameEn: string;
   readonly fullNameAr: string;
   readonly hireDate: DateOnly;
   readonly status: EmployeeStatus;
+  readonly documentExpiryIndicator: DocumentExpiryIndicator;
+  readonly nearestDocumentExpiryDate: DateOnly | null;
 }
 
 export function adaptEmployeeListItem(value: unknown): EmployeeListItem {
@@ -33,21 +46,63 @@ export function adaptEmployeeListItem(value: unknown): EmployeeListItem {
   return Object.freeze({
     id: uuid(value["id"], "id"),
     legalEntityId: uuid(value["legalEntityId"], "legalEntityId"),
+    departmentId: optionalUuid(value["departmentId"], "departmentId"),
     brandId:
       value["brandId"] === null ? null : uuid(value["brandId"], "brandId"),
+    outletId: optionalUuid(value["outletId"], "outletId"),
     employeeNumber: text(value["employeeNumber"], "employeeNumber"),
     fullNameEn: text(value["fullNameEn"], "fullNameEn"),
     fullNameAr: text(value["fullNameAr"], "fullNameAr"),
     hireDate: parseDateOnly(value["hireDate"]),
     status: enumValue(value["status"], employeeStatuses, "status"),
+    documentExpiryIndicator: enumValue(
+      value["documentExpiryIndicator"],
+      documentExpiryIndicators,
+      "documentExpiryIndicator",
+    ),
+    nearestDocumentExpiryDate:
+      value["nearestDocumentExpiryDate"] == null
+        ? null
+        : parseDateOnly(value["nearestDocumentExpiryDate"]),
+  });
+}
+
+export interface EmployeeListPage {
+  readonly employees: readonly EmployeeListItem[];
+  readonly page: number;
+  readonly size: number;
+  readonly totalElements: number;
+  readonly totalPages: number;
+  readonly hasNext: boolean;
+  readonly hasPrevious: boolean;
+}
+
+export function adaptEmployeeListPage(value: unknown): EmployeeListPage {
+  if (!record(value) || !Array.isArray(value["content"]))
+    throw new Error("Invalid employee page");
+  const size = nonNegativeInteger(value["size"], "size");
+  if (size < 1 || size > 100) throw new Error("Invalid employee page size");
+  return Object.freeze({
+    employees: Object.freeze(value["content"].map(adaptEmployeeListItem)),
+    page: nonNegativeInteger(value["page"], "page"),
+    size,
+    totalElements: nonNegativeInteger(value["totalElements"], "totalElements"),
+    totalPages: nonNegativeInteger(value["totalPages"], "totalPages"),
+    hasNext: booleanValue(value["hasNext"], "hasNext"),
+    hasPrevious: booleanValue(value["hasPrevious"], "hasPrevious"),
   });
 }
 
 export interface EmployeeListFilters {
   readonly legalEntityId: string | null;
+  readonly departmentId: string | null;
   readonly brandId: string | null;
+  readonly outletId: string | null;
   readonly status: EmployeeStatus | null;
+  readonly documentExpiry: DocumentExpiryIndicator | null;
   readonly query: string | null;
+  readonly page: number;
+  readonly size: number;
 }
 
 export function validateEmployeeListFilters(
@@ -64,12 +119,24 @@ export function validateEmployeeListFilters(
       filters.legalEntityId === null
         ? null
         : uuid(filters.legalEntityId, "legalEntityId"),
+    departmentId: optionalUuid(filters.departmentId, "departmentId"),
     brandId: filters.brandId === null ? null : uuid(filters.brandId, "brandId"),
+    outletId: optionalUuid(filters.outletId, "outletId"),
     status:
       filters.status === null
         ? null
         : enumValue(filters.status, employeeStatuses, "status"),
+    documentExpiry:
+      filters.documentExpiry === null
+        ? null
+        : enumValue(
+            filters.documentExpiry,
+            documentExpiryIndicators,
+            "documentExpiry",
+          ),
     query,
+    page: boundedInteger(filters.page, "page", 0, Number.MAX_SAFE_INTEGER),
+    size: boundedInteger(filters.size, "size", 1, 100),
   });
 }
 
@@ -87,37 +154,47 @@ export function employeeListQueryKey(
     scope.kitchen?.id ?? null,
     ...extendedScopeQueryDimensions(scope),
     filters.legalEntityId,
+    filters.departmentId,
     filters.brandId,
+    filters.outletId,
     filters.status,
+    filters.documentExpiry,
     filters.query,
+    filters.page,
+    filters.size,
   ] as const;
 }
 
 export const employeeListContract = Object.freeze({
-  endpoint: "GET /api/v1/hr/employees",
+  endpoint: generatedOperationDescriptor("searchEmployees"),
   serverLegalEntityFilter: true,
   serverBrandFilter: true,
   serverStatusFilter: true,
   serverNormalizedTextSearch: true,
   textSearchTransport: "GET-query-parameter",
   sensitiveTextSearchUrlSafe: false,
-  serverPagination: false,
-  outletProjection: false,
-  documentExpiryIndicators: false,
+  serverPagination: true,
+  departmentProjection: true,
+  outletProjection: true,
+  documentExpiryIndicators: true,
   contactPiiReturned: false,
-  authorizationScope: "ikal-company",
+  authorizationScope: "exact-assigned-scope-sets",
 });
 
 export const employeeListProjection = Object.freeze({
   included: [
     "id",
     "legalEntityId",
+    "departmentId",
     "brandId",
+    "outletId",
     "employeeNumber",
     "fullNameEn",
     "fullNameAr",
     "hireDate",
     "status",
+    "documentExpiryIndicator",
+    "nearestDocumentExpiryDate",
   ],
   restrictedOrExcluded: [
     "phone",
@@ -126,17 +203,16 @@ export const employeeListProjection = Object.freeze({
     "salary",
     "bankAccount",
     "documents",
-    "documentExpiry",
     "address",
     "emergencyContact",
   ],
 } as const);
 
 export const employeeListPaginationPolicy = Object.freeze({
-  backendIsPaginated: false,
+  backendIsPaginated: true,
   clientPaginationMayClaimAuthority: false,
-  backendTicket: "IFM-BE-028",
-  activationRequiresBoundedResults: true,
+  maximumPageSize: 100,
+  defaultPageSize: 20,
 });
 
 export const employeeListPrivacyPolicy = Object.freeze({
@@ -146,7 +222,8 @@ export const employeeListPrivacyPolicy = Object.freeze({
   clearOnLogoutPermissionOrScopeChange: true,
   clearOnTerminalSessionFailure: true,
   browserStorageAllowed: false,
-  employeeSearchTextAllowedInUrl: false,
+  employeeSearchTextAllowedInBrowserRouteUrl: false,
+  employeeSearchTextSentOnlyToCanonicalApiQuery: true,
   realEmployeeDataInFixtures: false,
   screenshotFixturesMustBeSynthetic: true,
 });
@@ -174,7 +251,7 @@ export type EmployeeListState =
   | { readonly kind: "not-found" }
   | {
       readonly kind: "success";
-      readonly employees: readonly EmployeeListItem[];
+      readonly page: EmployeeListPage;
     };
 
 function record(value: unknown): value is Record<string, unknown> {
@@ -206,4 +283,33 @@ function enumValue<T extends string>(
   if (typeof value !== "string" || !allowed.includes(value as T))
     throw new Error(`Invalid ${field}`);
   return value as T;
+}
+
+function optionalUuid(value: unknown, field: string): string | null {
+  return value == null ? null : uuid(value, field);
+}
+
+function nonNegativeInteger(value: unknown, field: string): number {
+  return boundedInteger(value, field, 0, Number.MAX_SAFE_INTEGER);
+}
+
+function boundedInteger(
+  value: unknown,
+  field: string,
+  minimum: number,
+  maximum: number,
+): number {
+  if (
+    typeof value !== "number" ||
+    !Number.isSafeInteger(value) ||
+    value < minimum ||
+    value > maximum
+  )
+    throw new Error(`Invalid ${field}`);
+  return value;
+}
+
+function booleanValue(value: unknown, field: string): boolean {
+  if (typeof value !== "boolean") throw new Error(`Invalid ${field}`);
+  return value;
 }

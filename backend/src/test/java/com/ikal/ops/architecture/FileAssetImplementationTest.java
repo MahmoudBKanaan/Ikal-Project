@@ -21,8 +21,10 @@ class FileAssetImplementationTest {
     @Test
     void definesExactSkbFilePurposesAndControlledLifecycleValues() {
         assertThat(FilePurpose.values()).extracting(Enum::name).containsExactly(
-                "MENU_IMAGE", "BRAND_IMAGE", "BANNER_IMAGE", "CV", "EMPLOYEE_DOCUMENT",
-                "LEGAL_ENTITY_CERTIFICATE", "CONTENT_IMAGE", "PROFILE_IMAGE", "OTHER");
+                "MENU_IMAGE", "CATEGORY_ICON", "BRAND_IMAGE", "BANNER_IMAGE", "CV", "EMPLOYEE_DOCUMENT",
+                "LEGAL_ENTITY_CERTIFICATE", "CONTENT_IMAGE", "PROFILE_IMAGE",
+                "COMPLAINT_ATTACHMENT", "CUSTOMER_INVOICE_PDF", "CUSTOMER_INVOICE_XML",
+                "REPORT_EXPORT", "WASTE_EVIDENCE", "OTHER");
         assertThat(FileScanStatus.values()).extracting(Enum::name)
                 .containsExactly("PENDING", "CLEAN", "INFECTED", "FAILED");
         assertThat(FileStatus.values()).extracting(Enum::name)
@@ -180,6 +182,12 @@ class FileAssetImplementationTest {
                 .contains("WHEN 'pdf' THEN content_type = 'application/pdf'")
                 .contains("WHEN 'docx' THEN content_type =")
                 .contains("WHEN 'csv' THEN content_type IN ('text/csv', 'application/csv')");
+        String invoiceXmlMigration = Files.readString(
+                Path.of("src", "main", "resources", "db", "migration",
+                        "V176__allow_invoice_xml_file_assets.sql"),
+                StandardCharsets.UTF_8);
+        assertThat(invoiceXmlMigration)
+                .contains("WHEN 'xml' THEN content_type IN ('application/xml', 'text/xml')");
         assertThat(FileAssetResponse.class.getRecordComponents())
                 .extracting(java.lang.reflect.RecordComponent::getName)
                 .contains("contentType");

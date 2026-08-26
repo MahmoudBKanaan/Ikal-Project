@@ -18,8 +18,8 @@ export interface PriceChangeSummary {
 
 export function requirePriceChangeConfirmation(
   summary: PriceChangeSummary,
-  confirmChange: (summary: PriceChangeSummary) => boolean,
-): boolean {
+  confirmChange: (summary: PriceChangeSummary) => boolean | Promise<boolean>,
+): boolean | Promise<boolean> {
   return confirmChange(Object.freeze({ ...summary }));
 }
 

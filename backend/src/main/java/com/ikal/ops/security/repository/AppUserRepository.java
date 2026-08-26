@@ -12,6 +12,9 @@ public interface AppUserRepository extends JpaRepository<AppUser, UUID> {
 
     boolean existsByEmailIgnoreCaseAndDeletedAtIsNull(String email);
 
+    Optional<AppUser> findByIkalCompanyIdAndEmailIgnoreCaseAndDeletedAtIsNull(
+            UUID ikalCompanyId, String email);
+
     boolean existsByDisplayNameIgnoreCaseAndUserTypeAndDeletedAtIsNull(
             String displayName, com.ikal.ops.security.domain.UserType userType);
 
@@ -26,7 +29,8 @@ public interface AppUserRepository extends JpaRepository<AppUser, UUID> {
               and (lower(appUser.email) = lower(:identifier)
                    or (:canonicalPhone is not null
                        and appUser.phone = :canonicalPhone)
-                   or appUser.normalizedSearchText = :normalizedName)
+                   or (:normalizedName is not null
+                       and appUser.normalizedSearchText = :normalizedName))
             """)
     List<AppUser> findCustomerLoginCandidates(
             @Param("identifier") String identifier,

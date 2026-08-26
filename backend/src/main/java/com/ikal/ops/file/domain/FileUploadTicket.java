@@ -66,6 +66,17 @@ public class FileUploadTicket extends IkalScopedEntity {
         status = FileUploadTicketStatus.COMPLETED;
     }
 
+    public void abandon(UUID actorId) {
+        if (status != FileUploadTicketStatus.PENDING) {
+            throw new IllegalStateException("only pending upload tickets can be abandoned");
+        }
+        markDeleted(Objects.requireNonNull(actorId, "actorId is required"));
+    }
+
+    public boolean isExpired(Instant now) {
+        return !Objects.requireNonNull(now, "now is required").isBefore(expiresAt);
+    }
+
     public void bindPublicCompletionTokenHash(String tokenHash) {
         if (uploadedBy != null || publicCompletionTokenHash != null
                 || tokenHash == null || !tokenHash.matches("[a-f0-9]{64}")) {

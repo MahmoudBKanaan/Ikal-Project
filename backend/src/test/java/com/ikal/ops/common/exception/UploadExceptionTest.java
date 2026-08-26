@@ -66,6 +66,8 @@ class UploadExceptionTest {
                 .isEqualTo("upload.file.storage_failed");
         assertThat(UploadException.downloadDenied().resolvedMessageKey())
                 .isEqualTo("upload.file.download_denied");
+        assertThat(UploadException.expired().resolvedMessageKey())
+                .isEqualTo("upload.file.expired");
     }
 
     @Test

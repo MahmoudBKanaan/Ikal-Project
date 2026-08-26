@@ -5,9 +5,11 @@ import jakarta.validation.constraints.NotNull;
 
 public record UpdateBrandKitchenRequest(
         @NotNull BrandKitchenStatus status,
-        String statusReason
+        String statusReason,
+        @jakarta.validation.constraints.PositiveOrZero Integer priority,
+        Long version
 ) {
     public UpdateBrandKitchenCommand toCommand() {
-        return new UpdateBrandKitchenCommand(status, statusReason);
+        return new UpdateBrandKitchenCommand(status, statusReason, priority, version);
     }
 }

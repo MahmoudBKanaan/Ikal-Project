@@ -2,9 +2,11 @@ import type { CurrentScope } from "@shared/scope/current-scope";
 import { formatRiyadhInstant } from "@shared/api/adapters/date-time";
 import { formatMoney } from "@shared/api/adapters/money";
 import { PageMeta } from "@shared/ui/PageMeta";
+import { SpaLink } from "@shared/ui/SpaLink";
 import {
   createDashboardUnavailableViewModel,
   dashboardProjectionQueryKey,
+  type DashboardFinanceViewModel,
   type DashboardViewState,
 } from "./dashboard-model";
 
@@ -110,7 +112,11 @@ function DashboardState({
             <>
               <div>
                 <dt>{isArabic ? "الطلبات" : "Orders"}</dt>
-                <dd>{viewState.orderKpis.orderCount}</dd>
+                <dd>
+                  <SpaLink href="/orders">
+                    {viewState.orderKpis.orderCount}
+                  </SpaLink>
+                </dd>
               </div>
               {viewState.orderKpis.total === null ? null : (
                 <div>
@@ -121,23 +127,40 @@ function DashboardState({
             </>
           )}
           <OptionalKpi
+            href="/complaints"
             label={isArabic ? "الشكاوى غير المحلولة" : "Unresolved complaints"}
             value={viewState.unresolvedComplaints}
           />
           <OptionalKpi
+            href="/recruitment/applications"
             label={isArabic ? "طلبات التوظيف المفتوحة" : "Open applications"}
             value={viewState.openApplications}
           />
           <OptionalKpi
+            href="/hr/requests"
             label={
               isArabic ? "طلبات الموارد البشرية المعلقة" : "Pending HR requests"
             }
             value={viewState.pendingHrRequests}
           />
           <OptionalKpi
+            href="/audit/security-events"
             label={isArabic ? "تنبيهات الأمان" : "Security alerts"}
             value={viewState.securityAlerts}
           />
+          <OptionalKpi
+            href="/inventory"
+            label={isArabic ? "أصناف المخزون" : "Inventory items"}
+            value={viewState.inventoryItems}
+          />
+          {viewState.finance === null ? null : (
+            <div className="dashboard-finance-card">
+              <dt>{isArabic ? "المالية" : "Finance"}</dt>
+              <dd>
+                <FinanceSummary locale={locale} finance={viewState.finance} />
+              </dd>
+            </div>
+          )}
         </dl>
         {viewState.orderKpis === null ? null : (
           <section
@@ -156,12 +179,27 @@ function DashboardState({
             </ul>
           </section>
         )}
-        <h3>{isArabic ? "إجراءات سريعة" : "Quick actions"}</h3>
-        {viewState.quickActions.map((action) => (
-          <button disabled={!action.enabled} key={action.code} type="button">
-            {action.label}
-          </button>
-        ))}
+        <section
+          aria-labelledby="dashboard-quick-actions"
+          className="dashboard-quick-actions"
+        >
+          <h3 id="dashboard-quick-actions">
+            {isArabic ? "إجراءات سريعة" : "Quick actions"}
+          </h3>
+          <ul className="dashboard-quick-action-grid">
+            {viewState.quickActions.map((action) => (
+              <li className="dashboard-quick-action-card" key={action.code}>
+                {action.enabled && action.href ? (
+                  <SpaLink href={action.href}>{action.label}</SpaLink>
+                ) : (
+                  <button disabled={!action.enabled} type="button">
+                    {action.label}
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
       </section>
     );
   }
@@ -193,17 +231,57 @@ function DashboardState({
   );
 }
 
+function FinanceSummary({
+  locale,
+  finance,
+}: {
+  readonly locale: "ar" | "en";
+  readonly finance: DashboardFinanceViewModel;
+}) {
+  const isArabic = locale === "ar";
+  return (
+    <ul className="dashboard-finance-summary">
+      {finance.purchaseOrders === null ? null : (
+        <li>
+          <SpaLink href="/purchasing">
+            <span>{isArabic ? "أوامر الشراء" : "Purchase orders"}</span>
+            <strong>{finance.purchaseOrders}</strong>
+          </SpaLink>
+        </li>
+      )}
+      {finance.payrollRuns === null ? null : (
+        <li>
+          <SpaLink href="/payroll">
+            <span>{isArabic ? "مسيرات الرواتب" : "Payroll runs"}</span>
+            <strong>{finance.payrollRuns}</strong>
+          </SpaLink>
+        </li>
+      )}
+      {finance.unpostedJournals === null ? null : (
+        <li>
+          <SpaLink href="/finance/accounting">
+            <span>{isArabic ? "قيود غير مرحلة" : "Unposted journals"}</span>
+            <strong>{finance.unpostedJournals}</strong>
+          </SpaLink>
+        </li>
+      )}
+    </ul>
+  );
+}
+
 function OptionalKpi({
   label,
   value,
+  href,
 }: {
   readonly label: string;
   readonly value: number | null;
+  readonly href?: string;
 }) {
   return value === null ? null : (
     <div>
       <dt>{label}</dt>
-      <dd>{value}</dd>
+      <dd>{href ? <SpaLink href={href}>{value}</SpaLink> : value}</dd>
     </div>
   );
 }

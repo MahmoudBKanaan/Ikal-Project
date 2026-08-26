@@ -51,6 +51,7 @@ class PaymentCaptureOrderStateBoundaryTest {
                 .allSatisfy(path -> assertThat(path).startsWith(PAYMENT_SERVICES))
                 .extracting(path -> path.getFileName().toString())
                 .containsExactlyInAnyOrder(
+                        "DefaultManagementPaymentService.java",
                         "DefaultPaymentCaptureService.java",
                         "DefaultPaymentVerificationService.java",
                         "DefaultPaymentWebhookService.java");

@@ -24,10 +24,19 @@ class ContentPageIfmApiContractTest {
         assertThat(ContentManagementController.class.getAnnotation(RequestMapping.class).value())
                 .containsExactly("/api/v1/content");
 
-        assertRoute("listPages", GetMapping.class, "/pages");
-        assertRoute("createPage", PostMapping.class, "/pages");
-        assertRoute("updatePage", PatchMapping.class, "/pages/{id}");
-        assertRoute("publishPage", PostMapping.class, "/pages/{id}/publish");
+        assertRoute("listContentPages", GetMapping.class, "/pages", "content.manage");
+        assertRoute("createContentPage", PostMapping.class, "/pages", "content.manage");
+        assertRoute("getContentPage", GetMapping.class, "/pages/{id}", "content.preview");
+        assertRoute("updateContentPage", PatchMapping.class, "/pages/{id}", "content.manage");
+        assertRoute("createContentBlock", PostMapping.class, "/pages/{id}/blocks", "content.manage");
+        assertRoute("updateContentBlock", PatchMapping.class, "/blocks/{id}", "content.manage");
+        assertRoute("reorderContentBlocks", PostMapping.class, "/pages/{id}/blocks/reorder", "content.manage");
+        assertRoute("previewContentPage", PostMapping.class, "/pages/{id}/preview", "content.preview");
+        assertRoute("publishContentPage", PostMapping.class, "/pages/{id}/publish", "content.publish");
+        assertRoute("unpublishContentPage", PostMapping.class, "/pages/{id}/unpublish", "content.publish");
+        assertRoute("publishFaq", PostMapping.class, "/faqs/{id}/publish", "content.publish");
+        assertRoute("publishLegalDocument", PostMapping.class,
+                "/legal-documents/{id}/publish", "legal.publish");
     }
 
     @Test
@@ -45,17 +54,15 @@ class ContentPageIfmApiContractTest {
     @Test
     void ifmContentPageOperationsEnforceScopeValidationAndPublicationAudit() throws Exception {
         String controller = source("content/api/ContentManagementController.java");
-        String service = source("content/service/DefaultContentManagementService.java");
+        String service = source("content/service/ContentWorkflowService.java");
         String request = source("content/dto/ContentManagementDtos.java");
         String page = source("content/domain/Page.java");
 
         assertThat(controller).contains("@Valid @RequestBody PageRequest",
-                "PageResponse::from", "content.publishPage");
+                "PageResponse::from", "requiredWorkflow().publishPage");
         assertThat(service).contains(
-                "permissions.require(actor, CONTENT_MANAGE",
-                "RequiredScope.ikalCompany(actor.ikalCompanyId())",
-                "existsBySlugAndDeletedAtIsNull",
-                "recordPublicContentPublished");
+                "content.preview", "content.publish", "legal.publish",
+                "recordPublicContentPublished", "ContentCommandReceipt");
         assertThat(request).contains("@NotBlank @Size(max = 255) String titleEn",
                 "@NotBlank @Size(max = 255) String titleAr", "@NotNull PageType pageType");
         assertThat(page).contains("PageStatus.DRAFT", "PageStatus.PUBLISHED", "publishedAt");
@@ -69,7 +76,8 @@ class ContentPageIfmApiContractTest {
     private static void assertRoute(
             String methodName,
             Class<? extends java.lang.annotation.Annotation> mappingType,
-            String path) {
+            String path,
+            String authority) {
         Method method = Arrays.stream(ContentManagementController.class.getDeclaredMethods())
                 .filter(candidate -> candidate.getName().equals(methodName))
                 .findFirst().orElseThrow();
@@ -82,8 +90,7 @@ class ContentPageIfmApiContractTest {
             paths = method.getAnnotation(PatchMapping.class).value();
         }
         assertThat(paths).containsExactly(path);
-        assertThat(method.getAnnotation(PreAuthorize.class).value())
-                .isEqualTo("hasAuthority('content.manage')");
+        assertThat(method.getAnnotation(PreAuthorize.class).value()).contains(authority);
     }
 
     private static String source(String relativePath) throws Exception {

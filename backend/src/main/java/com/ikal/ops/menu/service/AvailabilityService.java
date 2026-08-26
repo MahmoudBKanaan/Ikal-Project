@@ -13,6 +13,9 @@ public interface AvailabilityService {
     BranchAvailabilityResponse getAvailability(
             UUID menuItemId, UUID outletId, CurrentUser user);
 
+    List<BranchAvailabilityResponse> listItemAvailability(
+            UUID menuItemId, CurrentUser user);
+
     List<BranchAvailabilityResponse> listOutletAvailability(
             UUID outletId, Boolean available, CurrentUser user);
 

@@ -9,10 +9,12 @@ export function ResponsiveDataView({
   caption,
   columns,
   rows,
+  rowKeys,
 }: {
   readonly caption: string;
   readonly columns: readonly DataColumn[];
   readonly rows: readonly Readonly<Record<string, ReactNode>>[];
+  readonly rowKeys?: readonly string[];
 }) {
   if (rows.length === 0)
     return (
@@ -36,7 +38,7 @@ export function ResponsiveDataView({
         </thead>
         <tbody>
           {rows.map((row, rowIndex) => (
-            <tr key={rowIndex}>
+            <tr key={rowKeys?.[rowIndex] ?? rowIndex}>
               {columns.map((column) => (
                 <td data-label={column.label} key={column.key}>
                   {row[column.key]}
@@ -52,7 +54,7 @@ export function ResponsiveDataView({
         role="region"
       >
         {rows.map((row, rowIndex) => (
-          <article key={rowIndex}>
+          <article key={rowKeys?.[rowIndex] ?? rowIndex}>
             {columns.map((column) => (
               <div key={column.key}>
                 <strong>{column.label}</strong>

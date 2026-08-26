@@ -86,19 +86,46 @@ export function LegalEntitySelectorPage({
                   onClick={() => onSelect?.(entity.id)}
                   type="button"
                 >
-                  <strong>{entity.name[locale]}</strong>
-                  <span>{entity.city}</span>
-                  <span>{entity.status}</span>
-                  {entity.linkedBrands === null ? null : (
-                    <span>
-                      {ar ? "العلامات المرتبطة:" : "Linked brands:"}{" "}
-                      {entity.linkedBrands.map((brand) => (
-                        <bdi dir="auto" key={brand.id}>
-                          {brand.name[locale]}
-                        </bdi>
-                      ))}
+                  <span className="legal-entity-card-media">
+                    <img
+                      alt=""
+                      className="legal-entity-card-logo"
+                      decoding="async"
+                      height="160"
+                      src={entity.imageUrl}
+                      width="232"
+                    />
+                  </span>
+                  <span className="legal-entity-card-body">
+                    <span className="legal-entity-card-heading">
+                      <strong>{entity.name[locale]}</strong>
+                      <span className="legal-entity-status">
+                        {entity.status}
+                      </span>
                     </span>
-                  )}
+                    <span className="legal-entity-detail">
+                      <small>{ar ? "المدينة" : "City"}</small>
+                      <span>{entity.city}</span>
+                    </span>
+                    {entity.linkedBrands === null ? null : (
+                      <span className="legal-entity-detail">
+                        <small>
+                          {ar ? "العلامات المرتبطة" : "Linked brands"}
+                        </small>
+                        <span className="legal-entity-brand-list">
+                          {entity.linkedBrands.length === 0
+                            ? ar
+                              ? "لا توجد"
+                              : "None"
+                            : entity.linkedBrands.map((brand) => (
+                                <bdi dir="auto" key={brand.id}>
+                                  {brand.name[locale]}
+                                </bdi>
+                              ))}
+                        </span>
+                      </span>
+                    )}
+                  </span>
                 </button>
               </li>
             ))}

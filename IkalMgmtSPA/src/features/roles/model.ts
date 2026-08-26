@@ -3,11 +3,15 @@ import {
   type CurrentScope,
 } from "@shared/scope/current-scope";
 import { highRiskActions } from "@shared/permissions/high-risk-actions";
+import {
+  isPermissionCode,
+  Permission,
+} from "@shared/permissions/permission-catalogue";
 
 export const rolesPermissions = Object.freeze({
-  read: "security.role.read",
-  manage: "security.role.manage",
-  permissionRead: "security.permission.read",
+  read: Permission.SecurityRoleRead,
+  manage: Permission.SecurityRoleManage,
+  permissionRead: Permission.SecurityPermissionRead,
 });
 
 export function rolesAccess(permissions: ReadonlySet<string>) {
@@ -131,10 +135,57 @@ export function groupPermissions(
 const approvedHighRiskCodes = new Set(Object.values(highRiskActions));
 
 export function isApprovedHighRiskPermission(code: string): boolean {
-  return approvedHighRiskCodes.has(
-    code as (typeof highRiskActions)[keyof typeof highRiskActions],
+  return (
+    isPermissionCode(code) &&
+    approvedHighRiskCodes.has(
+      code as (typeof highRiskActions)[keyof typeof highRiskActions],
+    )
   );
 }
+
+export type PermissionChangeAction = "assign" | "remove";
+
+export function permissionChangeWarning(
+  permission: PermissionCatalogueItem,
+  action: PermissionChangeAction,
+  locale: "ar" | "en",
+): Readonly<{
+  highRisk: boolean;
+  title: string;
+  consequence: string;
+}> {
+  const highRisk = isApprovedHighRiskPermission(permission.code);
+  const ar = locale === "ar";
+  const assigning = action === "assign";
+  return Object.freeze({
+    highRisk,
+    title: highRisk
+      ? ar
+        ? "تحذير صلاحية عالية المخاطر"
+        : "High-privilege permission warning"
+      : ar
+        ? assigning
+          ? "تعيين صلاحية"
+          : "إزالة صلاحية"
+        : assigning
+          ? "Assign permission"
+          : "Remove permission",
+    consequence: highRisk
+      ? ar
+        ? `الصلاحية ${permission.code} عالية المخاطر. سيُحدَّث الوصول الفعلي والجلسة والتنقل فوراً بعد التأكيد.`
+        : `Permission ${permission.code} is high-privilege. Effective access, the current session, and navigation refresh immediately after confirmation.`
+      : ar
+        ? `سيتم ${assigning ? "تعيين" : "إزالة"} ${permission.code}. يتحدث الوصول الفعلي بعد حفظ الخادم.`
+        : `${assigning ? "Assign" : "Remove"} ${permission.code}. Effective access refreshes after the backend commits the change.`,
+  });
+}
+
+export const roleAccessRefreshPolicy = Object.freeze({
+  invalidate: Object.freeze(["roles", "permissions", "users"] as const),
+  refreshCurrentSession: true,
+  rebuildNavigationFromSession: true,
+  affectedUsersImpact: "unknown-until-backend-projection",
+});
 
 export function rolesQueryKey(scope: CurrentScope) {
   return [

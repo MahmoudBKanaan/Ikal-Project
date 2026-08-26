@@ -1,0 +1,913 @@
+{
+  "generatedAt": "2026-08-23T19:59:04.471Z",
+  "commit": "8d8414c2b503a21df0ab39f5f31ca7cd75334e79",
+  "authority": "Knowledge Base v3.1 §54, §62, §64",
+  "rule": "Synthetic component tests and synthetic Playwright (IkalMgmtSPA/e2e) must not satisfy an IFM Client Definition of Done row. Only executed real-backend E2E (IkalMgmtSPA/e2e-real) may.",
+  "suites": {
+    "pnpm test": {
+      "class": "synthetic",
+      "maySatisfyClientDod": false
+    },
+    "pnpm test:e2e:synthetic": {
+      "class": "synthetic",
+      "maySatisfyClientDod": false
+    },
+    "pnpm test:e2e:a11y": {
+      "class": "synthetic",
+      "maySatisfyClientDod": false
+    },
+    "pnpm test:e2e:real": {
+      "class": "real-backend",
+      "maySatisfyClientDod": true
+    }
+  },
+  "counts": {
+    "screens": 48,
+    "syntheticOnly": 0,
+    "realBackendMapped": 48,
+    "missing": 0,
+    "clientDodSatisfied": 0
+  },
+  "screens": [
+    {
+      "id": "IFM-01",
+      "title": "Login",
+      "dodEvidenceClass": "real-backend-mapped",
+      "syntheticTestIds": [
+        "IFM-SYN-01"
+      ],
+      "syntheticFiles": [
+        "IkalMgmtSPA/e2e/login.spec.ts"
+      ],
+      "e2eTestIds": [
+        "IFM-E2E-01"
+      ],
+      "e2eFiles": [
+        "IkalMgmtSPA/e2e-real/ifm-bilingual-workflows.spec.ts"
+      ],
+      "clientDodSatisfied": false,
+      "reason": "Real-backend specs are mapped but KB §64 still requires executed Arabic/English real-backend E2E. A synthetic suite pass does not satisfy this row."
+    },
+    {
+      "id": "IFM-02",
+      "title": "Password Reset",
+      "dodEvidenceClass": "real-backend-mapped",
+      "syntheticTestIds": [
+        "IFM-SYN-02"
+      ],
+      "syntheticFiles": [
+        "IkalMgmtSPA/e2e/password-reset.spec.ts"
+      ],
+      "e2eTestIds": [
+        "IFM-E2E-02"
+      ],
+      "e2eFiles": [
+        "IkalMgmtSPA/e2e-real/ifm-bilingual-workflows.spec.ts"
+      ],
+      "clientDodSatisfied": false,
+      "reason": "Real-backend specs are mapped but KB §64 still requires executed Arabic/English real-backend E2E. A synthetic suite pass does not satisfy this row."
+    },
+    {
+      "id": "IFM-03",
+      "title": "Authentication Policy",
+      "dodEvidenceClass": "real-backend-mapped",
+      "syntheticTestIds": [
+        "IFM-SYN-03"
+      ],
+      "syntheticFiles": [
+        "IkalMgmtSPA/e2e/settings.spec.ts"
+      ],
+      "e2eTestIds": [
+        "IFM-E2E-03"
+      ],
+      "e2eFiles": [
+        "IkalMgmtSPA/e2e-real/ifm-bilingual-workflows.spec.ts"
+      ],
+      "clientDodSatisfied": false,
+      "reason": "Real-backend specs are mapped but KB §64 still requires executed Arabic/English real-backend E2E. A synthetic suite pass does not satisfy this row."
+    },
+    {
+      "id": "IFM-04",
+      "title": "Dashboard",
+      "dodEvidenceClass": "real-backend-mapped",
+      "syntheticTestIds": [
+        "IFM-SYN-04"
+      ],
+      "syntheticFiles": [
+        "IkalMgmtSPA/e2e/dashboard.spec.ts"
+      ],
+      "e2eTestIds": [
+        "IFM-E2E-04"
+      ],
+      "e2eFiles": [
+        "IkalMgmtSPA/e2e-real/ifm-bilingual-workflows.spec.ts"
+      ],
+      "clientDodSatisfied": false,
+      "reason": "Real-backend specs are mapped but KB §64 still requires executed Arabic/English real-backend E2E. A synthetic suite pass does not satisfy this row."
+    },
+    {
+      "id": "IFM-05",
+      "title": "Brand Selector",
+      "dodEvidenceClass": "real-backend-mapped",
+      "syntheticTestIds": [
+        "IFM-SYN-05"
+      ],
+      "syntheticFiles": [
+        "IkalMgmtSPA/e2e/brand-selector.spec.ts"
+      ],
+      "e2eTestIds": [
+        "IFM-E2E-05"
+      ],
+      "e2eFiles": [
+        "IkalMgmtSPA/e2e-real/ifm-bilingual-workflows.spec.ts"
+      ],
+      "clientDodSatisfied": false,
+      "reason": "Real-backend specs are mapped but KB §64 still requires executed Arabic/English real-backend E2E. A synthetic suite pass does not satisfy this row."
+    },
+    {
+      "id": "IFM-06",
+      "title": "Legal Entity Selector",
+      "dodEvidenceClass": "real-backend-mapped",
+      "syntheticTestIds": [
+        "IFM-SYN-06"
+      ],
+      "syntheticFiles": [
+        "IkalMgmtSPA/e2e/legal-entity-selector.spec.ts"
+      ],
+      "e2eTestIds": [
+        "IFM-E2E-06"
+      ],
+      "e2eFiles": [
+        "IkalMgmtSPA/e2e-real/ifm-bilingual-workflows.spec.ts"
+      ],
+      "clientDodSatisfied": false,
+      "reason": "Real-backend specs are mapped but KB §64 still requires executed Arabic/English real-backend E2E. A synthetic suite pass does not satisfy this row."
+    },
+    {
+      "id": "IFM-07",
+      "title": "Outlet / Kitchen Selector",
+      "dodEvidenceClass": "real-backend-mapped",
+      "syntheticTestIds": [
+        "IFM-SYN-07"
+      ],
+      "syntheticFiles": [
+        "IkalMgmtSPA/e2e/branch-selector.spec.ts"
+      ],
+      "e2eTestIds": [
+        "IFM-E2E-07"
+      ],
+      "e2eFiles": [
+        "IkalMgmtSPA/e2e-real/ifm-bilingual-workflows.spec.ts"
+      ],
+      "clientDodSatisfied": false,
+      "reason": "Real-backend specs are mapped but KB §64 still requires executed Arabic/English real-backend E2E. A synthetic suite pass does not satisfy this row."
+    },
+    {
+      "id": "IFM-08",
+      "title": "Menu List and Detail",
+      "dodEvidenceClass": "real-backend-mapped",
+      "syntheticTestIds": [
+        "IFM-SYN-08"
+      ],
+      "syntheticFiles": [
+        "IkalMgmtSPA/e2e/menu-list.spec.ts"
+      ],
+      "e2eTestIds": [
+        "IFM-E2E-08"
+      ],
+      "e2eFiles": [
+        "IkalMgmtSPA/e2e-real/ifm-bilingual-workflows.spec.ts"
+      ],
+      "clientDodSatisfied": false,
+      "reason": "Real-backend specs are mapped but KB §64 still requires executed Arabic/English real-backend E2E. A synthetic suite pass does not satisfy this row."
+    },
+    {
+      "id": "IFM-09",
+      "title": "Item Editor",
+      "dodEvidenceClass": "real-backend-mapped",
+      "syntheticTestIds": [
+        "IFM-SYN-09"
+      ],
+      "syntheticFiles": [
+        "IkalMgmtSPA/e2e/item-editor.spec.ts"
+      ],
+      "e2eTestIds": [
+        "IFM-E2E-09"
+      ],
+      "e2eFiles": [
+        "IkalMgmtSPA/e2e-real/ifm-bilingual-workflows.spec.ts"
+      ],
+      "clientDodSatisfied": false,
+      "reason": "Real-backend specs are mapped but KB §64 still requires executed Arabic/English real-backend E2E. A synthetic suite pass does not satisfy this row."
+    },
+    {
+      "id": "IFM-10",
+      "title": "Price Editor",
+      "dodEvidenceClass": "real-backend-mapped",
+      "syntheticTestIds": [
+        "IFM-SYN-10"
+      ],
+      "syntheticFiles": [
+        "IkalMgmtSPA/e2e/price-editor.spec.ts"
+      ],
+      "e2eTestIds": [
+        "IFM-E2E-10"
+      ],
+      "e2eFiles": [
+        "IkalMgmtSPA/e2e-real/ifm-bilingual-workflows.spec.ts"
+      ],
+      "clientDodSatisfied": false,
+      "reason": "Real-backend specs are mapped but KB §64 still requires executed Arabic/English real-backend E2E. A synthetic suite pass does not satisfy this row."
+    },
+    {
+      "id": "IFM-11",
+      "title": "Modifier and Specification Editor",
+      "dodEvidenceClass": "real-backend-mapped",
+      "syntheticTestIds": [
+        "IFM-SYN-11"
+      ],
+      "syntheticFiles": [
+        "IkalMgmtSPA/e2e/modifier-editor.spec.ts"
+      ],
+      "e2eTestIds": [
+        "IFM-E2E-11"
+      ],
+      "e2eFiles": [
+        "IkalMgmtSPA/e2e-real/ifm-bilingual-workflows.spec.ts"
+      ],
+      "clientDodSatisfied": false,
+      "reason": "Real-backend specs are mapped but KB §64 still requires executed Arabic/English real-backend E2E. A synthetic suite pass does not satisfy this row."
+    },
+    {
+      "id": "IFM-12",
+      "title": "Offers and Coupons",
+      "dodEvidenceClass": "real-backend-mapped",
+      "syntheticTestIds": [
+        "IFM-SYN-12"
+      ],
+      "syntheticFiles": [
+        "IkalMgmtSPA/e2e/offers-editor.spec.ts"
+      ],
+      "e2eTestIds": [
+        "IFM-E2E-12"
+      ],
+      "e2eFiles": [
+        "IkalMgmtSPA/e2e-real/ifm-bilingual-workflows.spec.ts"
+      ],
+      "clientDodSatisfied": false,
+      "reason": "Real-backend specs are mapped but KB §64 still requires executed Arabic/English real-backend E2E. A synthetic suite pass does not satisfy this row."
+    },
+    {
+      "id": "IFM-13",
+      "title": "Loyalty and Wallet Settings",
+      "dodEvidenceClass": "real-backend-mapped",
+      "syntheticTestIds": [
+        "IFM-SYN-13"
+      ],
+      "syntheticFiles": [
+        "IkalMgmtSPA/e2e/loyalty-settings.spec.ts"
+      ],
+      "e2eTestIds": [
+        "IFM-E2E-13"
+      ],
+      "e2eFiles": [
+        "IkalMgmtSPA/e2e-real/ifm-bilingual-workflows.spec.ts"
+      ],
+      "clientDodSatisfied": false,
+      "reason": "Real-backend specs are mapped but KB §64 still requires executed Arabic/English real-backend E2E. A synthetic suite pass does not satisfy this row."
+    },
+    {
+      "id": "IFM-14",
+      "title": "Customer List",
+      "dodEvidenceClass": "real-backend-mapped",
+      "syntheticTestIds": [
+        "IFM-SYN-14"
+      ],
+      "syntheticFiles": [
+        "IkalMgmtSPA/e2e/customer-list.spec.ts"
+      ],
+      "e2eTestIds": [
+        "IFM-E2E-14"
+      ],
+      "e2eFiles": [
+        "IkalMgmtSPA/e2e-real/ifm-bilingual-workflows.spec.ts"
+      ],
+      "clientDodSatisfied": false,
+      "reason": "Real-backend specs are mapped but KB §64 still requires executed Arabic/English real-backend E2E. A synthetic suite pass does not satisfy this row."
+    },
+    {
+      "id": "IFM-15",
+      "title": "Customer Detail",
+      "dodEvidenceClass": "real-backend-mapped",
+      "syntheticTestIds": [
+        "IFM-SYN-15"
+      ],
+      "syntheticFiles": [
+        "IkalMgmtSPA/e2e/customer-detail.spec.ts"
+      ],
+      "e2eTestIds": [
+        "IFM-E2E-15"
+      ],
+      "e2eFiles": [
+        "IkalMgmtSPA/e2e-real/ifm-bilingual-workflows.spec.ts"
+      ],
+      "clientDodSatisfied": false,
+      "reason": "Real-backend specs are mapped but KB §64 still requires executed Arabic/English real-backend E2E. A synthetic suite pass does not satisfy this row."
+    },
+    {
+      "id": "IFM-16",
+      "title": "Blacklist Cases",
+      "dodEvidenceClass": "real-backend-mapped",
+      "syntheticTestIds": [
+        "IFM-SYN-16"
+      ],
+      "syntheticFiles": [
+        "IkalMgmtSPA/e2e/blacklist.spec.ts"
+      ],
+      "e2eTestIds": [
+        "IFM-E2E-16"
+      ],
+      "e2eFiles": [
+        "IkalMgmtSPA/e2e-real/ifm-bilingual-workflows.spec.ts"
+      ],
+      "clientDodSatisfied": false,
+      "reason": "Real-backend specs are mapped but KB §64 still requires executed Arabic/English real-backend E2E. A synthetic suite pass does not satisfy this row."
+    },
+    {
+      "id": "IFM-17",
+      "title": "Orders Board",
+      "dodEvidenceClass": "real-backend-mapped",
+      "syntheticTestIds": [
+        "IFM-SYN-17"
+      ],
+      "syntheticFiles": [
+        "IkalMgmtSPA/e2e/orders-board.spec.ts"
+      ],
+      "e2eTestIds": [
+        "IFM-E2E-17"
+      ],
+      "e2eFiles": [
+        "IkalMgmtSPA/e2e-real/ifm-bilingual-workflows.spec.ts"
+      ],
+      "clientDodSatisfied": false,
+      "reason": "Real-backend specs are mapped but KB §64 still requires executed Arabic/English real-backend E2E. A synthetic suite pass does not satisfy this row."
+    },
+    {
+      "id": "IFM-18",
+      "title": "Order Detail",
+      "dodEvidenceClass": "real-backend-mapped",
+      "syntheticTestIds": [
+        "IFM-SYN-18"
+      ],
+      "syntheticFiles": [
+        "IkalMgmtSPA/e2e/order-detail.spec.ts"
+      ],
+      "e2eTestIds": [
+        "IFM-E2E-18"
+      ],
+      "e2eFiles": [
+        "IkalMgmtSPA/e2e-real/ifm-bilingual-workflows.spec.ts"
+      ],
+      "clientDodSatisfied": false,
+      "reason": "Real-backend specs are mapped but KB §64 still requires executed Arabic/English real-backend E2E. A synthetic suite pass does not satisfy this row."
+    },
+    {
+      "id": "IFM-19",
+      "title": "Delivery Board",
+      "dodEvidenceClass": "real-backend-mapped",
+      "syntheticTestIds": [
+        "IFM-SYN-19"
+      ],
+      "syntheticFiles": [
+        "IkalMgmtSPA/e2e/delivery-board.spec.ts"
+      ],
+      "e2eTestIds": [
+        "IFM-E2E-19"
+      ],
+      "e2eFiles": [
+        "IkalMgmtSPA/e2e-real/ifm-bilingual-workflows.spec.ts"
+      ],
+      "clientDodSatisfied": false,
+      "reason": "Real-backend specs are mapped but KB §64 still requires executed Arabic/English real-backend E2E. A synthetic suite pass does not satisfy this row."
+    },
+    {
+      "id": "IFM-20",
+      "title": "Complaints",
+      "dodEvidenceClass": "real-backend-mapped",
+      "syntheticTestIds": [
+        "IFM-SYN-20"
+      ],
+      "syntheticFiles": [
+        "IkalMgmtSPA/e2e/complaints.spec.ts"
+      ],
+      "e2eTestIds": [
+        "IFM-E2E-20"
+      ],
+      "e2eFiles": [
+        "IkalMgmtSPA/e2e-real/ifm-bilingual-workflows.spec.ts"
+      ],
+      "clientDodSatisfied": false,
+      "reason": "Real-backend specs are mapped but KB §64 still requires executed Arabic/English real-backend E2E. A synthetic suite pass does not satisfy this row."
+    },
+    {
+      "id": "IFM-21",
+      "title": "Public Content",
+      "dodEvidenceClass": "real-backend-mapped",
+      "syntheticTestIds": [
+        "IFM-SYN-21"
+      ],
+      "syntheticFiles": [
+        "IkalMgmtSPA/e2e/public-content.spec.ts"
+      ],
+      "e2eTestIds": [
+        "IFM-E2E-21"
+      ],
+      "e2eFiles": [
+        "IkalMgmtSPA/e2e-real/ifm-bilingual-workflows.spec.ts"
+      ],
+      "clientDodSatisfied": false,
+      "reason": "Real-backend specs are mapped but KB §64 still requires executed Arabic/English real-backend E2E. A synthetic suite pass does not satisfy this row."
+    },
+    {
+      "id": "IFM-22",
+      "title": "Brands and Locations",
+      "dodEvidenceClass": "real-backend-mapped",
+      "syntheticTestIds": [
+        "IFM-SYN-22"
+      ],
+      "syntheticFiles": [
+        "IkalMgmtSPA/e2e/brands-management.spec.ts"
+      ],
+      "e2eTestIds": [
+        "IFM-E2E-22"
+      ],
+      "e2eFiles": [
+        "IkalMgmtSPA/e2e-real/ifm-bilingual-workflows.spec.ts"
+      ],
+      "clientDodSatisfied": false,
+      "reason": "Real-backend specs are mapped but KB §64 still requires executed Arabic/English real-backend E2E. A synthetic suite pass does not satisfy this row."
+    },
+    {
+      "id": "IFM-23",
+      "title": "Inventory and Storage",
+      "dodEvidenceClass": "real-backend-mapped",
+      "syntheticTestIds": [
+        "IFM-SYN-23"
+      ],
+      "syntheticFiles": [
+        "IkalMgmtSPA/e2e/storage-locations.spec.ts"
+      ],
+      "e2eTestIds": [
+        "IFM-E2E-23"
+      ],
+      "e2eFiles": [
+        "IkalMgmtSPA/e2e-real/ifm-bilingual-workflows.spec.ts"
+      ],
+      "clientDodSatisfied": false,
+      "reason": "Real-backend specs are mapped but KB §64 still requires executed Arabic/English real-backend E2E. A synthetic suite pass does not satisfy this row."
+    },
+    {
+      "id": "IFM-24",
+      "title": "Users",
+      "dodEvidenceClass": "real-backend-mapped",
+      "syntheticTestIds": [
+        "IFM-SYN-24"
+      ],
+      "syntheticFiles": [
+        "IkalMgmtSPA/e2e/users.spec.ts"
+      ],
+      "e2eTestIds": [
+        "IFM-E2E-24"
+      ],
+      "e2eFiles": [
+        "IkalMgmtSPA/e2e-real/ifm-bilingual-workflows.spec.ts"
+      ],
+      "clientDodSatisfied": false,
+      "reason": "Real-backend specs are mapped but KB §64 still requires executed Arabic/English real-backend E2E. A synthetic suite pass does not satisfy this row."
+    },
+    {
+      "id": "IFM-25",
+      "title": "Roles and Permissions",
+      "dodEvidenceClass": "real-backend-mapped",
+      "syntheticTestIds": [
+        "IFM-SYN-25"
+      ],
+      "syntheticFiles": [
+        "IkalMgmtSPA/e2e/roles.spec.ts"
+      ],
+      "e2eTestIds": [
+        "IFM-E2E-25"
+      ],
+      "e2eFiles": [
+        "IkalMgmtSPA/e2e-real/ifm-bilingual-workflows.spec.ts"
+      ],
+      "clientDodSatisfied": false,
+      "reason": "Real-backend specs are mapped but KB §64 still requires executed Arabic/English real-backend E2E. A synthetic suite pass does not satisfy this row."
+    },
+    {
+      "id": "IFM-26",
+      "title": "Permission Scopes",
+      "dodEvidenceClass": "real-backend-mapped",
+      "syntheticTestIds": [
+        "IFM-SYN-26"
+      ],
+      "syntheticFiles": [
+        "IkalMgmtSPA/e2e/scopes.spec.ts"
+      ],
+      "e2eTestIds": [
+        "IFM-E2E-26"
+      ],
+      "e2eFiles": [
+        "IkalMgmtSPA/e2e-real/ifm-bilingual-workflows.spec.ts"
+      ],
+      "clientDodSatisfied": false,
+      "reason": "Real-backend specs are mapped but KB §64 still requires executed Arabic/English real-backend E2E. A synthetic suite pass does not satisfy this row."
+    },
+    {
+      "id": "IFM-27",
+      "title": "Job Post Editor",
+      "dodEvidenceClass": "real-backend-mapped",
+      "syntheticTestIds": [
+        "IFM-SYN-27"
+      ],
+      "syntheticFiles": [
+        "IkalMgmtSPA/e2e/hiring-post-editor.spec.ts"
+      ],
+      "e2eTestIds": [
+        "IFM-E2E-27"
+      ],
+      "e2eFiles": [
+        "IkalMgmtSPA/e2e-real/ifm-bilingual-workflows.spec.ts"
+      ],
+      "clientDodSatisfied": false,
+      "reason": "Real-backend specs are mapped but KB §64 still requires executed Arabic/English real-backend E2E. A synthetic suite pass does not satisfy this row."
+    },
+    {
+      "id": "IFM-28",
+      "title": "Applications List",
+      "dodEvidenceClass": "real-backend-mapped",
+      "syntheticTestIds": [
+        "IFM-SYN-28"
+      ],
+      "syntheticFiles": [
+        "IkalMgmtSPA/e2e/applications-list.spec.ts"
+      ],
+      "e2eTestIds": [
+        "IFM-E2E-28"
+      ],
+      "e2eFiles": [
+        "IkalMgmtSPA/e2e-real/ifm-bilingual-workflows.spec.ts"
+      ],
+      "clientDodSatisfied": false,
+      "reason": "Real-backend specs are mapped but KB §64 still requires executed Arabic/English real-backend E2E. A synthetic suite pass does not satisfy this row."
+    },
+    {
+      "id": "IFM-29",
+      "title": "Application Detail",
+      "dodEvidenceClass": "real-backend-mapped",
+      "syntheticTestIds": [
+        "IFM-SYN-29"
+      ],
+      "syntheticFiles": [
+        "IkalMgmtSPA/e2e/application-detail.spec.ts"
+      ],
+      "e2eTestIds": [
+        "IFM-E2E-29"
+      ],
+      "e2eFiles": [
+        "IkalMgmtSPA/e2e-real/ifm-bilingual-workflows.spec.ts"
+      ],
+      "clientDodSatisfied": false,
+      "reason": "Real-backend specs are mapped but KB §64 still requires executed Arabic/English real-backend E2E. A synthetic suite pass does not satisfy this row."
+    },
+    {
+      "id": "IFM-30",
+      "title": "Employee List",
+      "dodEvidenceClass": "real-backend-mapped",
+      "syntheticTestIds": [
+        "IFM-SYN-30"
+      ],
+      "syntheticFiles": [
+        "IkalMgmtSPA/e2e/employee-list.spec.ts"
+      ],
+      "e2eTestIds": [
+        "IFM-E2E-30"
+      ],
+      "e2eFiles": [
+        "IkalMgmtSPA/e2e-real/ifm-bilingual-workflows.spec.ts"
+      ],
+      "clientDodSatisfied": false,
+      "reason": "Real-backend specs are mapped but KB §64 still requires executed Arabic/English real-backend E2E. A synthetic suite pass does not satisfy this row."
+    },
+    {
+      "id": "IFM-31",
+      "title": "Employee Detail",
+      "dodEvidenceClass": "real-backend-mapped",
+      "syntheticTestIds": [
+        "IFM-SYN-31"
+      ],
+      "syntheticFiles": [
+        "IkalMgmtSPA/e2e/employee-detail.spec.ts"
+      ],
+      "e2eTestIds": [
+        "IFM-E2E-31"
+      ],
+      "e2eFiles": [
+        "IkalMgmtSPA/e2e-real/ifm-bilingual-workflows.spec.ts"
+      ],
+      "clientDodSatisfied": false,
+      "reason": "Real-backend specs are mapped but KB §64 still requires executed Arabic/English real-backend E2E. A synthetic suite pass does not satisfy this row."
+    },
+    {
+      "id": "IFM-32",
+      "title": "Employee Form",
+      "dodEvidenceClass": "real-backend-mapped",
+      "syntheticTestIds": [
+        "IFM-SYN-32"
+      ],
+      "syntheticFiles": [
+        "IkalMgmtSPA/e2e/employee-form.spec.ts"
+      ],
+      "e2eTestIds": [
+        "IFM-E2E-32"
+      ],
+      "e2eFiles": [
+        "IkalMgmtSPA/e2e-real/ifm-bilingual-workflows.spec.ts"
+      ],
+      "clientDodSatisfied": false,
+      "reason": "Real-backend specs are mapped but KB §64 still requires executed Arabic/English real-backend E2E. A synthetic suite pass does not satisfy this row."
+    },
+    {
+      "id": "IFM-33",
+      "title": "Salary and Payroll",
+      "dodEvidenceClass": "real-backend-mapped",
+      "syntheticTestIds": [
+        "IFM-SYN-33"
+      ],
+      "syntheticFiles": [
+        "IkalMgmtSPA/e2e/salary-profile.spec.ts"
+      ],
+      "e2eTestIds": [
+        "IFM-E2E-33"
+      ],
+      "e2eFiles": [
+        "IkalMgmtSPA/e2e-real/ifm-bilingual-workflows.spec.ts"
+      ],
+      "clientDodSatisfied": false,
+      "reason": "Real-backend specs are mapped but KB §64 still requires executed Arabic/English real-backend E2E. A synthetic suite pass does not satisfy this row."
+    },
+    {
+      "id": "IFM-34",
+      "title": "Hire Workflow",
+      "dodEvidenceClass": "real-backend-mapped",
+      "syntheticTestIds": [
+        "IFM-SYN-34"
+      ],
+      "syntheticFiles": [
+        "IkalMgmtSPA/e2e/hire-workflow.spec.ts"
+      ],
+      "e2eTestIds": [
+        "IFM-E2E-34"
+      ],
+      "e2eFiles": [
+        "IkalMgmtSPA/e2e-real/ifm-bilingual-workflows.spec.ts"
+      ],
+      "clientDodSatisfied": false,
+      "reason": "Real-backend specs are mapped but KB §64 still requires executed Arabic/English real-backend E2E. A synthetic suite pass does not satisfy this row."
+    },
+    {
+      "id": "IFM-35",
+      "title": "Termination Workflow",
+      "dodEvidenceClass": "real-backend-mapped",
+      "syntheticTestIds": [
+        "IFM-SYN-35"
+      ],
+      "syntheticFiles": [
+        "IkalMgmtSPA/e2e/termination-workflow.spec.ts"
+      ],
+      "e2eTestIds": [
+        "IFM-E2E-35"
+      ],
+      "e2eFiles": [
+        "IkalMgmtSPA/e2e-real/ifm-bilingual-workflows.spec.ts"
+      ],
+      "clientDodSatisfied": false,
+      "reason": "Real-backend specs are mapped but KB §64 still requires executed Arabic/English real-backend E2E. A synthetic suite pass does not satisfy this row."
+    },
+    {
+      "id": "IFM-36",
+      "title": "HR Requests",
+      "dodEvidenceClass": "real-backend-mapped",
+      "syntheticTestIds": [
+        "IFM-SYN-36"
+      ],
+      "syntheticFiles": [
+        "IkalMgmtSPA/e2e/hr-requests.spec.ts"
+      ],
+      "e2eTestIds": [
+        "IFM-E2E-36"
+      ],
+      "e2eFiles": [
+        "IkalMgmtSPA/e2e-real/ifm-bilingual-workflows.spec.ts"
+      ],
+      "clientDodSatisfied": false,
+      "reason": "Real-backend specs are mapped but KB §64 still requires executed Arabic/English real-backend E2E. A synthetic suite pass does not satisfy this row."
+    },
+    {
+      "id": "IFM-37",
+      "title": "Audit Log",
+      "dodEvidenceClass": "real-backend-mapped",
+      "syntheticTestIds": [
+        "IFM-SYN-37"
+      ],
+      "syntheticFiles": [
+        "IkalMgmtSPA/e2e/audit-events.spec.ts"
+      ],
+      "e2eTestIds": [
+        "IFM-E2E-37"
+      ],
+      "e2eFiles": [
+        "IkalMgmtSPA/e2e-real/ifm-bilingual-workflows.spec.ts"
+      ],
+      "clientDodSatisfied": false,
+      "reason": "Real-backend specs are mapped but KB §64 still requires executed Arabic/English real-backend E2E. A synthetic suite pass does not satisfy this row."
+    },
+    {
+      "id": "IFM-38",
+      "title": "Security Log",
+      "dodEvidenceClass": "real-backend-mapped",
+      "syntheticTestIds": [
+        "IFM-SYN-38"
+      ],
+      "syntheticFiles": [
+        "IkalMgmtSPA/e2e/security-events.spec.ts"
+      ],
+      "e2eTestIds": [
+        "IFM-E2E-38"
+      ],
+      "e2eFiles": [
+        "IkalMgmtSPA/e2e-real/ifm-bilingual-workflows.spec.ts"
+      ],
+      "clientDodSatisfied": false,
+      "reason": "Real-backend specs are mapped but KB §64 still requires executed Arabic/English real-backend E2E. A synthetic suite pass does not satisfy this row."
+    },
+    {
+      "id": "IFM-39",
+      "title": "Reports and Analytics",
+      "dodEvidenceClass": "real-backend-mapped",
+      "syntheticTestIds": [
+        "IFM-SYN-39"
+      ],
+      "syntheticFiles": [
+        "IkalMgmtSPA/e2e/reports.spec.ts"
+      ],
+      "e2eTestIds": [
+        "IFM-E2E-39"
+      ],
+      "e2eFiles": [
+        "IkalMgmtSPA/e2e-real/ifm-bilingual-workflows.spec.ts"
+      ],
+      "clientDodSatisfied": false,
+      "reason": "Real-backend specs are mapped but KB §64 still requires executed Arabic/English real-backend E2E. A synthetic suite pass does not satisfy this row."
+    },
+    {
+      "id": "IFM-40",
+      "title": "Settings and Integrations",
+      "dodEvidenceClass": "real-backend-mapped",
+      "syntheticTestIds": [
+        "IFM-SYN-40"
+      ],
+      "syntheticFiles": [
+        "IkalMgmtSPA/e2e/settings.spec.ts"
+      ],
+      "e2eTestIds": [
+        "IFM-E2E-40"
+      ],
+      "e2eFiles": [
+        "IkalMgmtSPA/e2e-real/ifm-bilingual-workflows.spec.ts"
+      ],
+      "clientDodSatisfied": false,
+      "reason": "Real-backend specs are mapped but KB §64 still requires executed Arabic/English real-backend E2E. A synthetic suite pass does not satisfy this row."
+    },
+    {
+      "id": "IFM-41",
+      "title": "Purchasing",
+      "dodEvidenceClass": "real-backend-mapped",
+      "syntheticTestIds": [],
+      "syntheticFiles": [],
+      "e2eTestIds": [
+        "IFM-E2E-41"
+      ],
+      "e2eFiles": [
+        "IkalMgmtSPA/e2e-real/ifm-bilingual-workflows.spec.ts"
+      ],
+      "clientDodSatisfied": false,
+      "reason": "Real-backend specs are mapped but KB §64 still requires executed Arabic/English real-backend E2E. A synthetic suite pass does not satisfy this row."
+    },
+    {
+      "id": "IFM-42",
+      "title": "Waste",
+      "dodEvidenceClass": "real-backend-mapped",
+      "syntheticTestIds": [],
+      "syntheticFiles": [],
+      "e2eTestIds": [
+        "IFM-E2E-42"
+      ],
+      "e2eFiles": [
+        "IkalMgmtSPA/e2e-real/ifm-bilingual-workflows.spec.ts"
+      ],
+      "clientDodSatisfied": false,
+      "reason": "Real-backend specs are mapped but KB §64 still requires executed Arabic/English real-backend E2E. A synthetic suite pass does not satisfy this row."
+    },
+    {
+      "id": "IFM-43",
+      "title": "Attendance",
+      "dodEvidenceClass": "real-backend-mapped",
+      "syntheticTestIds": [],
+      "syntheticFiles": [],
+      "e2eTestIds": [
+        "IFM-E2E-43"
+      ],
+      "e2eFiles": [
+        "IkalMgmtSPA/e2e-real/ifm-bilingual-workflows.spec.ts"
+      ],
+      "clientDodSatisfied": false,
+      "reason": "Real-backend specs are mapped but KB §64 still requires executed Arabic/English real-backend E2E. A synthetic suite pass does not satisfy this row."
+    },
+    {
+      "id": "IFM-44",
+      "title": "Accounting",
+      "dodEvidenceClass": "real-backend-mapped",
+      "syntheticTestIds": [],
+      "syntheticFiles": [],
+      "e2eTestIds": [
+        "IFM-E2E-44"
+      ],
+      "e2eFiles": [
+        "IkalMgmtSPA/e2e-real/ifm-bilingual-workflows.spec.ts"
+      ],
+      "clientDodSatisfied": false,
+      "reason": "Real-backend specs are mapped but KB §64 still requires executed Arabic/English real-backend E2E. A synthetic suite pass does not satisfy this row."
+    },
+    {
+      "id": "IFM-45",
+      "title": "VAT and ZATCA Simulator",
+      "dodEvidenceClass": "real-backend-mapped",
+      "syntheticTestIds": [],
+      "syntheticFiles": [],
+      "e2eTestIds": [
+        "IFM-E2E-45"
+      ],
+      "e2eFiles": [
+        "IkalMgmtSPA/e2e-real/ifm-bilingual-workflows.spec.ts"
+      ],
+      "clientDodSatisfied": false,
+      "reason": "Real-backend specs are mapped but KB §64 still requires executed Arabic/English real-backend E2E. A synthetic suite pass does not satisfy this row."
+    },
+    {
+      "id": "IFM-46",
+      "title": "Notification Center",
+      "dodEvidenceClass": "real-backend-mapped",
+      "syntheticTestIds": [],
+      "syntheticFiles": [],
+      "e2eTestIds": [
+        "IFM-E2E-46"
+      ],
+      "e2eFiles": [
+        "IkalMgmtSPA/e2e-real/ifm-bilingual-workflows.spec.ts"
+      ],
+      "clientDodSatisfied": false,
+      "reason": "Real-backend specs are mapped but KB §64 still requires executed Arabic/English real-backend E2E. A synthetic suite pass does not satisfy this row."
+    },
+    {
+      "id": "IFM-47",
+      "title": "Integration Operations",
+      "dodEvidenceClass": "real-backend-mapped",
+      "syntheticTestIds": [],
+      "syntheticFiles": [],
+      "e2eTestIds": [
+        "IFM-E2E-47"
+      ],
+      "e2eFiles": [
+        "IkalMgmtSPA/e2e-real/ifm-bilingual-workflows.spec.ts"
+      ],
+      "clientDodSatisfied": false,
+      "reason": "Real-backend specs are mapped but KB §64 still requires executed Arabic/English real-backend E2E. A synthetic suite pass does not satisfy this row."
+    },
+    {
+      "id": "IFM-48",
+      "title": "Platform Orders",
+      "dodEvidenceClass": "real-backend-mapped",
+      "syntheticTestIds": [],
+      "syntheticFiles": [],
+      "e2eTestIds": [
+        "IFM-E2E-48"
+      ],
+      "e2eFiles": [
+        "IkalMgmtSPA/e2e-real/ifm-bilingual-workflows.spec.ts"
+      ],
+      "clientDodSatisfied": false,
+      "reason": "Real-backend specs are mapped but KB §64 still requires executed Arabic/English real-backend E2E. A synthetic suite pass does not satisfy this row."
+    }
+  ]
+}

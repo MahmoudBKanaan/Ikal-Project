@@ -1,7 +1,9 @@
 package com.ikal.ops.menu.api;
 
 import com.ikal.ops.common.api.ApiResponse;
+import com.ikal.ops.common.exception.NotFoundOrAccessDeniedException;
 import com.ikal.ops.menu.domain.MenuCategoryStatus;
+import com.ikal.ops.menu.dto.ActivateMenuCategoryRequest;
 import com.ikal.ops.menu.dto.CreateMenuCategoryRequest;
 import com.ikal.ops.menu.dto.DeactivateMenuCategoryRequest;
 import com.ikal.ops.menu.dto.MenuCategoryResponse;
@@ -26,7 +28,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/v1/menu/categories")
+@RequestMapping("/api/v1/menus/{id}/categories")
 public class MenuCategoryManagementController {
     private final MenuCategoryManagementService service;
 
@@ -36,59 +38,75 @@ public class MenuCategoryManagementController {
 
     @GetMapping
     @PreAuthorize("hasAuthority('menu.read')")
-    public ApiResponse<List<MenuCategoryResponse>> search(
-            @RequestParam UUID menuId,
+    public ApiResponse<List<MenuCategoryResponse>> searchMenuCategories(
+            @PathVariable UUID id,
             @RequestParam(required = false) UUID parentCategoryId,
             @RequestParam(required = false) MenuCategoryStatus status,
             @RequestParam(required = false) String query,
             CurrentUser user) {
-        return ApiResponse.success(service.search(menuId, parentCategoryId, status, query, user));
+        return ApiResponse.success(service.search(id, parentCategoryId, status, query, user));
     }
 
     @GetMapping("/{categoryId}")
     @PreAuthorize("hasAuthority('menu.read')")
-    public ApiResponse<MenuCategoryResponse> get(@PathVariable UUID categoryId, CurrentUser user) {
-        return ApiResponse.success(service.get(categoryId, user));
+    public ApiResponse<MenuCategoryResponse> getMenuCategory(
+            @PathVariable UUID id, @PathVariable UUID categoryId, CurrentUser user) {
+        return ApiResponse.success(requireMenu(id, service.get(categoryId, user)));
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasAuthority('menu.manage')")
-    public ApiResponse<MenuCategoryResponse> create(
-            @Valid @RequestBody CreateMenuCategoryRequest request, CurrentUser user) {
-        return ApiResponse.success(service.create(request, user));
+    public ApiResponse<MenuCategoryResponse> createMenuCategory(
+            @PathVariable UUID id,
+            @Valid @RequestBody CreateMenuCategoryRequest request,
+            CurrentUser user) {
+        return ApiResponse.success(service.create(request.boundToMenu(id), user));
     }
 
     @PatchMapping("/{categoryId}")
     @PreAuthorize("hasAuthority('menu.manage')")
-    public ApiResponse<MenuCategoryResponse> update(
+    public ApiResponse<MenuCategoryResponse> updateMenuCategory(
+            @PathVariable UUID id,
             @PathVariable UUID categoryId,
             @Valid @RequestBody UpdateMenuCategoryRequest request,
             CurrentUser user) {
-        return ApiResponse.success(service.update(categoryId, request, user));
+        return ApiResponse.success(requireMenu(id, service.update(categoryId, request, user)));
     }
 
     @PostMapping("/reorder")
     @PreAuthorize("hasAuthority('menu.manage')")
-    public ApiResponse<List<MenuCategoryResponse>> reorder(
-            @RequestParam UUID menuId,
+    public ApiResponse<List<MenuCategoryResponse>> reorderMenuCategories(
+            @PathVariable UUID id,
             @Valid @RequestBody ReorderMenuCategoriesRequest request,
             CurrentUser user) {
-        return ApiResponse.success(service.reorder(menuId, request, user));
+        return ApiResponse.success(service.reorder(id, request, user));
     }
 
     @PostMapping("/{categoryId}/activate")
     @PreAuthorize("hasAuthority('menu.manage')")
-    public ApiResponse<MenuCategoryResponse> activate(@PathVariable UUID categoryId, CurrentUser user) {
-        return ApiResponse.success(service.activate(categoryId, user));
+    public ApiResponse<MenuCategoryResponse> activateMenuCategory(
+            @PathVariable UUID id, @PathVariable UUID categoryId,
+            @Valid @RequestBody ActivateMenuCategoryRequest request,
+            CurrentUser user) {
+        return ApiResponse.success(requireMenu(id, service.activate(categoryId, request.version(), user)));
     }
 
     @PostMapping("/{categoryId}/deactivate")
     @PreAuthorize("hasAuthority('menu.manage')")
-    public ApiResponse<MenuCategoryResponse> deactivate(
+    public ApiResponse<MenuCategoryResponse> deactivateMenuCategory(
+            @PathVariable UUID id,
             @PathVariable UUID categoryId,
             @Valid @RequestBody DeactivateMenuCategoryRequest request,
             CurrentUser user) {
-        return ApiResponse.success(service.deactivate(categoryId, request.reason(), user));
+        return ApiResponse.success(requireMenu(
+                id, service.deactivate(categoryId, request.reason(), request.version(), user)));
+    }
+
+    private static MenuCategoryResponse requireMenu(UUID menuId, MenuCategoryResponse response) {
+        if (!menuId.equals(response.menuId())) {
+            throw NotFoundOrAccessDeniedException.forResource("menu_category");
+        }
+        return response;
     }
 }

@@ -11,10 +11,18 @@ public record KitchenResponse(
         UUID outletId,
         String nameEn,
         String nameAr,
+        String routingKey,
         KitchenType kitchenType,
         Integer capacityLevel,
-        KitchenStatus status
+        KitchenStatus status,
+        Long version
 ) {
+    public KitchenResponse(UUID id, UUID ikalCompanyId, UUID outletId, String nameEn,
+            String nameAr, KitchenType kitchenType, Integer capacityLevel,
+            KitchenStatus status, Long version) {
+        this(id, ikalCompanyId, outletId, nameEn, nameAr, "GENERAL", kitchenType,
+                capacityLevel, status, version);
+    }
 
     public static KitchenResponse from(Kitchen kitchen) {
         return new KitchenResponse(
@@ -23,8 +31,10 @@ public record KitchenResponse(
                 kitchen.getOutletId(),
                 kitchen.getNameEn(),
                 kitchen.getNameAr(),
+                kitchen.getRoutingKey(),
                 kitchen.getKitchenType(),
                 kitchen.getCapacityLevel(),
-                kitchen.getStatus());
+                kitchen.getStatus(),
+                kitchen.getVersion());
     }
 }

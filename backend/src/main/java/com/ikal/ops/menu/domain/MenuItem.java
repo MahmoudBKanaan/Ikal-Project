@@ -28,6 +28,9 @@ public class MenuItem extends IkalScopedEntity {
     @Column(name = "product_id")
     private UUID productId;
 
+    @Column(name = "product_variant_id")
+    private UUID productVariantId;
+
     @Column(name = "display_name_en", nullable = false, length = 255)
     private String displayNameEn;
 
@@ -56,11 +59,56 @@ public class MenuItem extends IkalScopedEntity {
     @Column(name = "preparation_station", length = 50)
     private KitchenStationType preparationStation;
 
+    @Column(name = "kitchen_routing_key", nullable = false, length = 50)
+    private String kitchenRoutingKey;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 50)
     private MenuItemStatus status;
 
     protected MenuItem() {
+    }
+
+    public MenuItem(
+            UUID ikalCompanyId,
+            UUID brandId,
+            UUID menuId,
+            UUID menuCategoryId,
+            UUID productId,
+            UUID productVariantId,
+            String displayNameEn,
+            String displayNameAr,
+            String descriptionEn,
+            String descriptionAr,
+            String imageFileId,
+            Integer estimatedPrepMinutes,
+            KitchenStationType preparationStation,
+            String kitchenRoutingKey) {
+        super(ikalCompanyId);
+        this.brandId = Objects.requireNonNull(brandId, "brandId is required");
+        this.menuId = Objects.requireNonNull(menuId, "menuId is required");
+        this.menuCategoryId = Objects.requireNonNull(menuCategoryId, "menuCategoryId is required");
+        this.productId = productId;
+        this.productVariantId = productVariantId;
+        this.displayNameEn = requireText(displayNameEn, "displayNameEn is required");
+        this.displayNameAr = requireText(displayNameAr, "displayNameAr is required");
+        this.descriptionEn = requireText(descriptionEn, "descriptionEn is required");
+        this.descriptionAr = requireText(descriptionAr, "descriptionAr is required");
+        refreshNormalizedSearchText();
+        this.imageFileId = optionalText(imageFileId);
+        this.estimatedPrepMinutes = requirePrepMinutes(estimatedPrepMinutes);
+        this.preparationStation = preparationStation;
+        this.kitchenRoutingKey = com.ikal.ops.kitchen.domain.Kitchen.normalizeRoutingKey(kitchenRoutingKey);
+        status = MenuItemStatus.ACTIVE;
+    }
+
+    public MenuItem(UUID ikalCompanyId, UUID brandId, UUID menuId, UUID menuCategoryId,
+            UUID productId, UUID productVariantId, String displayNameEn, String displayNameAr,
+            String descriptionEn, String descriptionAr, String imageFileId,
+            Integer estimatedPrepMinutes, KitchenStationType preparationStation) {
+        this(ikalCompanyId, brandId, menuId, menuCategoryId, productId, productVariantId,
+                displayNameEn, displayNameAr, descriptionEn, descriptionAr, imageFileId,
+                estimatedPrepMinutes, preparationStation, "GENERAL");
     }
 
     public MenuItem(
@@ -75,21 +123,20 @@ public class MenuItem extends IkalScopedEntity {
             String descriptionAr,
             String imageFileId,
             Integer estimatedPrepMinutes,
+            KitchenStationType preparationStation,
+            String kitchenRoutingKey) {
+        this(ikalCompanyId, brandId, menuId, menuCategoryId, productId, null,
+                displayNameEn, displayNameAr, descriptionEn, descriptionAr,
+                imageFileId, estimatedPrepMinutes, preparationStation, kitchenRoutingKey);
+    }
+
+    public MenuItem(UUID ikalCompanyId, UUID brandId, UUID menuId, UUID menuCategoryId,
+            UUID productId, String displayNameEn, String displayNameAr, String descriptionEn,
+            String descriptionAr, String imageFileId, Integer estimatedPrepMinutes,
             KitchenStationType preparationStation) {
-        super(ikalCompanyId);
-        this.brandId = Objects.requireNonNull(brandId, "brandId is required");
-        this.menuId = Objects.requireNonNull(menuId, "menuId is required");
-        this.menuCategoryId = Objects.requireNonNull(menuCategoryId, "menuCategoryId is required");
-        this.productId = productId;
-        this.displayNameEn = requireText(displayNameEn, "displayNameEn is required");
-        this.displayNameAr = requireText(displayNameAr, "displayNameAr is required");
-        this.descriptionEn = requireText(descriptionEn, "descriptionEn is required");
-        this.descriptionAr = requireText(descriptionAr, "descriptionAr is required");
-        refreshNormalizedSearchText();
-        this.imageFileId = optionalText(imageFileId);
-        this.estimatedPrepMinutes = requirePrepMinutes(estimatedPrepMinutes);
-        this.preparationStation = preparationStation;
-        status = MenuItemStatus.ACTIVE;
+        this(ikalCompanyId, brandId, menuId, menuCategoryId, productId, null,
+                displayNameEn, displayNameAr, descriptionEn, descriptionAr,
+                imageFileId, estimatedPrepMinutes, preparationStation, "GENERAL");
     }
 
     public void updateDisplay(
@@ -112,15 +159,30 @@ public class MenuItem extends IkalScopedEntity {
 
     public void assignProduct(UUID productId) {
         this.productId = Objects.requireNonNull(productId, "productId is required");
+        this.productVariantId = null;
+    }
+
+    public void assignProductVariant(UUID productId, UUID productVariantId) {
+        this.productId = Objects.requireNonNull(productId, "productId is required");
+        this.productVariantId = Objects.requireNonNull(
+                productVariantId, "productVariantId is required");
     }
 
     public void clearProduct() {
         productId = null;
+        productVariantId = null;
     }
 
     public void updatePreparation(Integer estimatedPrepMinutes, KitchenStationType preparationStation) {
         this.estimatedPrepMinutes = requirePrepMinutes(estimatedPrepMinutes);
         this.preparationStation = preparationStation;
+    }
+
+    public void updateNutrition(Integer caloriesKcal) {
+        if (caloriesKcal != null && caloriesKcal < 0) {
+            throw new IllegalArgumentException("caloriesKcal must be zero or greater");
+        }
+        this.caloriesKcal = caloriesKcal;
     }
 
     public void activate() {
@@ -161,6 +223,14 @@ public class MenuItem extends IkalScopedEntity {
         return productId;
     }
 
+    public void changeKitchenRoutingKey(String kitchenRoutingKey) {
+        this.kitchenRoutingKey = com.ikal.ops.kitchen.domain.Kitchen.normalizeRoutingKey(kitchenRoutingKey);
+    }
+
+    public UUID getProductVariantId() {
+        return productVariantId;
+    }
+
     public String getDisplayNameEn() {
         return displayNameEn;
     }
@@ -196,6 +266,8 @@ public class MenuItem extends IkalScopedEntity {
     public KitchenStationType getPreparationStation() {
         return preparationStation;
     }
+
+    public String getKitchenRoutingKey() { return kitchenRoutingKey; }
 
     public MenuItemStatus getStatus() {
         return status;

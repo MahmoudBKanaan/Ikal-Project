@@ -18,4 +18,8 @@ public interface LegalDocumentRepository extends JpaRepository<LegalDocument, UU
             LegalDocumentType type, LegalDocumentStatus status);
 
     List<LegalDocument> findAllByTypeAndDeletedAtIsNullOrderByCreatedAtDesc(LegalDocumentType type);
+
+    List<LegalDocument> findAllByStatusAndDeletedAtIsNullOrderByTypeAsc(LegalDocumentStatus status);
+
+    List<LegalDocument> findAllByDeletedAtIsNullOrderByCreatedAtDesc();
 }

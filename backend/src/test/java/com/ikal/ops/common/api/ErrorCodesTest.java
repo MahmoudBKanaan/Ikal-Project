@@ -36,11 +36,14 @@ class ErrorCodesTest {
                         ErrorCodes.CUSTOMER_LOGIN_USERNAME_NOT_REGISTERED,
                         ErrorCodes.CUSTOMER_LOGIN_MOBILE_NOT_REGISTERED,
                         ErrorCodes.CUSTOMER_LOGIN_WRONG_PASSWORD,
+                        ErrorCodes.PASSWORD_RESET_INVALID,
+                        ErrorCodes.PASSWORD_RESET_USED,
                         ErrorCodes.SECURITY_ACCESS_DENIED,
                         ErrorCodes.RESOURCE_NOT_FOUND,
                         ErrorCodes.NOT_FOUND_OR_ACCESS_DENIED,
                         ErrorCodes.RESOURCE_CONFLICT,
                         ErrorCodes.BUSINESS_RULE_VIOLATION,
+                        ErrorCodes.DELIVERY_ADDRESS_OUTSIDE_SERVICE_ZONE,
                         ErrorCodes.INTEGRATION_ERROR,
                         ErrorCodes.UPLOAD_FAILED,
                         ErrorCodes.RATE_LIMIT_EXCEEDED,
@@ -91,6 +94,8 @@ class ErrorCodesTest {
         assertThat(ErrorCodes.messageKey(ErrorCodes.RESOURCE_CONFLICT)).isEqualTo("error.resource.conflict");
         assertThat(ErrorCodes.messageKey(ErrorCodes.BUSINESS_RULE_VIOLATION))
                 .isEqualTo("error.business.rule_violation");
+        assertThat(ErrorCodes.messageKey(ErrorCodes.DELIVERY_ADDRESS_OUTSIDE_SERVICE_ZONE))
+                .isEqualTo("business.delivery.not_available");
         assertThat(ErrorCodes.messageKey(ErrorCodes.INTEGRATION_ERROR)).isEqualTo("error.integration.error");
         assertThat(ErrorCodes.messageKey(ErrorCodes.UPLOAD_FAILED)).isEqualTo("error.upload.failed");
         assertThat(ErrorCodes.messageKey(ErrorCodes.RATE_LIMIT_EXCEEDED)).isEqualTo("error.rate_limit.exceeded");
@@ -110,6 +115,8 @@ class ErrorCodesTest {
         assertThat(ErrorCodes.category(ErrorCodes.AUTHENTICATION_FAILED)).contains(Category.AUTHENTICATION);
         assertThat(ErrorCodes.category(ErrorCodes.SECURITY_ACCESS_DENIED)).contains(Category.AUTHORIZATION);
         assertThat(ErrorCodes.category(ErrorCodes.BUSINESS_RULE_VIOLATION)).contains(Category.BUSINESS_RULE);
+        assertThat(ErrorCodes.category(ErrorCodes.DELIVERY_ADDRESS_OUTSIDE_SERVICE_ZONE))
+                .contains(Category.BUSINESS_RULE);
         assertThat(ErrorCodes.category(ErrorCodes.INTEGRATION_ERROR)).contains(Category.INTEGRATION);
         assertThat(ErrorCodes.category(ErrorCodes.UPLOAD_FAILED)).contains(Category.UPLOAD);
         assertThat(ErrorCodes.category(ErrorCodes.RATE_LIMIT_EXCEEDED)).contains(Category.RATE_LIMIT);
@@ -118,6 +125,8 @@ class ErrorCodesTest {
         assertThat(ErrorCodes.suggestedHttpStatus(ErrorCodes.AUTHENTICATION_FAILED)).contains(401);
         assertThat(ErrorCodes.suggestedHttpStatus(ErrorCodes.SECURITY_ACCESS_DENIED)).contains(403);
         assertThat(ErrorCodes.suggestedHttpStatus(ErrorCodes.NOT_FOUND_OR_ACCESS_DENIED)).contains(404);
+        assertThat(ErrorCodes.suggestedHttpStatus(ErrorCodes.DELIVERY_ADDRESS_OUTSIDE_SERVICE_ZONE))
+                .contains(422);
         assertThat(ErrorCodes.suggestedHttpStatus(ErrorCodes.RATE_LIMIT_EXCEEDED)).contains(429);
         assertThat(ErrorCodes.suggestedHttpStatus(ErrorCodes.INTERNAL_ERROR)).contains(500);
     }

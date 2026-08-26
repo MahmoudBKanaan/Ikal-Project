@@ -8,6 +8,11 @@ public record MenuResponse(
         UUID brandId,
         String nameEn,
         String nameAr,
-        MenuStatus status
+        MenuStatus status,
+        Long version
 ) {
+    public MenuResponse(
+            UUID id, UUID brandId, String nameEn, String nameAr, MenuStatus status) {
+        this(id, brandId, nameEn, nameAr, status, null);
+    }
 }

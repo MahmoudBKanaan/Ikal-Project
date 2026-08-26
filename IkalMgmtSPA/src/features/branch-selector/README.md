@@ -6,12 +6,13 @@ READY/P0D-009 conflict.
 
 Verified backend operations:
 
-- `GET /api/v1/outlets`: `outlet.read`, required `ikalCompanyId`, optional `brandId`;
-- `GET /api/v1/kitchens`: `kitchen.read`, required `ikalCompanyId`, optional `outletId`.
+- `searchOutlets`: `outlet.read`, required `ikalCompanyId`, optional `brandId`;
+- `searchKitchens`: `kitchen.read`, required `ikalCompanyId`, optional `outletId`.
 
-Adapters expose only scope IDs, bilingual names, type, city, and status. Outlet
-addresses/coordinates and kitchen capacity are discarded. The query key includes all
-five scope dimensions and scope transitions use shared cancellation/cache clearing.
+Adapters consume generated `OutletSummary` and `KitchenSummary` projections. They expose
+scope IDs, bilingual outlet/kitchen and brand names, type, city, state, weekly hours,
+and kitchen capacity. Addresses and coordinates remain excluded. The query key includes
+all scope dimensions and scope transitions use shared cancellation/cache clearing.
 
 Responsive outlet cards contain their authorized kitchens and provide equivalent
 desktop/tablet/mobile controls. Arabic/English names and bidi-isolated types are
@@ -26,9 +27,10 @@ outlet name, backend brand label when present, city, type, and status. It never 
 unrestricted data. Cards show operating status and linked kitchen buttons/countable
 indicators from the independently authorized kitchen response.
 
-The base outlet response contains only `brandId`, not a bilingual brand label.
-`brandName` therefore remains null and the raw ID is not displayed or resolved through
-another unrestricted list. IFM-BE-004 tracks the required display projection.
+The backend constructs selector projections after exact company/brand/outlet/kitchen
+scope filtering. Revoked, inactive, guessed, and cross-outlet selections are discarded;
+the runtime clears invalid dependent scope and uses the application scope-transition
+boundary for a safe route fallback.
 
 Component evidence covers safe adapters, scope keys, states, search, RTL/LTR,
 permission-limited presentation, disabled inactive controls, and filtered-empty

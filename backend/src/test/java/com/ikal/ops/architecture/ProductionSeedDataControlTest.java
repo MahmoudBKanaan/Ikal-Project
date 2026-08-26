@@ -23,7 +23,9 @@ class ProductionSeedDataControlTest {
     private static final Pattern INSERT_TARGET = Pattern.compile("(?i)\\bINSERT\\s+INTO\\s+([a-z][a-z0-9_]*)");
     private static final Set<String> APPROVED_PRODUCTION_TARGETS =
             Set.of("ikal_companies", "permissions", "roles", "role_permissions", "brands",
-                    "access_scopes", "sales_channels", "notification_templates");
+                    "access_scopes", "sales_channels", "notification_templates", "menus",
+                    "menu_categories", "menu_items", "seed_public_menu_categories",
+                    "seed_public_menu_items");
     private static final Set<String> APPROVED_PRODUCTION_SEEDS = Set.of(
             "V14__seed_security_default_permissions.sql",
             "V15__seed_security_default_roles.sql",
@@ -50,7 +52,9 @@ class ProductionSeedDataControlTest {
             "V135__seed_hr_request_manage_permission.sql",
             "V136__seed_hr_employee_sensitive_update_permission.sql",
             "V138__seed_contact_message_read_permission.sql",
-            "V144__seed_security_ceo_new_business_permissions.sql");
+            "V144__seed_security_ceo_new_business_permissions.sql",
+            "V206__seed_canonical_customer_management_permissions.sql",
+            "V207__seed_public_brand_menus.sql");
 
     @Test
     void productionLoadsOnlyTheReviewedSharedMigrationLocation() {

@@ -1,5 +1,23 @@
 import { expect, test } from "@playwright/test";
 
+import { installIsolatedAuthApiRoutes } from "./helpers/isolated-auth-api-routes";
+
+test.beforeEach(async ({ page }) => {
+  await installIsolatedAuthApiRoutes(page);
+});
+
+test("legacy /auth/forgot-password redirects to canonical password reset", async ({
+  page,
+}) => {
+  await page.goto("/auth/forgot-password");
+  await expect(page).toHaveURL(/\/auth\/password-reset$/u);
+  await expect(
+    page.getByRole("heading", {
+      name: /Password reset|إعادة تعيين كلمة المرور/u,
+    }),
+  ).toBeVisible();
+});
+
 test("password reset supports public direct navigation and refresh", async ({
   page,
 }) => {

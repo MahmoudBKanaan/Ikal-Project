@@ -35,6 +35,7 @@ import com.ikal.ops.security.repository.UserRoleRepository;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -103,36 +104,34 @@ class UserAdminServiceTest {
 
         assertThat(response.email()).isNull();
         assertThat(response.phone()).isNull();
-        assertThat(response.mfaEnabled()).isNull();
+        assertThat(response.mfaEnabled()).isFalse();
         assertThat(response.identities()).isEmpty();
         assertThat(response.displayName()).isEqualTo("Employee");
         verify(identityRepository, never()).findByUserId(userId);
     }
 
     @Test
-    void userManagerListingIncludesAdministrativeFieldsWithoutProviderSubject() {
+    void userManagerListingMasksContactsAndOmitsIdentityRecords() {
         when(userRepository.searchAccessible(companyId, null)).thenReturn(java.util.List.of(user));
         when(user.getId()).thenReturn(userId);
         when(user.getIkalCompanyId()).thenReturn(companyId);
         when(user.getEmail()).thenReturn("employee@example.com");
         when(user.getPhone()).thenReturn("+966500000000");
         when(user.isMfaEnabled()).thenReturn(true);
-        com.ikal.ops.security.domain.UserIdentity identity =
-                org.mockito.Mockito.mock(com.ikal.ops.security.domain.UserIdentity.class);
-        when(identity.getProvider()).thenReturn(LoginProvider.GOOGLE);
-        when(identityRepository.findByUserId(userId)).thenReturn(java.util.List.of(identity));
+        when(user.getDisplayName()).thenReturn("Employee");
+        when(user.getUserType()).thenReturn(UserType.EMPLOYEE);
+        when(user.getStatus()).thenReturn(UserStatus.ACTIVE);
 
         com.ikal.ops.security.dto.UserResponse response = service.getUsers().getFirst();
 
-        assertThat(response.email()).isEqualTo("employee@example.com");
-        assertThat(response.phone()).isEqualTo("+966500000000");
+        assertThat(response.email()).isNull();
+        assertThat(response.phone()).isNull();
+        assertThat(response.maskedEmail()).isEqualTo("e***@example.com");
+        assertThat(response.maskedPhone()).isEqualTo("********0000");
         assertThat(response.mfaEnabled()).isTrue();
-        assertThat(response.identities()).singleElement()
-                .satisfies(value -> assertThat(value.provider()).isEqualTo(LoginProvider.GOOGLE));
-        assertThat(java.util.Arrays.stream(com.ikal.ops.security.dto.UserIdentityResponse.class.getRecordComponents())
-                .map(java.lang.reflect.RecordComponent::getName))
-                .doesNotContain("providerSubject");
-        verify(identity, never()).getProviderSubject();
+        assertThat(response.identities()).isEmpty();
+        assertThat(response.roleCodes()).isEmpty();
+        verify(identityRepository, never()).findByUserId(userId);
     }
 
     @Test
@@ -210,6 +209,40 @@ class UserAdminServiceTest {
     }
 
     @Test
+    void activateUserTransitionsDisabledAccountAndAuditsStatusOnly() {
+        CurrentUser actor = currentUserResolver.currentUser();
+        when(userRepository.findAccessibleById(userId, companyId)).thenReturn(Optional.of(user));
+        when(user.getStatus()).thenReturn(UserStatus.DISABLED);
+        when(userRepository.save(user)).thenReturn(user);
+        when(user.getId()).thenReturn(userId);
+        when(identityRepository.findByUserId(userId)).thenReturn(java.util.List.of());
+
+        service.activateUser(userId);
+
+        verify(user).activate();
+        verify(userRepository).save(user);
+        verify(auditService).recordUserUpdated(companyId, actor.userId(), userId, List.of("status"));
+    }
+
+    @Test
+    void activateUserIsIdempotentWhenAlreadyActive() {
+        when(userRepository.findAccessibleById(userId, companyId)).thenReturn(Optional.of(user));
+        when(user.getStatus()).thenReturn(UserStatus.ACTIVE);
+        when(user.getId()).thenReturn(userId);
+        when(identityRepository.findByUserId(userId)).thenReturn(java.util.List.of());
+
+        service.activateUser(userId);
+
+        verify(user, never()).activate();
+        verify(userRepository, never()).save(user);
+        verify(auditService, never()).recordUserUpdated(
+                org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
     void updatesProfileMetadataWithoutChangingSecurityState() {
         CurrentUser actor = currentUserResolver.currentUser();
         when(userRepository.findAccessibleById(userId, companyId)).thenReturn(Optional.of(user));
@@ -224,7 +257,9 @@ class UserAdminServiceTest {
         verify(user, never()).activate();
         verify(user, never()).disableMfa();
         verify(user, never()).enableMfa();
-        verifyNoInteractions(accountDisableService, userRoleRepository, userAccessScopeRepository);
+        verifyNoInteractions(accountDisableService);
+        verify(userRoleRepository, never()).save(org.mockito.ArgumentMatchers.any());
+        verify(userAccessScopeRepository, never()).save(org.mockito.ArgumentMatchers.any());
         verify(userRepository).save(user);
         verify(auditService).recordUserUpdated(
                 companyId, actor.userId(), userId, Set.of("displayName", "phone"));
@@ -391,6 +426,7 @@ class UserAdminServiceTest {
 
         verify(assignment).markDeleted(actorId);
         verify(userRoleRepository).save(assignment);
+        verify(auditService).recordRoleRemoved(companyId, actorId, userId, roleId);
     }
 
     @Test
@@ -574,6 +610,7 @@ class UserAdminServiceTest {
 
         verify(assignment).markDeleted(actorId);
         verify(userAccessScopeRepository).save(assignment);
+        verify(auditService).recordScopeRemoved(companyId, actorId, userId, scopeId);
     }
 
     @Test
@@ -642,5 +679,48 @@ class UserAdminServiceTest {
         verify(accessScopeRepository, never()).findAccessibleById(scopeId, companyId);
         verify(userAccessScopeRepository, never()).findByUserIdAndAccessScopeIdAndDeletedAtIsNull(
                 org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
+    void concealsUsersOutsideAuthenticatedCompany() {
+        when(userRepository.findAccessibleById(userId, companyId)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.getUser(userId))
+                .isInstanceOf(NotFoundOrAccessDeniedException.class);
+    }
+
+    @Test
+    void directoryProjectionIncludesLastLoginSessionCountAndAssignedRoles() {
+        Instant lastLogin = Instant.parse("2026-01-01T00:00:00Z");
+        UUID roleId = UUID.randomUUID();
+        UserRole assignment = new UserRole(userId, roleId);
+        Role assigned = new Role(companyId, "system.admin", "System Admin", null);
+        com.ikal.ops.security.repository.RefreshTokenRepository tokens =
+                org.mockito.Mockito.mock(com.ikal.ops.security.repository.RefreshTokenRepository.class);
+        service = new UserAdminService(currentUserResolver, userRepository, identityRepository,
+                roleRepository, userRoleRepository, accessScopeRepository, userAccessScopeRepository,
+                accountDisableService, permissionService, auditService, tokens,
+                Clock.fixed(lastLogin, ZoneOffset.UTC));
+        when(userRepository.searchAccessible(companyId, null)).thenReturn(java.util.List.of(user));
+        when(user.getId()).thenReturn(userId);
+        when(user.getIkalCompanyId()).thenReturn(companyId);
+        when(user.getDisplayName()).thenReturn("Admin");
+        when(user.getUserType()).thenReturn(UserType.INTERNAL);
+        when(user.getStatus()).thenReturn(UserStatus.ACTIVE);
+        when(user.getLastLoginAt()).thenReturn(lastLogin);
+        when(user.getLoginLockedUntil()).thenReturn(null);
+        when(user.isMfaEnabled()).thenReturn(true);
+        when(userRoleRepository.findByUserId(userId)).thenReturn(java.util.List.of(assignment));
+        when(roleRepository.findAccessibleById(roleId, companyId)).thenReturn(Optional.of(assigned));
+        when(tokens.findByUserIdAndRevokedAtIsNull(userId))
+                .thenReturn(java.util.List.of(org.mockito.Mockito.mock(
+                        com.ikal.ops.security.domain.RefreshToken.class)));
+
+        com.ikal.ops.security.dto.UserResponse response = service.getUsers().getFirst();
+
+        assertThat(response.lastLoginAt()).isEqualTo(lastLogin);
+        assertThat(response.accountLocked()).isFalse();
+        assertThat(response.activeSessionCount()).isEqualTo(1);
+        assertThat(response.roleCodes()).containsExactly("system.admin");
     }
 }

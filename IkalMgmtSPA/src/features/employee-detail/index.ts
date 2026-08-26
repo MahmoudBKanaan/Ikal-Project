@@ -1,15 +1,30 @@
 export { default, EmployeeDetailPage } from "./EmployeeDetailPage";
 export {
   adaptEmployeeDetail,
+  adaptEmployeeAssignments,
+  adaptEmployeeAttendance,
+  adaptEmployeeDocuments,
+  adaptEmployeeLifecycle,
+  adaptEmployeePayrollSummaries,
   employeeDetailAccess,
+  employeeDetailCacheEvictionPolicy,
   employeeDetailContract,
   employeeDetailDisplayPolicy,
   employeeDetailSections,
-  employeeDetailActionPolicy,
-  employeeDetailActions,
   employeeDetailAuditPolicy,
   employeeDetailPrivacyPolicy,
   employeeDetailQueryKey,
+  employeeDetailSectionAccess,
   employeeSensitiveReadPermission,
 } from "./model";
-export type { EmployeeDetailState, EmployeeDetailViewModel } from "./model";
+export type {
+  EmployeeAssignmentViewModel,
+  EmployeeAttendanceViewModel,
+  EmployeeDetailState,
+  EmployeeDetailViewModel,
+  EmployeeDocumentViewModel,
+  EmployeeLifecycleViewModel,
+  EmployeePayrollSummaryViewModel,
+  EmployeeSectionPermissions,
+  EmployeeSectionState,
+} from "./model";

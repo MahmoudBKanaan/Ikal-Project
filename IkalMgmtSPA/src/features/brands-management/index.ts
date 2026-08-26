@@ -4,6 +4,7 @@ export {
 } from "./BrandsManagementPage";
 export * from "./model";
 export { BrandsManagementClient } from "./api";
+export { BrandContactManager } from "./BrandContactManager";
 export {
   brandValidationPolicy,
   invalidateAfterBrandMutation,

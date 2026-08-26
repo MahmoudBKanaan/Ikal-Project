@@ -1,6 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 
 import { PrivacyRoute, TermsRoute } from './LegalRoutes';
 
@@ -105,13 +104,29 @@ describe('Legal routes T-001–T-005', () => {
     expect(screen.getByRole('heading', { name: 'Terms and Conditions' })).toBeInTheDocument();
   });
 
-  it('T-005: text size controls and print/download actions render', async () => {
-    const user = userEvent.setup();
+  it('does not render the text size, print, or download toolbar on Privacy', () => {
     renderPrivacy();
-    expect(screen.getByTestId('legal-print')).toBeInTheDocument();
-    expect(screen.getByTestId('legal-download')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /larger|تكبير/i }));
-    expect(document.querySelector('.legal-reader--size-2')).toBeInTheDocument();
+    expect(screen.queryByTestId('legal-document-toolbar')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('legal-print')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('legal-download')).not.toBeInTheDocument();
+  });
+
+  it('does not render the text size, print, or download toolbar on Terms', () => {
+    legalState.result = success({
+      type: 'TERMS_AND_CONDITIONS',
+      title: 'Terms and Conditions',
+      version: 'dev-1.0',
+      body: '<p>Terms body</p>',
+    });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <TermsRoute />
+      </QueryClientProvider>,
+    );
+    expect(screen.queryByTestId('legal-document-toolbar')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('legal-print')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('legal-download')).not.toBeInTheDocument();
   });
 
   it('T-005: unavailable published document shows state panel', () => {

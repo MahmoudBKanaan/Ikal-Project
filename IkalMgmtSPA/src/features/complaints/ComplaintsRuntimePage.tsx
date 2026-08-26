@@ -6,15 +6,19 @@ import {
   loadComplaintDetail,
   loadComplaints,
   mutateComplaint,
+  requestComplaintAttachmentDownload,
   type ComplaintMutation,
 } from "./api";
 import { ComplaintsPage } from "./ComplaintsPage";
 import {
   defaultComplaintQueueFilters,
-  type ComplaintSummary,
+  type ComplaintDetail,
   type ComplaintsState,
 } from "./model";
 import { useBackendRefresh } from "@shared/api/use-backend-refresh";
+import { requestAndOpenDownload } from "@shared/files/download";
+import { Permission } from "@shared/permissions/permission-catalogue";
+import { sessionHasPermission } from "@shared/permissions/permission-set";
 
 export function ComplaintsRuntimePage(props: {
   readonly locale: "ar" | "en";
@@ -22,7 +26,8 @@ export function ComplaintsRuntimePage(props: {
   readonly session: CurrentUserSession | null;
 }) {
   const [state, setState] = useState<ComplaintsState>({ kind: "loading" });
-  const [selected, setSelected] = useState<ComplaintSummary | null>(null);
+  const [selected, setSelected] = useState<ComplaintDetail | null>(null);
+  const [attachmentError, setAttachmentError] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [mutationGeneration, setMutationGeneration] = useState(0);
   const refreshGeneration = useBackendRefresh();
@@ -55,7 +60,34 @@ export function ComplaintsRuntimePage(props: {
   }, [props.locale, props.scope, refreshGeneration, mutationGeneration]);
 
   const selectComplaint = async (complaintId: string) => {
+    setAttachmentError(false);
     setSelected(await loadComplaintDetail(props.locale, complaintId));
+  };
+  const openAttachment = async (attachmentId: string) => {
+    if (selected === null) return;
+    const attachment = selected.attachments.find(
+      (item) => item.id === attachmentId,
+    );
+    if (attachment === undefined || !attachment.downloadable) {
+      setAttachmentError(true);
+      return;
+    }
+    setAttachmentError(false);
+    try {
+      await requestAndOpenDownload(attachmentId, {
+        requestSignedDownload: () =>
+          requestComplaintAttachmentDownload(
+            props.locale,
+            selected.id,
+            attachmentId,
+          ),
+        openDownload: (url) => {
+          window.open(url, "_blank", "noopener,noreferrer");
+        },
+      });
+    } catch {
+      setAttachmentError(true);
+    }
   };
   const runMutation = async (mutation: ComplaintMutation) => {
     if (selected === null || submitting) return;
@@ -72,13 +104,15 @@ export function ComplaintsRuntimePage(props: {
   return (
     <ComplaintsPage
       {...props}
-      canManage={
-        props.session?.effectivePermissions.includes("complaint.manage") ??
-        false
-      }
+      canManage={sessionHasPermission(
+        props.session,
+        Permission.ComplaintManage,
+      )}
       onMutate={runMutation}
+      onOpenAttachment={openAttachment}
       onSelect={selectComplaint}
       selected={selected}
+      attachmentError={attachmentError}
       submitting={submitting}
       state={state}
     />

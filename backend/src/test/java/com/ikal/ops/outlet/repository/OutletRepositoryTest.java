@@ -84,8 +84,10 @@ class OutletRepositoryTest extends BaseIntegrationTest {
         assertThat(repository.searchAccessible(
                         companyId,
                         brandId,
+                        null,
                         OutletType.PHYSICAL_BRANCH.name(),
                         OutletStatus.ACTIVE.name(),
+                        null,
                         "abha"))
                 .extracting(Outlet::getId)
                 .containsExactly(outlet.getId());

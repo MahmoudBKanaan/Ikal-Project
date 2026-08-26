@@ -55,11 +55,12 @@ describe("complaint mutation safety", () => {
       refetchType: "active",
     });
   });
-  it("does not invent rejection or history contracts", () => {
+  it("exposes server-owned history, thread, rejection, and reopen contracts", () => {
     expect(complaintHistoryContract).toEqual({
-      immutableStatusHistoryAvailable: false,
-      replyThreadReadAvailable: false,
+      immutableStatusHistoryAvailable: true,
+      replyThreadReadAvailable: true,
       rejectionAvailable: true,
+      reopenAvailable: true,
     });
   });
 });

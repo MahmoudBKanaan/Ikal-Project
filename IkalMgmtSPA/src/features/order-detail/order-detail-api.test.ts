@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { generatedOperationPath } from "@shared/api/adapters/generated-operations";
 import { OrderDetailClient } from "./api";
 import {
   invalidateAfterOrderTransition,
@@ -22,7 +23,7 @@ describe("Order Detail API and mutation safety", () => {
     expect(request).toHaveBeenCalledWith(
       expect.objectContaining({
         operationKey: "orders.detail.read",
-        path: `/api/v1/orders/${orderId}`,
+        path: generatedOperationPath("getOrder", { path: { id: orderId } }),
         retryMode: "safe-read",
       }),
     );
@@ -30,25 +31,40 @@ describe("Order Detail API and mutation safety", () => {
 
   it.each([
     ["ACCEPT", "accept"],
-    ["SEND_TO_KITCHEN", "send-to-kitchen"],
-    ["READY", "ready"],
-    ["COMPLETE", "complete"],
+    ["SEND_TO_KITCHEN", "sendToKitchen"],
+    ["MARK_PREPARING", "markPreparing"],
+    ["MARK_READY", "markReady"],
+    ["OUT_FOR_DELIVERY", "markOutForDelivery"],
+    ["COMPLETE", "complete_1"],
     ["CANCEL", "cancel"],
   ] as const)(
     "maps %s to the implemented POST endpoint",
-    async (action, path) => {
+    async (action, operationId) => {
       const request = vi.fn().mockResolvedValue({ success: true });
       const client = new OrderDetailClient({ request } as never, () => "ar");
       await client.transition(orderId, action);
       expect(request).toHaveBeenCalledWith(
         expect.objectContaining({
-          path: `/api/v1/orders/${orderId}/${path}`,
+          path: generatedOperationPath(operationId, { path: { id: orderId } }),
           method: "POST",
           retryMode: "none",
         }),
       );
     },
   );
+
+  it("sends a cancellation reason and never retries the mutation automatically", async () => {
+    const request = vi.fn().mockResolvedValue({ success: true });
+    const client = new OrderDetailClient({ request } as never, () => "en");
+    await client.transition(orderId, "CANCEL", "Customer request");
+    expect(request).toHaveBeenCalledWith(
+      expect.objectContaining({
+        method: "POST",
+        retryMode: "none",
+        body: JSON.stringify({ reason: "Customer request" }),
+      }),
+    );
+  });
 
   it("requires a cancellation reason before confirmation", () => {
     const confirm = vi.fn(() => true);

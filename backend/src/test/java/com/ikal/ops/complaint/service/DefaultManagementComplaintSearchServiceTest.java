@@ -61,9 +61,12 @@ class DefaultManagementComplaintSearchServiceTest {
                         complaintRepository, permissionService)
                         .search(criteria, pagination, manager);
 
-        assertThat(result.content()).singleElement()
-                .extracting(ManagementComplaintSummary::subject)
-                .isEqualTo("تأخر الطلب");
+        assertThat(result.content()).singleElement().satisfies(row -> {
+            assertThat(row.subject()).isEqualTo("تأخر الطلب");
+            assertThat(row.descriptionSnippet()).isEqualTo("لم يصل الطلب في الوقت المتوقع");
+            assertThat(row.priority().name()).isEqualTo("HIGH");
+            assertThat(row.validActions()).isNotEmpty();
+        });
         verify(permissionService).require(manager, "complaint.read",
                 RequiredScope.ikalCompany(manager.ikalCompanyId()));
         verify(complaintRepository).searchManagementComplaints(

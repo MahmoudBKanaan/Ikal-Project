@@ -29,7 +29,8 @@ public class ManagementListPaginationAdvice implements ResponseBodyAdvice<Object
     public boolean supports(
             MethodParameter returnType,
             Class<? extends HttpMessageConverter<?>> converterType) {
-        return ApiResponse.class.isAssignableFrom(returnType.getParameterType());
+        return ApiResponse.class.isAssignableFrom(returnType.getParameterType())
+                && !returnType.hasMethodAnnotation(UnpagedManagementList.class);
     }
 
     @Override

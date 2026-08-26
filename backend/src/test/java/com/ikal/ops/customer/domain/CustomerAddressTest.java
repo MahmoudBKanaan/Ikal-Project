@@ -97,6 +97,8 @@ class CustomerAddressTest {
         assertColumn("customerId", "customer_id", false);
         assertThat(field("customerId").getAnnotation(Column.class).updatable()).isFalse();
         assertColumn("label", "label", false);
+        assertColumn("cityId", "city_id", true);
+        assertColumn("neighborhoodId", "neighborhood_id", true);
         assertColumn("city", "city", false);
         assertColumn("district", "district", false);
         assertColumn("addressLine", "address_line", false);

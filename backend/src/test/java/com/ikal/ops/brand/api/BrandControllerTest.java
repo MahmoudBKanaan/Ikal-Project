@@ -16,6 +16,7 @@ import com.ikal.ops.brand.domain.BrandStatus;
 import com.ikal.ops.brand.domain.BrandType;
 import com.ikal.ops.brand.dto.BrandResponse;
 import com.ikal.ops.brand.dto.BrandSearchQuery;
+import com.ikal.ops.brand.dto.BrandSummary;
 import com.ikal.ops.brand.dto.CreateBrandCommand;
 import com.ikal.ops.brand.dto.CreateBrandRequest;
 import com.ikal.ops.brand.dto.DeactivateBrandRequest;
@@ -77,7 +78,8 @@ class BrandControllerTest {
                         BrandPositioning.VALUE,
                         "Casual fast food",
                         "وجبات سريعة",
-                        BrandStatus.ACTIVE));
+                        BrandStatus.ACTIVE,
+                        0L));
 
         mockMvc.perform(post("/api/v1/brands")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -149,7 +151,8 @@ class BrandControllerTest {
                         BrandPositioning.VALUE,
                         "Updated concept",
                         "مفهوم محدث",
-                        BrandStatus.INACTIVE));
+                        BrandStatus.INACTIVE,
+                        0L));
 
         mockMvc.perform(patch("/api/v1/brands/{id}", brandId)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -238,7 +241,8 @@ class BrandControllerTest {
                         BrandPositioning.PREMIUM,
                         null,
                         null,
-                        BrandStatus.ACTIVE));
+                        BrandStatus.ACTIVE,
+                        0L));
 
         mockMvc.perform(get("/api/v1/brands/{id}", brandId))
                 .andExpect(status().isOk())
@@ -276,11 +280,11 @@ class BrandControllerTest {
         UUID legalEntityId = UUID.randomUUID();
         UUID firstBrandId = UUID.randomUUID();
         UUID secondBrandId = UUID.randomUUID();
-        when(brandService.searchBrands(any(BrandSearchQuery.class),
+        when(brandService.searchBrandSummaries(any(BrandSearchQuery.class),
                         org.mockito.ArgumentMatchers.same(currentUser)))
                 .thenReturn(List.of(
-                        response(firstBrandId, companyId, legalEntityId, "CheesyPal", "CHEESYPAL"),
-                        response(secondBrandId, companyId, legalEntityId, "Luqma", "LUQMA")));
+                        summary(firstBrandId, companyId, legalEntityId, "CheesyPal", "CHEESYPAL"),
+                        summary(secondBrandId, companyId, legalEntityId, "Luqma", "LUQMA")));
 
         mockMvc.perform(get("/api/v1/brands")
                         .param("ikalCompanyId", companyId.toString())
@@ -294,10 +298,11 @@ class BrandControllerTest {
                 .andExpect(jsonPath("$.data.length()").value(2))
                 .andExpect(jsonPath("$.data[0].id").value(firstBrandId.toString()))
                 .andExpect(jsonPath("$.data[1].id").value(secondBrandId.toString()))
-                .andExpect(jsonPath("$.data[0].legalEntityId").value(legalEntityId.toString()));
+                .andExpect(jsonPath("$.data[0].legalEntityId").value(legalEntityId.toString()))
+                .andExpect(jsonPath("$.data[0].legalEntityNameEn").value("Ikal Foods LLC"));
 
         ArgumentCaptor<BrandSearchQuery> query = ArgumentCaptor.forClass(BrandSearchQuery.class);
-        verify(brandService).searchBrands(query.capture(), org.mockito.ArgumentMatchers.same(currentUser));
+        verify(brandService).searchBrandSummaries(query.capture(), org.mockito.ArgumentMatchers.same(currentUser));
         assertThat(query.getValue().ikalCompanyId()).isEqualTo(companyId);
         assertThat(query.getValue().legalEntityId()).isEqualTo(legalEntityId);
         assertThat(query.getValue().brandType()).isEqualTo(BrandType.CASUAL_FAST_FOOD);
@@ -310,7 +315,7 @@ class BrandControllerTest {
     void rejectsSearchWithoutRequiredCompanyId() throws Exception {
         mockMvc.perform(get("/api/v1/brands")).andExpect(status().isBadRequest());
 
-        verify(brandService, never()).searchBrands(any(), any());
+        verify(brandService, never()).searchBrandSummaries(any(), any());
     }
 
     @Test
@@ -378,7 +383,8 @@ class BrandControllerTest {
                 BrandPositioning.CORE,
                 null,
                 null,
-                BrandStatus.INACTIVE);
+                BrandStatus.INACTIVE,
+                0L);
         when(brandService.deactivateBrand(brandId, "temporary closure", currentUser))
                 .thenReturn(inactive);
 
@@ -431,6 +437,21 @@ class BrandControllerTest {
                 BrandPositioning.VALUE,
                 null,
                 null,
+                BrandStatus.ACTIVE,
+                0L);
+    }
+
+    private static BrandSummary summary(
+            UUID id, UUID companyId, UUID legalEntityId, String nameEn, String code) {
+        return new BrandSummary(
+                id,
+                companyId,
+                legalEntityId,
+                "Ikal Foods LLC",
+                "شركة إكال للأغذية",
+                nameEn,
+                nameEn + " AR",
+                code,
                 BrandStatus.ACTIVE);
     }
 }

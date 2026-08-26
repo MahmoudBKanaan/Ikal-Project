@@ -1,13 +1,19 @@
 import {
-  consumePasswordResetNotice,
+  isPasswordResetNotice,
   navigateToLoginAfterPasswordReset,
 } from "./auth-navigation-notice";
+import { configureRouterNavigation } from "@routes/navigation";
 
 it("hands reset success to login exactly once without URL data", () => {
-  window.history.replaceState(null, "", "/auth/password-reset");
+  const navigate = vi.fn();
+  configureRouterNavigation(navigate);
   navigateToLoginAfterPasswordReset();
-  expect(window.location.pathname).toBe("/auth/login");
-  expect(window.location.search).toBe("");
-  expect(consumePasswordResetNotice()).toBe(true);
-  expect(consumePasswordResetNotice()).toBe(false);
+  expect(navigate).toHaveBeenCalledWith("/auth/login", {
+    state: { authNotice: "password-reset-complete" },
+  });
+  expect(isPasswordResetNotice({ authNotice: "password-reset-complete" })).toBe(
+    true,
+  );
+  expect(isPasswordResetNotice(null)).toBe(false);
+  configureRouterNavigation(null);
 });

@@ -9,6 +9,7 @@ public record MenuCategoryResponse(
         UUID parentCategoryId,
         String nameEn,
         String nameAr,
+        String iconFileId,
         Integer sortOrder,
         MenuCategoryStatus status,
         Long version
@@ -21,6 +22,20 @@ public record MenuCategoryResponse(
             String nameAr,
             Integer sortOrder,
             MenuCategoryStatus status) {
-        this(id, menuId, parentCategoryId, nameEn, nameAr, sortOrder, status, null);
+        this(id, menuId, parentCategoryId, nameEn, nameAr, null,
+                sortOrder, status, null);
+    }
+
+    public MenuCategoryResponse(
+            UUID id,
+            UUID menuId,
+            UUID parentCategoryId,
+            String nameEn,
+            String nameAr,
+            Integer sortOrder,
+            MenuCategoryStatus status,
+            Long version) {
+        this(id, menuId, parentCategoryId, nameEn, nameAr, null,
+                sortOrder, status, version);
     }
 }

@@ -6,7 +6,7 @@ access fails closed. ADR-008 records the READY/P0D-009 conflict.
 
 ## Backend contract
 
-- `GET /api/v1/legal-entities`
+- `searchLegalEntities`
 - permission: `legal_entity.read`
 - required query: `ikalCompanyId`
 - optional query: `brandId`

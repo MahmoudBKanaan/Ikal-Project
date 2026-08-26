@@ -15,6 +15,16 @@ class DefaultOrderTaxTotalCalculatorTest {
     private final OrderTaxTotalCalculator calculator = new DefaultOrderTaxTotalCalculator();
 
     @Test
+    void appliesSaudiFifteenPercentVatToEveryTaxableOrderTotal() {
+        assertThat(calculator.calculate(money("100.0000"), money("0.0000"),
+                money("0.0000"), rule("0.150000", true)))
+                .isEqualByComparingTo("15.0000");
+        assertThat(calculator.calculate(money("100.0000"), money("20.0000"),
+                money("12.0000"), rule("0.150000", true)))
+                .isEqualByComparingTo("13.8000");
+    }
+
+    @Test
     void calculatesTaxAfterDiscountUsingBackendResolvedRate() {
         BigDecimal tax = calculator.calculate(money("100.0000"), money("20.0000"),
                 money("12.0000"), rule("0.150000", false));

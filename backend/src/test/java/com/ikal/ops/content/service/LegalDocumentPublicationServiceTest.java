@@ -53,7 +53,7 @@ class LegalDocumentPublicationServiceTest {
         assertThat(draft.getStatus()).isEqualTo(LegalDocumentStatus.PUBLISHED);
         assertThat(draft.getPublishedAt()).isEqualTo(NOW);
         verify(permissionService).require(
-                actor, "content.manage", RequiredScope.ikalCompany(actor.ikalCompanyId()));
+                actor, "legal.publish", RequiredScope.ikalCompany(actor.ikalCompanyId()));
         verify(auditService).recordPublicContentPublished(
                 actor.ikalCompanyId(), null, actor.userId(), documentId,
                 "LEGAL_DOCUMENT", "DRAFT");
@@ -90,7 +90,7 @@ class LegalDocumentPublicationServiceTest {
         CurrentUser actor = actor();
         RequiredScope scope = RequiredScope.ikalCompany(actor.ikalCompanyId());
         doThrow(new AccessDeniedException("denied"))
-                .when(permissionService).require(actor, "content.manage", scope);
+                .when(permissionService).require(actor, "legal.publish", scope);
 
         assertThatThrownBy(() -> service.publish(UUID.randomUUID(), actor))
                 .isInstanceOf(AccessDeniedException.class);
@@ -151,6 +151,6 @@ class LegalDocumentPublicationServiceTest {
     private static CurrentUser actor() {
         return new CurrentUser(
                 UUID.randomUUID(), UUID.randomUUID(), "content-manager",
-                Set.of("content.manage"), Set.of());
+                Set.of("legal.publish"), Set.of());
     }
 }

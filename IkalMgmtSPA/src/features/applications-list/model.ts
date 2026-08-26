@@ -2,12 +2,14 @@ import {
   extendedScopeQueryDimensions,
   type CurrentScope,
 } from "@shared/scope/current-scope";
+import { Permission } from "@shared/permissions/permission-catalogue";
 import {
   parseUtcInstant,
   type UtcInstant,
 } from "@shared/api/adapters/date-time";
+import { maskPii } from "@shared/privacy/pii";
 
-export const applicationsReadPermission = "recruitment.application.read";
+export const applicationsReadPermission = Permission.RecruitmentApplicationRead;
 
 export function applicationsAccess(permissions: ReadonlySet<string>) {
   return Object.freeze({
@@ -15,7 +17,7 @@ export function applicationsAccess(permissions: ReadonlySet<string>) {
   });
 }
 
-const statuses = [
+export const applicationStatuses = [
   "SUBMITTED",
   "UNDER_REVIEW",
   "SHORTLISTED",
@@ -25,32 +27,147 @@ const statuses = [
   "WITHDRAWN",
 ] as const;
 
+export const applicationCvScanStates = [
+  "NONE",
+  "PENDING",
+  "CLEAN",
+  "REJECTED",
+  "FAILED",
+] as const;
+
+export const applicationInterviewStatuses = [
+  "SCHEDULED",
+  "COMPLETED",
+  "CANCELLED",
+  "NO_SHOW",
+] as const;
+
+export type ApplicationStatus = (typeof applicationStatuses)[number];
+export type ApplicationCvScanState = (typeof applicationCvScanStates)[number];
+export type ApplicationInterviewStatus =
+  (typeof applicationInterviewStatuses)[number];
+
+export const APPLICATION_QUEUE_PAGE_SIZE = 20;
+export const APPLICATION_QUEUE_MAX_PAGE_SIZE = 100;
+
 export interface ApplicationListItem {
   readonly id: string;
   readonly jobPostId: string;
   readonly applicantName: string;
   readonly maskedEmail: string;
   readonly maskedPhone: string;
-  readonly status: (typeof statuses)[number];
+  readonly status: ApplicationStatus;
   readonly submittedAt: UtcInstant;
-}
-
-export function adaptApplicationListItem(value: unknown): ApplicationListItem {
-  if (!record(value)) throw new Error("Invalid application");
-  return Object.freeze({
-    id: uuid(value["id"], "id"),
-    jobPostId: uuid(value["jobPostId"], "jobPostId"),
-    applicantName: text(value["applicantName"], "applicantName"),
-    maskedEmail: maskEmail(text(value["applicantEmail"], "applicantEmail")),
-    maskedPhone: maskPhone(text(value["applicantPhone"], "applicantPhone")),
-    status: enumValue(value["status"], statuses, "status"),
-    submittedAt: parseUtcInstant(value["submittedAt"]),
-  });
+  readonly cvPresent: boolean;
+  readonly cvScanStatus: ApplicationCvScanState;
+  readonly interviewStatus: ApplicationInterviewStatus | null;
 }
 
 export interface ApplicationFilters {
   readonly jobPostId: string | null;
-  readonly status: (typeof statuses)[number] | null;
+  readonly status: ApplicationStatus | null;
+  readonly hasCv: boolean | null;
+  readonly cvScanStatus: ApplicationCvScanState | null;
+  readonly hasInterview: boolean | null;
+  readonly interviewStatus: ApplicationInterviewStatus | null;
+  readonly page: number;
+  readonly size: number;
+}
+
+export const defaultApplicationFilters: ApplicationFilters = Object.freeze({
+  jobPostId: null,
+  status: null,
+  hasCv: null,
+  cvScanStatus: null,
+  hasInterview: null,
+  interviewStatus: null,
+  page: 0,
+  size: APPLICATION_QUEUE_PAGE_SIZE,
+});
+
+export interface ApplicationQueuePage {
+  readonly applications: readonly ApplicationListItem[];
+  readonly page: number;
+  readonly size: number;
+  readonly totalElements: number;
+  readonly totalPages: number;
+  readonly hasNext: boolean;
+  readonly hasPrevious: boolean;
+}
+
+export function adaptApplicationListItem(value: unknown): ApplicationListItem {
+  if (!record(value)) throw new Error("Invalid application");
+  if ("cvFileId" in value || "coverLetter" in value) {
+    throw new Error("Queue projection must not include CV or cover letter");
+  }
+  const cvPresent =
+    typeof value["cvPresent"] === "boolean" ? value["cvPresent"] : false;
+  return Object.freeze({
+    id: uuid(value["id"], "id"),
+    jobPostId: uuid(value["jobPostId"], "jobPostId"),
+    applicantName: text(value["applicantName"], "applicantName"),
+    maskedEmail: maskedContact(value, "maskedEmail", "applicantEmail", "email"),
+    maskedPhone: maskedContact(value, "maskedPhone", "applicantPhone", "phone"),
+    status: enumValue(value["status"], applicationStatuses, "status"),
+    submittedAt: parseUtcInstant(value["submittedAt"]),
+    cvPresent,
+    cvScanStatus: cvPresent
+      ? enumValue(
+          value["cvScanStatus"] ?? "PENDING",
+          applicationCvScanStates,
+          "cvScanStatus",
+        )
+      : "NONE",
+    interviewStatus:
+      value["interviewStatus"] == null
+        ? null
+        : enumValue(
+            value["interviewStatus"],
+            applicationInterviewStatuses,
+            "interviewStatus",
+          ),
+  });
+}
+
+export function adaptApplicationQueuePage(
+  value: unknown,
+): ApplicationQueuePage {
+  if (!record(value) || !Array.isArray(value["content"])) {
+    throw new Error("Invalid application page");
+  }
+  const size = nonNegativeInteger(value, "size");
+  if (size < 1 || size > APPLICATION_QUEUE_MAX_PAGE_SIZE) {
+    throw new Error("Invalid application page size");
+  }
+  const page = nonNegativeInteger(value, "page");
+  const totalElements = nonNegativeInteger(value, "totalElements");
+  const totalPages = nonNegativeInteger(value, "totalPages");
+  return Object.freeze({
+    applications: Object.freeze(value["content"].map(adaptApplicationListItem)),
+    page,
+    size,
+    totalElements,
+    totalPages,
+    hasNext:
+      typeof value["hasNext"] === "boolean"
+        ? value["hasNext"]
+        : totalPages > 0 && page < totalPages - 1,
+    hasPrevious:
+      typeof value["hasPrevious"] === "boolean"
+        ? value["hasPrevious"]
+        : page > 0 && totalPages > 0,
+  });
+}
+
+export function applicationFiltersAreActive(filters: ApplicationFilters) {
+  return (
+    filters.jobPostId !== null ||
+    filters.status !== null ||
+    filters.hasCv !== null ||
+    filters.cvScanStatus !== null ||
+    filters.hasInterview !== null ||
+    filters.interviewStatus !== null
+  );
 }
 
 export function applicationsQueryKey(
@@ -68,18 +185,27 @@ export function applicationsQueryKey(
     ...extendedScopeQueryDimensions(scope),
     filters.jobPostId,
     filters.status,
+    filters.hasCv,
+    filters.cvScanStatus,
+    filters.hasInterview,
+    filters.interviewStatus,
+    filters.page,
+    filters.size,
   ] as const;
 }
 
 export const applicationsContract = Object.freeze({
   serverJobFilter: true,
   serverStatusFilter: true,
-  serverPagination: false,
+  serverCvFilter: true,
+  serverInterviewFilter: true,
+  serverPagination: true,
   serverTextSearch: false,
-  serverSort: false,
-  cvIndicator: false,
+  serverSort: true,
+  stableSort: "submittedAt-desc-id-desc",
+  cvIndicator: true,
   applicantName: true,
-  contactsReturnedByBackend: true,
+  contactsReturnedByBackend: "masked",
   contactsMaskedImmediatelyByAdapter: true,
 });
 
@@ -114,7 +240,7 @@ export type ApplicationsListState =
   | { readonly kind: "not-found" }
   | {
       readonly kind: "success";
-      readonly applications: readonly ApplicationListItem[];
+      readonly page: ApplicationQueuePage;
     };
 
 function record(value: unknown): value is Record<string, unknown> {
@@ -148,12 +274,26 @@ function enumValue<T extends string>(
   return value as T;
 }
 
-function maskEmail(value: string): string {
-  const at = value.lastIndexOf("@");
-  return at < 1 ? "***" : `${value[0] ?? "*"}***${value.slice(at)}`;
+function maskedContact(
+  value: Record<string, unknown>,
+  maskedField: string,
+  rawField: string,
+  kind: "email" | "phone",
+): string {
+  const masked = value[maskedField];
+  if (typeof masked === "string" && masked.trim() !== "") return masked;
+  const raw = value[rawField];
+  if (typeof raw === "string" && raw.trim() !== "") return maskPii(raw, kind);
+  throw new Error(`Invalid ${maskedField}`);
 }
 
-function maskPhone(value: string): string {
-  const digits = value.replace(/\D/gu, "");
-  return digits.length < 4 ? "***" : `***${digits.slice(-4)}`;
+function nonNegativeInteger(
+  value: Record<string, unknown>,
+  field: string,
+): number {
+  const raw = value[field];
+  if (typeof raw !== "number" || !Number.isInteger(raw) || raw < 0) {
+    throw new Error(`Invalid ${field}`);
+  }
+  return raw;
 }

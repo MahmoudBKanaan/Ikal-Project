@@ -19,6 +19,7 @@ import jakarta.validation.Valid;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -59,12 +60,20 @@ public class OrganizationController {
         return success(response);
     }
 
-    @GetMapping("/api/v1/departments")
+    @GetMapping("/api/v1/organization/departments")
+    @PreAuthorize("hasAuthority('organization.department.read')")
     public ApiResponse<List<DepartmentResponse>> getDepartments() {
         return success(organizationService.getDepartments());
     }
 
-    @PostMapping("/api/v1/departments")
+    @GetMapping("/api/v1/organization/departments/{id}")
+    @PreAuthorize("hasAuthority('organization.department.read')")
+    public ApiResponse<DepartmentResponse> getDepartment(@PathVariable UUID id) {
+        return success(organizationService.getDepartment(id));
+    }
+
+    @PostMapping("/api/v1/organization/departments")
+    @PreAuthorize("hasAuthority('organization.department.manage')")
     @ResponseStatus(HttpStatus.CREATED)
     public ApiResponse<DepartmentResponse> createDepartment(@Valid @RequestBody CreateDepartmentRequest request) {
         DepartmentResponse response = organizationService.createDepartment(request);
@@ -72,34 +81,76 @@ public class OrganizationController {
         return success(response);
     }
 
-    @PatchMapping("/api/v1/departments/{departmentId}")
+    @PatchMapping("/api/v1/organization/departments/{id}")
+    @PreAuthorize("hasAuthority('organization.department.manage')")
     public ApiResponse<DepartmentResponse> updateDepartment(
-            @PathVariable UUID departmentId,
+            @PathVariable UUID id,
             @Valid @RequestBody UpdateDepartmentRequest request) {
-        DepartmentResponse response = organizationService.updateDepartment(departmentId, request);
-        auditService.recordSensitiveWrite("department", departmentId);
+        DepartmentResponse response = organizationService.updateDepartment(id, request);
+        auditService.recordSensitiveWrite("department", id);
         return success(response);
     }
 
-    @GetMapping("/api/v1/cost-centers")
-    public ApiResponse<List<CostCenterResponse>> getCostCenters() {
+    @PostMapping("/api/v1/organization/departments/{id}/activate")
+    @PreAuthorize("hasAuthority('organization.department.manage')")
+    public ApiResponse<DepartmentResponse> activateDepartment(@PathVariable UUID id) {
+        DepartmentResponse response = organizationService.activateDepartment(id);
+        auditService.recordSensitiveWrite("department", id);
+        return success(response);
+    }
+
+    @PostMapping("/api/v1/organization/departments/{id}/deactivate")
+    @PreAuthorize("hasAuthority('organization.department.manage')")
+    public ApiResponse<DepartmentResponse> deactivateDepartment(@PathVariable UUID id) {
+        DepartmentResponse response = organizationService.deactivateDepartment(id);
+        auditService.recordSensitiveWrite("department", id);
+        return success(response);
+    }
+
+    @GetMapping("/api/v1/organization/cost-centres")
+    @PreAuthorize("hasAuthority('accounting.cost_center.read')")
+    public ApiResponse<List<CostCenterResponse>> getCostCentres() {
         return success(organizationService.getCostCenters());
     }
 
-    @PostMapping("/api/v1/cost-centers")
+    @GetMapping("/api/v1/organization/cost-centres/{id}")
+    @PreAuthorize("hasAuthority('accounting.cost_center.read')")
+    public ApiResponse<CostCenterResponse> getCostCentre(@PathVariable UUID id) {
+        return success(organizationService.getCostCenter(id));
+    }
+
+    @PostMapping("/api/v1/organization/cost-centres")
+    @PreAuthorize("hasAuthority('accounting.cost_center.manage')")
     @ResponseStatus(HttpStatus.CREATED)
-    public ApiResponse<CostCenterResponse> createCostCenter(@Valid @RequestBody CreateCostCenterRequest request) {
+    public ApiResponse<CostCenterResponse> createCostCentre(@Valid @RequestBody CreateCostCenterRequest request) {
         CostCenterResponse response = organizationService.createCostCenter(request);
         auditService.recordSensitiveWrite("cost_center", response.id());
         return success(response);
     }
 
-    @PatchMapping("/api/v1/cost-centers/{costCenterId}")
-    public ApiResponse<CostCenterResponse> updateCostCenter(
-            @PathVariable UUID costCenterId,
+    @PatchMapping("/api/v1/organization/cost-centres/{id}")
+    @PreAuthorize("hasAuthority('accounting.cost_center.manage')")
+    public ApiResponse<CostCenterResponse> updateCostCentre(
+            @PathVariable UUID id,
             @Valid @RequestBody UpdateCostCenterRequest request) {
-        CostCenterResponse response = organizationService.updateCostCenter(costCenterId, request);
-        auditService.recordSensitiveWrite("cost_center", costCenterId);
+        CostCenterResponse response = organizationService.updateCostCenter(id, request);
+        auditService.recordSensitiveWrite("cost_center", id);
+        return success(response);
+    }
+
+    @PostMapping("/api/v1/organization/cost-centres/{id}/activate")
+    @PreAuthorize("hasAuthority('accounting.cost_center.manage')")
+    public ApiResponse<CostCenterResponse> activateCostCentre(@PathVariable UUID id) {
+        CostCenterResponse response = organizationService.activateCostCenter(id);
+        auditService.recordSensitiveWrite("cost_center", id);
+        return success(response);
+    }
+
+    @PostMapping("/api/v1/organization/cost-centres/{id}/deactivate")
+    @PreAuthorize("hasAuthority('accounting.cost_center.manage')")
+    public ApiResponse<CostCenterResponse> deactivateCostCentre(@PathVariable UUID id) {
+        CostCenterResponse response = organizationService.deactivateCostCenter(id);
+        auditService.recordSensitiveWrite("cost_center", id);
         return success(response);
     }
 

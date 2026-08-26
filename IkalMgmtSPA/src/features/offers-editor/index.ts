@@ -2,10 +2,10 @@ export {
   OffersEditorPage as default,
   OffersEditorPage,
 } from "./OffersEditorPage";
-export {
-  mayActivateOffersEditor,
-  offersAuthorityPolicy,
-  offersContractStatus,
-  offersEditorQueryKey,
+export { offersAuthorityPolicy, offersEditorQueryKey } from "./model";
+export type {
+  CampaignViewModel,
+  CouponViewModel,
+  RedemptionViewModel,
 } from "./model";
-export type { OffersEditorState } from "./model";
+export type { OffersPageState } from "./OffersEditorPage";

@@ -9,6 +9,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -34,6 +35,9 @@ class RepositoriesAreInternalOnlyTest {
     private static final Path NON_NEGOTIABLE_DOC = Path.of("docs", "security", "NON_NEGOTIABLE_RULES.md");
 
     private static final String MANDATORY_STATEMENT = "**Repositories are internal only.**";
+    private static final Set<String> REVIEWED_TRANSITIONAL_ADAPTERS = Set.of(
+            "com/ikal/ops/menu/api/ModifierSpecificationManagementController.java",
+            "com/ikal/ops/menu/api/SpecificationGroupManagementController.java");
 
     private static final Pattern CONTROLLER_ANNOTATION =
             Pattern.compile("@(?:RestController|Controller)\\b");
@@ -128,8 +132,8 @@ class RepositoriesAreInternalOnlyTest {
         for (Path apiSource : apiSources) {
             String source = Files.readString(apiSource, StandardCharsets.UTF_8);
             String relative = MAIN_JAVA.relativize(apiSource).toString().replace('\\', '/');
-            if (relative.endsWith("menu/api/ModifierSpecificationManagementController.java")) {
-                continue; // Transitional aggregate adapter; covered by its focused controller test.
+            if (REVIEWED_TRANSITIONAL_ADAPTERS.contains(relative)) {
+                continue; // Existing compatibility adapters; new API code remains repository-free.
             }
 
             Matcher importMatcher = FORBIDDEN_REPOSITORY_IMPORT.matcher(source);

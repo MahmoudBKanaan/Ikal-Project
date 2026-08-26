@@ -15,7 +15,7 @@ class HRRequestListSecurityTest {
     void requestListRequiresReadPermissionAtHttpAndMethodBoundaries() throws Exception {
         String security = Files.readString(Path.of("src", "main", "java", "com", "ikal", "ops",
                 "security", "SecurityConfig.java"));
-        var method = HRRequestManagementController.class.getDeclaredMethod("list",
+        var method = HRRequestManagementController.class.getDeclaredMethod("searchHRRequests",
                 com.ikal.ops.security.CurrentUser.class, java.util.UUID.class,
                 com.ikal.ops.hr.domain.HRRequestStatus.class);
 

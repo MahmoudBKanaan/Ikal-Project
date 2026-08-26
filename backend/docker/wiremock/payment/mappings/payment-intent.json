@@ -1,0 +1,12 @@
+{
+  "request": { "method": "POST", "urlPath": "/v1/payment-intents" },
+  "response": {
+    "status": 201,
+    "headers": { "Content-Type": "application/json" },
+    "jsonBody": {
+      "providerPaymentId": "pay-{{request.headers.Idempotency-Key}}",
+      "status": "PENDING",
+      "checkoutUrl": "https://payments.local.test/checkout"
+    }
+  }
+}

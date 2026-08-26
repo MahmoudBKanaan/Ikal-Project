@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import type { CurrentScope } from "@shared/scope/current-scope";
+import { ikalLogoUrl } from "@shared/assets/portfolio-images";
 import { LegalEntitySelectorPage } from "./LegalEntitySelectorPage";
 import {
   adaptLegalEntityList,
@@ -28,6 +29,8 @@ const dto = {
   city: "Riyadh",
   countryCode: "SA",
   status: "ACTIVE",
+  relatedBrands: [],
+  relatedOutlets: [],
 };
 
 describe("Legal Entity Selector", () => {
@@ -39,12 +42,40 @@ describe("Legal Entity Selector", () => {
         companyId: "company-1",
         legacyBrandId: null,
         name: { ar: "كيان قانوني اختباري", en: "Test Legal Entity" },
+        imageUrl: ikalLogoUrl,
         city: "Riyadh",
         status: "ACTIVE",
-        linkedBrands: null,
+        linkedBrands: [],
+        linkedOutletIds: [],
       },
     ]);
     expect(JSON.stringify(result)).not.toContain("REDACTED");
+  });
+
+  it("uses the public SPA Ikal logo and organizes the entity details", () => {
+    render(
+      <LegalEntitySelectorPage
+        locale="en"
+        scope={scope}
+        state={{
+          kind: "success",
+          entities: adaptLegalEntityList([dto]),
+          selectedId: "legal-1",
+          companyWideAllowed: false,
+        }}
+      />,
+    );
+
+    expect(document.querySelector(".legal-entity-card-logo")).toHaveAttribute(
+      "src",
+      ikalLogoUrl,
+    );
+    expect(document.querySelector(".legal-entity-card-body")).toHaveTextContent(
+      "Test Legal Entity",
+    );
+    expect(document.querySelector(".legal-entity-detail")).toHaveTextContent(
+      "CityRiyadh",
+    );
   });
 
   it("keys reads by all scope dimensions", () => {

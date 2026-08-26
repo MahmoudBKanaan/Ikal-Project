@@ -12,7 +12,7 @@ export function useBackendResource<T>(
   load: (signal: AbortSignal) => Promise<T>,
 ): BackendResourceState<T> {
   const loadResource = useEffectEvent(load);
-  const refreshGeneration = useBackendRefresh();
+  const refreshGeneration = useBackendRefresh(undefined, undefined, key);
   const [result, setResult] = useState<{
     readonly key: string;
     readonly state: BackendResourceState<T>;

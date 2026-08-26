@@ -58,7 +58,7 @@ public class SignedUploadService {
         SignedUploadUrl upload = new SignedUploadUrl(
                 url,
                 expiresAt,
-                Map.of("Content-Type", normalizedContentType, "Content-Length", Long.toString(sizeBytes)));
+                Map.of("Content-Type", normalizedContentType));
         return new SignedUploadGrant(storageKey, upload);
     }
 

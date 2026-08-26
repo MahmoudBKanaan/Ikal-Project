@@ -55,9 +55,12 @@ class CurrentUserSessionControllerTest {
         CurrentUserSessionResponse session = new CurrentUserSessionResponse(
                 actor.userId(),
                 actor.ikalCompanyId(),
+                "Ikal",
+                "إيكال",
                 UserType.INTERNAL,
                 UserStatus.ACTIVE,
                 true,
+                false,
                 actor.permissions(),
                 actor.scopes());
         when(sessionService.load(actor)).thenReturn(session);
@@ -67,9 +70,12 @@ class CurrentUserSessionControllerTest {
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data.userId").value(actor.userId().toString()))
                 .andExpect(jsonPath("$.data.ikalCompanyId").value(actor.ikalCompanyId().toString()))
+                .andExpect(jsonPath("$.data.ikalCompanyNameEn").value("Ikal"))
+                .andExpect(jsonPath("$.data.ikalCompanyNameAr").value("إيكال"))
                 .andExpect(jsonPath("$.data.userType").value("INTERNAL"))
                 .andExpect(jsonPath("$.data.status").value("ACTIVE"))
                 .andExpect(jsonPath("$.data.mfaEnabled").value(true))
+                .andExpect(jsonPath("$.data.devControlsAvailable").value(false))
                 .andExpect(jsonPath("$.data.effectivePermissions[0]").value("inventory.read"))
                 .andExpect(jsonPath("$.data.resolvedScopes[0].type").value("OUTLET"));
 

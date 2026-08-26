@@ -17,6 +17,7 @@ import com.ikal.ops.brand.dto.BrandSearchQuery;
 import com.ikal.ops.brand.dto.CreateBrandCommand;
 import com.ikal.ops.brand.dto.UpdateBrandCommand;
 import com.ikal.ops.brand.mapper.BrandMapper;
+import com.ikal.ops.brand.repository.BrandDestinationRepository;
 import com.ikal.ops.brand.repository.BrandRepository;
 import com.ikal.ops.legalentity.domain.LegalEntity;
 import com.ikal.ops.legalentity.repository.LegalEntityRepository;
@@ -46,6 +47,9 @@ class DefaultBrandServiceTest {
     private BrandRepository brandRepository;
 
     @Mock
+    private BrandDestinationRepository destinationRepository;
+
+    @Mock
     private LegalEntityRepository legalEntityRepository;
 
     @Mock
@@ -60,7 +64,12 @@ class DefaultBrandServiceTest {
     void setUp() {
         BrandMapper mapper = Mappers.getMapper(BrandMapper.class);
         service = new DefaultBrandService(
-                brandRepository, legalEntityRepository, permissionService, auditService, mapper);
+                brandRepository,
+                destinationRepository,
+                legalEntityRepository,
+                permissionService,
+                auditService,
+                mapper);
     }
 
     @Test
@@ -349,20 +358,17 @@ class DefaultBrandServiceTest {
                 Set.of(ResolvedScope.of(ScopeType.BRAND, brandId)));
         Brand brand = brand(companyId, brandId);
         when(brandRepository.findAccessibleById(brandId)).thenReturn(Optional.of(brand));
-        when(permissionService.hasPermission(user, "brand.read", RequiredScope.ikalCompany(companyId)))
-                .thenReturn(false);
-
         var response = service.getBrand(brandId, user);
 
         assertThat(response.id()).isEqualTo(brandId);
-        verify(permissionService).require(user, "brand.read", RequiredScope.brand(brandId));
     }
 
     @Test
     void searchesBrandsAtCompanyScope() throws Exception {
         UUID companyId = UUID.randomUUID();
         UUID brandId = UUID.randomUUID();
-        CurrentUser user = user(companyId, Set.of("brand.read"), Set.of());
+        CurrentUser user = user(companyId, Set.of("brand.read"),
+                Set.of(ResolvedScope.of(ScopeType.IKAL_COMPANY, companyId)));
         Brand brand = brand(companyId, brandId);
         when(brandRepository.searchAccessible(
                         companyId,
@@ -394,7 +400,8 @@ class DefaultBrandServiceTest {
         UUID legalEntityId = UUID.randomUUID();
         UUID firstId = UUID.randomUUID();
         UUID secondId = UUID.randomUUID();
-        CurrentUser user = user(companyId, Set.of("brand.read"), Set.of());
+        CurrentUser user = user(companyId, Set.of("brand.read"),
+                Set.of(ResolvedScope.of(ScopeType.IKAL_COMPANY, companyId)));
         Brand first = brand(companyId, firstId);
         first.assignLegalEntity(legalEntityId);
         Brand second = brand(companyId, secondId);
@@ -408,6 +415,34 @@ class DefaultBrandServiceTest {
         assertThat(responses).extracting(response -> response.id()).containsExactly(firstId, secondId);
         assertThat(responses).allMatch(response -> legalEntityId.equals(response.legalEntityId()));
         verify(permissionService).require(user, "brand.read", RequiredScope.ikalCompany(companyId));
+    }
+
+    @Test
+    void limitsSingleAndMultiBrandUsersAndConcealsRevokedOrGuessedBrands() throws Exception {
+        UUID companyId = UUID.randomUUID();
+        UUID firstId = UUID.randomUUID();
+        UUID secondId = UUID.randomUUID();
+        UUID guessedId = UUID.randomUUID();
+        Brand first = brand(companyId, firstId);
+        Brand second = brand(companyId, secondId);
+        Brand guessed = brand(companyId, guessedId);
+        when(brandRepository.searchAccessible(companyId, null, null, null, null, null))
+                .thenReturn(List.of(first, second, guessed));
+        when(brandRepository.findAccessibleById(guessedId)).thenReturn(Optional.of(guessed));
+
+        CurrentUser single = user(companyId, Set.of("brand.read"),
+                Set.of(ResolvedScope.of(ScopeType.BRAND, firstId)));
+        CurrentUser multi = user(companyId, Set.of("brand.read"), Set.of(
+                ResolvedScope.of(ScopeType.BRAND, firstId),
+                ResolvedScope.of(ScopeType.BRAND, secondId)));
+        BrandSearchQuery query = new BrandSearchQuery(companyId, null, null, null, null, null);
+
+        assertThat(service.searchBrands(query, single)).extracting(response -> response.id())
+                .containsExactly(firstId);
+        assertThat(service.searchBrands(query, multi)).extracting(response -> response.id())
+                .containsExactly(firstId, secondId);
+        assertThatThrownBy(() -> service.getBrand(guessedId, multi))
+                .isInstanceOf(com.ikal.ops.common.exception.NotFoundOrAccessDeniedException.class);
     }
 
     @Test
@@ -432,15 +467,8 @@ class DefaultBrandServiceTest {
         CurrentUser user = user(companyId, Set.of(), Set.of());
         Brand brand = brand(companyId, brandId);
         when(brandRepository.findAccessibleById(brandId)).thenReturn(Optional.of(brand));
-        when(permissionService.hasPermission(user, "brand.read", RequiredScope.ikalCompany(companyId)))
-                .thenReturn(false);
-        org.mockito.Mockito.doThrow(new AccessDeniedException("Missing permission: brand.read"))
-                .when(permissionService)
-                .require(user, "brand.read", RequiredScope.brand(brandId));
-
         assertThatThrownBy(() -> service.getBrand(brandId, user))
-                .isInstanceOf(AccessDeniedException.class)
-                .hasMessage("Missing permission: brand.read");
+                .isInstanceOf(com.ikal.ops.common.exception.NotFoundOrAccessDeniedException.class);
     }
 
     @Test

@@ -1,7 +1,6 @@
-import {
-  APPLICANT_PRIVACY_NOTICE_TYPE,
-} from '@entities/legal-document/public-legal-model';
+import { APPLICANT_PRIVACY_NOTICE_TYPE } from '@entities/legal-document/public-legal-model';
 import { usePublicLegalDocument } from '@entities/legal-document/use-public-legal-document';
+import { SafeHtml } from '@shared/ui/content/SafeHtml';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 
@@ -10,7 +9,11 @@ import { useTranslation } from 'react-i18next';
  * Displays title, version, and body from the local legal projection when available.
  * Does not invent notice copy.
  */
-export function ApplicantPrivacyAccess() {
+type ApplicantPrivacyAccessProps = {
+  presentation?: 'card' | 'button';
+};
+
+export function ApplicantPrivacyAccess({ presentation = 'card' }: ApplicantPrivacyAccessProps) {
   const { t } = useTranslation();
   const noticeQuery = usePublicLegalDocument(APPLICANT_PRIVACY_NOTICE_TYPE, 'careers');
   const result = noticeQuery.data;
@@ -34,6 +37,20 @@ export function ApplicantPrivacyAccess() {
           : 'published'
         : 'unavailable';
 
+  if (presentation === 'button') {
+    return (
+      <Link
+        className="m3-button m3-button--elevated m3-state-layer"
+        data-notice-state={noticeState}
+        data-notice-type={APPLICANT_PRIVACY_NOTICE_TYPE}
+        data-testid="applicant-privacy-link"
+        to="/privacy"
+      >
+        {published?.title ?? t('routes.careers.privacyLink')}
+      </Link>
+    );
+  }
+
   return (
     <aside
       className="applicant-privacy-access"
@@ -45,9 +62,7 @@ export function ApplicantPrivacyAccess() {
         {published?.title ?? t('routes.careers.privacyLink')}
       </h2>
       {published?.version ? (
-        <p className="type-label-medium applicant-privacy-access__meta">
-          v{published.version}
-        </p>
+        <p className="type-label-medium applicant-privacy-access__meta">v{published.version}</p>
       ) : null}
 
       {noticeState === 'loading' ? (
@@ -56,13 +71,13 @@ export function ApplicantPrivacyAccess() {
         </p>
       ) : null}
 
-      {/* S-018: render published body text only — never invent applicant privacy copy. */}
+      {/* S-018: sanitize backend-published rich text; never invent applicant privacy copy. */}
       {published?.body ? (
         <div
           className="applicant-privacy-access__notice type-body-medium"
           data-testid="applicant-privacy-body"
         >
-          {published.body}
+          <SafeHtml baseHeadingLevel={3} html={published.body} />
         </div>
       ) : noticeState === 'published' || noticeState === 'unavailable' ? (
         <p className="type-body-medium applicant-privacy-access__body">
@@ -75,13 +90,15 @@ export function ApplicantPrivacyAccess() {
         Published notice access is via the public legal document contract; navigation
         uses Privacy as the retained legal entry until a dedicated path is approved.
       */}
-      <Link
+      <a
         className="m3-button m3-button--text m3-state-layer"
         data-testid="applicant-privacy-link"
-        to="/privacy"
+        href="/privacy"
+        rel="noopener noreferrer"
+        target="_blank"
       >
         {published?.title ?? t('routes.careers.privacyLink')}
-      </Link>
+      </a>
     </aside>
   );
 }

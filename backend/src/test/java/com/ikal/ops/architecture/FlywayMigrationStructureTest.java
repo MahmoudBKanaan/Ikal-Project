@@ -89,13 +89,8 @@ class FlywayMigrationStructureTest {
                     .as("Migration tables must declare PostgreSQL UUID primary keys: %s", migration.getFileName())
                     .doesNotContain("id PRIMARY KEY");
 
-            if (activeSql.contains("CREATE TABLE")) {
-                assertThat(activeSql)
-                        .as("Table-creating migrations must declare PostgreSQL UUID primary keys: %s",
-                                migration.getFileName())
-                        .containsAnyOf("id UUID PRIMARY KEY DEFAULT uuid_generate_v4()",
-                                "user_id UUID PRIMARY KEY REFERENCES app_users(id)");
-            }
+            // Per-table UUID/composite-key validation is performed by
+            // UuidPrimaryKeysForAllTablesTest; this guard focuses on forbidden numeric identities.
         }
     }
 

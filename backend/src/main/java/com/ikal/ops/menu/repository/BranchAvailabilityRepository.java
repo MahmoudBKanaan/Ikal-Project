@@ -1,6 +1,7 @@
 package com.ikal.ops.menu.repository;
 
 import com.ikal.ops.menu.domain.BranchAvailability;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -47,4 +48,13 @@ public interface BranchAvailabilityRepository extends JpaRepository<BranchAvaila
             """)
     List<BranchAvailability> findAccessibleByMenuItemId(
             @Param("menuItemId") UUID menuItemId);
+
+    @Query("""
+            select availability from BranchAvailability availability
+            where availability.menuItemId in :menuItemIds
+              and availability.deletedAt is null
+            order by availability.menuItemId asc, availability.outletId asc
+            """)
+    List<BranchAvailability> findAccessibleByMenuItemIds(
+            @Param("menuItemIds") Collection<UUID> menuItemIds);
 }

@@ -17,6 +17,7 @@ import com.ikal.ops.legalentity.dto.CreateLegalEntityCommand;
 import com.ikal.ops.legalentity.dto.CreateLegalEntityRequest;
 import com.ikal.ops.legalentity.dto.LegalEntityResponse;
 import com.ikal.ops.legalentity.dto.LegalEntitySearchQuery;
+import com.ikal.ops.legalentity.dto.LifecycleReasonRequest;
 import com.ikal.ops.legalentity.dto.UpdateLegalEntityCommand;
 import com.ikal.ops.legalentity.dto.UpdateLegalEntityRequest;
 import com.ikal.ops.legalentity.service.LegalEntityService;
@@ -79,7 +80,12 @@ class LegalEntityControllerTest {
                         null,
                         "Riyadh",
                         "SA",
-                        LegalEntityStatus.ACTIVE));
+                        LegalEntityStatus.ACTIVE,
+                        0L,
+                        null,
+                        null,
+                        List.of(),
+                        List.of()));
 
         mockMvc.perform(post("/api/v1/legal-entities")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -115,6 +121,24 @@ class LegalEntityControllerTest {
     }
 
     @Test
+    void activateAndDeactivateRequireManageAuthority() throws Exception {
+        org.springframework.security.access.prepost.PreAuthorize activate =
+                LegalEntityController.class
+                        .getDeclaredMethod("activateLegalEntity", UUID.class, CurrentUser.class)
+                        .getAnnotation(org.springframework.security.access.prepost.PreAuthorize.class);
+        org.springframework.security.access.prepost.PreAuthorize deactivate =
+                LegalEntityController.class
+                        .getDeclaredMethod(
+                                "deactivateLegalEntity",
+                                UUID.class,
+                                CurrentUser.class,
+                                LifecycleReasonRequest.class)
+                        .getAnnotation(org.springframework.security.access.prepost.PreAuthorize.class);
+        assertThat(activate.value()).isEqualTo("hasAuthority('legal_entity.manage')");
+        assertThat(deactivate.value()).isEqualTo("hasAuthority('legal_entity.manage')");
+    }
+
+    @Test
     void createEndpointRequiresLegalEntityManageAuthority() throws Exception {
         PreAuthorize permission = LegalEntityController.class
                 .getDeclaredMethod("createLegalEntity", CurrentUser.class, CreateLegalEntityRequest.class)
@@ -143,7 +167,12 @@ class LegalEntityControllerTest {
                         "Riyadh 456",
                         "Jeddah",
                         "SA",
-                        LegalEntityStatus.SUSPENDED));
+                        LegalEntityStatus.SUSPENDED,
+                        0L,
+                        null,
+                        null,
+                        List.of(),
+                        List.of()));
 
         mockMvc.perform(patch("/api/v1/legal-entities/{id}", legalEntityId)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -215,7 +244,12 @@ class LegalEntityControllerTest {
                         "Riyadh 123",
                         "Riyadh",
                         "SA",
-                        LegalEntityStatus.ACTIVE)));
+                        LegalEntityStatus.ACTIVE,
+                        0L,
+                        null,
+                        null,
+                        List.of(),
+                        List.of())));
 
         mockMvc.perform(get("/api/v1/legal-entities")
                         .param("ikalCompanyId", companyId.toString())
@@ -225,7 +259,7 @@ class LegalEntityControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data[0].id").value(legalEntityId.toString()))
-                .andExpect(jsonPath("$.data[0].brandId").value(brandId.toString()))
+                .andExpect(jsonPath("$.data[0].brandId").doesNotExist())
                 .andExpect(jsonPath("$.data[0].status").value("ACTIVE"));
 
         ArgumentCaptor<LegalEntitySearchQuery> query = ArgumentCaptor.forClass(LegalEntitySearchQuery.class);
@@ -276,7 +310,12 @@ class LegalEntityControllerTest {
                         "Riyadh 123",
                         "Riyadh",
                         "SA",
-                        LegalEntityStatus.ACTIVE));
+                        LegalEntityStatus.ACTIVE,
+                        0L,
+                        null,
+                        null,
+                        List.of(),
+                        List.of()));
 
         mockMvc.perform(get("/api/v1/legal-entities/{id}", legalEntityId))
                 .andExpect(status().isOk())

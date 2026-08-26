@@ -1,0 +1,7 @@
+{
+  "generator": "IkalMgmtSPA/scripts/openapi/generate.mjs",
+  "openapiTypescript": "7.10.1",
+  "snapshot": "../contracts/openapi/ikal-api.yaml",
+  "snapshotSha256": "f10f90cd5005a32528420d7f5c99a239308bca5a398ac7c54ec10d9f0407124f",
+  "operationCount": 602
+}

@@ -6,17 +6,18 @@ import {
   parseUtcInstant,
   type UtcInstant,
 } from "@shared/api/adapters/date-time";
+import { generatedOperationDescriptor } from "@shared/api/adapters/generated-operations";
+import { Permission } from "@shared/permissions/permission-catalogue";
 
 export const auditEventPermissions = Object.freeze({
-  read: "audit.read",
-  export: null,
+  read: Permission.AuditRead,
+  export: Permission.AuditExport,
 });
 
 export const auditEventOperations = Object.freeze({
-  list: "GET /api/v1/audit/events",
-  search: "POST /api/v1/audit/events/search",
-  detail: "GET /api/v1/audit/events/{id}",
-  export: null,
+  search: generatedOperationDescriptor("searchAuditEvents"),
+  detail: generatedOperationDescriptor("getAuditEvent"),
+  export: generatedOperationDescriptor("exportAuditEvents"),
 });
 
 export interface AuditEventViewModel {
@@ -24,11 +25,12 @@ export interface AuditEventViewModel {
   readonly companyId: string;
   readonly legalEntityId: string | null;
   readonly brandId: string | null;
-  readonly actorUserId: string;
+  readonly actorUserId: string | null;
   readonly action: string;
-  readonly resourceType: string;
-  readonly resourceId: string;
+  readonly resourceType: string | null;
+  readonly resourceId: string | null;
   readonly requestId: string | null;
+  readonly correlationId: string | null;
   readonly hasDetails: boolean;
   readonly createdAt: UtcInstant;
 }
@@ -52,11 +54,12 @@ export function adaptAuditEvent(value: unknown): AuditEventViewModel {
     companyId: requiredUuid(value["ikalCompanyId"], "ikalCompanyId"),
     legalEntityId: optionalUuid(value["legalEntityId"], "legalEntityId"),
     brandId: optionalUuid(value["brandId"], "brandId"),
-    actorUserId: requiredUuid(value["actorUserId"], "actorUserId"),
+    actorUserId: optionalUuid(value["actorUserId"], "actorUserId"),
     action: requiredText(value["action"], "action"),
-    resourceType: requiredText(value["resourceType"], "resourceType"),
-    resourceId: requiredUuid(value["resourceId"], "resourceId"),
+    resourceType: optionalText(value["resourceType"], "resourceType"),
+    resourceId: optionalUuid(value["resourceId"], "resourceId"),
     requestId: optionalUuid(value["requestId"], "requestId"),
+    correlationId: optionalText(value["correlationId"], "correlationId"),
     hasDetails:
       typeof value["detailsJson"] === "string" &&
       value["detailsJson"].trim() !== "",
@@ -99,7 +102,7 @@ export function parseSafeAuditDetails(value: unknown): SafeJsonValue | null {
 export function auditEventAccess(permissions: ReadonlySet<string>) {
   return Object.freeze({
     mayRead: permissions.has(auditEventPermissions.read),
-    mayExport: false,
+    mayExport: permissions.has(auditEventPermissions.export),
   });
 }
 
@@ -109,6 +112,7 @@ export interface AuditEventFilters {
   readonly resourceType: string | null;
   readonly resourceId: string | null;
   readonly requestId: string | null;
+  readonly correlationId: string | null;
   readonly createdFrom: UtcInstant | null;
   readonly createdTo: UtcInstant | null;
   readonly limit: number;
@@ -116,9 +120,12 @@ export interface AuditEventFilters {
 }
 
 export interface AuditViewerSearchInput {
+  readonly actorUserId: string;
   readonly action: string;
   readonly resourceType: string;
+  readonly resourceId: string;
   readonly requestId: string;
+  readonly correlationId: string;
   readonly createdFrom: string;
   readonly createdTo: string;
 }
@@ -141,6 +148,7 @@ export function auditEventsQueryKey(
     filters.resourceType,
     filters.resourceId,
     filters.requestId,
+    filters.correlationId,
     filters.createdFrom,
     filters.createdTo,
     filters.limit,
@@ -201,6 +209,7 @@ export const auditViewerContract = Object.freeze({
   resource: "implemented",
   scope: "company-legal-entity-brand",
   requestId: "implemented",
+  correlationId: "implemented",
   riskMarker: "absent-from-audit-contract",
   search: "implemented-by-backend-search",
   filters: "implemented-by-backend-search",
@@ -209,6 +218,7 @@ export const auditViewerContract = Object.freeze({
 
 export const auditDetailsViewerPolicy = Object.freeze({
   parseJsonOnly: true,
+  maskSensitiveKeys: true,
   maximumSourceCharacters: 65_536,
   maximumDepth: 8,
   maximumNodes: 1_000,
@@ -219,17 +229,18 @@ export const auditDetailsViewerPolicy = Object.freeze({
 });
 
 export const auditExportPolicy = Object.freeze({
-  enabled: false,
-  endpoint: null,
-  permission: null,
-  bounds: null,
-  confirmation: "required-if-contract-added",
-  auditReference: "required-if-contract-added",
+  enabled: true,
+  endpoint: generatedOperationDescriptor("exportAuditEvents").split(" ", 2)[1],
+  statusEndpoint: generatedOperationDescriptor("getReportExport").split(" ", 2)[1],
+  permission: Permission.AuditExport,
+  bounds: "server-enforced",
+  confirmation: "not-required",
+  auditReference: "audit.bulk_export",
 });
 
 export const auditSupportReferencePolicy = Object.freeze({
   requestIdVisible: true,
-  correlationIdField: "not-present-in-audit-event-response",
+  correlationIdField: "implemented",
   supportToolUrlTemplate: null,
   automaticExternalLink: false,
   secretsInReference: false,
@@ -283,6 +294,11 @@ function optionalUuid(value: unknown, field: string): string | null {
   return value == null ? null : requiredUuid(value, field);
 }
 
+function optionalText(value: unknown, field: string): string | null {
+  if (value == null) return null;
+  return requiredText(value, field);
+}
+
 function normalizeSafeJson(
   value: unknown,
   depth: number,
@@ -303,9 +319,21 @@ function normalizeSafeJson(
       null,
     ) as Record<string, SafeJsonValue>;
     for (const [key, item] of Object.entries(value)) {
-      normalized[key] = normalizeSafeJson(item, depth + 1, budget);
+      normalized[key] = isSensitiveAuditKey(key)
+        ? "[REDACTED]"
+        : normalizeSafeJson(item, depth + 1, budget);
     }
     return Object.freeze(normalized);
   }
   throw new Error("Invalid audit details");
+}
+
+function isSensitiveAuditKey(key: string) {
+  const normalized = key.toLowerCase().replace(/[^a-z0-9]/gu, "");
+  return [
+    "password", "passcode", "token", "authorization", "cookie", "session",
+    "secret", "apikey", "otp", "pin", "cardnumber", "cvv", "cvc", "iban",
+    "salary", "bankaccount", "filecontent", "documentcontent", "nationalid",
+    "iqama", "email", "phone", "mobile", "fullname", "dateofbirth",
+  ].some((part) => normalized.includes(part));
 }

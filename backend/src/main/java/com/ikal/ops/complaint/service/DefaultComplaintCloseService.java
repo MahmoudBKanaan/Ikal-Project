@@ -23,6 +23,7 @@ public class DefaultComplaintCloseService implements ComplaintCloseService {
     private final BrandRepository brandRepository;
     private final PermissionService permissionService;
     private final AuditService auditService;
+    private final ComplaintStatusHistoryRecorder historyRecorder;
     private final Clock clock;
 
     @org.springframework.beans.factory.annotation.Autowired
@@ -30,9 +31,10 @@ public class DefaultComplaintCloseService implements ComplaintCloseService {
             ComplaintRepository complaintRepository,
             BrandRepository brandRepository,
             PermissionService permissionService,
-            AuditService auditService) {
+            AuditService auditService,
+            ComplaintStatusHistoryRecorder historyRecorder) {
         this(complaintRepository, brandRepository, permissionService,
-                auditService, Clock.systemUTC());
+                auditService, historyRecorder, Clock.systemUTC());
     }
 
     DefaultComplaintCloseService(
@@ -40,6 +42,7 @@ public class DefaultComplaintCloseService implements ComplaintCloseService {
             BrandRepository brandRepository,
             PermissionService permissionService,
             AuditService auditService,
+            ComplaintStatusHistoryRecorder historyRecorder,
             Clock clock) {
         this.complaintRepository = Objects.requireNonNull(
                 complaintRepository, "complaintRepository is required");
@@ -48,6 +51,8 @@ public class DefaultComplaintCloseService implements ComplaintCloseService {
         this.permissionService = Objects.requireNonNull(
                 permissionService, "permissionService is required");
         this.auditService = Objects.requireNonNull(auditService, "auditService is required");
+        this.historyRecorder = Objects.requireNonNull(
+                historyRecorder, "historyRecorder is required");
         this.clock = Objects.requireNonNull(clock, "clock is required");
     }
 
@@ -66,7 +71,7 @@ public class DefaultComplaintCloseService implements ComplaintCloseService {
         brandRepository.findAccessibleById(complaint.getBrandId())
                 .filter(brand -> brand.belongsToIkalCompany(user.ikalCompanyId()))
                 .orElseThrow(() -> NotFoundOrAccessDeniedException.forResource("complaint"));
-        if (!user.allowedBrandIds().isEmpty()) {
+        if (ComplaintBrandAccess.requiresBrandScope(user)) {
             permissionService.require(user, "complaint.manage",
                     RequiredScope.brand(complaint.getBrandId()));
         }
@@ -78,6 +83,8 @@ public class DefaultComplaintCloseService implements ComplaintCloseService {
         complaint.transitionTo(ComplaintStatus.CLOSED, now);
         complaint.markUpdated(user.userId());
         Complaint saved = complaintRepository.save(complaint);
+        historyRecorder.record(
+                saved, previous, ComplaintStatus.CLOSED, user.userId(), reason, now);
         auditService.recordComplaintClosed(
                 user.ikalCompanyId(), complaint.getBrandId(), user.userId(), complaintId,
                 previous.name(), ComplaintStatus.CLOSED.name(), reason);

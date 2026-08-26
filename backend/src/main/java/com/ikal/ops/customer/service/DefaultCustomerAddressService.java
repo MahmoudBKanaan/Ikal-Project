@@ -3,6 +3,7 @@ package com.ikal.ops.customer.service;
 import com.ikal.ops.common.exception.NotFoundOrAccessDeniedException;
 import com.ikal.ops.customer.domain.Customer;
 import com.ikal.ops.customer.domain.CustomerAddress;
+import com.ikal.ops.customer.dto.CanonicalLocation;
 import com.ikal.ops.customer.dto.CreateCustomerAddressCommand;
 import com.ikal.ops.customer.dto.UpdateCustomerAddressCommand;
 import com.ikal.ops.customer.repository.CustomerAddressRepository;
@@ -11,6 +12,7 @@ import com.ikal.ops.security.CurrentUser;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,14 +20,24 @@ import org.springframework.transaction.annotation.Transactional;
 public class DefaultCustomerAddressService implements CustomerAddressService {
     private final CustomerRepository customerRepository;
     private final CustomerAddressRepository addressRepository;
+    private final LocationCatalogueService locations;
 
     public DefaultCustomerAddressService(
             CustomerRepository customerRepository,
             CustomerAddressRepository addressRepository) {
+        this(customerRepository, addressRepository, null);
+    }
+
+    @Autowired
+    public DefaultCustomerAddressService(
+            CustomerRepository customerRepository,
+            CustomerAddressRepository addressRepository,
+            LocationCatalogueService locations) {
         this.customerRepository = Objects.requireNonNull(
                 customerRepository, "customerRepository is required");
         this.addressRepository = Objects.requireNonNull(
                 addressRepository, "addressRepository is required");
+        this.locations = locations;
     }
 
     @Override
@@ -45,8 +57,9 @@ public class DefaultCustomerAddressService implements CustomerAddressService {
         boolean firstAddress = addressRepository
                 .findByCustomerIdAndDefaultAddressTrueAndDeletedAtIsNull(customer.getId())
                 .isEmpty();
+        CanonicalLocation location = requireLocation(command.cityId(), command.neighborhoodId());
         CustomerAddress address = new CustomerAddress(
-                customer.getId(), command.label(), command.city(), command.district(),
+                customer.getId(), command.label(), location.city(), location.neighborhood(),
                 command.addressLine(), command.latitude(), command.longitude(), firstAddress);
         address.markCreated(user.userId());
         return addressRepository.save(address);
@@ -59,7 +72,8 @@ public class DefaultCustomerAddressService implements CustomerAddressService {
         Objects.requireNonNull(command, "command is required");
         Customer customer = currentCustomerForUpdate(user);
         CustomerAddress address = ownedAddress(addressId, customer.getId());
-        address.update(command.label(), command.city(), command.district(),
+        CanonicalLocation location = requireLocation(command.cityId(), command.neighborhoodId());
+        address.update(command.label(), location.city(), location.neighborhood(),
                 command.addressLine(), command.latitude(), command.longitude());
         address.markUpdated(user.userId());
         return addressRepository.save(address);
@@ -104,6 +118,13 @@ public class DefaultCustomerAddressService implements CustomerAddressService {
                         addressRepository.save(next);
                     });
         }
+    }
+
+    private CanonicalLocation requireLocation(UUID cityId, UUID neighborhoodId) {
+        if (locations == null) {
+            throw new IllegalStateException("location catalogue is required");
+        }
+        return locations.requireActivePair(cityId, neighborhoodId);
     }
 
     private Customer currentCustomer(CurrentUser user) {

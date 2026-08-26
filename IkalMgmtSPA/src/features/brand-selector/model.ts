@@ -1,33 +1,27 @@
+import { Permission } from "@shared/permissions/permission-catalogue";
+import type { GeneratedSchema } from "@shared/api/adapters/generated-operations";
+import type { ScopeType } from "@shared/scope/scope-catalogue";
 import {
   extendedScopeQueryDimensions,
   type CurrentScope,
 } from "@shared/scope/current-scope";
+import { portfolioBrandImageUrl } from "@shared/assets/portfolio-images";
 
-export const brandReadPermission = "brand.read";
+export const brandReadPermission = Permission.BrandRead;
 
-export interface BrandListDto {
-  readonly id: string;
-  readonly ikalCompanyId: string;
-  readonly legalEntityId: string | null;
-  readonly nameEn: string;
-  readonly nameAr: string;
-  readonly brandCode: string;
-  readonly brandType: string;
-  readonly positioning: string;
-  readonly descriptionEn: string | null;
-  readonly descriptionAr: string | null;
-  readonly status: string;
-}
+export type BrandSummaryContract = GeneratedSchema<"BrandSummary">;
 
 export interface BrandOptionViewModel {
   readonly id: string;
   readonly companyId: string;
-  readonly legalEntityId: string | null;
+  readonly legalEntityId: string;
+  readonly legalEntityName: Readonly<{ ar: string; en: string }>;
   readonly name: Readonly<{ ar: string; en: string }>;
   readonly code: string;
+  readonly imageUrl: string | null;
   readonly status: string;
   readonly outletCount: number | null;
-  readonly effectiveScope: "COMPANY" | "BRAND" | null;
+  readonly effectiveScope: ScopeType | null;
 }
 
 function requiredString(record: Record<string, unknown>, key: string): string {
@@ -47,20 +41,24 @@ export function adaptBrandList(data: unknown): readonly BrandOptionViewModel[] {
       if (typeof item !== "object" || item === null) {
         throw new TypeError("Brand must be an object");
       }
-      const record = item as Record<string, unknown>;
-      const legalEntityId = record["legalEntityId"];
-      if (legalEntityId !== null && typeof legalEntityId !== "string") {
-        throw new TypeError("Brand legalEntityId must be a string or null");
-      }
+      const contract = item as BrandSummaryContract;
+      const record = contract as Record<string, unknown>;
+      const legalEntityId = requiredString(record, "legalEntityId");
+      const code = requiredString(record, "brandCode");
       return Object.freeze({
         id: requiredString(record, "id"),
         companyId: requiredString(record, "ikalCompanyId"),
         legalEntityId,
+        legalEntityName: Object.freeze({
+          ar: requiredString(record, "legalEntityNameAr"),
+          en: requiredString(record, "legalEntityNameEn"),
+        }),
         name: Object.freeze({
           ar: requiredString(record, "nameAr"),
           en: requiredString(record, "nameEn"),
         }),
-        code: requiredString(record, "brandCode"),
+        code,
+        imageUrl: portfolioBrandImageUrl(code),
         status: requiredString(record, "status"),
         outletCount: null,
         effectiveScope: null,

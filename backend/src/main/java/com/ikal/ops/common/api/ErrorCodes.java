@@ -59,6 +59,8 @@ public final class ErrorCodes {
             "security.customer_login.mobile_not_registered";
     public static final String CUSTOMER_LOGIN_WRONG_PASSWORD =
             "security.customer_login.wrong_password";
+    public static final String PASSWORD_RESET_INVALID = "security.password.reset.invalid";
+    public static final String PASSWORD_RESET_USED = "security.password.reset.used";
 
     /** Authenticated caller lacks permission or scope. */
     public static final String SECURITY_ACCESS_DENIED = "security.access_denied";
@@ -81,6 +83,8 @@ public final class ErrorCodes {
 
     /** Domain invariant or business rule failed (state transition, totals, eligibility, …). */
     public static final String BUSINESS_RULE_VIOLATION = "business.rule_violation";
+    public static final String DELIVERY_ADDRESS_OUTSIDE_SERVICE_ZONE =
+            "delivery.address_outside_service_zone";
 
     // --- Integration / upload / rate limit ---
 
@@ -223,6 +227,10 @@ public final class ErrorCodes {
                 "error.security.customer_login.mobile_not_registered", Category.AUTHENTICATION, 401);
         register(map, CUSTOMER_LOGIN_WRONG_PASSWORD,
                 "error.security.customer_login.wrong_password", Category.AUTHENTICATION, 401);
+        register(map, PASSWORD_RESET_INVALID,
+                "security.password.reset.invalid", Category.AUTHENTICATION, 401);
+        register(map, PASSWORD_RESET_USED,
+                "security.password.reset.used", Category.AUTHENTICATION, 409);
         register(map, SECURITY_ACCESS_DENIED, "error.access.denied", Category.AUTHORIZATION, 403);
         register(map, RESOURCE_NOT_FOUND, "error.resource.not_found", Category.NOT_FOUND, 404);
         register(
@@ -236,6 +244,12 @@ public final class ErrorCodes {
                 map,
                 BUSINESS_RULE_VIOLATION,
                 "error.business.rule_violation",
+                Category.BUSINESS_RULE,
+                422);
+        register(
+                map,
+                DELIVERY_ADDRESS_OUTSIDE_SERVICE_ZONE,
+                "business.delivery.not_available",
                 Category.BUSINESS_RULE,
                 422);
         register(map, INTEGRATION_ERROR, "error.integration.error", Category.INTEGRATION, 502);

@@ -9,6 +9,12 @@ export interface HiringPostInput {
   readonly requirementsEn: string;
   readonly requirementsAr: string;
   readonly jobType: HiringJobType;
+  readonly brandId?: string | null;
+  readonly departmentId?: string | null;
+  readonly outletId?: string | null;
+  readonly applicationsOpenAt?: string;
+  readonly applicationsCloseAt?: string;
+  readonly version?: number;
 }
 
 export type HiringPostField = keyof HiringPostInput;
@@ -32,6 +38,21 @@ export function validateHiringPostInput(
     )
   )
     errors.jobType = "invalid-enum";
+  if (
+    input.version !== undefined &&
+    (!Number.isSafeInteger(input.version) || input.version < 0)
+  )
+    errors.version = "invalid-version";
+  if (
+    input.applicationsOpenAt !== undefined ||
+    input.applicationsCloseAt !== undefined
+  ) {
+    const openAt = Date.parse(input.applicationsOpenAt ?? "");
+    const closeAt = Date.parse(input.applicationsCloseAt ?? "");
+    if (!Number.isFinite(openAt)) errors.applicationsOpenAt = "invalid-date";
+    if (!Number.isFinite(closeAt) || closeAt <= openAt)
+      errors.applicationsCloseAt = "invalid-date-range";
+  }
   return Object.freeze(errors);
 }
 

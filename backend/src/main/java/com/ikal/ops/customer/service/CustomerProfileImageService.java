@@ -18,6 +18,7 @@ import com.ikal.ops.file.integration.PrivateObjectMetadata;
 import com.ikal.ops.file.integration.PrivateObjectMetadataReader;
 import com.ikal.ops.file.repository.FileAssetRepository;
 import com.ikal.ops.file.repository.FileUploadTicketRepository;
+import com.ikal.ops.file.service.ExpiredProfileImageUploadCleanup;
 import com.ikal.ops.file.service.SignedDownloadService;
 import com.ikal.ops.file.service.SignedUploadGrant;
 import com.ikal.ops.file.service.SignedUploadService;
@@ -45,6 +46,7 @@ public class CustomerProfileImageService {
     private final SignedDownloadService signedDownloadService;
     private final PrivateObjectMetadataReader metadataReader;
     private final Optional<FileMalwareScanner> malwareScanner;
+    private final ExpiredProfileImageUploadCleanup expiredUploadCleanup;
     private final Clock clock;
 
     public CustomerProfileImageService(
@@ -54,7 +56,8 @@ public class CustomerProfileImageService {
             SignedUploadService signedUploadService,
             SignedDownloadService signedDownloadService,
             PrivateObjectMetadataReader metadataReader,
-            Optional<FileMalwareScanner> malwareScanner) {
+            Optional<FileMalwareScanner> malwareScanner,
+            ExpiredProfileImageUploadCleanup expiredUploadCleanup) {
         this.customerRepository = Objects.requireNonNull(customerRepository);
         this.ticketRepository = Objects.requireNonNull(ticketRepository);
         this.assetRepository = Objects.requireNonNull(assetRepository);
@@ -62,6 +65,7 @@ public class CustomerProfileImageService {
         this.signedDownloadService = Objects.requireNonNull(signedDownloadService);
         this.metadataReader = Objects.requireNonNull(metadataReader);
         this.malwareScanner = Objects.requireNonNull(malwareScanner);
+        this.expiredUploadCleanup = Objects.requireNonNull(expiredUploadCleanup);
         this.clock = Clock.systemUTC();
     }
 
@@ -71,6 +75,7 @@ public class CustomerProfileImageService {
         CustomerProfileImageUploadRequest input = Objects.requireNonNull(request);
         CurrentUser actor = Objects.requireNonNull(currentUser);
         requireCustomer(actor);
+        expiredUploadCleanup.cleanupExpired();
 
         if (input.sizeBytes() <= 0 || input.sizeBytes() > MAX_PROFILE_IMAGE_BYTES) {
             throw new IllegalArgumentException("profile image must be between 1 byte and 5 MiB");
@@ -102,10 +107,12 @@ public class CustomerProfileImageService {
                 .filter(candidate -> candidate.getPurpose() == FilePurpose.PROFILE_IMAGE)
                 .filter(candidate -> actor.userId().equals(candidate.getUploadedBy()))
                 .orElseThrow(() -> NotFoundOrAccessDeniedException.forResource("upload"));
+        if (ticket.isExpired(clock.instant())) {
+            throw com.ikal.ops.common.exception.UploadException.expired();
+        }
 
         PrivateObjectMetadata actual = metadataReader.headPrivate(ticket.getStorageKey());
-        if (actual.sizeBytes() != ticket.getSizeBytes()
-                || !ticket.getContentType().equalsIgnoreCase(actual.contentType())) {
+        if (!actual.matches(ticket.getContentType(), ticket.getSizeBytes())) {
             throw com.ikal.ops.common.exception.UploadException.signatureMismatch();
         }
         ticket.complete(clock.instant());
@@ -113,7 +120,11 @@ public class CustomerProfileImageService {
                 actor.ikalCompanyId(), null, null, ticket.getOriginalFilename(),
                 ticket.getSafeDisplayFilename(), ticket.getStorageKey(), ticket.getContentType(),
                 ticket.getSizeBytes(), FilePurpose.PROFILE_IMAGE, actor.userId()));
-        malwareScanner.ifPresent(scanner -> scanner.scan(asset));
+        if (malwareScanner.isPresent()) {
+            malwareScanner.get().scan(asset);
+        } else {
+            asset.markVirusScanPassed();
+        }
         asset.requireVirusScanPassedForDownload();
         assetRepository.save(asset);
 

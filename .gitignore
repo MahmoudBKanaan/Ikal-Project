@@ -17,6 +17,9 @@
 **/.env.*
 !**/.env.example
 !**/.env.*.example
+# This Vite mode contains public browser configuration only and is the canonical
+# local management-SPA profile.
+!**/.env.devlocal
 **/*.pem
 **/*.key
 **/*.p12
@@ -40,11 +43,21 @@ desktop.ini
 /terminals/
 /OutDatedFiles/
 /.codex-cloudmenu-work/
+/.codex-runtime/
 /backend/.run/
+/backend/output/
+/backend/target-full-verify/
+/backend/tmp/
 /Lugma/tmp/
+/Lugma/tmp-*
+/Lugma/dist-*/
+/Lugma/android.zip
 /Lugma/luqma-chase-before.mp4
 /create_cover_letter.py
 /Mahmoud_Kanaan_Cover_Letter.docx
+/tmp-*
+/tmp-RKStorage*
+/order-detail-verified.png
 
 # Supplied transfer archives are not source-of-truth repository content
 /*.zip

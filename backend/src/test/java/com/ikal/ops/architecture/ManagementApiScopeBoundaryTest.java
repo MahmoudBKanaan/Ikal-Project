@@ -49,8 +49,10 @@ class ManagementApiScopeBoundaryTest {
         String source = Files.readString(Path.of("src", "main", "java", "com", "ikal", "ops")
                 .resolve(relativePath));
         assertThat(source).as(relativePath)
-                .contains("CurrentUser", "RequiredScope")
+                .contains("CurrentUser")
+                .containsAnyOf("RequiredScope", "user.hasScope(")
                 .containsAnyOf("permissionService.require", "permissions.require",
-                        "PermissionPolicy", "Access.require");
+                        "permissionService.hasPermission", "permissions.hasPermission",
+                        "user.hasPermission(", "PermissionPolicy", "Access.require");
     }
 }

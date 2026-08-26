@@ -8,9 +8,12 @@ import {
   restLines,
   type ResolvedDestination,
 } from './block-parsing';
-import { sortContentBlocks } from './public-page-model';
+import { isSyntheticPlaceholderHero, sortContentBlocks } from './public-page-model';
 
-import type { PublicContentBlockResponse, PublicPageResponse } from '@shared/api/generated/types.gen';
+import type {
+  PublicContentBlockResponse,
+  PublicPageResponse,
+} from '@shared/api/generated/types.gen';
 import type { HeroCta } from '@shared/ui/content/HeroSection';
 import type { IconName } from '@shared/ui/Icon/icon-registry';
 
@@ -82,14 +85,34 @@ export type ServicesProjection = Readonly<{
 }>;
 
 export function mapServiceIcon(key: string, content: string): IconName {
+  const identity = `${key} ${firstLine(content)}`.toLowerCase();
   const haystack = `${key} ${content}`.toLowerCase();
-  if (/drive|through|branch|store|physical|in-branch|in_branch/u.test(haystack)) {
-    return 'storefront';
+  if (/drive[-_\s]?through|drive thru/u.test(identity)) return 'driveThrough';
+  if (/in[-_\s]?branch|branch|storefront|physical channel/u.test(identity)) return 'storefront';
+  if (/brand (creation|development)|identity|positioning|operating design/u.test(identity)) {
+    return 'brandDesign';
   }
-  if (/career|job|work|recruit|applicant/u.test(haystack)) return 'work';
-  if (/contact|enquir|inquiry/u.test(haystack)) return 'contact';
-  if (/social|share/u.test(haystack)) return 'share';
-  if (/web|site|app|digital|online|language|bilingual/u.test(haystack)) return 'language';
+  if (/menu|قوائم|القوائم/u.test(identity)) return 'menuBook';
+  if (/seasonal|event|temporary food|موسمي|فعاليات|الفعاليات/u.test(identity)) return 'event';
+  if (/mobile app|brand app|\bapps?\b|تطبيق/u.test(identity)) return 'mobileApp';
+  if (/website|web[-_\s]?site|partner site|موقع إلكتروني/u.test(identity)) return 'website';
+  if (/partner|third[-_\s]?party|agreed project|شركاء|أطراف أخرى/u.test(identity)) {
+    return 'handshake';
+  }
+  if (/restaurant|café|cafe|dining|food service|مطاعم|المطاعم|مقاهي/u.test(identity)) {
+    return 'restaurant';
+  }
+  if (/career|job|work|recruit|applicant/u.test(identity)) return 'work';
+  if (/contact|enquir|inquiry/u.test(identity)) return 'contact';
+  if (/social|share/u.test(identity)) return 'share';
+  if (/delivery|توصيل/u.test(identity)) return 'delivery';
+  if (/pickup|استلام/u.test(identity)) return 'pickup';
+  if (/digital ordering|online[-_\s]?order|customer channel|طلب رقمي/u.test(identity)) {
+    return 'shoppingBag';
+  }
+  if (/accessibility|إتاحة|سهولة الوصول/u.test(identity)) return 'accessibility';
+  if (/clarity|clear|وضوح/u.test(identity)) return 'visibility';
+  if (/web|site|digital|online|language|bilingual|لغة|ثنائية/u.test(haystack)) return 'language';
   if (/privacy|policy|principle/u.test(haystack)) return 'policy';
   if (/location|place/u.test(haystack)) return 'location';
   return 'article';
@@ -97,10 +120,7 @@ export function mapServiceIcon(key: string, content: string): IconName {
 
 function applyDestination(
   destinations: readonly ResolvedDestination[],
-): Pick<
-  ServiceCardItem,
-  'ctaLabel' | 'ctaTo' | 'externalHref' | 'destinationUnavailable'
-> {
+): Pick<ServiceCardItem, 'ctaLabel' | 'ctaTo' | 'externalHref' | 'destinationUnavailable'> {
   const primary = destinations[0];
   if (!primary) return {};
   if (primary.kind === 'internal' && primary.href) {
@@ -145,12 +165,9 @@ function parseServiceCard(
       bodyLines.length > 1)
       ? lastLine
       : undefined;
-  const descriptionLines =
-    qualifier && bodyLines.length > 0 ? bodyLines.slice(0, -1) : bodyLines;
+  const descriptionLines = qualifier && bodyLines.length > 0 ? bodyLines.slice(0, -1) : bodyLines;
   const description =
-    descriptionLines
-      .filter((line) => !line.includes('|'))
-      .join('\n') || undefined;
+    descriptionLines.filter((line) => !line.includes('|')).join('\n') || undefined;
 
   const brandSpecificChannel =
     brandSpecificHint ||
@@ -173,6 +190,7 @@ function selectHero(page: PublicPageResponse): ServicesHeroView | null {
     (block) => !isRestrictedBusinessClaimBlock(block),
   );
   const heroBlock = blocks.find((block) => block.type === 'HERO' || HERO_KEY.test(blockKey(block)));
+  if (heroBlock && isSyntheticPlaceholderHero(heroBlock)) return null;
   const titleFromHero = heroBlock?.content?.trim();
   const title = titleFromHero ? firstLine(titleFromHero) : page.title?.trim();
   if (!title) return null;
@@ -238,7 +256,11 @@ function isDigitalBlock(block: PublicContentBlockResponse): boolean {
 
 function isPhysicalServiceBlock(block: PublicContentBlockResponse): boolean {
   if (isRestrictedBusinessClaimBlock(block)) return false;
-  if (isDigitalBlock(block) || CAREERS_KEY.test(blockKey(block)) || CONTACT_KEY.test(blockKey(block))) {
+  if (
+    isDigitalBlock(block) ||
+    CAREERS_KEY.test(blockKey(block)) ||
+    CONTACT_KEY.test(blockKey(block))
+  ) {
     return false;
   }
   if (PRINCIPLE_KEY.test(blockKey(block))) return false;
@@ -265,18 +287,29 @@ function isPrincipleBlock(block: PublicContentBlockResponse): boolean {
 function isClosingCtaBlock(block: PublicContentBlockResponse): boolean {
   const key = blockKey(block);
   if (block.type !== 'CALL_TO_ACTION' && !/closing|footer[-_]?cta/iu.test(key)) return false;
-  return CTA_KEY.test(key) || /brands|contact/iu.test(key) || /brands|contact/iu.test(block.content ?? '');
+  return (
+    CTA_KEY.test(key) ||
+    /brands|contact/iu.test(key) ||
+    /brands|contact/iu.test(block.content ?? '')
+  );
 }
 
-function selectClosingCta(blocks: readonly PublicContentBlockResponse[]): ServicesClosingCta | null {
+function selectClosingCta(
+  blocks: readonly PublicContentBlockResponse[],
+): ServicesClosingCta | null {
   for (const block of blocks.filter(isClosingCtaBlock)) {
     if (isRestrictedBusinessClaimBlock(block)) continue;
     const content = block.content?.trim() ?? '';
     if (!content) continue;
     const destinations = collectDestinations(content);
     const preferred =
-      destinations.find((destination) => destination.kind === 'internal' && destination.href?.startsWith('/brands')) ??
-      destinations.find((destination) => destination.kind === 'internal' && destination.href?.startsWith('/contact')) ??
+      destinations.find(
+        (destination) => destination.kind === 'internal' && destination.href?.startsWith('/brands'),
+      ) ??
+      destinations.find(
+        (destination) =>
+          destination.kind === 'internal' && destination.href?.startsWith('/contact'),
+      ) ??
       destinations.find((destination) => destination.kind === 'internal' && destination.href);
     if (!preferred?.href) continue;
     return {
@@ -289,7 +322,9 @@ function selectClosingCta(blocks: readonly PublicContentBlockResponse[]): Servic
   return null;
 }
 
-function digitalGuidanceFromBlocks(blocks: readonly PublicContentBlockResponse[]): string | undefined {
+function digitalGuidanceFromBlocks(
+  blocks: readonly PublicContentBlockResponse[],
+): string | undefined {
   const guidance = blocks.find(
     (block) =>
       /digital[-_]?guidance|channel[-_]?guidance|ordering[-_]?note/iu.test(blockKey(block)) &&
@@ -338,7 +373,8 @@ export function buildServicesProjection(page: PublicPageResponse): ServicesProje
     if (/digital[-_]?guidance|channel[-_]?guidance|ordering[-_]?note/iu.test(blockKey(block))) {
       return false;
     }
-    if (isPhysicalServiceBlock(block) || isDigitalBlock(block) || isCareersBlock(block)) return false;
+    if (isPhysicalServiceBlock(block) || isDigitalBlock(block) || isCareersBlock(block))
+      return false;
     if (isContactBlock(block) || isPrincipleBlock(block)) return false;
     return true;
   });

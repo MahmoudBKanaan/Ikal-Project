@@ -3,6 +3,8 @@ package com.ikal.ops.security.service;
 import com.ikal.ops.audit.AuditService;
 import com.ikal.ops.common.exception.BusinessRuleException;
 import com.ikal.ops.common.exception.NotFoundOrAccessDeniedException;
+import com.ikal.ops.customer.service.CustomerEmailMasker;
+import com.ikal.ops.customer.service.CustomerPhoneMasker;
 import com.ikal.ops.security.CurrentUser;
 import com.ikal.ops.security.CurrentUserResolver;
 import com.ikal.ops.security.PermissionService;
@@ -20,10 +22,12 @@ import com.ikal.ops.security.dto.AssignRoleRequest;
 import com.ikal.ops.security.dto.AssignScopeRequest;
 import com.ikal.ops.security.dto.CreateUserRequest;
 import com.ikal.ops.security.dto.UpdateUserRequest;
+import com.ikal.ops.security.dto.UserAssignedScope;
 import com.ikal.ops.security.dto.UserIdentityResponse;
 import com.ikal.ops.security.dto.UserResponse;
 import com.ikal.ops.security.repository.AccessScopeRepository;
 import com.ikal.ops.security.repository.AppUserRepository;
+import com.ikal.ops.security.repository.RefreshTokenRepository;
 import com.ikal.ops.security.repository.RoleRepository;
 import com.ikal.ops.security.repository.UserAccessScopeRepository;
 import com.ikal.ops.security.repository.UserIdentityRepository;
@@ -53,6 +57,7 @@ public class UserAdminService {
     private final UserAccessScopeRepository userAccessScopeRepository;
     private final AccountDisableService accountDisableService;
     private final PermissionService permissionService;
+    private final RefreshTokenRepository refreshTokenRepository;
     private final Clock clock;
     private final AuditService auditService;
 
@@ -67,10 +72,11 @@ public class UserAdminService {
             UserAccessScopeRepository userAccessScopeRepository,
             AccountDisableService accountDisableService,
             PermissionService permissionService,
-            AuditService auditService) {
+            AuditService auditService,
+            RefreshTokenRepository refreshTokenRepository) {
         this(currentUserResolver, userRepository, identityRepository, roleRepository, userRoleRepository,
                 accessScopeRepository, userAccessScopeRepository, accountDisableService, permissionService,
-                auditService, Clock.systemUTC());
+                auditService, refreshTokenRepository, Clock.systemUTC());
     }
 
     UserAdminService(
@@ -85,6 +91,24 @@ public class UserAdminService {
             PermissionService permissionService,
             AuditService auditService,
             Clock clock) {
+        this(currentUserResolver, userRepository, identityRepository, roleRepository, userRoleRepository,
+                accessScopeRepository, userAccessScopeRepository, accountDisableService, permissionService,
+                auditService, null, clock);
+    }
+
+    UserAdminService(
+            CurrentUserResolver currentUserResolver,
+            AppUserRepository userRepository,
+            UserIdentityRepository identityRepository,
+            RoleRepository roleRepository,
+            UserRoleRepository userRoleRepository,
+            AccessScopeRepository accessScopeRepository,
+            UserAccessScopeRepository userAccessScopeRepository,
+            AccountDisableService accountDisableService,
+            PermissionService permissionService,
+            AuditService auditService,
+            RefreshTokenRepository refreshTokenRepository,
+            Clock clock) {
         this.currentUserResolver = Objects.requireNonNull(currentUserResolver);
         this.userRepository = Objects.requireNonNull(userRepository);
         this.identityRepository = Objects.requireNonNull(identityRepository);
@@ -95,6 +119,7 @@ public class UserAdminService {
         this.accountDisableService = Objects.requireNonNull(accountDisableService);
         this.permissionService = Objects.requireNonNull(permissionService);
         this.auditService = Objects.requireNonNull(auditService);
+        this.refreshTokenRepository = refreshTokenRepository;
         this.clock = Objects.requireNonNull(clock);
     }
 
@@ -102,7 +127,7 @@ public class UserAdminService {
         CurrentUser actor = currentUserResolver.currentUser();
         boolean includeSensitiveFields = actor.hasPermission("security.user.manage");
         return userRepository.searchAccessible(actor.ikalCompanyId(), null).stream()
-                .map(user -> toResponse(user, includeSensitiveFields))
+                .map(user -> toResponse(user, includeSensitiveFields, true))
                 .toList();
     }
 
@@ -115,7 +140,8 @@ public class UserAdminService {
         }
         return toResponse(
                 accessibleUser(userId, actor.ikalCompanyId()),
-                actor.hasPermission("security.user.manage"));
+                actor.hasPermission("security.user.manage"),
+                false);
     }
 
     @Transactional
@@ -140,7 +166,7 @@ public class UserAdminService {
                 request.phone(), request.identityVerified(), Instant.now(clock)));
         auditService.recordUserCreated(
                 actor.ikalCompanyId(), actor.userId(), saved.getId(), request.userType(), "SECURITY_ADMIN");
-        return toResponse(saved, true);
+        return toResponse(saved, true, false);
     }
 
     @Transactional
@@ -176,7 +202,7 @@ public class UserAdminService {
         }
         AppUser saved = userRepository.save(user);
         auditService.recordUserUpdated(actor.ikalCompanyId(), actor.userId(), userId, changedFields);
-        return toResponse(saved, true);
+        return toResponse(saved, true, false);
     }
 
     /** Updates user-facing profile metadata without changing authentication or authorization state. */
@@ -199,7 +225,7 @@ public class UserAdminService {
         }
         AppUser saved = userRepository.save(user);
         auditService.recordUserUpdated(actor.ikalCompanyId(), actor.userId(), userId, changedFields);
-        return toResponse(saved, true);
+        return toResponse(saved, true, false);
     }
 
     /** Updates only the display name and its normalized Arabic/English search representation. */
@@ -212,7 +238,7 @@ public class UserAdminService {
         AppUser saved = userRepository.save(user);
         auditService.recordUserUpdated(
                 actor.ikalCompanyId(), actor.userId(), userId, List.of("displayName"));
-        return toResponse(saved, true);
+        return toResponse(saved, true, false);
     }
 
     /** Updates or clears only the profile phone and its normalized phone search representation. */
@@ -224,7 +250,7 @@ public class UserAdminService {
         user.changePhone(phone);
         AppUser saved = userRepository.save(user);
         auditService.recordUserUpdated(actor.ikalCompanyId(), actor.userId(), userId, List.of("phone"));
-        return toResponse(saved, true);
+        return toResponse(saved, true, false);
     }
 
     /** Explicit administrative disable operation; includes session revocation and self-disable protection. */
@@ -233,6 +259,21 @@ public class UserAdminService {
         CurrentUser actor = currentUserResolver.currentUser();
         requireUserManage(actor);
         return accountDisableService.disableUser(userId, reason);
+    }
+
+    /** Canonical activate operation. Already-active users return the current projection unchanged. */
+    @Transactional
+    public UserResponse activateUser(UUID userId) {
+        CurrentUser actor = currentUserResolver.currentUser();
+        requireUserManage(actor);
+        AppUser user = accessibleUser(userId, actor.ikalCompanyId());
+        if (user.getStatus() != UserStatus.ACTIVE) {
+            user.activate();
+            user = userRepository.save(user);
+            auditService.recordUserUpdated(
+                    actor.ikalCompanyId(), actor.userId(), userId, List.of("status"));
+        }
+        return toResponse(user, true, false);
     }
 
     @Transactional
@@ -245,7 +286,7 @@ public class UserAdminService {
             auditService.recordRoleAssigned(
                     actor.ikalCompanyId(), actor.userId(), userId, request.roleId());
         }
-        return toResponse(user, true);
+        return toResponse(user, true, false);
     }
 
     /** Atomically assigns active, company-scoped roles, ignoring duplicate and existing assignments. */
@@ -263,7 +304,7 @@ public class UserAdminService {
         });
         assignedRoleIds.forEach(roleId -> auditService.recordRoleAssigned(
                 actor.ikalCompanyId(), actor.userId(), userId, roleId));
-        return toResponse(user, true);
+        return toResponse(user, true, false);
     }
 
     /** Soft-removes one role assignment while preserving its audit history. */
@@ -273,7 +314,7 @@ public class UserAdminService {
         requireUserManage(actor);
         AppUser user = accessibleUser(userId, actor.ikalCompanyId());
         removeScopedRole(user, roleId, actor);
-        return toResponse(user, true);
+        return toResponse(user, true, false);
     }
 
     /** Atomically soft-removes company-scoped role assignments, ignoring duplicates and absences. */
@@ -284,7 +325,7 @@ public class UserAdminService {
         requireUserManage(actor);
         AppUser user = accessibleUser(userId, actor.ikalCompanyId());
         uniqueRoleIds.forEach(roleId -> removeScopedRole(user, roleId, actor));
-        return toResponse(user, true);
+        return toResponse(user, true, false);
     }
 
     @Transactional
@@ -297,7 +338,7 @@ public class UserAdminService {
             auditService.recordScopeAssigned(
                     actor.ikalCompanyId(), actor.userId(), userId, request.accessScopeId());
         }
-        return toResponse(user, actor.hasPermission("security.user.manage"));
+        return toResponse(user, actor.hasPermission("security.user.manage"), false);
     }
 
     /** Atomically assigns company-scoped access scopes, ignoring duplicate and existing assignments. */
@@ -315,7 +356,7 @@ public class UserAdminService {
         });
         assignedScopeIds.forEach(scopeId -> auditService.recordScopeAssigned(
                 actor.ikalCompanyId(), actor.userId(), userId, scopeId));
-        return toResponse(user, actor.hasPermission("security.user.manage"));
+        return toResponse(user, actor.hasPermission("security.user.manage"), false);
     }
 
     /** Soft-removes one access-scope assignment while preserving audit history. */
@@ -325,7 +366,7 @@ public class UserAdminService {
         requireScopeManage(actor);
         AppUser user = accessibleUser(userId, actor.ikalCompanyId());
         removeScopedAccess(user, accessScopeId, actor);
-        return toResponse(user, actor.hasPermission("security.user.manage"));
+        return toResponse(user, actor.hasPermission("security.user.manage"), false);
     }
 
     /** Atomically soft-removes company-scoped access assignments, ignoring duplicates and absences. */
@@ -336,7 +377,7 @@ public class UserAdminService {
         requireScopeManage(actor);
         AppUser user = accessibleUser(userId, actor.ikalCompanyId());
         uniqueScopeIds.forEach(scopeId -> removeScopedAccess(user, scopeId, actor));
-        return toResponse(user, actor.hasPermission("security.user.manage"));
+        return toResponse(user, actor.hasPermission("security.user.manage"), false);
     }
 
     private AppUser accessibleUser(UUID userId, UUID companyId) {
@@ -378,6 +419,8 @@ public class UserAdminService {
                 .ifPresent(assignment -> {
                     assignment.markDeleted(actor.userId());
                     userRoleRepository.save(assignment);
+                    auditService.recordRoleRemoved(
+                            actor.ikalCompanyId(), actor.userId(), user.getId(), role.getId());
                 });
     }
 
@@ -422,6 +465,8 @@ public class UserAdminService {
                 .ifPresent(assignment -> {
                     assignment.markDeleted(actor.userId());
                     userAccessScopeRepository.save(assignment);
+                    auditService.recordScopeRemoved(
+                            actor.ikalCompanyId(), actor.userId(), user.getId(), scope.getId());
                 });
     }
 
@@ -429,19 +474,60 @@ public class UserAdminService {
         if (!actual.equals(requested)) throw NotFoundOrAccessDeniedException.forResource("user");
     }
 
-    private UserResponse toResponse(AppUser user, boolean includeSensitiveFields) {
-        List<UserIdentityResponse> identities = includeSensitiveFields
+    private UserResponse toResponse(AppUser user, boolean includeSensitiveFields, boolean directoryList) {
+        boolean revealContacts = includeSensitiveFields && !directoryList;
+        List<UserIdentityResponse> identities = revealContacts
                 ? identityRepository.findByUserId(user.getId()).stream()
                         .map(identity -> new UserIdentityResponse(identity.getId(), identity.getProvider(),
                                 identity.getEmail(), identity.getPhone(), identity.isVerified(),
                                 identity.getLinkedAt()))
                         .toList()
                 : List.of();
-        return new UserResponse(user.getId(), user.getIkalCompanyId(),
-                includeSensitiveFields ? user.getEmail() : null,
-                includeSensitiveFields ? user.getPhone() : null,
-                user.getDisplayName(), user.getUserType(), user.getStatus(),
-                includeSensitiveFields ? user.isMfaEnabled() : null,
-                identities);
+        Instant now = Instant.now(clock);
+        Instant lockedUntil = user.getLoginLockedUntil();
+        boolean accountLocked = lockedUntil != null && now.isBefore(lockedUntil);
+        int activeSessions = refreshTokenRepository == null
+                ? 0
+                : refreshTokenRepository.findByUserIdAndRevokedAtIsNull(user.getId()).size();
+        return new UserResponse(
+                user.getId(),
+                user.getIkalCompanyId(),
+                revealContacts ? user.getEmail() : null,
+                revealContacts ? user.getPhone() : null,
+                user.getDisplayName(),
+                user.getUserType(),
+                user.getStatus(),
+                user.isMfaEnabled(),
+                identities,
+                CustomerEmailMasker.mask(user.getEmail()),
+                CustomerPhoneMasker.mask(user.getPhone()),
+                user.getLastLoginAt(),
+                accountLocked,
+                activeSessions,
+                assignedRoleCodes(user),
+                assignedScopes(user));
+    }
+
+    private List<String> assignedRoleCodes(AppUser user) {
+        return userRoleRepository.findByUserId(user.getId()).stream()
+                .filter(assignment -> !assignment.isDeleted())
+                .map(UserRole::getRoleId)
+                .map(roleId -> roleRepository.findAccessibleById(roleId, user.getIkalCompanyId()).orElse(null))
+                .filter(Objects::nonNull)
+                .filter(role -> role.getStatus() == RoleStatus.ACTIVE)
+                .map(Role::getCode)
+                .sorted()
+                .toList();
+    }
+
+    private List<UserAssignedScope> assignedScopes(AppUser user) {
+        return userAccessScopeRepository.findByUserId(user.getId()).stream()
+                .filter(assignment -> !assignment.isDeleted())
+                .map(UserAccessScope::getAccessScopeId)
+                .map(scopeId ->
+                        accessScopeRepository.findAccessibleById(scopeId, user.getIkalCompanyId()).orElse(null))
+                .filter(Objects::nonNull)
+                .map(scope -> new UserAssignedScope(scope.getId(), scope.getScopeType(), scope.getScopeId()))
+                .toList();
     }
 }

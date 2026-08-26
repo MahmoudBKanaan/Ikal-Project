@@ -2,6 +2,7 @@ package com.ikal.ops.payment.service;
 
 import com.ikal.ops.audit.AuditService;
 import com.ikal.ops.common.exception.NotFoundOrAccessDeniedException;
+import com.ikal.ops.customer.service.CustomerPaymentMethodRegistrar;
 import com.ikal.ops.integration.dto.InboxDeduplicationResult;
 import com.ikal.ops.integration.service.InboxEventDeduplicationService;
 import com.ikal.ops.order.domain.Order;
@@ -32,26 +33,46 @@ public class DefaultPaymentWebhookService implements PaymentWebhookService {
     private final PaymentRepository paymentRepository;
     private final OrderRepository orderRepository;
     private final AuditService auditService;
+    private final CustomerPaymentMethodRegistrar paymentMethodRegistrar;
     private final Clock clock;
 
     @org.springframework.beans.factory.annotation.Autowired
     public DefaultPaymentWebhookService(PaymentProviderRegistry providerRegistry,
             InboxEventDeduplicationService inboxDeduplicationService,
             PaymentRepository paymentRepository, OrderRepository orderRepository,
+            AuditService auditService, CustomerPaymentMethodRegistrar paymentMethodRegistrar) {
+        this(providerRegistry, inboxDeduplicationService, paymentRepository,
+                orderRepository, auditService, paymentMethodRegistrar, Clock.systemUTC());
+    }
+
+    public DefaultPaymentWebhookService(PaymentProviderRegistry providerRegistry,
+            InboxEventDeduplicationService inboxDeduplicationService,
+            PaymentRepository paymentRepository, OrderRepository orderRepository,
             AuditService auditService) {
         this(providerRegistry, inboxDeduplicationService, paymentRepository,
-                orderRepository, auditService, Clock.systemUTC());
+                orderRepository, auditService, CustomerPaymentMethodRegistrar.NONE,
+                Clock.systemUTC());
     }
 
     DefaultPaymentWebhookService(PaymentProviderRegistry providerRegistry,
             InboxEventDeduplicationService inboxDeduplicationService,
             PaymentRepository paymentRepository, OrderRepository orderRepository,
             AuditService auditService, Clock clock) {
+        this(providerRegistry, inboxDeduplicationService, paymentRepository,
+                orderRepository, auditService, CustomerPaymentMethodRegistrar.NONE, clock);
+    }
+
+    DefaultPaymentWebhookService(PaymentProviderRegistry providerRegistry,
+            InboxEventDeduplicationService inboxDeduplicationService,
+            PaymentRepository paymentRepository, OrderRepository orderRepository,
+            AuditService auditService, CustomerPaymentMethodRegistrar paymentMethodRegistrar,
+            Clock clock) {
         this.providerRegistry = Objects.requireNonNull(providerRegistry);
         this.inboxDeduplicationService = Objects.requireNonNull(inboxDeduplicationService);
         this.paymentRepository = Objects.requireNonNull(paymentRepository);
         this.orderRepository = Objects.requireNonNull(orderRepository);
         this.auditService = Objects.requireNonNull(auditService);
+        this.paymentMethodRegistrar = Objects.requireNonNull(paymentMethodRegistrar);
         this.clock = Objects.requireNonNull(clock);
     }
 
@@ -86,6 +107,12 @@ public class DefaultPaymentWebhookService implements PaymentWebhookService {
             throw new IllegalStateException(
                     "provider payment webhook verification is inconsistent", exception);
         }
+        Order verifiedOrder = null;
+        if (verification.status() == PaymentStatus.CAPTURED
+                && verification.providerPaymentMethodId() != null) {
+            verifiedOrder = ownedOrder(payment);
+            paymentMethodRegistrar.registerVerified(payment, verifiedOrder, verification, null);
+        }
         PaymentStatus previous = payment.getStatus();
         if (previous == verification.status()) {
             return new PaymentWebhookResult(
@@ -94,9 +121,7 @@ public class DefaultPaymentWebhookService implements PaymentWebhookService {
         applyVerifiedStatus(payment, verification.status());
         payment.markUpdated(null);
         paymentRepository.save(payment);
-        Order order = orderRepository.findByIdAndIkalCompanyIdAndDeletedAtIsNull(
-                        payment.getOrderId(), payment.getIkalCompanyId())
-                .orElseThrow(DefaultPaymentWebhookService::unavailable);
+        Order order = verifiedOrder != null ? verifiedOrder : ownedOrder(payment);
         auditService.recordPaymentStatusChanged(payment.getIkalCompanyId(),
                 order.getLegalEntityId(), order.getBrandId(), null, order.getId(), payment.getId(),
                 previous.name(), payment.getStatus().name(), "WEBHOOK",
@@ -124,6 +149,12 @@ public class DefaultPaymentWebhookService implements PaymentWebhookService {
         } catch (NoSuchAlgorithmException exception) {
             throw new IllegalStateException("SHA-256 is unavailable", exception);
         }
+    }
+
+    private Order ownedOrder(Payment payment) {
+        return orderRepository.findByIdAndIkalCompanyIdAndDeletedAtIsNull(
+                        payment.getOrderId(), payment.getIkalCompanyId())
+                .orElseThrow(DefaultPaymentWebhookService::unavailable);
     }
 
     private static NotFoundOrAccessDeniedException unavailable() {

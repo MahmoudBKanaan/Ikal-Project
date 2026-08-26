@@ -15,6 +15,9 @@ import org.springframework.util.StringUtils;
 @Table(name = "product_categories")
 public class ProductCategory extends IkalScopedEntity {
 
+    @Column(name = "parent_id")
+    private UUID parentId;
+
     @Column(name = "name_en", nullable = false, length = 255)
     private String nameEn;
 
@@ -28,16 +31,27 @@ public class ProductCategory extends IkalScopedEntity {
     protected ProductCategory() {
     }
 
-    public ProductCategory(UUID ikalCompanyId, String nameEn, String nameAr) {
+    public ProductCategory(UUID ikalCompanyId, String nameEn, String nameAr, UUID parentId) {
         super(ikalCompanyId);
         this.nameEn = requireText(nameEn, "nameEn is required");
         this.nameAr = requireText(nameAr, "nameAr is required");
+        this.parentId = parentId;
         this.status = ProductCategoryStatus.ACTIVE;
+        rejectSelfParent();
+    }
+
+    public ProductCategory(UUID ikalCompanyId, String nameEn, String nameAr) {
+        this(ikalCompanyId, nameEn, nameAr, null);
     }
 
     public void rename(String nameEn, String nameAr) {
         this.nameEn = requireText(nameEn, "nameEn is required");
         this.nameAr = requireText(nameAr, "nameAr is required");
+    }
+
+    public void reparent(UUID parentId) {
+        this.parentId = parentId;
+        rejectSelfParent();
     }
 
     public void activate() {
@@ -63,6 +77,10 @@ public class ProductCategory extends IkalScopedEntity {
         status = target;
     }
 
+    public UUID getParentId() {
+        return parentId;
+    }
+
     public String getNameEn() {
         return nameEn;
     }
@@ -73,6 +91,12 @@ public class ProductCategory extends IkalScopedEntity {
 
     public ProductCategoryStatus getStatus() {
         return status;
+    }
+
+    private void rejectSelfParent() {
+        if (getId() != null && getId().equals(parentId)) {
+            throw new IllegalArgumentException("product category cannot be its own parent");
+        }
     }
 
     private static String requireText(String value, String message) {

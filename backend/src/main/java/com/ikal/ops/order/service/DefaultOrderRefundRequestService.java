@@ -69,7 +69,40 @@ public class DefaultOrderRefundRequestService implements OrderRefundRequestServi
         return new OrderTransitionResult(orderId, OrderStatus.REFUND_REQUESTED, changedAt);
     }
 
+    @Override
+    @Transactional
+    public OrderTransitionResult rejectRefund(UUID orderId, String reason, CurrentUser user) {
+        Objects.requireNonNull(orderId, "orderId is required");
+        Objects.requireNonNull(user, "user is required");
+        if (reason == null || reason.isBlank()) {
+            throw new IllegalArgumentException("reason is required");
+        }
+        Order order = orderRepository
+                .findByIdAndIkalCompanyIdAndDeletedAtIsNull(orderId, user.ikalCompanyId())
+                .orElseThrow(DefaultOrderRefundRequestService::unavailable);
+        requireRejectScope(order, user);
+        OrderStatus previous = order.getStatus();
+        order.rejectRefundRequest();
+        order.markUpdated(user.userId());
+        orderRepository.save(order);
+        Instant changedAt = clock.instant();
+        historyRepository.save(new OrderStatusHistory(orderId, previous, OrderStatus.COMPLETED,
+                user.userId(), reason.trim(), changedAt));
+        auditService.recordOrderStatusChanged(order.getIkalCompanyId(), order.getLegalEntityId(),
+                order.getBrandId(), user.userId(), orderId, previous.name(),
+                OrderStatus.COMPLETED.name(), "MANAGEMENT");
+        return new OrderTransitionResult(orderId, OrderStatus.COMPLETED, changedAt);
+    }
+
+    private void requireRejectScope(Order order, CurrentUser user) {
+        requireScopedPermission(order, user, "orders.refund.approve");
+    }
+
     private void requireScope(Order order, CurrentUser user) {
+        requireScopedPermission(order, user, ORDER_REFUND);
+    }
+
+    private void requireScopedPermission(Order order, CurrentUser user, String permission) {
         boolean narrow = !user.allowedLegalEntityIds().isEmpty()
                 || !user.allowedBrandIds().isEmpty() || !user.allowedOutletIds().isEmpty()
                 || !user.allowedKitchenIds().isEmpty();
@@ -89,11 +122,11 @@ public class DefaultOrderRefundRequestService implements OrderRefundRequestServi
             scope = RequiredScope.ikalCompany(user.ikalCompanyId());
         }
         if (scope == null) {
-            permissionService.require(user, ORDER_REFUND,
+            permissionService.require(user, permission,
                     RequiredScope.ikalCompany(user.ikalCompanyId()));
             throw unavailable();
         }
-        permissionService.require(user, ORDER_REFUND, scope);
+        permissionService.require(user, permission, scope);
     }
 
     private static NotFoundOrAccessDeniedException unavailable() {

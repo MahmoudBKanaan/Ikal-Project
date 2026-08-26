@@ -174,4 +174,70 @@ class RoleServiceTest {
                 .isInstanceOf(NotFoundOrAccessDeniedException.class);
         verify(roleRepository, never()).save(any());
     }
+
+    @Test
+    void activateRoleIsIdempotentWhenAlreadyActive() {
+        UUID roleId = UUID.randomUUID();
+        Role role = new Role(companyId, "operations.manager", "Operations Manager", null);
+        when(roleRepository.findAccessibleById(roleId, companyId)).thenReturn(Optional.of(role));
+
+        assertThat(service.activateRole(roleId).status()).isEqualTo(RoleStatus.ACTIVE);
+
+        verify(roleRepository, never()).save(any());
+        verify(auditService, never()).recordRoleChange(any(), any(), org.mockito.ArgumentMatchers.eq("role.activated"));
+    }
+
+    @Test
+    void activateRoleTransitionsInactiveRoleAndAudits() {
+        UUID roleId = UUID.randomUUID();
+        Role role = new Role(companyId, "operations.manager", "Operations Manager", null);
+        role.deactivate("paused");
+        when(roleRepository.findAccessibleById(roleId, companyId)).thenReturn(Optional.of(role));
+        when(roleRepository.save(role)).thenReturn(role);
+
+        assertThat(service.activateRole(roleId).status()).isEqualTo(RoleStatus.ACTIVE);
+
+        verify(roleRepository).save(role);
+        verify(auditService).recordRoleChange(null, role.getId(), "role.activated");
+    }
+
+    @Test
+    void deactivateRoleIsIdempotentWhenAlreadyInactive() {
+        UUID roleId = UUID.randomUUID();
+        Role role = new Role(companyId, "operations.manager", "Operations Manager", null);
+        role.deactivate("paused");
+        when(roleRepository.findAccessibleById(roleId, companyId)).thenReturn(Optional.of(role));
+
+        assertThat(service.deactivateRole(roleId).status()).isEqualTo(RoleStatus.INACTIVE);
+
+        verify(roleRepository, never()).save(any());
+        verify(auditService, never()).recordRoleChange(any(), any(), org.mockito.ArgumentMatchers.eq("role.deactivated"));
+    }
+
+    @Test
+    void deactivateRoleTransitionsActiveRoleAndAudits() {
+        UUID roleId = UUID.randomUUID();
+        Role role = new Role(companyId, "operations.manager", "Operations Manager", null);
+        when(roleRepository.findAccessibleById(roleId, companyId)).thenReturn(Optional.of(role));
+        when(roleRepository.save(role)).thenReturn(role);
+
+        assertThat(service.deactivateRole(roleId).status()).isEqualTo(RoleStatus.INACTIVE);
+
+        verify(roleRepository).save(role);
+        verify(auditService).recordRoleChange(null, role.getId(), "role.deactivated");
+    }
+
+    @Test
+    void rejectsRoleActivateBeforeTargetLookupWhenManagePermissionIsMissing() {
+        UUID roleId = UUID.randomUUID();
+        CurrentUser actor = currentUserResolver.currentUser();
+        org.mockito.Mockito.doThrow(new org.springframework.security.access.AccessDeniedException("denied"))
+                .when(permissionService)
+                .require(actor, "security.role.manage", RequiredScope.ikalCompany(companyId));
+
+        assertThatThrownBy(() -> service.activateRole(roleId))
+                .isInstanceOf(org.springframework.security.access.AccessDeniedException.class);
+        verify(roleRepository, never()).findAccessibleById(roleId, companyId);
+        verify(roleRepository, never()).save(any());
+    }
 }

@@ -1,6 +1,7 @@
 import { create } from "zustand";
 
 import { requestLifecycle } from "@shared/api/client/request-lifecycle";
+import { cancelActiveApiRequests } from "@shared/api/client/request";
 import {
   clearServerState,
   refreshLocalizedServerState,
@@ -13,17 +14,17 @@ import {
   writeLocalePreference,
 } from "@shared/localization/locale-preference";
 import { enforceBackendBackedFeatureFlags } from "@shared/config/feature-flags";
+import {
+  clearScopePreference,
+  emptySelectedScopeIds,
+  placeholderScope,
+  readScopePreference,
+  selectedScopeIds,
+  type SelectedScopeIds,
+  writeScopePreference,
+} from "./scope-preference";
 
-export interface SelectedScopeIds {
-  readonly companyId: string | null;
-  readonly legalEntityId: string | null;
-  readonly brandId: string | null;
-  readonly outletId: string | null;
-  readonly kitchenId: string | null;
-  readonly departmentId?: string | null;
-  readonly salesChannelId?: string | null;
-  readonly selfId?: string | null;
-}
+export type { SelectedScopeIds } from "./scope-preference";
 
 interface AppState {
   readonly locale: "ar" | "en";
@@ -47,26 +48,8 @@ interface AppState {
   readonly resetForLogout: () => Promise<void>;
 }
 
-const initialScopeIds: SelectedScopeIds = Object.freeze({
-  companyId: null,
-  legalEntityId: null,
-  brandId: null,
-  outletId: null,
-  kitchenId: null,
-  departmentId: null,
-  salesChannelId: null,
-  selfId: null,
-});
-const initialCurrentScope: CurrentScope = Object.freeze({
-  company: null,
-  legalEntity: null,
-  brand: null,
-  outlet: null,
-  kitchen: null,
-  department: null,
-  salesChannel: null,
-  self: null,
-});
+const initialScopeIds = readScopePreference();
+const initialCurrentScope: CurrentScope = placeholderScope(initialScopeIds);
 
 export const useAppState = create<AppState>((set) => ({
   locale: readLocalePreference(),
@@ -85,26 +68,36 @@ export const useAppState = create<AppState>((set) => ({
   },
   changeSelectedScopeIds: async (selectedScopeIds) => {
     requestLifecycle.cancelAll("scope-change");
+    cancelActiveApiRequests("scope-change");
     await clearServerState();
-    set({ selectedScopeIds: Object.freeze({ ...selectedScopeIds }) });
+    const frozen = Object.freeze({ ...selectedScopeIds });
+    writeScopePreference(frozen);
+    set({ selectedScopeIds: frozen, currentScope: placeholderScope(frozen) });
   },
   changeCurrentScope: async (currentScope, destination = "/dashboard") => {
     await prepareScopeTransition(destination);
-    set({ currentScope: Object.freeze({ ...currentScope }) });
+    const frozen = Object.freeze({ ...currentScope });
+    const ids = selectedScopeIds(frozen);
+    writeScopePreference(ids);
+    set({ currentScope: frozen, selectedScopeIds: ids });
   },
   initializeCurrentScope: (currentScope) => {
-    set({ currentScope: Object.freeze({ ...currentScope }) });
+    const frozen = Object.freeze({ ...currentScope });
+    const ids = selectedScopeIds(frozen);
+    writeScopePreference(ids);
+    set({ currentScope: frozen, selectedScopeIds: ids });
   },
   replaceFeatureFlags: (featureFlags) => {
     set({ featureFlags: enforceBackendBackedFeatureFlags(featureFlags) });
   },
   resetForLogout: async () => {
     await clearSensitiveRuntimeData();
+    clearScopePreference();
     set({
       locale: readLocalePreference(),
       navigationExpanded: true,
-      selectedScopeIds: initialScopeIds,
-      currentScope: initialCurrentScope,
+      selectedScopeIds: emptySelectedScopeIds,
+      currentScope: placeholderScope(emptySelectedScopeIds),
       featureFlags: Object.freeze({}),
     });
   },

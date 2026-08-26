@@ -91,6 +91,46 @@ export const authApi = {
     post<{ accepted: boolean; developmentToken?: string }>('/api/v1/auth/password-reset/request', { email }),
   confirmPasswordReset: (email: string, token: string, newPassword: string) =>
     post<{ confirmed: boolean }>('/api/v1/auth/password-reset/confirm', { email, token, newPassword }),
+  enrollBiometric: (request: {
+    deviceId: string;
+    secret: string;
+    platform: string;
+    deviceLabel?: string;
+  }) =>
+    post<{ enrolled: boolean; deviceId: string; enrolledAt?: string; platform?: string }>(
+      '/api/v1/auth/biometric/enroll',
+      request,
+    ),
+  biometricStatus: (deviceId: string) =>
+    apiRequest<ApiEnvelope<{ enrolled: boolean; deviceId: string }>>(
+      `/api/v1/auth/biometric?deviceId=${encodeURIComponent(deviceId)}`,
+    ).then((envelope) => envelope.data),
+  disableBiometric: (deviceId: string) =>
+    apiRequest<ApiEnvelope<{ enrolled: boolean; deviceId: string }>>(
+      `/api/v1/auth/biometric?deviceId=${encodeURIComponent(deviceId)}`,
+      { method: 'DELETE' },
+    ).then((envelope) => envelope.data),
+  requestBiometricChallenge: (deviceId: string) =>
+    post<{ challengeId: string; expiresAt: string }>('/api/v1/auth/biometric/challenge', { deviceId }),
+  biometricLogin: async (deviceId: string, challengeId: string, secret: string) => {
+    const login = await post<CustomerLoginResponse>('/api/v1/auth/biometric/login', {
+      deviceId,
+      challengeId,
+      secret,
+    });
+    if (login.accessToken && login.refreshToken && login.accessTokenExpiresAt) {
+      await saveSession({
+        userId: login.userId,
+        accessToken: login.accessToken,
+        refreshToken: login.refreshToken,
+        tokenType: login.tokenType ?? 'Bearer',
+        expiresAt: Date.parse(login.refreshTokenExpiresAt ?? login.accessTokenExpiresAt),
+      });
+    } else {
+      await saveSession(createCookieSession(login.userId));
+    }
+    return login;
+  },
   restoreSession: async (): Promise<boolean> => {
     const stored = await loadSession();
     if (!stored) return false;

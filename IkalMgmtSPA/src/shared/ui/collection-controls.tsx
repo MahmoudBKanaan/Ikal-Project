@@ -39,9 +39,12 @@ export function SortControl({
   readonly fields: readonly string[];
 }) {
   return (
-    <label>
-      Sort
-      <select>
+    <label className="md-select-control">
+      <span className="visually-hidden">Sort</span>
+      <select aria-label="Sort">
+        <option disabled value="">
+          Sort
+        </option>
         {fields.map((field) => (
           <option key={field}>{field}</option>
         ))}
@@ -69,9 +72,9 @@ export function SearchControl({
   readonly label?: string;
 }) {
   return (
-    <label>
-      {label}
-      <input type="search" />
+    <label className="md-search-control">
+      <span className="visually-hidden">{label}</span>
+      <input aria-label={label} placeholder={label} type="search" />
     </label>
   );
 }
