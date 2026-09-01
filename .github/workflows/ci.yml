@@ -466,7 +466,7 @@ jobs:
         run: pnpm acceptance:verify
 
       - name: Create reproducible local integration snapshot
-        run: pnpm acceptance:snapshot
+        run: pnpm acceptance:snapshot --allow-generated-evidence
 
       - name: Upload real-backend E2E evidence
         if: always()

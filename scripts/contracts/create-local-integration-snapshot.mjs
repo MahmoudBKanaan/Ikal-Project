@@ -32,6 +32,16 @@ const required = [
   "IkalMgmtSPA/reports/ifm-real-backend-performance.json",
   "IkalMgmtSPA/reports/ifm-real-backend-seed-manifest.json",
 ];
+const generatedEvidence = new Set([
+  "IkalMgmtSPA/reports/ifm-operational-acceptance.json",
+  "IkalMgmtSPA/reports/ifm-real-backend-performance.json",
+  "IkalMgmtSPA/reports/ifm-real-backend-seed-manifest.json",
+  "IkalMgmtSPA/reports/ifm-real-backend-services.json",
+  "IkalMgmtSPA/reports/route-chunks.json",
+]);
+const allowGeneratedEvidence = process.argv.includes(
+  "--allow-generated-evidence",
+);
 
 const acceptance = JSON.parse(readFileSync(join(root, required[5]), "utf8"));
 if (acceptance.status !== "OPERATIONAL") {
@@ -39,10 +49,13 @@ if (acceptance.status !== "OPERATIONAL") {
     "Refusing snapshot: Management SPA is not operationally accepted",
   );
 }
-const dirty = git("status", "--porcelain", "--untracked-files=no");
-if (dirty !== "")
+const modifiedTrackedInputs = git("diff", "--name-only", "HEAD", "--")
+  .split("\n")
+  .filter(Boolean)
+  .filter((path) => !allowGeneratedEvidence || !generatedEvidence.has(path));
+if (modifiedTrackedInputs.length > 0)
   throw new Error(
-    "Refusing reproducible snapshot with modified tracked inputs",
+    `Refusing reproducible snapshot with modified tracked inputs: ${modifiedTrackedInputs.join(", ")}`,
   );
 
 rmSync(snapshot, { recursive: true, force: true });
