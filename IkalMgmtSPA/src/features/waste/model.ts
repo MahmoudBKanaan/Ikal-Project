@@ -1,4 +1,5 @@
 import type { ApiLocale } from "@shared/api/contracts/api-response";
+import { collectionContent } from "@shared/api/adapters/collection";
 import { createScopedQueryKeyFactory } from "@shared/api/query-key-factory";
 import type { CurrentScope } from "@shared/scope/current-scope";
 import type {
@@ -104,9 +105,10 @@ export function adaptWasteEvent(value: unknown): WasteEventView {
 }
 
 export function adaptWasteEvents(value: unknown): readonly WasteEventView[] {
-  if (!Array.isArray(value))
+  const content = collectionContent(value);
+  if (!Array.isArray(content))
     throw new TypeError("waste queue must be an array");
-  return Object.freeze(value.map(adaptWasteEvent));
+  return Object.freeze(content.map(adaptWasteEvent));
 }
 
 export const wasteQueryKey = (

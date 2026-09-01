@@ -1,5 +1,7 @@
 import type { CurrentScope } from "@shared/scope/current-scope";
 
+import { collectionContent } from "@shared/api/adapters/collection";
+
 type Json = Record<string, unknown>;
 const object = (value: unknown): Json => {
   if (typeof value !== "object" || value === null || Array.isArray(value))
@@ -13,8 +15,9 @@ const text = (v: unknown, name: string) => {
 };
 const nullableText = (v: unknown) => (v == null ? null : text(v, "text"));
 const list = <T>(v: unknown, adapt: (item: unknown) => T): readonly T[] => {
-  if (!Array.isArray(v)) throw new TypeError("Expected list");
-  return Object.freeze(v.map(adapt));
+  const content = collectionContent(v);
+  if (!Array.isArray(content)) throw new TypeError("Expected list");
+  return Object.freeze(content.map(adapt));
 };
 
 export interface Account {

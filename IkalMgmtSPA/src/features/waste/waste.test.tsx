@@ -42,7 +42,7 @@ describe("IFM-42 waste transport adapter", () => {
     expect(() =>
       adaptWasteEvent({ ...draft, allowedActions: ["DELETE"] }),
     ).toThrow("unknown action");
-    expect(() => adaptWasteEvents({ content: [] })).toThrow("must be an array");
+    expect(adaptWasteEvents({ content: [] })).toEqual([]);
   });
 
   it("renders the queue, draft editor, and approval detail workflows", async () => {

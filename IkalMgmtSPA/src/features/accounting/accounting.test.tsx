@@ -4,6 +4,14 @@ import { describe, expect, it, vi } from "vitest";
 import { AccountingPage, type AccountingView } from "./AccountingPage";
 import { accountingAdapters, type AccountingWorkspace } from "./model";
 describe("IFM-44 accounting adapters", () => {
+  it("accepts paginated search envelopes returned by the accounting API", () => {
+    expect(accountingAdapters.accounts({ content: [] })).toEqual([]);
+    expect(accountingAdapters.periods({ content: [] })).toEqual([]);
+    expect(accountingAdapters.journals({ content: [] })).toEqual([]);
+    expect(accountingAdapters.ledger({ content: [] })).toEqual([]);
+    expect(accountingAdapters.sourcePostings({ content: [] })).toEqual([]);
+  });
+
   it("keeps authoritative decimal strings and reconciliation state", () => {
     const [value] = accountingAdapters.sourcePostings([
       {
