@@ -77,9 +77,10 @@ export default defineConfig(({ mode }) => {
         output: {
           manualChunks(id) {
             if (!id.includes("node_modules")) return undefined;
-            if (id.includes("react-dom") || id.includes("/react/")) {
-              return "vendor-react";
+            if (id.includes("react-dom") || id.includes("/scheduler/")) {
+              return "vendor-react-dom";
             }
+            if (id.includes("/react/")) return "vendor-react";
             if (id.includes("@tanstack")) return "vendor-query";
             if (id.includes("zustand")) return "vendor-state";
             return "vendor";

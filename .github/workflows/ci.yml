@@ -171,6 +171,8 @@ jobs:
         run: npm run lint
 
       - name: Build Public SPA production bundle
+        env:
+          VITE_DATA_SOURCE: backend
         run: npx vite build
 
       - name: Run unit tests
@@ -372,6 +374,32 @@ jobs:
             sleep 2
           done
 
+      - name: Provision ephemeral administrator credential
+        shell: bash
+        env:
+          CONFIGURED_IKAL_DEV_ADMIN_PASSWORD: ${{ secrets.IKAL_DEV_ADMIN_PASSWORD }}
+        run: |
+          admin_password="${CONFIGURED_IKAL_DEV_ADMIN_PASSWORD:-}"
+          if [[ -z "$admin_password" ]]; then
+            admin_password="$(openssl rand -hex 32)"
+          fi
+          echo "::add-mask::$admin_password"
+          echo "IKAL_DEV_ADMIN_PASSWORD=$admin_password" >> "$GITHUB_ENV"
+          docker exec ikal-keycloak-dev sh -c \
+            '/opt/keycloak/bin/kcadm.sh config credentials \
+            --server http://localhost:8080 --realm master \
+            --user "$KC_BOOTSTRAP_ADMIN_USERNAME" \
+            --password "$KC_BOOTSTRAP_ADMIN_PASSWORD"'
+          for username in \
+            dev.admin@ikal.test \
+            courier.ahmed@dev.ikal.test \
+            courier.khalid@dev.ikal.test \
+            courier.salem@dev.ikal.test; do
+            docker exec ikal-keycloak-dev /opt/keycloak/bin/kcadm.sh set-password \
+              --target-realm ikal-dev --username "$username" \
+              --new-password "$admin_password"
+          done
+
       - name: Start backend and seed integrated scenarios
         working-directory: .
         env:
@@ -399,6 +427,16 @@ jobs:
           done
           docker exec -i ikal-ops-postgres-dev psql -v ON_ERROR_STOP=1 -U ikal -d ikal_ops_dev < backend/scripts/dev/seed-dev-dataset.sql
           docker exec -i ikal-ops-postgres-dev psql -v ON_ERROR_STOP=1 -U ikal -d ikal_ops_dev < backend/scripts/dev/seed-dev-complete-dataset.sql
+          docker exec -i ikal-ops-postgres-dev psql -v ON_ERROR_STOP=1 \
+            -v admin_password="$IKAL_DEV_ADMIN_PASSWORD" \
+            -U ikal -d ikal_ops_dev <<'SQL'
+          CREATE EXTENSION IF NOT EXISTS pgcrypto;
+          UPDATE password_credentials
+          SET password_hash = crypt(:'admin_password', gen_salt('bf', 12)),
+              changed_at = now(),
+              force_reset = false
+          WHERE user_id = '0828642c-b100-409f-8c91-ca36d21e0c9f'::uuid;
+          SQL
           docker cp backend/catalog/luqma/items.csv ikal-ops-postgres-dev:/tmp/ikal-luqma-items.csv
           docker exec -i ikal-ops-postgres-dev psql -v ON_ERROR_STOP=1 -U ikal -d ikal_ops_dev < backend/scripts/catalog/sync-luqma-catalog.sql
           docker exec -i ikal-ops-postgres-dev psql -v ON_ERROR_STOP=1 -U ikal -d ikal_ops_dev < backend/scripts/dev/seed-luqma-customer-catalog-orders.sql
@@ -414,7 +452,6 @@ jobs:
 
       - name: Run real-backend integrated E2E
         env:
-          IKAL_DEV_ADMIN_PASSWORD: ${{ secrets.IKAL_DEV_ADMIN_PASSWORD }}
           IKAL_BACKEND_BASE_URL: http://127.0.0.1:8080
           IKAL_IFM_BASE_URL: http://127.0.0.1:6002
           IKAL_E2E_SIGNED_URL_EXPIRY_WAIT_MS: "6500"
@@ -912,6 +949,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
+      actions: read
       contents: read
       security-events: write
       pull-requests: read

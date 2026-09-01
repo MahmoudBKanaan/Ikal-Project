@@ -23,11 +23,11 @@ import org.springframework.transaction.annotation.Transactional;
 @Tag("integration")
 @ActiveProfiles("dev")
 @SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:postgresql://127.0.0.1:5433/ikal_ops_dev",
-        "spring.datasource.username=ikal",
-        "spring.datasource.password=ikal_dev_password",
-        "spring.data.redis.host=127.0.0.1",
-        "spring.data.redis.port=6380",
+        "spring.datasource.url=${TEST_DB_URL:jdbc:postgresql://127.0.0.1:5433/ikal_ops_dev}",
+        "spring.datasource.username=${TEST_DB_USER:ikal}",
+        "spring.datasource.password=${TEST_DB_PASSWORD:ikal_dev_password}",
+        "spring.data.redis.host=${REDIS_HOST:127.0.0.1}",
+        "spring.data.redis.port=${REDIS_PORT:6380}",
         "ikal.object-storage.enabled=true",
         "ikal.object-storage.endpoint=http://127.0.0.1:10000",
         "ikal.object-storage.internal-endpoint=http://127.0.0.1:10000",
