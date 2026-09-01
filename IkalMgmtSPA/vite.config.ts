@@ -75,6 +75,7 @@ export default defineConfig(({ mode }) => {
       sourcemap: mode !== "production",
       rollupOptions: {
         output: {
+          onlyExplicitManualChunks: true,
           manualChunks(id) {
             if (!id.includes("node_modules")) return undefined;
             if (id.includes("react-dom") || id.includes("/scheduler/")) {

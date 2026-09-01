@@ -137,6 +137,8 @@ jobs:
     needs: project-layout
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    env:
+      VITE_DATA_SOURCE: backend
     defaults:
       run:
         working-directory: IkalFoodsSPA
@@ -171,8 +173,6 @@ jobs:
         run: npm run lint
 
       - name: Build Public SPA production bundle
-        env:
-          VITE_DATA_SOURCE: backend
         run: npx vite build
 
       - name: Run unit tests
@@ -645,6 +645,15 @@ jobs:
       - name: Make Maven Wrapper executable
         run: chmod +x ./mvnw
 
+      - name: Seed integration-test prerequisites
+        shell: bash
+        run: |
+          ./mvnw -B -ntp flyway:migrate
+          postgres_container="$(docker ps --filter ancestor=postgres:16 --format '{{.ID}}' | head -n 1)"
+          test -n "$postgres_container"
+          docker exec -i "$postgres_container" psql -v ON_ERROR_STOP=1 -U ikal -d ikal_ops < scripts/dev/seed-dev-dataset.sql
+          docker exec -i "$postgres_container" psql -v ON_ERROR_STOP=1 -U ikal -d ikal_ops < scripts/dev/seed-dev-complete-dataset.sql
+
       - name: Run authoritative clean verification
         run: ./mvnw -B -ntp clean verify -Dspring.profiles.active=test
 
@@ -967,16 +976,18 @@ jobs:
           deny-licenses: AGPL-1.0-only, AGPL-1.0-or-later, AGPL-3.0-only, AGPL-3.0-or-later, GPL-2.0-only, GPL-3.0-only, SSPL-1.0
 
       - name: Initialize CodeQL
-        uses: github/codeql-action/init@v3
+        uses: github/codeql-action/init@v4
         with:
           languages: java-kotlin,javascript-typescript
           build-mode: none
           queries: security-extended
 
       - name: Run CodeQL static analysis
-        uses: github/codeql-action/analyze@v3
+        uses: github/codeql-action/analyze@v4
         with:
           category: /language:multi
+          upload: never
+          output: codeql-results
 
       - name: Scan repository dependencies, secrets, and configuration
         uses: aquasecurity/trivy-action@v0.33.1
@@ -990,18 +1001,14 @@ jobs:
           format: sarif
           output: trivy-security.sarif
 
-      - name: Upload security scan evidence
-        if: always()
-        uses: github/codeql-action/upload-sarif@v3
-        with:
-          sarif_file: trivy-security.sarif
-
       - name: Retain security scan evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: static-secret-license-security
-          path: trivy-security.sarif
+          path: |
+            codeql-results/
+            trivy-security.sarif
           if-no-files-found: error
           retention-days: 30
 

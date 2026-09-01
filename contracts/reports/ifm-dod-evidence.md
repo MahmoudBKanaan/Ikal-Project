@@ -1,6 +1,6 @@
 # IFM Client Definition of Done evidence
 
-Commit `ece1bd5`. Knowledge Base v3.1 §64.
+Commit `23a382d`. Knowledge Base v3.1 §64.
 
 Synthetic component tests and synthetic Playwright (IkalMgmtSPA/e2e) must not satisfy an IFM Client Definition of Done row. Only executed real-backend E2E (IkalMgmtSPA/e2e-real) may.
 

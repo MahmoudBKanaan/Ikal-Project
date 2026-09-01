@@ -327,7 +327,7 @@ SELECT
   b.name_en || ' Main Kitchen',
   b.name_ar || ' المطبخ الرئيسي',
   'GENERAL',
-  'OUTLET_KITCHEN',
+  'BRAND_KITCHEN',
   80,
   'ACTIVE'
 FROM brands b
@@ -336,6 +336,7 @@ ON CONFLICT (id) DO UPDATE SET
   name_en = EXCLUDED.name_en,
   name_ar = EXCLUDED.name_ar,
   routing_key = EXCLUDED.routing_key,
+  kitchen_type = EXCLUDED.kitchen_type,
   capacity_level = EXCLUDED.capacity_level,
   status = EXCLUDED.status,
   deleted_at = NULL,

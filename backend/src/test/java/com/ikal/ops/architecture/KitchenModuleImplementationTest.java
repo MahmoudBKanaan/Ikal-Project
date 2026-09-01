@@ -23,6 +23,7 @@ class KitchenModuleImplementationTest {
     private static final Path ORGANIZATION_ROOT = MODULE_ROOT.resolve("organization");
     private static final Path ALIGNMENT_DOC = Path.of("docs", "architecture", "SKB_V3_ALIGNMENT.md");
     private static final Path MODULE_DOC = Path.of("docs", "modules", "organization.md");
+    private static final Path DEV_DATASET = Path.of("scripts", "dev", "seed-dev-dataset.sql");
 
     private static final List<String> REQUIRED_MAIN_FILES = List.of(
             "api/KitchenController.java",
@@ -113,6 +114,15 @@ class KitchenModuleImplementationTest {
                 .contains("SHARED_KITCHEN")
                 .contains("CLOUD_KITCHEN")
                 .contains("PREP_KITCHEN");
+    }
+
+    @Test
+    void should_seedOnlySupportedKitchenTypesAndRepairExistingRows() throws IOException {
+        String seed = Files.readString(DEV_DATASET, StandardCharsets.UTF_8);
+        assertThat(seed)
+                .doesNotContain("OUTLET_KITCHEN")
+                .contains("'BRAND_KITCHEN'")
+                .contains("kitchen_type = EXCLUDED.kitchen_type");
     }
 
     @Test

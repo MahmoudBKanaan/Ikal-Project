@@ -47,8 +47,10 @@ export default defineConfig({
     env: {
       VITE_API_BASE_URL:
         process.env.IKAL_BACKEND_BASE_URL ?? "http://localhost:8080",
+      VITE_APP_ENV: "local",
       VITE_AUTH_MODE: "oidc",
       VITE_DATA_SOURCE: "backend",
+      VITE_RELEASE_ID: "real-backend-e2e",
     },
   },
 });

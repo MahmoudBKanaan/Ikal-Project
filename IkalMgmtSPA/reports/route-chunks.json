@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-09-01T06:29:28.176Z",
+  "generatedAt": "2026-09-01T07:16:01.234Z",
   "budgets": {
     "entryJavaScript": 245760,
     "vendorJavaScript": 256000,
@@ -12,235 +12,235 @@
   "dynamicEntries": [
     {
       "source": "src/features/accounting/AccountingRuntimePage.tsx",
-      "file": "assets/AccountingRuntimePage-Ckg1IjsA.js"
+      "file": "assets/AccountingRuntimePage-D9mStkJF.js"
     },
     {
       "source": "src/features/application-detail/ApplicationDetailRuntimePage.tsx",
-      "file": "assets/ApplicationDetailRuntimePage-rKxfxPDq.js"
+      "file": "assets/ApplicationDetailRuntimePage-DwjV0fK3.js"
     },
     {
       "source": "src/features/applications-list/ApplicationsListRuntimePage.tsx",
-      "file": "assets/ApplicationsListRuntimePage-Bdn0EPt3.js"
+      "file": "assets/ApplicationsListRuntimePage-DN42eTda.js"
     },
     {
       "source": "src/features/attendance/AttendanceUnderDevelopmentPage.tsx",
-      "file": "assets/AttendanceUnderDevelopmentPage-DDZ9Ygtn.js"
+      "file": "assets/AttendanceUnderDevelopmentPage-CauqsSYG.js"
     },
     {
       "source": "src/features/audit-events/AuditEventsRuntimePage.tsx",
-      "file": "assets/AuditEventsRuntimePage-DRUFwlDX.js"
+      "file": "assets/AuditEventsRuntimePage-N1AZlYpT.js"
     },
     {
       "source": "src/features/blacklist/BlacklistRuntimePage.tsx",
-      "file": "assets/BlacklistRuntimePage-B8WW1tuz.js"
+      "file": "assets/BlacklistRuntimePage-Cfs7Pgqp.js"
     },
     {
       "source": "src/features/branch-selector/BranchSelectorRuntimePage.tsx",
-      "file": "assets/BranchSelectorRuntimePage-2zZ_BIVL.js"
+      "file": "assets/BranchSelectorRuntimePage-CfclKDHR.js"
     },
     {
       "source": "src/features/brand-selector/BrandSelectorRuntimePage.tsx",
-      "file": "assets/BrandSelectorRuntimePage-DFuDtO9a.js"
+      "file": "assets/BrandSelectorRuntimePage-CBBlxS8w.js"
     },
     {
       "source": "src/features/brands-management/BrandsManagementRuntimePage.tsx",
-      "file": "assets/BrandsManagementRuntimePage-BDHudExD.js"
+      "file": "assets/BrandsManagementRuntimePage-DZJUdj2Z.js"
     },
     {
       "source": "src/features/cashier-order/CashierOrderRuntimePage.tsx",
-      "file": "assets/CashierOrderRuntimePage-CawSHtr9.js"
+      "file": "assets/CashierOrderRuntimePage-_4ywFO4l.js"
     },
     {
       "source": "src/features/complaints/ComplaintDetailRuntimePage.tsx",
-      "file": "assets/ComplaintDetailRuntimePage-kAjdGwtT.js"
+      "file": "assets/ComplaintDetailRuntimePage-WVsD-xto.js"
     },
     {
       "source": "src/features/complaints/ComplaintsRuntimePage.tsx",
-      "file": "assets/ComplaintsRuntimePage-Eb04kk6k.js"
+      "file": "assets/ComplaintsRuntimePage-DN8Kf3GU.js"
     },
     {
       "source": "src/features/content/ContentRuntimePage.tsx",
-      "file": "assets/ContentRuntimePage-BBhiJXST.js"
+      "file": "assets/ContentRuntimePage-BS6Hwn9Z.js"
     },
     {
       "source": "src/features/customer-detail/CustomerDetailRuntimePage.tsx",
-      "file": "assets/CustomerDetailRuntimePage-BTfmX7ke.js"
+      "file": "assets/CustomerDetailRuntimePage-DlR9kYlW.js"
     },
     {
       "source": "src/features/customer-list/CustomerListRuntimePage.tsx",
-      "file": "assets/CustomerListRuntimePage-G7yXSSeP.js"
+      "file": "assets/CustomerListRuntimePage-DR7sLm68.js"
     },
     {
       "source": "src/features/dashboard/DashboardRuntimePage.tsx",
-      "file": "assets/DashboardRuntimePage-DY5xe5Lx.js"
+      "file": "assets/DashboardRuntimePage-CPJW5Oi4.js"
     },
     {
       "source": "src/features/delivery-board/DeliveryBoardRuntimePage.tsx",
-      "file": "assets/DeliveryBoardRuntimePage-Bz_ngba8.js"
+      "file": "assets/DeliveryBoardRuntimePage-CONpFcnb.js"
     },
     {
       "source": "src/features/employee-detail/EmployeeDetailRuntimePage.tsx",
-      "file": "assets/EmployeeDetailRuntimePage-DqLDeTIA.js"
+      "file": "assets/EmployeeDetailRuntimePage-BeNT-1c8.js"
     },
     {
       "source": "src/features/employee-form/EmployeeFormRuntimePage.tsx",
-      "file": "assets/EmployeeFormRuntimePage-DkJJq789.js"
+      "file": "assets/EmployeeFormRuntimePage-CyS8kUtu.js"
     },
     {
       "source": "src/features/employee-list/EmployeeListRuntimePage.tsx",
-      "file": "assets/EmployeeListRuntimePage-RslTDy6I.js"
+      "file": "assets/EmployeeListRuntimePage-NObrp738.js"
     },
     {
       "source": "src/features/foundation/index.ts",
-      "file": "assets/index-B1cYy8ZP.js"
+      "file": "assets/index-DF8uZfIh.js"
     },
     {
       "source": "src/features/hire-workflow/HireWorkflowRuntimePage.tsx",
-      "file": "assets/HireWorkflowRuntimePage-DOGe9CSw.js"
+      "file": "assets/HireWorkflowRuntimePage-BSJoh8HF.js"
     },
     {
       "source": "src/features/hiring-post-editor/HiringPostEditorRuntimePage.tsx",
-      "file": "assets/HiringPostEditorRuntimePage-rHPnnPqM.js"
+      "file": "assets/HiringPostEditorRuntimePage-B8sbjUR8.js"
     },
     {
       "source": "src/features/hiring-post-editor/HiringPostListRuntimePage.tsx",
-      "file": "assets/HiringPostListRuntimePage-CFkVl_L1.js"
+      "file": "assets/HiringPostListRuntimePage-BHQk3y5J.js"
     },
     {
       "source": "src/features/hr-requests/HrRequestsRuntimePage.tsx",
-      "file": "assets/HrRequestsRuntimePage-C0Jc0o1_.js"
+      "file": "assets/HrRequestsRuntimePage-BJmUnAce.js"
     },
     {
       "source": "src/features/integrations/IntegrationsRuntimePage.tsx",
-      "file": "assets/IntegrationsRuntimePage-lsNC--oL.js"
+      "file": "assets/IntegrationsRuntimePage-Xd9Z9E4c.js"
     },
     {
       "source": "src/features/inventory/InventoryRuntimePage.tsx",
-      "file": "assets/InventoryRuntimePage-j7LdsFMC.js"
+      "file": "assets/InventoryRuntimePage-C1GCUCZo.js"
     },
     {
       "source": "src/features/item-editor/ItemEditorRuntimePage.tsx",
-      "file": "assets/ItemEditorRuntimePage-xScwHFlK.js"
+      "file": "assets/ItemEditorRuntimePage-DAFM9GlF.js"
     },
     {
       "source": "src/features/kitchens-management/KitchenEditRuntimePage.tsx",
-      "file": "assets/KitchenEditRuntimePage-C3MAofC2.js"
+      "file": "assets/KitchenEditRuntimePage-BqL5exSG.js"
     },
     {
       "source": "src/features/kitchens-management/KitchensManagementRuntimePage.tsx",
-      "file": "assets/KitchensManagementRuntimePage-BFCG0X2t.js"
+      "file": "assets/KitchensManagementRuntimePage-BWYfiLy2.js"
     },
     {
       "source": "src/features/legal-entities-management/LegalEntitiesManagementRuntimePage.tsx",
-      "file": "assets/LegalEntitiesManagementRuntimePage-BIUznxJL.js"
+      "file": "assets/LegalEntitiesManagementRuntimePage-F9COzBo2.js"
     },
     {
       "source": "src/features/legal-entity-selector/LegalEntitySelectorRuntimePage.tsx",
-      "file": "assets/LegalEntitySelectorRuntimePage-Bf1m83qm.js"
+      "file": "assets/LegalEntitySelectorRuntimePage-BE4VSSwk.js"
     },
     {
       "source": "src/features/login/index.ts",
-      "file": "assets/index-CzuyV3j5.js"
+      "file": "assets/index-OLuVS5D3.js"
     },
     {
       "source": "src/features/loyalty-settings/LoyaltySettingsRuntimePage.tsx",
-      "file": "assets/LoyaltySettingsRuntimePage-97mK5fNL.js"
+      "file": "assets/LoyaltySettingsRuntimePage-DkwvqskG.js"
     },
     {
       "source": "src/features/menu-list/MenuDetailRuntimePage.tsx",
-      "file": "assets/MenuDetailRuntimePage-BoCEQFcb.js"
+      "file": "assets/MenuDetailRuntimePage-QJzbhU_z.js"
     },
     {
       "source": "src/features/menu-list/MenuListRuntimePage.tsx",
-      "file": "assets/MenuListRuntimePage-BiDvLbBk.js"
+      "file": "assets/MenuListRuntimePage-l4uvadrX.js"
     },
     {
       "source": "src/features/modifier-editor/ModifierEditorRuntimePage.tsx",
-      "file": "assets/ModifierEditorRuntimePage-D7MRm_Hi.js"
+      "file": "assets/ModifierEditorRuntimePage-Z0D5yqOW.js"
     },
     {
       "source": "src/features/notifications/NotificationsRuntimePage.tsx",
-      "file": "assets/NotificationsRuntimePage-DCUslDvG.js"
+      "file": "assets/NotificationsRuntimePage-BUqidbl8.js"
     },
     {
       "source": "src/features/offers-editor/OffersEditorRuntimePage.tsx",
-      "file": "assets/OffersEditorRuntimePage-82zDyuq3.js"
+      "file": "assets/OffersEditorRuntimePage-B0B2Kx5M.js"
     },
     {
       "source": "src/features/ops-module/OpsModuleRuntimePage.tsx",
-      "file": "assets/OpsModuleRuntimePage-Bufk2DE7.js"
+      "file": "assets/OpsModuleRuntimePage-CXMFjzEL.js"
     },
     {
       "source": "src/features/order-detail/OrderDetailRuntimePage.tsx",
-      "file": "assets/OrderDetailRuntimePage-CGL2shiq.js"
+      "file": "assets/OrderDetailRuntimePage-CdUhFf-4.js"
     },
     {
       "source": "src/features/orders-board/OrdersBoardRuntimePage.tsx",
-      "file": "assets/OrdersBoardRuntimePage-CdHdaRi6.js"
+      "file": "assets/OrdersBoardRuntimePage-DGTo5iSC.js"
     },
     {
       "source": "src/features/outlets-management/OutletsManagementRuntimePage.tsx",
-      "file": "assets/OutletsManagementRuntimePage-jlN5X9JL.js"
+      "file": "assets/OutletsManagementRuntimePage-BjshoUE-.js"
     },
     {
       "source": "src/features/password-reset/index.ts",
-      "file": "assets/index-D-N6lQNC.js"
+      "file": "assets/index-JWwmHYkL.js"
     },
     {
       "source": "src/features/payroll/PayrollUnderDevelopmentPage.tsx",
-      "file": "assets/PayrollUnderDevelopmentPage-D0V54pJL.js"
+      "file": "assets/PayrollUnderDevelopmentPage-jQCxCZWo.js"
     },
     {
       "source": "src/features/platform-orders/PlatformOrdersRuntimePage.tsx",
-      "file": "assets/PlatformOrdersRuntimePage-bgEt3qRA.js"
+      "file": "assets/PlatformOrdersRuntimePage-yvPGbxBG.js"
     },
     {
       "source": "src/features/price-editor/PriceEditorRuntimePage.tsx",
-      "file": "assets/PriceEditorRuntimePage-NzROoMyt.js"
+      "file": "assets/PriceEditorRuntimePage-MpREnLbT.js"
     },
     {
       "source": "src/features/purchasing/PurchasingRuntimePage.tsx",
-      "file": "assets/PurchasingRuntimePage-DhFt1J6G.js"
+      "file": "assets/PurchasingRuntimePage-CnJWn7JF.js"
     },
     {
       "source": "src/features/reports/ReportsRuntimePage.tsx",
-      "file": "assets/ReportsRuntimePage-BhpzTu06.js"
+      "file": "assets/ReportsRuntimePage-Bx7SaldX.js"
     },
     {
       "source": "src/features/roles/RolesRuntimePage.tsx",
-      "file": "assets/RolesRuntimePage-BvtSwfq1.js"
+      "file": "assets/RolesRuntimePage-B8UieUJ0.js"
     },
     {
       "source": "src/features/scopes/ScopesRuntimePage.tsx",
-      "file": "assets/ScopesRuntimePage-GixJ3pL1.js"
+      "file": "assets/ScopesRuntimePage-BpyxNUCN.js"
     },
     {
       "source": "src/features/security-events/SecurityEventsRuntimePage.tsx",
-      "file": "assets/SecurityEventsRuntimePage-C4yV8Bri.js"
+      "file": "assets/SecurityEventsRuntimePage-IYU8YYBE.js"
     },
     {
       "source": "src/features/settings/AuthPolicyRuntimePage.tsx",
-      "file": "assets/AuthPolicyRuntimePage-CoeZ-eZq.js"
+      "file": "assets/AuthPolicyRuntimePage-C8FrvxwP.js"
     },
     {
       "source": "src/features/settings/SettingsRuntimePage.tsx",
-      "file": "assets/SettingsRuntimePage-BIMVhVGi.js"
+      "file": "assets/SettingsRuntimePage-BPGoKrc7.js"
     },
     {
       "source": "src/features/tax-simulator/TaxSimulatorRuntimePage.tsx",
-      "file": "assets/TaxSimulatorRuntimePage-GfGQxVBe.js"
+      "file": "assets/TaxSimulatorRuntimePage-Cmvb8Wxe.js"
     },
     {
       "source": "src/features/termination-workflow/TerminationWorkflowRuntimePage.tsx",
-      "file": "assets/TerminationWorkflowRuntimePage-DNagW7B8.js"
+      "file": "assets/TerminationWorkflowRuntimePage-CUnvgMQX.js"
     },
     {
       "source": "src/features/users/UsersRuntimePage.tsx",
-      "file": "assets/UsersRuntimePage-B_lsJCMN.js"
+      "file": "assets/UsersRuntimePage-nJ2HC0_L.js"
     },
     {
       "source": "src/features/waste/WasteRuntimePage.tsx",
-      "file": "assets/WasteRuntimePage-aJdNJ4ud.js"
+      "file": "assets/WasteRuntimePage-ClFucONs.js"
     }
   ]
 }
