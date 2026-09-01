@@ -1,4 +1,5 @@
 import type { ApiLocale } from "@shared/api/contracts/api-response";
+import { collectionContent } from "@shared/api/adapters/collection";
 import { createScopedQueryKeyFactory } from "@shared/api/query-key-factory";
 import type { CurrentScope } from "@shared/scope/current-scope";
 
@@ -106,8 +107,9 @@ const decimal = (v: unknown, n: string): string => {
   return value;
 };
 const array = (v: unknown, n: string): readonly unknown[] => {
-  if (!Array.isArray(v)) throw new TypeError(`${n} must be an array`);
-  return v;
+  const content = collectionContent(v);
+  if (!Array.isArray(content)) throw new TypeError(`${n} must be an array`);
+  return content;
 };
 const status = (v: unknown): PurchaseOrderStatus => {
   const value = text(v, "order.status") as PurchaseOrderStatus;

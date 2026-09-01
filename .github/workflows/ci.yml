@@ -409,6 +409,7 @@ jobs:
           REDIS_PORT: "6380"
           OIDC_ISSUER_URI: http://localhost:18080/realms/ikal-dev
           OIDC_JWK_SET_URI: http://localhost:18080/realms/ikal-dev/protocol/openid-connect/certs
+          OIDC_AUDIENCE: ikal-ops-api-dev
           OBJECT_STORAGE_ENABLED: "true"
           OBJECT_STORAGE_DIRECT_UPLOAD_ENABLED: "true"
           OBJECT_STORAGE_ENDPOINT: http://localhost:10000
@@ -772,6 +773,14 @@ jobs:
             docker exec -i ikal-ops-postgres \
               psql --set ON_ERROR_STOP=1 -U ikal -d ikal_ops_dev < "$fixture"
           done
+          docker cp backend/catalog/luqma/items.csv \
+            ikal-ops-postgres:/tmp/ikal-luqma-items.csv
+          docker exec -i ikal-ops-postgres \
+            psql --set ON_ERROR_STOP=1 -U ikal -d ikal_ops_dev \
+            < backend/scripts/catalog/sync-luqma-catalog.sql
+          docker exec -i ikal-ops-postgres \
+            psql --set ON_ERROR_STOP=1 -U ikal -d ikal_ops_dev \
+            < backend/scripts/dev/seed-luqma-customer-catalog-orders.sql
 
       - name: Require live public API before browser tests
         shell: bash
@@ -990,16 +999,18 @@ jobs:
           output: codeql-results
 
       - name: Scan repository dependencies, secrets, and configuration
-        uses: aquasecurity/trivy-action@v0.33.1
-        with:
-          scan-type: fs
-          scan-ref: .
-          scanners: vuln,secret,misconfig,license
-          severity: HIGH,CRITICAL
-          ignore-unfixed: false
-          exit-code: 1
-          format: sarif
-          output: trivy-security.sarif
+        run: |
+          docker run --rm \
+            --volume "${{ github.workspace }}:/workspace" \
+            --workdir /workspace \
+            ghcr.io/aquasecurity/trivy:0.70.0@sha256:85e87be1a96459c38a4eea47dc64eb2d342bb14cd4b4cef96adcf6ff03378b7c \
+            fs \
+            --scanners vuln,secret,misconfig,license \
+            --severity HIGH,CRITICAL \
+            --exit-code 1 \
+            --format sarif \
+            --output /workspace/trivy-security.sarif \
+            .
 
       - name: Retain security scan evidence
         if: always()

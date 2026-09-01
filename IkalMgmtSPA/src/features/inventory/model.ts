@@ -1,4 +1,5 @@
 import type { ApiLocale } from "@shared/api/contracts/api-response";
+import { collectionContent } from "@shared/api/adapters/collection";
 import {
   parseUtcInstant,
   type UtcInstant,
@@ -120,8 +121,9 @@ function decimal(value: unknown, name: string): string {
 }
 
 function list(value: unknown, name: string): readonly unknown[] {
-  if (!Array.isArray(value)) throw new TypeError(`${name} must be an array`);
-  return value;
+  const content = collectionContent(value);
+  if (!Array.isArray(content)) throw new TypeError(`${name} must be an array`);
+  return content;
 }
 
 export const adaptInventoryItems = (

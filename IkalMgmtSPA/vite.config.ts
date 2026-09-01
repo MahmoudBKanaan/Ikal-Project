@@ -38,6 +38,16 @@ function rejectRuntimeMockApi(): Plugin {
   };
 }
 
+export function packageNameFromModuleId(id: string): string | undefined {
+  const normalized = id.replaceAll("\\", "/");
+  const marker = "/node_modules/";
+  const markerIndex = normalized.lastIndexOf(marker);
+  if (markerIndex < 0) return undefined;
+  const packagePath = normalized.slice(markerIndex + marker.length);
+  const [first, second] = packagePath.split("/");
+  return first?.startsWith("@") ? `${first}/${second ?? ""}` : first;
+}
+
 export default defineConfig(({ mode }) => {
   const dataSource = readBackendDataSource(mode, process.cwd());
 
@@ -77,13 +87,14 @@ export default defineConfig(({ mode }) => {
         output: {
           onlyExplicitManualChunks: true,
           manualChunks(id) {
-            if (!id.includes("node_modules")) return undefined;
-            if (id.includes("react-dom") || id.includes("/scheduler/")) {
+            const packageName = packageNameFromModuleId(id);
+            if (packageName === undefined) return undefined;
+            if (packageName === "react-dom" || packageName === "scheduler") {
               return "vendor-react-dom";
             }
-            if (id.includes("/react/")) return "vendor-react";
-            if (id.includes("@tanstack")) return "vendor-query";
-            if (id.includes("zustand")) return "vendor-state";
+            if (packageName === "react") return "vendor-react";
+            if (packageName.startsWith("@tanstack/")) return "vendor-query";
+            if (packageName === "zustand") return "vendor-state";
             return "vendor";
           },
         },
