@@ -43,6 +43,7 @@ import org.springframework.test.web.servlet.MvcResult;
                 "springdoc.api-docs.path=/api-docs",
                 "springdoc.swagger-ui.enabled=false",
                 "management.health.redis.enabled=false",
+                "management.health.mail.enabled=false",
                 "ikal.security.cookie-sessions-enabled=false",
                 "ikal.object-storage.enabled=true",
                 "ikal.object-storage.endpoint=http://127.0.0.1:10000",

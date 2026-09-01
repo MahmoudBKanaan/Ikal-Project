@@ -206,7 +206,7 @@ SELECT
   '00000000-0000-0000-0000-000000000104'::uuid,
   '5b690f13-4151-66c3-99ea-efbf8f8e2aa5'::uuid,
   'be746a02-5312-263c-427f-2a55c6952c08'::uuid,
-  '6f9ef31a-a2f7-4a31-bd23-2a2c5a4fa585'::uuid,
+  md5('dev-customer-1')::uuid,
   '00000000-0000-0000-0000-000000000301'::uuid,
   header.order_type,
   header.status,
@@ -220,9 +220,9 @@ SELECT
   header.note,
   now() - make_interval(hours => header.placed_hours_ago),
   now() - make_interval(hours => header.placed_hours_ago),
-  'a2901226-3c8a-40c2-a7ee-a072015f92cd'::uuid,
+  '0828642c-b100-409f-8c91-ca36d21e0c9f'::uuid,
   CASE WHEN header.order_type = 'DELIVERY'
-    THEN '049e1857-6384-f898-9a31-3059039ad2dc'::uuid END,
+    THEN md5('dev-customer-address-' || (md5('dev-customer-1')::uuid)::text)::uuid END,
   CASE WHEN header.order_type = 'DELIVERY' THEN address.label END,
   CASE WHEN header.order_type = 'DELIVERY' THEN address.city END,
   CASE WHEN header.order_type = 'DELIVERY' THEN address.district END,
@@ -232,7 +232,7 @@ SELECT
 FROM catalog_order_header header
 JOIN catalog_order_money money ON money.order_key = header.order_key
 LEFT JOIN customer_addresses address
-  ON address.id = '049e1857-6384-f898-9a31-3059039ad2dc'::uuid
+  ON address.id = md5('dev-customer-address-' || (md5('dev-customer-1')::uuid)::text)::uuid
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO order_items (
@@ -251,7 +251,7 @@ SELECT
   price.price * line.quantity,
   header.item_status,
   now() - make_interval(hours => header.placed_hours_ago),
-  'a2901226-3c8a-40c2-a7ee-a072015f92cd'::uuid
+  '0828642c-b100-409f-8c91-ca36d21e0c9f'::uuid
 FROM catalog_order_line line
 JOIN catalog_order_header header ON header.order_key = line.order_key
 JOIN catalog_order_money money ON money.order_key = line.order_key
@@ -270,7 +270,7 @@ SELECT
   money.order_id,
   history.from_status,
   history.to_status,
-  'a2901226-3c8a-40c2-a7ee-a072015f92cd'::uuid,
+  '0828642c-b100-409f-8c91-ca36d21e0c9f'::uuid,
   history.reason,
   now() - make_interval(hours => header.placed_hours_ago)
     + make_interval(mins => history.minutes_after_place),
@@ -297,7 +297,7 @@ SELECT
   'ikal-payment-simulator',
   'live-catalog-' || header.order_key,
   now() - make_interval(hours => header.placed_hours_ago),
-  'a2901226-3c8a-40c2-a7ee-a072015f92cd'::uuid
+  '0828642c-b100-409f-8c91-ca36d21e0c9f'::uuid
 FROM catalog_order_header header
 JOIN catalog_order_money money ON money.order_key = header.order_key
 ON CONFLICT (id) DO NOTHING;
@@ -312,7 +312,7 @@ SELECT
   string_agg(oi.item_name_snapshot_en || ' x' || oi.quantity, ', ' ORDER BY oi.item_name_snapshot_en) AS items
 FROM orders o
 JOIN order_items oi ON oi.order_id = o.id AND oi.deleted_at IS NULL
-WHERE o.customer_id = '6f9ef31a-a2f7-4a31-bd23-2a2c5a4fa585'
+WHERE o.customer_id = md5('dev-customer-1')::uuid
   AND o.deleted_at IS NULL
   AND o.id IN (
     SELECT md5('luqma-live-customer-order-' || order_key)::uuid

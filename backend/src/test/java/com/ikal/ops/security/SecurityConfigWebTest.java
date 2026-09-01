@@ -49,6 +49,7 @@ import org.springframework.web.bind.annotation.RestController;
                 "management.endpoint.health.probes.enabled=true",
                 "management.health.ping.enabled=true",
                 "management.health.redis.enabled=false",
+                "management.health.mail.enabled=false",
                 "management.endpoint.health.group.liveness.include=ping",
                 "spring.security.oauth2.resourceserver.jwt.issuer-uri=http://localhost:18080/realms/ikal-test",
                 "ikal.cors.allowed-origins=http://localhost:6002,http://localhost:6001"

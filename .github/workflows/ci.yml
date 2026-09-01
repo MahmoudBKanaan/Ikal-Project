@@ -399,6 +399,8 @@ jobs:
           done
           docker exec -i ikal-ops-postgres-dev psql -v ON_ERROR_STOP=1 -U ikal -d ikal_ops_dev < backend/scripts/dev/seed-dev-dataset.sql
           docker exec -i ikal-ops-postgres-dev psql -v ON_ERROR_STOP=1 -U ikal -d ikal_ops_dev < backend/scripts/dev/seed-dev-complete-dataset.sql
+          docker cp backend/catalog/luqma/items.csv ikal-ops-postgres-dev:/tmp/ikal-luqma-items.csv
+          docker exec -i ikal-ops-postgres-dev psql -v ON_ERROR_STOP=1 -U ikal -d ikal_ops_dev < backend/scripts/catalog/sync-luqma-catalog.sql
           docker exec -i ikal-ops-postgres-dev psql -v ON_ERROR_STOP=1 -U ikal -d ikal_ops_dev < backend/scripts/dev/seed-luqma-customer-catalog-orders.sql
 
       - name: Install exact locked dependencies
@@ -841,7 +843,7 @@ jobs:
     name: Backend dependency vulnerability scan
     needs: project-layout
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 60
     permissions:
       contents: read
       security-events: write
@@ -865,12 +867,27 @@ jobs:
       - name: Make Maven Wrapper executable
         run: chmod +x ./mvnw
 
+      - name: Derive vulnerability cache key
+        id: vulnerability-cache-key
+        shell: bash
+        run: echo "date=$(/bin/date -u '+%Y-%m-%d')" >> "$GITHUB_OUTPUT"
+
+      - name: Restore vulnerability database cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/owasp/dependency-check-data
+          key: dependency-check-data-${{ runner.os }}-${{ steps.vulnerability-cache-key.outputs.date }}
+          restore-keys: |
+            dependency-check-data-${{ runner.os }}-
+
       - name: Scan dependencies
         shell: bash
         run: |
           nvd_args=()
           if [[ -n "${NVD_API_KEY:-}" ]]; then
             nvd_args+=("-DnvdApiKey=${NVD_API_KEY}")
+          else
+            nvd_args+=("-DnvdDatafeedUrl=https://dependency-check.github.io/DependencyCheck_Builder/nvd_cache/nvdcve-{0}.json.gz")
           fi
           ./mvnw -B -ntp \
             org.owasp:dependency-check-maven:12.2.2:check \
@@ -924,7 +941,7 @@ jobs:
           category: /language:multi
 
       - name: Scan repository dependencies, secrets, and configuration
-        uses: aquasecurity/trivy-action@0.33.1
+        uses: aquasecurity/trivy-action@v0.33.1
         with:
           scan-type: fs
           scan-ref: .

@@ -1,0 +1,18 @@
+# Generated API clients and byte-verified contract snapshots
+/IkalFoodsSPA/contracts/openapi/
+/IkalFoodsSPA/src/shared/api/generated/
+/IkalMgmtSPA/src/shared/api/generated/
+/IkalMgmtSPA/src/shared/permissions/generated/
+/IkalMgmtSPA/src/shared/scope/generated/
+/contracts/
+
+# Generated test and completion evidence
+**/playwright-report/
+**/test-results/
+/IkalFoodsSPA/docs/controlled/
+
+# Dependency and build output
+**/node_modules/
+**/dist/
+**/build/
+**/coverage/

@@ -15,172 +15,228 @@
       "code": "accounting.account.manage",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "accounting.account.read",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "accounting.cost_center.manage",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "accounting.cost_center.read",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "accounting.credit_note.approve",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "accounting.credit_note.create",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "accounting.debit_note.approve",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "accounting.debit_note.create",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "accounting.invoice.create",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "accounting.invoice.read",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "accounting.invoice.submit_zatca",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "accounting.journal.create",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "accounting.journal.post",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "accounting.journal.read",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "accounting.journal.reverse",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "accounting.manage",
       "kb": true,
       "seeded": true,
       "meaning": "Post journals/period operations",
-      "sources": ["V171__ifm_management_completeness.sql"]
+      "sources": [
+        "V171__ifm_management_completeness.sql"
+      ]
     },
     {
       "code": "accounting.period.manage",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "accounting.period.read",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "accounting.read",
       "kb": true,
       "seeded": true,
       "meaning": "Read accounting",
-      "sources": ["V260__seed_missing_knowledge_base_permission_aliases.sql"]
+      "sources": [
+        "V260__seed_missing_knowledge_base_permission_aliases.sql"
+      ]
     },
     {
       "code": "accounting.zatca.submit",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "analytics.brand.read",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "analytics.executive.read",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "analytics.export",
       "kb": true,
       "seeded": true,
       "meaning": "Export bounded reports",
-      "sources": ["V201__report_export_lifecycle.sql"]
+      "sources": [
+        "V201__report_export_lifecycle.sql"
+      ]
     },
     {
       "code": "analytics.kitchen.read",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "analytics.kpi.manage",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "analytics.kpi.read",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "analytics.metric_definition.manage",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "analytics.metric_definition.read",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "analytics.read",
@@ -196,45 +252,59 @@
       "code": "attendance.device.manage",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "attendance.device.read",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "attendance.log.adjust",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "attendance.log.read",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "attendance.raw_event.read",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "audit.export",
       "kb": true,
       "seeded": true,
       "meaning": "Export bounded audit events",
-      "sources": ["V201__report_export_lifecycle.sql"]
+      "sources": [
+        "V201__report_export_lifecycle.sql"
+      ]
     },
     {
       "code": "audit.read",
       "kb": true,
       "seeded": true,
       "meaning": "Read audit events",
-      "sources": ["V147__align_audit_read_permission.sql"]
+      "sources": [
+        "V147__align_audit_read_permission.sql"
+      ]
     },
     {
       "code": "audit.security_event.resolve",
@@ -250,297 +320,389 @@
       "kb": true,
       "seeded": true,
       "meaning": "Read security events",
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "audit.security.resolve",
       "kb": true,
       "seeded": false,
       "meaning": "Resolve security events",
-      "sources": ["Knowledge Base.txt §20"]
+      "sources": [
+        "Knowledge Base.txt §20"
+      ]
     },
     {
       "code": "blacklist.manage",
       "kb": true,
       "seeded": true,
       "meaning": "Manage blacklist cases",
-      "sources": ["V171__ifm_management_completeness.sql"]
+      "sources": [
+        "V171__ifm_management_completeness.sql"
+      ]
     },
     {
       "code": "brand.manage",
       "kb": true,
       "seeded": true,
       "meaning": "Manage brands",
-      "sources": ["V42__seed_security_active_mvp_permissions.sql"]
+      "sources": [
+        "V42__seed_security_active_mvp_permissions.sql"
+      ]
     },
     {
       "code": "brand.read",
       "kb": true,
       "seeded": true,
       "meaning": "Read brands",
-      "sources": ["V42__seed_security_active_mvp_permissions.sql"]
+      "sources": [
+        "V42__seed_security_active_mvp_permissions.sql"
+      ]
     },
     {
       "code": "cashier.session.approve_difference",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "cashier.session.close",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "cashier.session.open",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "cashier.session.read",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "complaint.category.manage",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "complaint.compensation.approve",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "complaint.compensation.read",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "complaint.manage",
       "kb": true,
       "seeded": true,
       "meaning": "Assign/resolve/reject/close complaints",
-      "sources": ["V42__seed_security_active_mvp_permissions.sql"]
+      "sources": [
+        "V42__seed_security_active_mvp_permissions.sql"
+      ]
     },
     {
       "code": "complaint.read",
       "kb": true,
       "seeded": true,
       "meaning": "Read complaints",
-      "sources": ["V42__seed_security_active_mvp_permissions.sql"]
+      "sources": [
+        "V42__seed_security_active_mvp_permissions.sql"
+      ]
     },
     {
       "code": "complaint.reply",
       "kb": true,
       "seeded": true,
       "meaning": "Reply to complaints",
-      "sources": ["V260__seed_missing_knowledge_base_permission_aliases.sql"]
+      "sources": [
+        "V260__seed_missing_knowledge_base_permission_aliases.sql"
+      ]
     },
     {
       "code": "config.manage",
       "kb": false,
       "seeded": true,
-      "sources": ["V42__seed_security_active_mvp_permissions.sql"]
+      "sources": [
+        "V42__seed_security_active_mvp_permissions.sql"
+      ]
     },
     {
       "code": "config.read",
       "kb": false,
       "seeded": true,
-      "sources": ["V42__seed_security_active_mvp_permissions.sql"]
+      "sources": [
+        "V42__seed_security_active_mvp_permissions.sql"
+      ]
     },
     {
       "code": "content.contact_message.read",
       "kb": false,
       "seeded": true,
-      "sources": ["V138__seed_contact_message_read_permission.sql"]
+      "sources": [
+        "V138__seed_contact_message_read_permission.sql"
+      ]
     },
     {
       "code": "content.manage",
       "kb": true,
       "seeded": true,
       "meaning": "Create/update content",
-      "sources": ["V42__seed_security_active_mvp_permissions.sql"]
+      "sources": [
+        "V42__seed_security_active_mvp_permissions.sql"
+      ]
     },
     {
       "code": "content.preview",
       "kb": true,
       "seeded": true,
       "meaning": "Use protected preview",
-      "sources": ["V185__complete_content_publication_workflow.sql"]
+      "sources": [
+        "V185__complete_content_publication_workflow.sql"
+      ]
     },
     {
       "code": "content.publish",
       "kb": true,
       "seeded": true,
       "meaning": "Publish/unpublish content",
-      "sources": ["V185__complete_content_publication_workflow.sql"]
+      "sources": [
+        "V185__complete_content_publication_workflow.sql"
+      ]
     },
     {
       "code": "content.read",
       "kb": true,
       "seeded": true,
       "meaning": "Read content drafts",
-      "sources": ["V42__seed_security_active_mvp_permissions.sql"]
+      "sources": [
+        "V42__seed_security_active_mvp_permissions.sql"
+      ]
     },
     {
       "code": "crm.consent.read",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "crm.segment.manage",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "crm.segment.read",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "customer.export",
       "kb": true,
       "seeded": true,
       "meaning": "Export bounded customer data",
-      "sources": ["V206__seed_canonical_customer_management_permissions.sql"]
+      "sources": [
+        "V206__seed_canonical_customer_management_permissions.sql"
+      ]
     },
     {
       "code": "customer.manage",
       "kb": false,
       "seeded": true,
-      "sources": ["V42__seed_security_active_mvp_permissions.sql"]
+      "sources": [
+        "V42__seed_security_active_mvp_permissions.sql"
+      ]
     },
     {
       "code": "customer.privacy.manage",
       "kb": true,
       "seeded": true,
       "meaning": "Handle export/deletion/anonymization requests",
-      "sources": ["V217__create_customer_privacy_requests.sql"]
+      "sources": [
+        "V217__create_customer_privacy_requests.sql"
+      ]
     },
     {
       "code": "customer.read",
       "kb": true,
       "seeded": true,
       "meaning": "Read masked customer directory",
-      "sources": ["V42__seed_security_active_mvp_permissions.sql"]
+      "sources": [
+        "V42__seed_security_active_mvp_permissions.sql"
+      ]
     },
     {
       "code": "customer.sensitive.read",
       "kb": true,
       "seeded": true,
       "meaning": "Read permitted unmasked detail",
-      "sources": ["V206__seed_canonical_customer_management_permissions.sql"]
+      "sources": [
+        "V206__seed_canonical_customer_management_permissions.sql"
+      ]
     },
     {
       "code": "delivery.driver.manage",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "delivery.driver.read",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "delivery.manage",
       "kb": true,
       "seeded": true,
       "meaning": "Assign and transition deliveries",
-      "sources": ["V171__ifm_management_completeness.sql"]
+      "sources": [
+        "V171__ifm_management_completeness.sql"
+      ]
     },
     {
       "code": "delivery.read",
       "kb": true,
       "seeded": true,
       "meaning": "Read deliveries/zones/couriers",
-      "sources": ["V182__activate_delivery_domain.sql"]
+      "sources": [
+        "V182__activate_delivery_domain.sql"
+      ]
     },
     {
       "code": "delivery.task.assign",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "delivery.task.read",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "delivery.task.update_status",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "devproject.task.read",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "file.manage",
       "kb": true,
       "seeded": true,
       "meaning": "Upload/complete/deactivate files",
-      "sources": ["V42__seed_security_active_mvp_permissions.sql"]
+      "sources": [
+        "V42__seed_security_active_mvp_permissions.sql"
+      ]
     },
     {
       "code": "file.read",
       "kb": false,
       "seeded": true,
-      "sources": ["V42__seed_security_active_mvp_permissions.sql"]
+      "sources": [
+        "V42__seed_security_active_mvp_permissions.sql"
+      ]
     },
     {
       "code": "file.sensitive.download",
       "kb": true,
       "seeded": true,
       "meaning": "Download sensitive files",
-      "sources": ["V260__seed_missing_knowledge_base_permission_aliases.sql"]
+      "sources": [
+        "V260__seed_missing_knowledge_base_permission_aliases.sql"
+      ]
     },
     {
       "code": "hr.attendance.manage",
       "kb": true,
       "seeded": true,
       "meaning": "Manage attendance corrections",
-      "sources": ["V171__ifm_management_completeness.sql"]
+      "sources": [
+        "V171__ifm_management_completeness.sql"
+      ]
     },
     {
       "code": "hr.contract.manage",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "hr.contract.read",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "hr.document.manage",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "hr.document.read",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "hr.employee.manage",
@@ -567,26 +729,34 @@
       "kb": true,
       "seeded": true,
       "meaning": "Read sensitive employee detail",
-      "sources": ["V90__seed_hr_employee_sensitive_read_permission.sql"]
+      "sources": [
+        "V90__seed_hr_employee_sensitive_read_permission.sql"
+      ]
     },
     {
       "code": "hr.employee.sensitive.update",
       "kb": false,
       "seeded": true,
-      "sources": ["V136__seed_hr_employee_sensitive_update_permission.sql"]
+      "sources": [
+        "V136__seed_hr_employee_sensitive_update_permission.sql"
+      ]
     },
     {
       "code": "hr.request.manage",
       "kb": true,
       "seeded": true,
       "meaning": "Approve/reject HR requests",
-      "sources": ["V135__seed_hr_request_manage_permission.sql"]
+      "sources": [
+        "V135__seed_hr_request_manage_permission.sql"
+      ]
     },
     {
       "code": "hr.request.read",
       "kb": false,
       "seeded": true,
-      "sources": ["V134__seed_hr_request_read_permission.sql"]
+      "sources": [
+        "V134__seed_hr_request_read_permission.sql"
+      ]
     },
     {
       "code": "ikal.ceo",
@@ -601,13 +771,17 @@
       "code": "integration.account.manage",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "integration.account.read",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "integration.manage",
@@ -623,7 +797,9 @@
       "code": "integration.payload.raw.read",
       "kb": false,
       "seeded": true,
-      "sources": ["V114__seed_restricted_raw_payload_read_permission.sql"]
+      "sources": [
+        "V114__seed_restricted_raw_payload_read_permission.sql"
+      ]
     },
     {
       "code": "integration.provider.manage",
@@ -648,143 +824,189 @@
       "kb": true,
       "seeded": true,
       "meaning": "Read integrations/health",
-      "sources": ["V232__activate_settings_provider_health_access.sql"]
+      "sources": [
+        "V232__activate_settings_provider_health_access.sql"
+      ]
     },
     {
       "code": "integration.webhook.read",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "inventory.batch.manage",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "inventory.batch.read",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "inventory.item.manage",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "inventory.item.read",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "inventory.location.manage",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "inventory.location.read",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "inventory.manage",
       "kb": true,
       "seeded": true,
       "meaning": "Adjust/transfer/count stock",
-      "sources": ["V171__ifm_management_completeness.sql"]
+      "sources": [
+        "V171__ifm_management_completeness.sql"
+      ]
     },
     {
       "code": "inventory.read",
       "kb": true,
       "seeded": true,
       "meaning": "Read stock",
-      "sources": ["V260__seed_missing_knowledge_base_permission_aliases.sql"]
+      "sources": [
+        "V260__seed_missing_knowledge_base_permission_aliases.sql"
+      ]
     },
     {
       "code": "inventory.stock_movement.read",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "inventory.stock.adjust",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "kitchen.brand_assignment.manage",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "kitchen.manage",
       "kb": true,
       "seeded": true,
       "meaning": "Manage kitchens/routing",
-      "sources": ["V42__seed_security_active_mvp_permissions.sql"]
+      "sources": [
+        "V42__seed_security_active_mvp_permissions.sql"
+      ]
     },
     {
       "code": "kitchen.production.manage",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "kitchen.production.read",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "kitchen.read",
       "kb": true,
       "seeded": true,
       "meaning": "Read kitchens",
-      "sources": ["V42__seed_security_active_mvp_permissions.sql"]
+      "sources": [
+        "V42__seed_security_active_mvp_permissions.sql"
+      ]
     },
     {
       "code": "kitchen.station.manage",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "kitchen.station.read",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "kitchen.ticket.history",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "kitchen.ticket.read",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "kitchen.ticket.update_status",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "legal_entity.certificate.manage",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "legal_entity.certificate.read",
@@ -800,110 +1022,144 @@
       "kb": true,
       "seeded": true,
       "meaning": "Manage legal entities",
-      "sources": ["V42__seed_security_active_mvp_permissions.sql"]
+      "sources": [
+        "V42__seed_security_active_mvp_permissions.sql"
+      ]
     },
     {
       "code": "legal_entity.read",
       "kb": true,
       "seeded": true,
       "meaning": "Read legal entities",
-      "sources": ["V42__seed_security_active_mvp_permissions.sql"]
+      "sources": [
+        "V42__seed_security_active_mvp_permissions.sql"
+      ]
     },
     {
       "code": "legal.publish",
       "kb": true,
       "seeded": true,
       "meaning": "Publish versioned legal documents",
-      "sources": ["V185__complete_content_publication_workflow.sql"]
+      "sources": [
+        "V185__complete_content_publication_workflow.sql"
+      ]
     },
     {
       "code": "loyalty.account.read",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "loyalty.manage",
       "kb": true,
       "seeded": true,
       "meaning": "Manage loyalty rules",
-      "sources": ["V171__ifm_management_completeness.sql"]
+      "sources": [
+        "V171__ifm_management_completeness.sql"
+      ]
     },
     {
       "code": "loyalty.points.adjust",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "loyalty.read",
       "kb": true,
       "seeded": true,
       "meaning": "Read loyalty configuration",
-      "sources": ["V260__seed_missing_knowledge_base_permission_aliases.sql"]
+      "sources": [
+        "V260__seed_missing_knowledge_base_permission_aliases.sql"
+      ]
     },
     {
       "code": "loyalty.transaction.read",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "marketing.campaign.manage",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "marketing.campaign.read",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "marketing.metric.manage",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "marketing.metric.read",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "menu.availability.manage",
       "kb": true,
       "seeded": true,
       "meaning": "Manage availability",
-      "sources": ["V165__organization_catalog_management.sql"]
+      "sources": [
+        "V165__organization_catalog_management.sql"
+      ]
     },
     {
       "code": "menu.item.manage",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "menu.item.read",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "menu.manage",
       "kb": true,
       "seeded": true,
       "meaning": "Manage menus/categories/items",
-      "sources": ["V42__seed_security_active_mvp_permissions.sql"]
+      "sources": [
+        "V42__seed_security_active_mvp_permissions.sql"
+      ]
     },
     {
       "code": "menu.modifier.manage",
       "kb": true,
       "seeded": true,
       "meaning": "Manage modifier/specification models",
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "menu.price.manage",
@@ -919,77 +1175,101 @@
       "code": "menu.price.read",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "menu.read",
       "kb": true,
       "seeded": true,
       "meaning": "Read menus/categories/items",
-      "sources": ["V42__seed_security_active_mvp_permissions.sql"]
+      "sources": [
+        "V42__seed_security_active_mvp_permissions.sql"
+      ]
     },
     {
       "code": "notification.manage",
       "kb": false,
       "seeded": true,
-      "sources": ["V42__seed_security_active_mvp_permissions.sql"]
+      "sources": [
+        "V42__seed_security_active_mvp_permissions.sql"
+      ]
     },
     {
       "code": "notification.read",
       "kb": false,
       "seeded": true,
-      "sources": ["V42__seed_security_active_mvp_permissions.sql"]
+      "sources": [
+        "V42__seed_security_active_mvp_permissions.sql"
+      ]
     },
     {
       "code": "notification.send",
       "kb": true,
       "seeded": true,
       "meaning": "Send approved notifications",
-      "sources": ["V171__ifm_management_completeness.sql"]
+      "sources": [
+        "V171__ifm_management_completeness.sql"
+      ]
     },
     {
       "code": "notification.template.manage",
       "kb": true,
       "seeded": true,
       "meaning": "Manage notification templates",
-      "sources": ["V171__ifm_management_completeness.sql"]
+      "sources": [
+        "V171__ifm_management_completeness.sql"
+      ]
     },
     {
       "code": "orders.order.accept",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "orders.order.cancel",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "orders.order.complete",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "orders.order.create",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "orders.order.history",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "orders.order.manage",
       "kb": true,
       "seeded": true,
       "meaning": "Perform valid operational transitions",
-      "sources": ["V42__seed_security_active_mvp_permissions.sql"]
+      "sources": [
+        "V42__seed_security_active_mvp_permissions.sql"
+      ]
     },
     {
       "code": "orders.order.read",
@@ -1005,39 +1285,51 @@
       "code": "orders.order.refund",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "orders.payment.manage",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "orders.payment.read",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "orders.refund.approve",
       "kb": true,
       "seeded": true,
       "meaning": "Approve/refuse refunds",
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "orders.refund.read",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "orders.refund.request",
       "kb": true,
       "seeded": true,
       "meaning": "Request refund",
-      "sources": ["V260__seed_missing_knowledge_base_permission_aliases.sql"]
+      "sources": [
+        "V260__seed_missing_knowledge_base_permission_aliases.sql"
+      ]
     },
     {
       "code": "organization.company.manage",
@@ -1061,204 +1353,268 @@
       "code": "organization.department.manage",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "organization.department.read",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "organization.manage",
       "kb": true,
       "seeded": true,
       "meaning": "Manage organization",
-      "sources": ["V171__ifm_management_completeness.sql"]
+      "sources": [
+        "V171__ifm_management_completeness.sql"
+      ]
     },
     {
       "code": "organization.read",
       "kb": true,
       "seeded": true,
       "meaning": "Read company/departments/cost centres",
-      "sources": ["V260__seed_missing_knowledge_base_permission_aliases.sql"]
+      "sources": [
+        "V260__seed_missing_knowledge_base_permission_aliases.sql"
+      ]
     },
     {
       "code": "outlet.manage",
       "kb": true,
       "seeded": true,
       "meaning": "Manage outlets/hours/service zones",
-      "sources": ["V42__seed_security_active_mvp_permissions.sql"]
+      "sources": [
+        "V42__seed_security_active_mvp_permissions.sql"
+      ]
     },
     {
       "code": "outlet.read",
       "kb": true,
       "seeded": true,
       "meaning": "Read outlets",
-      "sources": ["V42__seed_security_active_mvp_permissions.sql"]
+      "sources": [
+        "V42__seed_security_active_mvp_permissions.sql"
+      ]
     },
     {
       "code": "payment.manage",
       "kb": true,
       "seeded": true,
       "meaning": "Initiate/reconcile provider operations",
-      "sources": ["V42__seed_security_active_mvp_permissions.sql"]
+      "sources": [
+        "V42__seed_security_active_mvp_permissions.sql"
+      ]
     },
     {
       "code": "payment.read",
       "kb": true,
       "seeded": true,
       "meaning": "Read payment attempts/reconciliation",
-      "sources": ["V42__seed_security_active_mvp_permissions.sql"]
+      "sources": [
+        "V42__seed_security_active_mvp_permissions.sql"
+      ]
     },
     {
       "code": "payment.refund",
       "kb": true,
       "seeded": true,
       "meaning": "Execute refunds",
-      "sources": ["V260__seed_missing_knowledge_base_permission_aliases.sql"]
+      "sources": [
+        "V260__seed_missing_knowledge_base_permission_aliases.sql"
+      ]
     },
     {
       "code": "payroll.advance.approve",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "payroll.advance.pay",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "payroll.advance.read",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "payroll.approve",
       "kb": true,
       "seeded": true,
       "meaning": "Approve payroll",
-      "sources": ["V171__ifm_management_completeness.sql"]
+      "sources": [
+        "V171__ifm_management_completeness.sql"
+      ]
     },
     {
       "code": "payroll.end_of_service.approve",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "payroll.end_of_service.calculate",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "payroll.manage",
       "kb": true,
       "seeded": true,
       "meaning": "Prepare payroll",
-      "sources": ["V171__ifm_management_completeness.sql"]
+      "sources": [
+        "V171__ifm_management_completeness.sql"
+      ]
     },
     {
       "code": "payroll.read",
       "kb": true,
       "seeded": true,
       "meaning": "Read payroll",
-      "sources": ["V260__seed_missing_knowledge_base_permission_aliases.sql"]
+      "sources": [
+        "V260__seed_missing_knowledge_base_permission_aliases.sql"
+      ]
     },
     {
       "code": "payroll.run.approve",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "payroll.run.calculate",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "payroll.run.pay",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "payroll.run.read",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "payroll.salary_profile.manage",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "payroll.salary_profile.read",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "platform_order.manage",
       "kb": true,
       "seeded": true,
       "meaning": "Ingest/reconcile platform orders",
-      "sources": ["V171__ifm_management_completeness.sql"]
+      "sources": [
+        "V171__ifm_management_completeness.sql"
+      ]
     },
     {
       "code": "platform.account.manage",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "platform.account.read",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "platform.order.process",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "platform.order.read",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "platform.sales_channel.manage",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "platform.sales_channel.read",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "product.category.manage",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "product.category.read",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "product.manage",
@@ -1275,189 +1631,247 @@
       "kb": true,
       "seeded": true,
       "meaning": "Read products/SKUs",
-      "sources": ["V42__seed_security_active_mvp_permissions.sql"]
+      "sources": [
+        "V42__seed_security_active_mvp_permissions.sql"
+      ]
     },
     {
       "code": "product.variant.read",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "promotion.manage",
       "kb": true,
       "seeded": true,
       "meaning": "Manage offers/coupons and eligibility",
-      "sources": ["V171__ifm_management_completeness.sql"]
+      "sources": [
+        "V171__ifm_management_completeness.sql"
+      ]
     },
     {
       "code": "promotion.read",
       "kb": true,
       "seeded": true,
       "meaning": "Read offers/coupons",
-      "sources": ["V171__ifm_management_completeness.sql"]
+      "sources": [
+        "V171__ifm_management_completeness.sql"
+      ]
     },
     {
       "code": "purchasing.goods_receipt.approve",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "purchasing.goods_receipt.create",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "purchasing.goods_receipt.read",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "purchasing.manage",
       "kb": true,
       "seeded": true,
       "meaning": "Manage POs/receipts",
-      "sources": ["V171__ifm_management_completeness.sql"]
+      "sources": [
+        "V171__ifm_management_completeness.sql"
+      ]
     },
     {
       "code": "purchasing.purchase_order.approve",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "purchasing.purchase_order.create",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "purchasing.purchase_order.read",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "purchasing.read",
       "kb": true,
       "seeded": true,
       "meaning": "Read suppliers/POs",
-      "sources": ["V260__seed_missing_knowledge_base_permission_aliases.sql"]
+      "sources": [
+        "V260__seed_missing_knowledge_base_permission_aliases.sql"
+      ]
     },
     {
       "code": "purchasing.supplier.manage",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "purchasing.supplier.read",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "rating.moderate",
       "kb": true,
       "seeded": true,
       "meaning": "Moderate ratings/comments",
-      "sources": ["V184__activate_rating_moderation.sql"]
+      "sources": [
+        "V184__activate_rating_moderation.sql"
+      ]
     },
     {
       "code": "recruitment.application.manage",
       "kb": true,
       "seeded": true,
       "meaning": "Change application state/interviews/notes",
-      "sources": ["V186__activate_recruitment_workflows.sql"]
+      "sources": [
+        "V186__activate_recruitment_workflows.sql"
+      ]
     },
     {
       "code": "recruitment.application.read",
       "kb": true,
       "seeded": true,
       "meaning": "Read application queues",
-      "sources": ["V89__seed_recruitment_application_read_permission.sql"]
+      "sources": [
+        "V89__seed_recruitment_application_read_permission.sql"
+      ]
     },
     {
       "code": "recruitment.application.sensitive.read",
       "kb": true,
       "seeded": true,
       "meaning": "Read application PII/CV",
-      "sources": ["V186__activate_recruitment_workflows.sql"]
+      "sources": [
+        "V186__activate_recruitment_workflows.sql"
+      ]
     },
     {
       "code": "recruitment.job.manage",
       "kb": true,
       "seeded": true,
       "meaning": "Manage job posts",
-      "sources": ["V186__activate_recruitment_workflows.sql"]
+      "sources": [
+        "V186__activate_recruitment_workflows.sql"
+      ]
     },
     {
       "code": "recruitment.manage",
       "kb": false,
       "seeded": true,
-      "sources": ["V42__seed_security_active_mvp_permissions.sql"]
+      "sources": [
+        "V42__seed_security_active_mvp_permissions.sql"
+      ]
     },
     {
       "code": "recruitment.read",
       "kb": false,
       "seeded": true,
-      "sources": ["V42__seed_security_active_mvp_permissions.sql"]
+      "sources": [
+        "V42__seed_security_active_mvp_permissions.sql"
+      ]
     },
     {
       "code": "security.permission.manage",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "security.permission.read",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "security.read",
       "kb": false,
       "seeded": true,
-      "sources": ["V171__ifm_management_completeness.sql"]
+      "sources": [
+        "V171__ifm_management_completeness.sql"
+      ]
     },
     {
       "code": "security.role.manage",
       "kb": true,
       "seeded": true,
       "meaning": "Manage roles and role permissions",
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "security.role.read",
       "kb": true,
       "seeded": true,
       "meaning": "Read roles",
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "security.scope.manage",
       "kb": true,
       "seeded": true,
       "meaning": "Assign/remove scopes",
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "security.scope.read",
       "kb": true,
       "seeded": true,
       "meaning": "Read scope catalog",
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "security.session.revoke",
       "kb": true,
       "seeded": true,
       "meaning": "Revoke sessions",
-      "sources": ["V260__seed_missing_knowledge_base_permission_aliases.sql"]
+      "sources": [
+        "V260__seed_missing_knowledge_base_permission_aliases.sql"
+      ]
     },
     {
       "code": "security.user.manage",
@@ -1483,49 +1897,65 @@
       "code": "social.account.connect",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "social.account.read",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "social.comment.manage",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "social.comment.read",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "social.insight.read",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "social.post.create",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "social.post.publish",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "social.post.read",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "system.admin",
@@ -1542,120 +1972,158 @@
       "code": "system.dev.simulate",
       "kb": false,
       "seeded": true,
-      "sources": ["V202__dev_control_plane.sql"]
+      "sources": [
+        "V202__dev_control_plane.sql"
+      ]
     },
     {
       "code": "vat.manage",
       "kb": true,
       "seeded": true,
       "meaning": "Manage VAT configuration/reporting",
-      "sources": ["V170__customer_invoices_and_zatca_simulator.sql"]
+      "sources": [
+        "V170__customer_invoices_and_zatca_simulator.sql"
+      ]
     },
     {
       "code": "vat.read",
       "kb": true,
       "seeded": true,
       "meaning": "Read tax reports",
-      "sources": ["V170__customer_invoices_and_zatca_simulator.sql"]
+      "sources": [
+        "V170__customer_invoices_and_zatca_simulator.sql"
+      ]
     },
     {
       "code": "vat.report.approve",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "vat.report.generate",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "vat.report.read",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "vat.tax_code.manage",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "vat.tax_code.read",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "wallet.account.read",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "wallet.adjust",
       "kb": true,
       "seeded": true,
       "meaning": "Authorized wallet credit/debit adjustment",
-      "sources": ["V171__ifm_management_completeness.sql"]
+      "sources": [
+        "V171__ifm_management_completeness.sql"
+      ]
     },
     {
       "code": "waste.event.approve",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "waste.event.create",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "waste.event.read",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "waste.manage",
       "kb": true,
       "seeded": true,
       "meaning": "Record/approve waste",
-      "sources": ["V171__ifm_management_completeness.sql"]
+      "sources": [
+        "V171__ifm_management_completeness.sql"
+      ]
     },
     {
       "code": "zatca.manage",
       "kb": true,
       "seeded": true,
       "meaning": "Manage ZATCA simulation/submissions",
-      "sources": ["V170__customer_invoices_and_zatca_simulator.sql"]
+      "sources": [
+        "V170__customer_invoices_and_zatca_simulator.sql"
+      ]
     },
     {
       "code": "zatca.profile.manage",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "zatca.profile.read",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "zatca.submission.read",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     },
     {
       "code": "zatca.submission.retry",
       "kb": false,
       "seeded": true,
-      "sources": ["V14__seed_security_default_permissions.sql"]
+      "sources": [
+        "V14__seed_security_default_permissions.sql"
+      ]
     }
   ]
 }

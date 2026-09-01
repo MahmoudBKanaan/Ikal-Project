@@ -19,7 +19,8 @@ import org.springframework.test.web.servlet.MockMvc;
                 "server.forward-headers-strategy=framework",
                 "spring.security.oauth2.resourceserver.jwt.issuer-uri=http://localhost:18080/realms/ikal-test",
                 "ikal.cors.allowed-origins=https://app.example.com",
-                "management.health.redis.enabled=false"
+                "management.health.redis.enabled=false",
+                "management.health.mail.enabled=false"
         })
 @AutoConfigureMockMvc
 class ProductionHttpsSecurityWebTest {

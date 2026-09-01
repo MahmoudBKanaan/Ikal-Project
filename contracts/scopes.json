@@ -10,7 +10,10 @@
     "backendCommit": "ece1bd53195db2f794ef1efe4b0e10b1982d6b73"
   },
   "record": {
-    "required": ["type", "resourceId"],
+    "required": [
+      "type",
+      "resourceId"
+    ],
     "resourceIdFormat": "uuid",
     "schema": "ResolvedScope"
   },
@@ -76,7 +79,9 @@
       "companyId": "00000000-0000-0000-0000-000000000001",
       "nameEn": "Ikal Company",
       "nameAr": "شركة إكال",
-      "sources": ["V41__seed_security_default_company_scope.sql"]
+      "sources": [
+        "V41__seed_security_default_company_scope.sql"
+      ]
     }
   ]
 }

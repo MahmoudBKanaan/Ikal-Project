@@ -28,6 +28,7 @@ import org.springframework.context.annotation.Import;
                 "management.endpoints.web.exposure.include=health",
                 "management.endpoint.health.probes.enabled=true",
                 "management.health.redis.enabled=false",
+                "management.health.mail.enabled=false",
                 "management.endpoint.health.show-details=always"
         })
 class HealthEndpointIT {
