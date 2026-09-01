@@ -59,9 +59,10 @@ async function authenticatedContext(
 
 async function gotoSettled(page: Page, path: string) {
   await page.goto(path);
-  await expect(page.locator("main").first()).toBeVisible();
-  await expect(page.locator("h1").first()).toBeVisible();
-  await expect(page.locator("body")).not.toHaveAttribute("aria-busy", "true");
+  const main = page.locator("main").first();
+  await expect(main).toBeVisible();
+  await expect(main.locator("h1:not(.visually-hidden)").first()).toBeVisible();
+  await expect(main.locator('[aria-busy="true"]')).toHaveCount(0);
 }
 
 test.describe.configure({ mode: "serial" });
