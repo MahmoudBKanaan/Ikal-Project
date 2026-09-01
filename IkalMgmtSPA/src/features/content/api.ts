@@ -41,6 +41,37 @@ export interface ContentPageWriteRequest {
   readonly version?: number;
 }
 
+export async function loadLuqmaBrandId(
+  locale: ApiLocale,
+  companyId: string,
+  signal?: AbortSignal,
+): Promise<string | null> {
+  const query = new URLSearchParams({
+    ikalCompanyId: companyId,
+    query: "LUQMA",
+    status: "ACTIVE",
+  });
+  return (
+    await apiRequest({
+      operationKey: "content.luqma-brand.resolve",
+      path: generatedOperationPath("searchBrands", { query }),
+      locale,
+      parseData: (value) => {
+        const match = collectionContent(value).find((item) => {
+          if (typeof item !== "object" || item === null) return false;
+          const code = (item as Record<string, unknown>)["brandCode"];
+          return typeof code === "string" && code.toUpperCase() === "LUQMA";
+        });
+        if (typeof match !== "object" || match === null) return null;
+        const id = (match as Record<string, unknown>)["id"];
+        return typeof id === "string" ? id : null;
+      },
+      retryMode: "safe-read",
+      ...(signal === undefined ? {} : { signal }),
+    })
+  ).data;
+}
+
 function collectionContent(value: unknown): readonly unknown[] {
   const content =
     typeof value === "object" && value !== null && "content" in value
@@ -193,7 +224,7 @@ async function contentMutation(
     | "createLegalDocument"
     | "updateLegalDocument",
   path: Readonly<Record<string, string>>,
-  body?: Readonly<Record<string, unknown>>,
+  body?: object,
   parseData: (value: unknown) => unknown = recordValue,
 ) {
   const method =
@@ -507,7 +538,7 @@ export async function loadHeroImages(
   return (
     await apiRequest({
       operationKey: "content.hero-images.list",
-      path: generatedOperationPath("list_4", { query: { brandId } }),
+      path: generatedOperationPath("list_3", { query: { brandId } }),
       locale,
       parseData: (value) => {
         return Object.freeze(collectionContent(value).map(adaptHeroImage));

@@ -417,9 +417,9 @@ const sourceScreens = [
   },
   {
     id: "IFM-21",
-    title: "Public Content",
-    route: "/content",
-    routeId: "public-content",
+    title: "Ikal and Luqma Content",
+    route: "/content/ikal",
+    routeId: "ikal-content",
     accessClass: "INTERNAL",
     backendModule: "content",
     scopeTypes: ["IKAL_COMPANY", "BRAND"],

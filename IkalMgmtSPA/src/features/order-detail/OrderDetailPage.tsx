@@ -3,6 +3,7 @@ import { formatMoney } from "@shared/api/adapters/money";
 import { useState } from "react";
 import type { CurrentScope } from "@shared/scope/current-scope";
 import { PageMeta } from "@shared/ui/PageMeta";
+import { requestTextInput } from "@shared/ui/confirmation-flow";
 import { navigateTo } from "@routes/navigation";
 import {
   maskOrderCustomerId,
@@ -170,9 +171,35 @@ export function OrderDetailPage({
                 <dd>{state.order.salesChannelName[locale]}</dd>
               </div>
               <div>
+                <dt>{ar ? "طريقة الدفع" : "Payment method"}</dt>
+                <dd>
+                  {state.order.paymentMethod === null
+                    ? ar
+                      ? "غير مسجلة"
+                      : "Not recorded"
+                    : readableCode(state.order.paymentMethod, ar)}
+                </dd>
+              </div>
+              <div>
+                <dt>{ar ? "حالة الدفع" : "Payment status"}</dt>
+                <dd>
+                  {state.order.paymentStatus === null
+                    ? ar
+                      ? "غير مسجلة"
+                      : "Not recorded"
+                    : readableCode(state.order.paymentStatus, ar)}
+                </dd>
+              </div>
+              <div>
                 <dt>{ar ? "مرجع العميل" : "Customer reference"}</dt>
                 <dd>
-                  <bdi>{maskOrderCustomerId(state.order.customerId)}</bdi>
+                  <bdi>
+                    {state.order.customerId === null
+                      ? ar
+                        ? "ضيف"
+                        : "Guest"
+                      : maskOrderCustomerId(state.order.customerId)}
+                  </bdi>
                 </dd>
               </div>
               <div>
@@ -530,10 +557,13 @@ export function OrderDetailPage({
                   <button
                     disabled={submitting}
                     onClick={() => {
-                      const courierId = window.prompt(
-                        ar ? "معرّف المندوب" : "Courier id",
-                      );
-                      if (courierId) void onAssignDelivery(courierId);
+                      void (async () => {
+                        const courierId = await requestTextInput(
+                          ar ? "معرّف المندوب" : "Courier id",
+                          "",
+                        );
+                        if (courierId) await onAssignDelivery(courierId);
+                      })();
                     }}
                     type="button"
                   >
@@ -635,6 +665,13 @@ function message(
 }
 
 const readableCodes: Readonly<Record<string, readonly [string, string]>> = {
+  CASH: ["نقداً", "Cash"],
+  CARD: ["بطاقة", "Card"],
+  MADA: ["مدى", "Mada"],
+  APPLE_PAY: ["آبل باي", "Apple Pay"],
+  STC_PAY: ["إس تي سي باي", "STC Pay"],
+  BANK_TRANSFER: ["تحويل بنكي", "Bank transfer"],
+  PLATFORM: ["دفع المنصة", "Platform payment"],
   PICKUP: ["استلام من الفرع", "Pickup"],
   DELIVERY: ["توصيل", "Delivery"],
   DINE_IN: ["تناول في الفرع", "Dine in"],

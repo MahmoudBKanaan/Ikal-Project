@@ -18,7 +18,7 @@ class PrivateObjectStorageTest {
     void storagePortExposesPrivateWritesOnly() {
         assertThat(PrivateObjectStorage.class.getDeclaredMethods())
                 .extracting(Method::getName)
-                .containsExactly("storePrivate")
+                .containsExactlyInAnyOrder("storePrivate", "deletePrivate")
                 .noneMatch(name -> name.toLowerCase(java.util.Locale.ROOT).contains("public"));
     }
 }

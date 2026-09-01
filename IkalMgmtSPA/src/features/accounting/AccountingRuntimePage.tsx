@@ -61,7 +61,7 @@ export function AccountingRuntimePage(p: {
     try {
       await action();
       setRevision((v) => v + 1);
-      if (to) navigate(to);
+      if (to) void navigate(to);
     } catch {
       setError(
         p.locale === "ar"

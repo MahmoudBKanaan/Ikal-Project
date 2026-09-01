@@ -6,6 +6,7 @@ import { HireWorkflowPage } from "./HireWorkflowPage";
 import {
   actionIsExecutable,
   adaptHireCase,
+  adaptHireCaseList,
   hireWorkflowAccess,
   hireWorkflowContract,
   hireWorkflowProgressPolicy,
@@ -87,6 +88,25 @@ describe("IFM-34 onboarding", () => {
     ).toThrow();
   });
 
+  it("loads the queue from the backend pagination envelope", () => {
+    const item = onboarding();
+
+    expect(
+      adaptHireCaseList({
+        content: [item],
+        page: 0,
+        size: 20,
+        totalElements: 1,
+        totalPages: 1,
+        first: true,
+        last: true,
+        empty: false,
+        hasNext: false,
+        hasPrevious: false,
+      }),
+    ).toEqual([item]);
+  });
+
   it("intersects server actions with separately permissioned applicant acceptance", () => {
     const item = onboarding();
     expect(
@@ -143,6 +163,39 @@ describe("IFM-34 onboarding", () => {
     expect(
       screen.getByRole("link", { name: "Test applicant" }),
     ).toHaveAttribute("href", `/hr/onboarding/${id}`);
+  });
+
+  it("shows the development notice while preserving onboarding navigation", () => {
+    render(
+      <MemoryRouter>
+        <HireWorkflowPage
+          access={access}
+          locale="en"
+          scope={scope}
+          state={{ kind: "queue", cases: [onboarding()] }}
+          underDevelopment
+        />
+      </MemoryRouter>,
+    );
+    expect(
+      screen.getByTestId("hire-workflow-development-card"),
+    ).toHaveTextContent("Under Development");
+    expect(
+      screen.getByText(
+        "This page is under development and will be available soon.",
+      ),
+    ).toBeVisible();
+    expect(screen.getByRole("link", { name: "Queue" })).toHaveAttribute(
+      "href",
+      "/hr/onboarding",
+    );
+    expect(screen.getByRole("link", { name: "Create case" })).toHaveAttribute(
+      "href",
+      "/hr/onboarding/new",
+    );
+    expect(
+      screen.queryByRole("heading", { name: "Onboarding queue" }),
+    ).not.toBeInTheDocument();
   });
 
   it("renders checklist owners and only server-returned actions", () => {

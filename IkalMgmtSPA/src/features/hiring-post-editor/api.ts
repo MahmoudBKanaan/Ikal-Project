@@ -4,9 +4,11 @@ import { apiRequest } from "@shared/api/client/request";
 import { generatedOperationPath } from "@shared/api/adapters/generated-operations";
 import {
   adaptHiringPost,
+  adaptHiringPostList,
   adaptHiringPostPreview,
   adaptJobQuestions,
 } from "./model";
+import type { JobQuestionInput, JobQuestionViewModel } from "./model";
 import type { HiringPostInput } from "./validation";
 
 export class HiringPostClient {
@@ -15,12 +17,13 @@ export class HiringPostClient {
     private readonly locale: () => ApiLocale,
   ) {}
 
-  create(input: HiringPostInput) {
+  create(input: HiringPostInput, questions: readonly JobQuestionInput[] = []) {
     const { version: _version, ...createInput } = input;
+    void _version;
     return this.write(
       generatedOperationPath("createRecruitmentJob"),
       "POST",
-      createInput,
+      createJobPostBody(createInput, questions),
       "recruitment.jobs.create",
     );
   }
@@ -114,7 +117,7 @@ export async function createHiringQuestion(
   input: Readonly<{
     promptEn: string;
     promptAr: string;
-    responseType: string;
+    responseType: JobQuestionInput["responseType"];
     required: boolean;
     options: readonly string[];
   }>,
@@ -139,9 +142,9 @@ export async function createHiringQuestion(
 
 export async function updateHiringQuestion(
   locale: ApiLocale,
-  question: Readonly<Record<string, unknown>>,
+  question: JobQuestionViewModel,
 ) {
-  const id = display(question["id"]);
+  const id = question.id;
   return apiRequest({
     operationKey: "recruitment.jobs.questions.update",
     path: generatedOperationPath("updateJobQuestion", { path: { id } }),
@@ -149,13 +152,13 @@ export async function updateHiringQuestion(
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      promptEn: question["promptEn"],
-      promptAr: question["promptAr"],
-      responseType: question["responseType"],
-      required: question["required"],
-      options: question["options"],
-      sortOrder: question["sortOrder"],
-      version: question["version"],
+      promptEn: question.promptEn,
+      promptAr: question.promptAr,
+      responseType: question.responseType,
+      required: question.required,
+      options: question.options,
+      sortOrder: question.sortOrder,
+      version: question.version,
     }),
     parseData: (value) => value,
     retryMode: "none",
@@ -234,10 +237,7 @@ export async function loadHiringPosts(locale: ApiLocale, signal?: AbortSignal) {
       operationKey: "recruitment.jobs.list",
       path: generatedOperationPath("listRecruitmentJobs"),
       locale,
-      parseData: (value) => {
-        if (!Array.isArray(value)) throw new Error("Invalid job list");
-        return Object.freeze(value.map(adaptHiringPost));
-      },
+      parseData: adaptHiringPostList,
       retryMode: "safe-read",
       ...(signal === undefined ? {} : { signal }),
     })
@@ -248,12 +248,8 @@ async function writeHiringPost(
   locale: ApiLocale,
   path: `/${string}`,
   method: "POST" | "PATCH",
-  input: HiringPostInput,
+  body: unknown,
 ) {
-  const body =
-    method === "POST"
-      ? (({ version: _version, ...createInput }) => createInput)(input)
-      : input;
   return (
     await apiRequest({
       operationKey:
@@ -271,12 +267,18 @@ async function writeHiringPost(
   ).data;
 }
 
-export function createHiringPost(locale: ApiLocale, input: HiringPostInput) {
+export function createHiringPost(
+  locale: ApiLocale,
+  input: HiringPostInput,
+  questions: readonly JobQuestionInput[] = [],
+) {
+  const { version: _version, ...createInput } = input;
+  void _version;
   return writeHiringPost(
     locale,
     generatedOperationPath("createRecruitmentJob"),
     "POST",
-    input,
+    createJobPostBody(createInput, questions),
   );
 }
 
@@ -293,8 +295,23 @@ export function updateHiringPost(
   );
 }
 
-function display(value: unknown): string {
-  return typeof value === "string" || typeof value === "number"
-    ? String(value)
-    : "";
+function createJobPostBody(
+  input: Omit<HiringPostInput, "version">,
+  questions: readonly JobQuestionInput[],
+) {
+  return {
+    ...input,
+    ...(questions.length === 0
+      ? {}
+      : {
+          questions: questions.map((question, sortOrder) => ({
+            promptEn: question.promptEn,
+            promptAr: question.promptAr,
+            responseType: question.responseType,
+            required: question.required,
+            options: [...question.options],
+            sortOrder,
+          })),
+        }),
+  };
 }

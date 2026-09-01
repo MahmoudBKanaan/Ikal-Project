@@ -1,0 +1,186 @@
+{
+  "schemaVersion": 1,
+  "data": {
+    "seedVersion": "flyway-v202",
+    "resetGeneration": 0,
+    "aliases": [
+      {
+        "email": "accountant@ikal.test",
+        "userType": "INTERNAL",
+        "roles": ["322"]
+      },
+      {
+        "email": "admin@ikal.test",
+        "userType": "INTERNAL",
+        "roles": ["ceo", "dev.full.access", "system.admin"]
+      },
+      {
+        "email": "complaint-1786907145800-584fa3@dev.ikal.test",
+        "userType": "CUSTOMER",
+        "roles": []
+      },
+      {
+        "email": "complaint-1786987534932-e44a3b@dev.ikal.test",
+        "userType": "CUSTOMER",
+        "roles": []
+      },
+      {
+        "email": "complaint-1786988157683-f0a32d@dev.ikal.test",
+        "userType": "CUSTOMER",
+        "roles": []
+      },
+      {
+        "email": "complaint-1787996656446-52a1ff@dev.ikal.test",
+        "userType": "CUSTOMER",
+        "roles": []
+      },
+      {
+        "email": "courier.ahmed@dev.ikal.test",
+        "userType": "EMPLOYEE",
+        "roles": ["delivery.courier"]
+      },
+      {
+        "email": "courier.khalid@dev.ikal.test",
+        "userType": "EMPLOYEE",
+        "roles": ["delivery.courier"]
+      },
+      {
+        "email": "courier.salem@dev.ikal.test",
+        "userType": "EMPLOYEE",
+        "roles": ["delivery.courier"]
+      },
+      {
+        "email": "full.customer@ikal.test",
+        "userType": "CUSTOMER",
+        "roles": []
+      },
+      {
+        "email": "internal1@dev.ikal.test",
+        "userType": "INTERNAL",
+        "roles": []
+      },
+      {
+        "email": "internal2@dev.ikal.test",
+        "userType": "INTERNAL",
+        "roles": []
+      },
+      {
+        "email": "internal3@dev.ikal.test",
+        "userType": "INTERNAL",
+        "roles": []
+      },
+      {
+        "email": "internal4@dev.ikal.test",
+        "userType": "INTERNAL",
+        "roles": []
+      },
+      {
+        "email": "internal5@dev.ikal.test",
+        "userType": "INTERNAL",
+        "roles": []
+      },
+      {
+        "email": "internal6@dev.ikal.test",
+        "userType": "INTERNAL",
+        "roles": []
+      },
+      {
+        "email": "lifecycle-1787661367@ikal.test",
+        "userType": "CUSTOMER",
+        "roles": []
+      },
+      {
+        "email": "lifecycle-1787661479424@ikal.test",
+        "userType": "CUSTOMER",
+        "roles": []
+      },
+      {
+        "email": "lugma.branch.chashier@ikal.test",
+        "userType": "INTERNAL",
+        "roles": ["chshr"]
+      },
+      {
+        "email": "marketing.specialist@ikal.test",
+        "userType": "INTERNAL",
+        "roles": ["mnmgmt"]
+      },
+      {
+        "email": "mbk736869@gmail.com",
+        "userType": "CUSTOMER",
+        "roles": []
+      },
+      {
+        "email": "mbk73688@gmail.com",
+        "userType": "CUSTOMER",
+        "roles": []
+      },
+      {
+        "email": "mbk736899@gmail.com",
+        "userType": "CUSTOMER",
+        "roles": []
+      },
+      {
+        "email": "mbk73689@gmail.com",
+        "userType": "CUSTOMER",
+        "roles": []
+      },
+      {
+        "email": "mbk7368@gmail.com",
+        "userType": "CUSTOMER",
+        "roles": []
+      },
+      {
+        "email": "order-1787663927950@ikal.test",
+        "userType": "CUSTOMER",
+        "roles": []
+      },
+      {
+        "email": "profile-diagnostic-1787243663096@example.test",
+        "userType": "CUSTOMER",
+        "roles": []
+      },
+      {
+        "email": "profile-diagnostic-1787243696373@example.test",
+        "userType": "CUSTOMER",
+        "roles": []
+      },
+      {
+        "email": "profile-image-1787078221682-86e086@dev.ikal.test",
+        "userType": "CUSTOMER",
+        "roles": []
+      },
+      {
+        "email": "profile-probe-1787243710478@example.test",
+        "userType": "CUSTOMER",
+        "roles": []
+      },
+      {
+        "email": "provisioning.verify@ikal.test",
+        "userType": "INTERNAL",
+        "roles": []
+      }
+    ],
+    "brandCodes": [
+      "CATmthxvack",
+      "CATmthyeftt",
+      "CATmthymcm1",
+      "CATmthyw3ls",
+      "CATmthyzj71",
+      "CATmti07dah",
+      "CATmti16jgi",
+      "CATmti20awv",
+      "CATmti2skiq",
+      "CHEESYPAL",
+      "LUQMA",
+      "SHABAB",
+      "SHHALA"
+    ],
+    "excludedSecretFields": [
+      "password",
+      "token",
+      "secret",
+      "providerCredential",
+      "rawPayload"
+    ]
+  }
+}

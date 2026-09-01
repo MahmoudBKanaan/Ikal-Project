@@ -43,7 +43,8 @@ class ComplaintIfmApiContractTest {
                         "createdAt", "closedAt", "validActions")
                 .doesNotContain("description");
         assertThat(componentNames(ManagementComplaintDetail.class)).contains(
-                "attachments", "messages", "statusHistory", "validActions", "priority");
+                "customerName", "customerEmail", "customerPhone", "attachments",
+                "messages", "statusHistory", "validActions", "priority");
         assertThat(componentNames(ComplaintReplyResponse.class))
                 .contains("id", "complaintId", "body", "createdAt");
         assertThat(componentNames(PageResponse.class))

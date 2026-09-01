@@ -7,6 +7,7 @@ import com.ikal.ops.mgmt.service.ManagementDocumentService;
 import com.ikal.ops.hr.service.EmployeeExactScopeAuthorizer;
 import com.ikal.ops.payroll.dto.PayrollDtos.SalaryProfileResponse;
 import com.ikal.ops.payroll.service.PayrollService;
+import com.ikal.ops.recruitment.service.JobApplicationParentAuthorizer;
 import com.ikal.ops.security.CurrentUser;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -37,14 +38,17 @@ public class IfmCompletenessController {
     private final ManagementDocumentService documents;
     private final PayrollService payroll;
     private final EmployeeExactScopeAuthorizer employeeScope;
+    private final JobApplicationParentAuthorizer applicationScope;
 
     public IfmCompletenessController(
             ManagementDocumentService documents,
             PayrollService payroll,
-            EmployeeExactScopeAuthorizer employeeScope) {
+            EmployeeExactScopeAuthorizer employeeScope,
+            JobApplicationParentAuthorizer applicationScope) {
         this.documents = Objects.requireNonNull(documents);
         this.payroll = Objects.requireNonNull(payroll);
         this.employeeScope = Objects.requireNonNull(employeeScope);
+        this.applicationScope = Objects.requireNonNull(applicationScope);
     }
 
 
@@ -52,6 +56,7 @@ public class IfmCompletenessController {
     @PreAuthorize("hasAnyAuthority('recruitment.manage','recruitment.application.read')")
     public ApiResponse<List<ManagementDocumentResponse>> applicationNotes(
             CurrentUser user, @PathVariable UUID id) {
+        applicationScope.require(id, user);
         return ApiResponse.success(documents.listByParent("APPLICATION_NOTE", id, user));
     }
 
@@ -59,6 +64,7 @@ public class IfmCompletenessController {
     @PreAuthorize("hasAnyAuthority('recruitment.manage')")
     public ApiResponse<ManagementDocumentResponse> createApplicationNote(
             CurrentUser user, @PathVariable UUID id, @Valid @RequestBody ManagementDocumentWriteRequest request) {
+        applicationScope.require(id, user);
         return ApiResponse.success(documents.create("APPLICATION_NOTE", withParent(request, id), user));
     }
 

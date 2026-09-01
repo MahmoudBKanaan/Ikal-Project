@@ -51,4 +51,7 @@ public interface AccessScopeRepository extends JpaRepository<AccessScope, UUID> 
     boolean existsByIdAndScope(
             @Param("id") UUID id,
             @Param("ikalCompanyId") UUID ikalCompanyId);
+
+    List<AccessScope> findAllByIkalCompanyIdAndDeletedAtIsNullOrderByNameEnAsc(
+            UUID ikalCompanyId);
 }

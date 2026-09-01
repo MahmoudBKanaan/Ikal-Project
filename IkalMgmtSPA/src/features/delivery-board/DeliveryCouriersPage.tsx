@@ -1,6 +1,7 @@
 import type { SyntheticEvent } from "react";
 import { PageMeta } from "@shared/ui/PageMeta";
 import { SpaLink } from "@shared/ui/SpaLink";
+import { operationalValueLabel } from "@shared/localization/operational-value-label";
 import type { CourierViewModel, DeliveryBoardState } from "./model";
 
 export function DeliveryCouriersPage({
@@ -59,7 +60,7 @@ export function DeliveryCouriersPage({
         <ul>
           {couriers.map((courier) => (
             <li key={courier.id}>
-              <CourierCard courier={courier} />
+              <CourierCard ar={ar} courier={courier} />
             </li>
           ))}
         </ul>
@@ -85,7 +86,7 @@ export function DeliveryCouriersPage({
               <input defaultValue={outletId ?? ""} name="outletId" required />
             </label>
             <label>
-              Code
+              {ar ? "الرمز" : "Code"}
               <input name="code" required />
             </label>
             <label>
@@ -93,11 +94,11 @@ export function DeliveryCouriersPage({
               <input name="displayName" required />
             </label>
             <label>
-              Employee ID
+              {ar ? "معرّف الموظف" : "Employee ID"}
               <input name="employeeId" />
             </label>
             <label>
-              User ID
+              {ar ? "معرّف المستخدم" : "User ID"}
               <input name="userId" />
             </label>
             <button type="submit">{ar ? "حفظ المندوب" : "Save courier"}</button>
@@ -130,12 +131,19 @@ function retryable(kind: DeliveryBoardState["kind"]): boolean {
   );
 }
 
-function CourierCard({ courier }: { readonly courier: CourierViewModel }) {
+function CourierCard({
+  ar,
+  courier,
+}: {
+  readonly ar: boolean;
+  readonly courier: CourierViewModel;
+}) {
   return (
     <article>
       <h2>{courier.displayName}</h2>
       <p>
-        {courier.code} — {courier.status} — {courier.availability}
+        {courier.code} — {operationalValueLabel(courier.status, ar)} —{" "}
+        {operationalValueLabel(courier.availability, ar)}
       </p>
     </article>
   );

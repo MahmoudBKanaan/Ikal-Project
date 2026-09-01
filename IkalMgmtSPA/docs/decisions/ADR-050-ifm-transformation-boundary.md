@@ -51,16 +51,16 @@ people, when assigned, replace `UNASSIGNED` in
 [OWNERSHIP_AND_EVIDENCE.md](../planning/OWNERSHIP_AND_EVIDENCE.md) without changing
 these roles.
 
-| Transformation slice | Accountable owner | Reviewer | May declare domain complete? |
-| --- | --- | --- | --- |
-| Workstream / IFM transformation | IFM technical lead | Senior frontend reviewer | Only against the domain-completion rule in this ADR |
-| Frontend work (screens, adapters, query, i18n, a11y) | IFM technical lead | Senior frontend reviewer | No, not alone |
-| Backend dependencies (operations, permissions, scopes, seed, audit) | Backend technical lead | IFM technical lead | No, not alone |
-| Generated contracts (OpenAPI snapshot, generated client, drift CI) | Backend technical lead (OpenAPI source) and IFM technical lead (client integration) | Senior frontend reviewer | No, not alone |
-| Local providers (identity, files/scan, payment, messages, CAPTCHA) | Backend technical lead | IFM technical lead | No. IFM consumes them; it does not own them |
-| Production-hardening exclusions (KB Part XIV) | Release owner | Security/privacy owner | Never for local-dev IFM completion |
-| Security, privacy, exact-scope, money, publication | Security/privacy owner for policy; backend technical lead for enforcement | Independent security reviewer | Required sign-off on those domains; cannot be waived by UI review |
-| Real-backend E2E, Arabic/English, accessibility | QA lead | Accessibility reviewer | Required evidence; not a substitute for missing contracts |
+| Transformation slice                                                | Accountable owner                                                                   | Reviewer                      | May declare domain complete?                                      |
+| ------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ----------------------------- | ----------------------------------------------------------------- |
+| Workstream / IFM transformation                                     | IFM technical lead                                                                  | Senior frontend reviewer      | Only against the domain-completion rule in this ADR               |
+| Frontend work (screens, adapters, query, i18n, a11y)                | IFM technical lead                                                                  | Senior frontend reviewer      | No, not alone                                                     |
+| Backend dependencies (operations, permissions, scopes, seed, audit) | Backend technical lead                                                              | IFM technical lead            | No, not alone                                                     |
+| Generated contracts (OpenAPI snapshot, generated client, drift CI)  | Backend technical lead (OpenAPI source) and IFM technical lead (client integration) | Senior frontend reviewer      | No, not alone                                                     |
+| Local providers (identity, files/scan, payment, messages, CAPTCHA)  | Backend technical lead                                                              | IFM technical lead            | No. IFM consumes them; it does not own them                       |
+| Production-hardening exclusions (KB Part XIV)                       | Release owner                                                                       | Security/privacy owner        | Never for local-dev IFM completion                                |
+| Security, privacy, exact-scope, money, publication                  | Security/privacy owner for policy; backend technical lead for enforcement           | Independent security reviewer | Required sign-off on those domains; cannot be waived by UI review |
+| Real-backend E2E, Arabic/English, accessibility                     | QA lead                                                                             | Accessibility reviewer        | Required evidence; not a substitute for missing contracts         |
 
 The IFM technical lead is the **workstream owner**. The backend technical lead is the
 **contract owner**. Neither may mark an IFM domain complete without the other’s

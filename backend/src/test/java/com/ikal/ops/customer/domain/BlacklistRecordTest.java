@@ -32,6 +32,7 @@ class BlacklistRecordTest {
                 customerId, ScopeType.BRAND, brandId, "  إساءة استخدام متكررة للطلبات  ", actorId);
 
         assertThat(record.getCustomerId()).isEqualTo(customerId);
+        assertThat(record.getCaseName()).isEqualTo("Repeated order abuse case");
         assertThat(record.getScopeType()).isEqualTo(ScopeType.BRAND);
         assertThat(record.getScopeId()).isEqualTo(brandId);
         assertThat(record.getReason()).isEqualTo("إساءة استخدام متكررة للطلبات");
@@ -143,6 +144,7 @@ class BlacklistRecordTest {
         Constructor<BlacklistRecord> constructor = BlacklistRecord.class.getDeclaredConstructor();
         assertThat(Modifier.isProtected(constructor.getModifiers())).isTrue();
         assertColumn("customerId", "customer_id", false, false);
+        assertColumn("caseName", "case_name", false, true);
         assertColumn("reason", "reason", false, true);
         assertColumn("status", "status", false, true);
         assertThat(field("status").getAnnotation(Enumerated.class).value())
@@ -153,6 +155,7 @@ class BlacklistRecordTest {
             UUID customerId, ScopeType scopeType, UUID scopeId, String reason, UUID createdBy) {
         return new BlacklistRecord(
                 customerId,
+                "Repeated order abuse case",
                 scopeType,
                 scopeId,
                 BlacklistReasonCode.FRAUD,

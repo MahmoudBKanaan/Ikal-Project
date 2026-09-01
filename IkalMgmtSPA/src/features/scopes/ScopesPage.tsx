@@ -1,8 +1,12 @@
 import type { EffectiveAccess } from "@features/users/api";
 import type { UserDirectoryRow } from "@features/users/model";
 import type { CurrentScope } from "@shared/scope/current-scope";
+import { Scope } from "@shared/scope/scope-catalogue";
 import { requestConfirmation } from "@shared/ui/confirmation-flow";
 import { PageMeta } from "@shared/ui/PageMeta";
+import { useFocusLayer } from "@shared/ui/use-focus-layer";
+import { operationalValueLabel } from "@shared/localization/operational-value-label";
+import { useEffect, useId, useState } from "react";
 import {
   hasExactEffectiveScope,
   isExplicitlyAssignableScope,
@@ -18,14 +22,18 @@ export function ScopesPage({
   state = { kind: "disabled" },
   mayManage = false,
   mayReadUsers = false,
+  privilegedAdministrator = false,
   users = [],
   selectedUserId = null,
   access = null,
   detail = null,
+  detailStatus = detail === null ? "idle" : "success",
   onAssign,
   onRemove,
   onPreview,
   onSelect,
+  onCloseDetail,
+  onRetryDetail,
   onUserChange,
 }: {
   readonly locale: "ar" | "en";
@@ -33,18 +41,24 @@ export function ScopesPage({
   readonly state?: ScopesState;
   readonly mayManage?: boolean;
   readonly mayReadUsers?: boolean;
+  readonly privilegedAdministrator?: boolean;
   readonly users?: readonly UserDirectoryRow[];
   readonly selectedUserId?: string | null;
   readonly access?: EffectiveAccess | null;
   readonly detail?: AccessScopeListItem | null;
-  readonly onAssign?: (u: string, s: string) => void;
-  readonly onRemove?: (u: string, s: string) => void;
+  readonly detailStatus?: "idle" | "loading" | "success" | "error";
+  readonly onAssign?: (u: string, s: string) => Promise<void>;
+  readonly onRemove?: (u: string, s: string) => Promise<void>;
   readonly onPreview?: (u: string) => void;
   readonly onSelect?: (id: string) => void;
+  readonly onCloseDetail?: () => void;
+  readonly onRetryDetail?: () => void;
   readonly onUserChange?: (id: string | null) => void;
 }) {
   const ar = locale === "ar";
+  const [referenceExpanded, setReferenceExpanded] = useState(false);
   const typeReference = supportedScopeTypeDetails(locale);
+  const selectedUser = users.find((user) => user.id === selectedUserId);
   void scope;
   return (
     <section aria-labelledby="scopes-title" className="scopes-page">
@@ -54,24 +68,68 @@ export function ScopesPage({
         }
         title={ar ? "نطاقات الصلاحيات" : "Permission scopes"}
       />
-      <h1 id="scopes-title">{ar ? "نطاقات الصلاحيات" : "Permission scopes"}</h1>
-      <p className="scopes-exact-note">
-        {ar
-          ? "كل نطاق مطابق لنوع ومعرّف واحد. نطاق الشركة أو الكيان القانوني أو العلامة لا يمنح تلقائياً نطاقات الجهات التابعة."
-          : "Every grant matches one exact type and identifier. Company, legal-entity, and brand scopes never automatically grant descendant scopes."}
-      </p>
+      <header className="scopes-hero">
+        <span aria-hidden="true" className="scopes-hero__icon">
+          <svg focusable="false" viewBox="0 0 24 24">
+            <path d="M12 3 5 6v5c0 4.4 2.9 7.8 7 9.2 4.1-1.4 7-4.8 7-9.2V6l-7-3Z" />
+            <circle cx="12" cy="10" r="2.2" />
+            <path d="M8.5 16c.8-1.5 2-2.2 3.5-2.2s2.7.7 3.5 2.2" />
+          </svg>
+        </span>
+        <div className="scopes-hero__copy">
+          <span>
+            {ar ? "الأمان والتحكم بالوصول" : "Security and access control"}
+          </span>
+          <div className="scopes-hero__title-row">
+            <h1 id="scopes-title">
+              {ar ? "نطاقات الصلاحيات" : "Permission scopes"}
+            </h1>
+            <button
+              aria-controls="scope-type-reference"
+              aria-expanded={referenceExpanded}
+              className="scopes-reference-toggle"
+              onClick={() => {
+                setReferenceExpanded((expanded) => !expanded);
+              }}
+              type="button"
+            >
+              <span>{ar ? "مرجع النطاقات" : "Scope reference"}</span>
+              <span
+                aria-hidden="true"
+                className="scopes-reference-toggle__icon"
+              >
+                {referenceExpanded ? "−" : "+"}
+              </span>
+            </button>
+          </div>
+          <p className="scopes-exact-note">
+            {ar
+              ? "كل نطاق مطابق لنوع ومعرّف واحد. نطاق الشركة أو الكيان القانوني أو العلامة لا يمنح تلقائياً نطاقات الجهات التابعة."
+              : "Every grant matches one exact type and identifier. Company, legal-entity, and brand scopes never automatically grant descendant scopes."}
+          </p>
+        </div>
+      </header>
 
       <section
         aria-labelledby="scope-types-title"
         className="scopes-type-reference"
+        hidden={!referenceExpanded}
+        id="scope-type-reference"
       >
-        <h2 id="scope-types-title">
-          {ar ? "أنواع النطاقات الثمانية" : "Eight supported scope types"}
-        </h2>
+        <header className="scopes-section-heading">
+          <div>
+            <span>{ar ? "مرجع النطاقات" : "Scope reference"}</span>
+            <h2 id="scope-types-title">
+              {ar ? "أنواع النطاقات الثمانية" : "Eight supported scope types"}
+            </h2>
+          </div>
+          <strong>{typeReference.length}</strong>
+        </header>
         <ul>
           {typeReference.map((type) => (
             <li key={type.type}>
-              <strong>{type.label}</strong> <bdi>({type.type})</bdi>
+              <strong>{type.label}</strong>{" "}
+              {!ar ? <bdi>({type.type})</bdi> : null}
               <p>{type.description}</p>
               <small>
                 {type.assignmentMode === "IDENTITY_DERIVED"
@@ -91,9 +149,24 @@ export function ScopesPage({
         aria-labelledby="scope-user-title"
         className="scopes-user-picker"
       >
-        <h2 id="scope-user-title">
-          {ar ? "مستخدم المعاينة والتعيين" : "Preview and assignment user"}
-        </h2>
+        <div className="scopes-user-picker__heading">
+          <span aria-hidden="true">
+            <svg focusable="false" viewBox="0 0 24 24">
+              <circle cx="12" cy="8" r="3.25" />
+              <path d="M5.75 19c.8-3.4 2.9-5.1 6.25-5.1s5.45 1.7 6.25 5.1" />
+            </svg>
+          </span>
+          <div>
+            <h2 id="scope-user-title">
+              {ar ? "مستخدم المعاينة والتعيين" : "Preview and assignment user"}
+            </h2>
+            <p>
+              {ar
+                ? "اختر مستخدماً لمراجعة وصوله الفعلي وإدارة نطاقاته المطابقة."
+                : "Select a user to review effective access and manage exact scopes."}
+            </p>
+          </div>
+        </div>
         {mayReadUsers ? (
           <label className="md-select-control">
             <span className="visually-hidden">{ar ? "المستخدم" : "User"}</span>
@@ -109,7 +182,9 @@ export function ScopesPage({
               </option>
               {users.map((user) => (
                 <option key={user.id} value={user.id}>
-                  {user.displayName} · {user.userType} · {user.status}
+                  {user.displayName} ·{" "}
+                  {operationalValueLabel(user.userType, ar)} ·{" "}
+                  {operationalValueLabel(user.status, ar)}
                 </option>
               ))}
             </select>
@@ -135,6 +210,14 @@ export function ScopesPage({
         ) : null}
       </section>
 
+      {access ? (
+        <EffectiveAccessPreview
+          access={access}
+          catalogue={state.kind === "success" ? state.scopes : []}
+          locale={locale}
+        />
+      ) : null}
+
       <div className="scopes-layout">
         <section
           aria-busy={state.kind === "loading" || state.kind === "submitting"}
@@ -151,30 +234,22 @@ export function ScopesPage({
                   selectedUserId,
                   item,
                 );
-                const assignable = isExplicitlyAssignableScope(item.scopeType);
+                const assignable = isExplicitlyAssignableScope(
+                  item.scopeType,
+                  selectedUser,
+                  privilegedAdministrator,
+                );
                 return (
-                  <li key={item.accessScopeId}>
-                    <strong>
-                      {ar ? (item.name.ar ?? item.name.en) : item.name.en}
-                    </strong>
+                  <li data-assigned={assigned} key={item.accessScopeId}>
+                    <strong>{scopeDisplayName(item, locale)}</strong>
                     <p>
-                      {type.label} <bdi>({item.scopeType})</bdi>
+                      {type.label} {!ar ? <bdi>({item.scopeType})</bdi> : null}
                     </p>
                     <p>{type.description}</p>
                     <dl>
                       <div>
                         <dt>{type.targetLabel}</dt>
-                        <dd>
-                          <bdi>{item.targetId}</bdi>
-                        </dd>
-                      </div>
-                      <div>
-                        <dt>
-                          {ar ? "معرّف نطاق الوصول" : "Access-scope identifier"}
-                        </dt>
-                        <dd>
-                          <bdi>{item.accessScopeId}</bdi>
-                        </dd>
+                        <dd>{scopeDisplayName(item, locale)}</dd>
                       </div>
                       <div>
                         <dt>{ar ? "الوصول الفعلي" : "Effective access"}</dt>
@@ -196,6 +271,12 @@ export function ScopesPage({
                     </dl>
                     {onSelect ? (
                       <button
+                        aria-controls="scope-detail-dialog"
+                        aria-expanded={
+                          detail?.accessScopeId === item.accessScopeId
+                        }
+                        aria-haspopup="dialog"
+                        className="scopes-detail-action"
                         type="button"
                         onClick={() => {
                           onSelect(item.accessScopeId);
@@ -206,21 +287,52 @@ export function ScopesPage({
                     ) : null}
                     {mayManage && selectedUserId && assignable ? (
                       <button
+                        className="scopes-assignment-action"
+                        data-assigned={assigned}
                         type="button"
                         onClick={() => {
-                          void requestConfirmation(
-                            ar
+                          void requestConfirmation({
+                            title: ar
+                              ? assigned
+                                ? "إزالة النطاق المطابق"
+                                : "تعيين النطاق المطابق"
+                              : assigned
+                                ? "Remove exact scope"
+                                : "Assign exact scope",
+                            consequence: ar
                               ? assigned
                                 ? "إزالة هذا النطاق المطابق؟ سيتم تسجيل العملية."
                                 : "تعيين هذا النطاق المطابق؟ سيتم تسجيل العملية."
                               : assigned
                                 ? "Remove this exact scope? The action will be audited."
                                 : "Assign this exact scope? The action will be audited.",
-                          ).then((confirmed) => {
-                            if (!confirmed) return;
-                            if (assigned)
-                              onRemove?.(selectedUserId, item.accessScopeId);
-                            else onAssign?.(selectedUserId, item.accessScopeId);
+                            tone: "security",
+                            confirmLabel: ar
+                              ? assigned
+                                ? "إزالة النطاق"
+                                : "تعيين النطاق"
+                              : assigned
+                                ? "Remove scope"
+                                : "Assign scope",
+                            submittingLabel: ar
+                              ? "جارٍ حفظ النطاق…"
+                              : "Saving scope…",
+                            failureMessage: ar
+                              ? "تعذر إكمال تغيير النطاق. راجع أحدث صلاحيات المستخدم وحاول مرة أخرى."
+                              : "The scope change could not be completed. Review the user's latest access and try again.",
+                            execute: async () => {
+                              if (assigned) {
+                                await onRemove?.(
+                                  selectedUserId,
+                                  item.accessScopeId,
+                                );
+                              } else {
+                                await onAssign?.(
+                                  selectedUserId,
+                                  item.accessScopeId,
+                                );
+                              }
+                            },
                           });
                         }}
                       >
@@ -235,8 +347,12 @@ export function ScopesPage({
                     ) : !assignable ? (
                       <p>
                         {ar
-                          ? "يُشتق هذا النطاق من هوية المستخدم ولا يمكن تعيينه أو إزالته هنا."
-                          : "This scope is identity-derived and cannot be assigned or removed here."}
+                          ? item.scopeType === Scope.Self
+                            ? "يُشتق نطاق الذات من هوية المستخدم ولا يمكن تعيينه أو إزالته."
+                            : "هذا النطاق غير متوافق مع نوع المستخدم أو أدواره، أو يتطلب مسؤولاً ذا امتيازات."
+                          : item.scopeType === Scope.Self
+                            ? "SELF is identity-derived and cannot be assigned or removed."
+                            : "This scope is incompatible with the user's type or roles, or requires a privileged administrator."}
                       </p>
                     ) : null}
                   </li>
@@ -251,75 +367,174 @@ export function ScopesPage({
             </p>
           ) : null}
         </section>
-        <aside
-          aria-label={
-            ar
-              ? "حالة عقد نطاقات الصلاحيات"
-              : "Permission-scope contract status"
-          }
-          className="scopes-contract"
-        >
-          <h2>{ar ? "حالة التفعيل" : "Activation status"}</h2>
-          <p>
-            {state.kind === "disabled"
-              ? ar
-                ? "موقوفة بأمان"
-                : "Safely disabled"
-              : ar
-                ? "متصلة بالخادم"
-                : "Backend connected"}
-          </p>
-          <p>
-            {ar
-              ? "الخادم هو المرجع النهائي للأذونات والنطاقات المطابقة."
-              : "The backend is final authority for permissions and exact scopes."}
-          </p>
-        </aside>
       </div>
 
-      {detail ? <ScopeDetail item={detail} locale={locale} /> : null}
-      {access ? (
-        <EffectiveAccessPreview
-          access={access}
-          catalogue={state.kind === "success" ? state.scopes : []}
+      {detail ? (
+        <ScopeDetailDialog
+          item={detail}
           locale={locale}
+          onClose={onCloseDetail ?? (() => undefined)}
+          status={detailStatus}
+          {...(onRetryDetail === undefined ? {} : { onRetry: onRetryDetail })}
         />
       ) : null}
     </section>
   );
 }
 
-function ScopeDetail({
+function ScopeDetailDialog({
   item,
   locale,
+  status,
+  onClose,
+  onRetry,
 }: {
   readonly item: AccessScopeListItem;
   readonly locale: "ar" | "en";
+  readonly status: "idle" | "loading" | "success" | "error";
+  readonly onClose: () => void;
+  readonly onRetry?: () => void;
 }) {
   const ar = locale === "ar";
   const type = scopeTypeDetails(item.scopeType, locale);
+  const titleId = useId();
+  const dialogRef = useFocusLayer<HTMLDialogElement>(onClose);
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (dialog === null) return;
+    if (typeof dialog.showModal === "function") dialog.showModal();
+    else dialog.setAttribute("open", "");
+    dialog.querySelector<HTMLElement>(".scopes-detail-dialog__close")?.focus();
+    return () => {
+      if (typeof dialog.close === "function" && dialog.open) dialog.close();
+      else dialog.removeAttribute("open");
+    };
+  }, [dialogRef]);
   return (
-    <aside>
-      <h2>{ar ? "تفاصيل النطاق" : "Scope detail"}</h2>
-      <p>
-        <strong>{type.label}</strong> <bdi>({item.scopeType})</bdi>
-      </p>
-      <p>{type.description}</p>
-      <dl>
-        <div>
-          <dt>{type.targetLabel}</dt>
-          <dd>
-            <bdi>{item.targetId}</bdi>
-          </dd>
-        </div>
-        <div>
-          <dt>{ar ? "معرّف نطاق الوصول" : "Access-scope identifier"}</dt>
-          <dd>
-            <bdi>{item.accessScopeId}</bdi>
-          </dd>
-        </div>
-      </dl>
-    </aside>
+    <dialog
+      aria-busy={status === "loading"}
+      aria-labelledby={titleId}
+      aria-modal="true"
+      className="scopes-detail-dialog"
+      id="scope-detail-dialog"
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+      ref={dialogRef}
+    >
+      <article className="scopes-detail-dialog__surface">
+        <header className="scopes-detail-dialog__header">
+          <span aria-hidden="true" className="scopes-detail-dialog__icon">
+            <svg focusable="false" viewBox="0 0 24 24">
+              <path d="M12 3 5 6v5c0 4.4 2.9 7.8 7 9.2 4.1-1.4 7-4.8 7-9.2V6l-7-3Z" />
+              <path d="M9.5 11.5 11 13l3.5-4" />
+            </svg>
+          </span>
+          <div>
+            <span>
+              {ar ? "دليل نطاقات الصلاحيات" : "Permission-scope catalogue"}
+            </span>
+            <h2 id={titleId}>{ar ? "تفاصيل النطاق" : "Scope detail"}</h2>
+          </div>
+          <button
+            aria-label={ar ? "إغلاق تفاصيل النطاق" : "Close scope detail"}
+            className="scopes-detail-dialog__close"
+            onClick={onClose}
+            type="button"
+          >
+            <span aria-hidden="true">×</span>
+          </button>
+        </header>
+
+        {status === "loading" ? (
+          <div className="scopes-detail-dialog__status" role="status">
+            <span
+              aria-hidden="true"
+              className="scopes-detail-dialog__spinner"
+            />
+            {ar
+              ? "جارٍ تحميل أحدث تفاصيل النطاق"
+              : "Loading the latest scope details"}
+          </div>
+        ) : null}
+        {status === "error" ? (
+          <div className="scopes-detail-dialog__error" role="alert">
+            <div>
+              <strong>
+                {ar ? "تعذر تحديث التفاصيل" : "Details could not be refreshed"}
+              </strong>
+              <p>
+                {ar
+                  ? "يتم عرض بيانات الدليل الحالية. أعد المحاولة لجلب أحدث نسخة من الخادم."
+                  : "The current catalogue data is shown. Retry to fetch the latest server version."}
+              </p>
+            </div>
+            {onRetry ? (
+              <button onClick={onRetry} type="button">
+                {ar ? "إعادة المحاولة" : "Retry"}
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+
+        <section className="scopes-detail-dialog__body">
+          <div className="scopes-detail-dialog__summary">
+            <span>{scopeDisplayName(item, locale)}</span>
+            <strong>{type.label}</strong>
+            <bdi>{operationalValueLabel(item.scopeType, ar)}</bdi>
+          </div>
+          <p>{type.description}</p>
+          <dl>
+            <div>
+              <dt>{type.targetLabel}</dt>
+              <dd>{scopeDisplayName(item, locale)}</dd>
+            </div>
+            <div>
+              <dt>{ar ? "معرّف المورد" : "Resource identifier"}</dt>
+              <dd>
+                <bdi>{item.targetId}</bdi>
+              </dd>
+            </div>
+            <div>
+              <dt>{ar ? "معرّف نطاق الوصول" : "Access-scope identifier"}</dt>
+              <dd>
+                <bdi>{item.accessScopeId}</bdi>
+              </dd>
+            </div>
+            <div>
+              <dt>{ar ? "معرّف الشركة" : "Company identifier"}</dt>
+              <dd>
+                <bdi>{item.companyId}</bdi>
+              </dd>
+            </div>
+            <div>
+              <dt>{ar ? "طريقة التعيين" : "Assignment mode"}</dt>
+              <dd>
+                {type.assignmentMode === "IDENTITY_DERIVED"
+                  ? ar
+                    ? "مشتق من الهوية"
+                    : "Identity-derived"
+                  : ar
+                    ? "تعيين صريح قابل للإزالة"
+                    : "Explicit removable assignment"}
+              </dd>
+            </div>
+          </dl>
+          <p className="scopes-detail-dialog__note">
+            {ar
+              ? "ينطبق هذا النطاق على نوع المورد ومعرّفه المطابقين فقط، ولا يمنح وصولاً ضمنياً إلى الموارد التابعة."
+              : "This scope applies only to the exact resource type and identifier; it does not imply access to descendants."}
+          </p>
+        </section>
+
+        <footer className="scopes-detail-dialog__footer">
+          <button onClick={onClose} type="button">
+            {ar ? "تم" : "Done"}
+          </button>
+        </footer>
+      </article>
+    </dialog>
   );
 }
 
@@ -360,13 +575,13 @@ function EffectiveAccessPreview({
             );
             return (
               <li key={`${resolved.type}:${resolved.resourceId}`}>
-                <strong>{type.label}</strong> <bdi>({resolved.type})</bdi> —{" "}
+                <strong>{type.label}</strong>{" "}
+                {!ar ? <bdi>({resolved.type})</bdi> : null} —{" "}
                 {item
-                  ? ar
-                    ? (item.name.ar ?? item.name.en)
-                    : item.name.en
-                  : null}{" "}
-                <bdi>{resolved.resourceId}</bdi>
+                  ? scopeDisplayName(item, locale)
+                  : ar
+                    ? "الاسم غير متاح"
+                    : "Name unavailable"}
               </li>
             );
           })}
@@ -382,6 +597,13 @@ function EffectiveAccessPreview({
       </ul>
     </aside>
   );
+}
+
+function scopeDisplayName(
+  item: AccessScopeListItem,
+  locale: "ar" | "en",
+): string {
+  return locale === "ar" ? (item.name.ar ?? item.name.en) : item.name.en;
 }
 
 function message(kind: ScopesState["kind"], ar: boolean): string {

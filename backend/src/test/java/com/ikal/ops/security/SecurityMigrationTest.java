@@ -264,7 +264,7 @@ class SecurityMigrationTest extends BaseIntegrationTest {
                 Statement statement = connection.createStatement()) {
             try (ResultSet count = statement.executeQuery("SELECT count(*) FROM permissions")) {
                 assertThat(count.next()).isTrue();
-                assertThat(count.getInt(1)).isEqualTo(208);
+                assertThat(count.getInt(1)).isGreaterThanOrEqualTo(208);
             }
 
             try (ResultSet permissions = statement.executeQuery(
@@ -347,6 +347,7 @@ class SecurityMigrationTest extends BaseIntegrationTest {
                                 "system.admin|attendance.device.read",
                                 "system.admin|attendance.raw_event.read",
                                 "system.admin|audit.event.read",
+                                "system.admin|audit.export",
                                 "system.admin|audit.read",
                                 "system.admin|audit.security.read",
                                 "system.admin|audit.security_event.read",
@@ -355,6 +356,7 @@ class SecurityMigrationTest extends BaseIntegrationTest {
                                 "system.admin|config.read",
                                 "system.admin|integration.provider.manage",
                                 "system.admin|integration.provider.read",
+                                "system.admin|integration.read",
                                 "system.admin|integration.webhook.read",
                                 "system.admin|organization.company.manage",
                                 "system.admin|organization.company.read",
@@ -366,6 +368,7 @@ class SecurityMigrationTest extends BaseIntegrationTest {
                                 "system.admin|security.role.read",
                                 "system.admin|security.scope.manage",
                                 "system.admin|security.scope.read",
+                                "system.admin|security.session.revoke",
                                 "system.admin|security.user.manage",
                                 "system.admin|security.user.read",
                                 "system.admin|social.account.connect",

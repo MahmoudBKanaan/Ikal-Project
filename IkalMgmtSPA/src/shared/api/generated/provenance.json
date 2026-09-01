@@ -2,6 +2,6 @@
   "generator": "IkalMgmtSPA/scripts/openapi/generate.mjs",
   "openapiTypescript": "7.10.1",
   "snapshot": "../contracts/openapi/ikal-api.yaml",
-  "snapshotSha256": "f10f90cd5005a32528420d7f5c99a239308bca5a398ac7c54ec10d9f0407124f",
-  "operationCount": 602
+  "snapshotSha256": "ea55776b3aa4674ed05f52c49a3164f43b2dbce6fed6a87eb180b2d0066a992f",
+  "operationCount": 608
 }

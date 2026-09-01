@@ -1,5 +1,6 @@
 import type { ApplicationFilters } from "./model";
 import { Permission } from "@shared/permissions/permission-catalogue";
+import { isCanonicalPostgresUuid } from "@shared/api/adapters/postgres-uuid";
 
 export const applicationQueuePolicy = Object.freeze({
   contactSource: "backend-masked-projection",
@@ -45,9 +46,7 @@ export function mayNavigateToApplicationDetail(input: {
 }): boolean {
   return (
     mayUseApplicationDetailRoute(input) &&
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(
-      input.applicationId,
-    )
+    isCanonicalPostgresUuid(input.applicationId)
   );
 }
 

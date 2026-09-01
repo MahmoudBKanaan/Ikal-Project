@@ -22,14 +22,19 @@ export function AuditEventsRuntimePage(props: {
   readonly session: CurrentUserSession | null;
 }) {
   const [filters, setFilters] = useState<AuditViewerSearchInput>({
-    actorUserId: "", action: "", resourceType: "", resourceId: "",
-    requestId: "", correlationId: "", createdFrom: "", createdTo: "",
+    actorUserId: "",
+    action: "",
+    resourceType: "",
+    resourceId: "",
+    requestId: "",
+    correlationId: "",
+    createdFrom: "",
+    createdTo: "",
   });
   const [detail, setDetail] = useState<AuditEventDetailViewModel | null>(null);
   const result = useBackendResource(
     JSON.stringify([props.locale, props.scope, filters]),
-    (signal) =>
-      searchAuditEvents(props.locale, props.scope, filters, signal),
+    (signal) => searchAuditEvents(props.locale, props.scope, filters, signal),
   );
   const state: AuditEventsState =
     result.kind === "success"
@@ -38,7 +43,7 @@ export function AuditEventsRuntimePage(props: {
         : { kind: "success", events: result.value }
       : result;
   const hasBoundedExportFilter = Object.values(filters).some(
-    (value) => value.trim().length > 0,
+    (value) => typeof value === "string" && value.trim().length > 0,
   );
   return (
     <AuditEventsPage

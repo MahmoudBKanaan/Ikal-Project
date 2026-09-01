@@ -23,19 +23,19 @@ export function BrandSelectorRuntimePage(props: {
   useEffect(() => {
     const companyId = scope.company?.id;
     if (companyId === undefined) return;
+    const allBrandsAllowed =
+      session?.resolvedScopes.some(
+        (resolvedScope) => resolvedScope.type === Scope.IkalCompany,
+      ) ?? false;
     const controller = new AbortController();
     void loadBrandChoices(
       locale,
       companyId,
-      scope.legalEntity?.id ?? null,
+      allBrandsAllowed ? null : (scope.legalEntity?.id ?? null),
       controller.signal,
     )
       .then(async (brands) => {
         if (controller.signal.aborted) return;
-        const allBrandsAllowed =
-          session?.resolvedScopes.some(
-            (scope) => scope.type === Scope.IkalCompany,
-          ) ?? false;
         if (!selectionRemainsAuthorized(brands, scope.brand?.id ?? null)) {
           const replacement = allBrandsAllowed
             ? undefined

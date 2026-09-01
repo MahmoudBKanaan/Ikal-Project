@@ -46,6 +46,7 @@ describe('application draft (S-004, S-006, S-015, S-019)', () => {
       coverLetter: 'Hello',
       cvFileId: 'file-1',
       captchaToken: 'tok',
+      answers: [],
     });
   });
 

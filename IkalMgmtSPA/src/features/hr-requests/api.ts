@@ -1,7 +1,11 @@
 import { apiRequest } from "@shared/api/client/request";
 import type { ApiLocale } from "@shared/api/contracts/api-response";
 import { generatedOperationPath } from "@shared/api/adapters/generated-operations";
-import { adaptHrRequest, adaptHrRequestDetail, adaptHrRequestList } from "./model";
+import {
+  adaptHrRequest,
+  adaptHrRequestDetail,
+  adaptHrRequestList,
+} from "./model";
 
 export async function loadHrRequests(locale: ApiLocale, signal?: AbortSignal) {
   return (

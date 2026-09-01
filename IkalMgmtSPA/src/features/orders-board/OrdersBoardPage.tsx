@@ -13,6 +13,7 @@ import { PageMeta } from "@shared/ui/PageMeta";
 import { useFocusLayer } from "@shared/ui/use-focus-layer";
 import { navigateTo } from "@routes/navigation";
 import { Permission } from "@shared/permissions/permission-catalogue";
+import { operationalValueLabel } from "@shared/localization/operational-value-label";
 import type {
   KitchenOptionViewModel,
   OutletOptionViewModel,
@@ -69,14 +70,16 @@ export function OrdersBoardPage({
 }) {
   const ar = locale === "ar";
   const [filtersExpanded, setFiltersExpanded] = useState(true);
-  const [liveNow, setLiveNow] = useState(now ?? new Date());
+  const [clockNow, setClockNow] = useState(() => new Date());
+  const liveNow = now ?? clockNow;
   useEffect(() => {
-    if (now !== undefined) {
-      setLiveNow(now);
-      return;
-    }
-    const timer = window.setInterval(() => setLiveNow(new Date()), 1_000);
-    return () => window.clearInterval(timer);
+    if (now !== undefined) return;
+    const timer = window.setInterval(() => {
+      setClockNow(new Date());
+    }, 1_000);
+    return () => {
+      window.clearInterval(timer);
+    };
   }, [now]);
   const submissionGuard = useRef(new OrderActionSubmissionGuard());
   const [submittingActions, setSubmittingActions] = useState<
@@ -136,7 +139,9 @@ export function OrdersBoardPage({
       () => void Promise.resolve(onRefresh()),
       Math.min(delay, 2_147_483_647),
     );
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(timer);
+    };
   }, [liveNow, nextPreparationDueAt, onRefresh]);
   const visibleOrders = allOrders.filter(
     (order) =>
@@ -157,7 +162,7 @@ export function OrdersBoardPage({
       : orderStatuses
           .map((status) => ({
             key: status,
-            label: status,
+            label: operationalValueLabel(status, ar),
             orders: visibleOrders.filter((order) => order.status === status),
           }))
           .filter((group) => group.orders.length > 0);
@@ -217,7 +222,9 @@ export function OrdersBoardPage({
             <button
               className="orders-create-button"
               type="button"
-              onClick={() => navigateTo("/orders/new")}
+              onClick={() => {
+                navigateTo("/orders/new");
+              }}
             >
               <span aria-hidden="true">＋</span>
               {ar ? "إنشاء طلب جديد" : "Create New Order"}
@@ -282,7 +289,7 @@ export function OrdersBoardPage({
                         ? ar
                           ? "تشغيلي"
                           : "Operational"
-                        : status}
+                        : operationalValueLabel(status, ar)}
                     </option>
                   ))}
                 </select>
@@ -390,7 +397,7 @@ export function OrdersBoardPage({
                   </option>
                   {orderTypes.map((type) => (
                     <option key={type} value={type}>
-                      {type}
+                      {operationalValueLabel(type, ar)}
                     </option>
                   ))}
                 </select>
@@ -457,9 +464,11 @@ export function OrdersBoardPage({
                               <bdi>{order.displayOrderNumber}</bdi>
                             </h3>
                             <span className="order-status-chip">
-                              {order.status}
+                              {operationalValueLabel(order.status, ar)}
                             </span>
-                            <span>{order.orderType}</span>
+                            <span>
+                              {operationalValueLabel(order.orderType, ar)}
+                            </span>
                             <span>
                               {ar ? "العلامة: " : "Brand: "}
                               <bdi>{order.brandName[locale]}</bdi>
@@ -480,15 +489,27 @@ export function OrdersBoardPage({
                               <bdi>{order.salesChannelName[locale]}</bdi>
                             </span>
                             <span>
-                              {order.paymentMethod === null
-                                ? ar
-                                  ? "الدفع: غير متاح"
-                                  : "Payment: unavailable"
-                                : `${ar ? "الدفع" : "Payment"}: ${order.paymentMethod}${
-                                    order.paymentStatus === null
-                                      ? ""
-                                      : ` · ${order.paymentStatus}`
-                                  }`}
+                              {order.paymentMethod === null ? (
+                                ar ? (
+                                  "الدفع: غير متاح"
+                                ) : (
+                                  "Payment: unavailable"
+                                )
+                              ) : (
+                                <>
+                                  {ar ? "الدفع" : "Payment"}:{" "}
+                                  {operationalValueLabel(
+                                    order.paymentMethod,
+                                    ar,
+                                  )}
+                                  {order.paymentStatus === null
+                                    ? null
+                                    : ` · ${operationalValueLabel(
+                                        order.paymentStatus,
+                                        ar,
+                                      )}`}
+                                </>
+                              )}
                             </span>
                             <span>
                               {ar

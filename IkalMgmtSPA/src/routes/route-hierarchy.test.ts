@@ -5,7 +5,7 @@ const firstId = "00000000-0000-4000-8000-000000000001";
 describe("embedded Management SPA route hierarchy", () => {
   it.each([
     [`/orders/${firstId}`, "/orders"],
-    ["/content/banners", "/content"],
+    ["/content/ikal/banners", "/content/ikal"],
     ["/security/roles/new", "/security/roles"],
     [
       `/notifications/templates/${firstId}/edit`,

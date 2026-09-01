@@ -138,7 +138,7 @@ class BrandAccessPolicyTest {
                 companyId,
                 "oidc-subject",
                 Set.of("brand.read"),
-                Set.of());
+                Set.of(ResolvedScope.of(ScopeType.IKAL_COMPANY, companyId)));
         PermissionService service = service();
 
         assertThat(service.hasPermission(user, "brand.read", RequiredScope.ikalCompany(companyId))).isTrue();

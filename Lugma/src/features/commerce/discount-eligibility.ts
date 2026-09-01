@@ -1,4 +1,5 @@
 import type { PublicOffer } from './commerce-api';
+import { offerMenuItemIds, offerTargetsMenuItem } from './offer-targets';
 
 export interface DiscountableLine {
   menuItemId: string;
@@ -21,9 +22,9 @@ export function applicableDiscounts(
   return offers.filter(
     (offer) =>
       offer.discountType != null &&
-      (offer.menuItemId == null ||
-        cartItems.size === 0 ||
-        cartItems.has(offer.menuItemId)),
+      (cartItems.size === 0 ||
+        offerMenuItemIds(offer).length === 0 ||
+        offerMenuItemIds(offer).some((id) => cartItems.has(id))),
   );
 }
 
@@ -32,7 +33,9 @@ export function meetsOfferMinimum(
   subtotal: number,
 ): boolean {
   const minimum = Number(offer.minimumSubtotal ?? 0);
-  return !Number.isFinite(minimum) || minimum <= 0 || subtotal + 1e-9 >= minimum;
+  return (
+    !Number.isFinite(minimum) || minimum <= 0 || subtotal + 1e-9 >= minimum
+  );
 }
 
 export function previewOfferDiscount(
@@ -45,10 +48,7 @@ export function previewOfferDiscount(
   );
   if (!meetsOfferMinimum(offer, subtotal)) return 0;
   const eligible = lines
-    .filter(
-      (line) =>
-        offer.menuItemId == null || line.menuItemId === offer.menuItemId,
-    )
+    .filter((line) => offerTargetsMenuItem(offer, line.menuItemId))
     .reduce((sum, line) => sum + line.unitPrice * line.quantity, 0);
   const value = Number(offer.discountValue);
   if (!Number.isFinite(value) || value <= 0 || eligible <= 0) return 0;
@@ -60,7 +60,7 @@ export function previewOfferDiscount(
   }
   if (offer.discountType === 'FIXED_ITEM_PRICE') {
     return lines
-      .filter((line) => line.menuItemId === offer.menuItemId)
+      .filter((line) => offerTargetsMenuItem(offer, line.menuItemId))
       .reduce((sum, line) => {
         const regular = line.unitPrice * line.quantity;
         const offered = value * line.quantity;

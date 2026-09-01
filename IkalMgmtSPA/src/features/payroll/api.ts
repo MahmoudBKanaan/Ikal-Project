@@ -62,11 +62,29 @@ export const saveSalaryProfile = (l: ApiLocale, body: unknown) =>
     body,
   );
 export const loadPayrollRuns = (l: ApiLocale, s?: AbortSignal) =>
-  request(l, "runs.list", generatedOperationPath("searchPayrollRuns"), adaptPayrollRuns, s);
+  request(
+    l,
+    "runs.list",
+    generatedOperationPath("searchPayrollRuns"),
+    adaptPayrollRuns,
+    s,
+  );
 export const loadPayrollRun = (l: ApiLocale, id: string, s?: AbortSignal) =>
-  request(l, "runs.detail", generatedOperationPath("getPayrollRun", { path: { id } }), adaptPayrollRun, s);
+  request(
+    l,
+    "runs.detail",
+    generatedOperationPath("getPayrollRun", { path: { id } }),
+    adaptPayrollRun,
+    s,
+  );
 export const createPayrollRun = (l: ApiLocale, body: unknown) =>
-  mutate(l, "runs.create", generatedOperationPath("createPayrollRun"), adaptPayrollRun, body);
+  mutate(
+    l,
+    "runs.create",
+    generatedOperationPath("createPayrollRun"),
+    adaptPayrollRun,
+    body,
+  );
 export const payrollAction = (
   l: ApiLocale,
   id: string,
@@ -88,9 +106,21 @@ export const payrollAction = (
     adaptPayrollRun,
   );
 export const loadAdvances = (l: ApiLocale, s?: AbortSignal) =>
-  request(l, "advances.list", generatedOperationPath("searchAdvancePaymentRequests"), adaptAdvances, s);
+  request(
+    l,
+    "advances.list",
+    generatedOperationPath("searchAdvancePaymentRequests"),
+    adaptAdvances,
+    s,
+  );
 export const createAdvance = (l: ApiLocale, body: unknown) =>
-  mutate(l, "advances.create", generatedOperationPath("createAdvancePaymentRequest"), adaptAdvance, body);
+  mutate(
+    l,
+    "advances.create",
+    generatedOperationPath("createAdvancePaymentRequest"),
+    adaptAdvance,
+    body,
+  );
 export const approveAdvance = (l: ApiLocale, id: string) =>
   mutate(
     l,
@@ -106,7 +136,13 @@ function adaptAdvance(value: unknown) {
   return advance;
 }
 export const loadEos = (l: ApiLocale, s?: AbortSignal) =>
-  request(l, "eos.list", generatedOperationPath("searchEndOfServiceCalculations"), adaptEosList, s);
+  request(
+    l,
+    "eos.list",
+    generatedOperationPath("searchEndOfServiceCalculations"),
+    adaptEosList,
+    s,
+  );
 export const previewEos = (
   l: ApiLocale,
   employeeId: string,

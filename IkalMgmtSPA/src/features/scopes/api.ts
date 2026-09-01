@@ -2,6 +2,7 @@ import type { ApiLocale } from "@shared/api/contracts/api-response";
 import type { HttpTransport } from "@shared/api/client/transport";
 import { apiRequest } from "@shared/api/client/request";
 import { generatedOperationPath } from "@shared/api/adapters/generated-operations";
+import { collectionContent } from "@shared/api/adapters/collection";
 import { adaptAccessScopeListItem } from "./model";
 import { adaptScopeAssignmentResult } from "./mutation-safety";
 
@@ -65,8 +66,9 @@ export class ScopesClient {
 }
 
 function adaptAccessScopeList(value: unknown) {
-  if (!Array.isArray(value)) throw new Error("Invalid access scope list");
-  return Object.freeze(value.map(adaptAccessScopeListItem));
+  const content = collectionContent(value);
+  if (!Array.isArray(content)) throw new Error("Invalid access scope list");
+  return Object.freeze(content.map(adaptAccessScopeListItem));
 }
 
 export async function loadScopeDetail(

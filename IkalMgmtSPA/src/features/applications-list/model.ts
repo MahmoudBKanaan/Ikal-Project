@@ -8,6 +8,7 @@ import {
   type UtcInstant,
 } from "@shared/api/adapters/date-time";
 import { maskPii } from "@shared/privacy/pii";
+import { isCanonicalPostgresUuid } from "@shared/api/adapters/postgres-uuid";
 
 export const applicationsReadPermission = Permission.RecruitmentApplicationRead;
 
@@ -255,12 +256,7 @@ function text(value: unknown, field: string): string {
 
 function uuid(value: unknown, field: string): string {
   const result = text(value, field);
-  if (
-    !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(
-      result,
-    )
-  )
-    throw new Error(`Invalid ${field}`);
+  if (!isCanonicalPostgresUuid(result)) throw new Error(`Invalid ${field}`);
   return result;
 }
 

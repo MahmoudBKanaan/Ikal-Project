@@ -53,7 +53,7 @@ function successState(
     customer: adaptCustomerDetail(profile),
     selectedSection: "profile",
     addresses: null,
-    addressesLoading: false,
+    addressesState: "idle",
     records: [],
     recordsLoading: false,
     loyalty: null,
@@ -261,6 +261,45 @@ describe("IFM-15 customer detail and privacy", () => {
     });
   });
 
+  it("shows an empty address state only after a successful empty response", () => {
+    renderPage({
+      permittedSections: ["addresses"],
+      state: successState({
+        selectedSection: "addresses",
+        addresses: [],
+        addressesState: "success",
+      }),
+    });
+
+    expect(screen.getByText("No addresses")).toBeVisible();
+    expect(
+      screen.queryByText(/could not be loaded from the service/i),
+    ).toBeNull();
+  });
+
+  it("keeps address integration failures distinct and retryable", async () => {
+    const retry = vi.fn();
+    const user = userEvent.setup();
+    renderPage({
+      onRetryAddresses: retry,
+      permittedSections: ["addresses"],
+      state: successState({
+        selectedSection: "addresses",
+        addresses: null,
+        addressesState: "integration-error",
+      }),
+    });
+
+    expect(
+      screen.getByText(
+        "Customer addresses could not be loaded from the service.",
+      ),
+    ).toBeVisible();
+    expect(screen.queryByText("No addresses")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Retry" }));
+    expect(retry).toHaveBeenCalledOnce();
+  });
+
   it("retains safe serviceability reasoning from the backend", () => {
     expect(
       adaptServiceabilityAssessment({
@@ -293,10 +332,13 @@ describe("IFM-15 customer detail and privacy", () => {
   });
 
   it("renders the verified profile without exposing the opaque route id", () => {
-    renderPage({
+    const { container } = renderPage({
       canLoadSensitive: true,
       state: successState(),
     });
+    expect(container.querySelector(".customer-detail-hero")).toBeVisible();
+    expect(container.querySelector(".customer-detail-workspace")).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Profile" })).toBeVisible();
     expect(screen.getByText("عميل تجريبي")).toBeVisible();
     expect(screen.getByText("******1234")).toBeVisible();
     expect(screen.queryByText(customerId)).toBeNull();

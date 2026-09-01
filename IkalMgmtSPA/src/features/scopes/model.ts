@@ -1,4 +1,5 @@
 import { Permission } from "@shared/permissions/permission-catalogue";
+import type { UserDirectoryRow } from "@features/users/model";
 import {
   generatedScopeTypes,
   isScopeResourceId,
@@ -54,25 +55,25 @@ const scopeTypeCopy: Readonly<
   IKAL_COMPANY: {
     en: [
       "Ikal company",
-      "Company identifier",
-      "The authenticated tenant boundary. It does not grant access to legal entities, brands, or locations.",
+      "Company name",
+      "Explicit company-wide authorization within the authenticated tenant. It does not grant descendant scopes.",
     ],
     ar: [
       "شركة إكال",
-      "معرّف الشركة",
-      "حد المستأجر المأخوذ من هوية المستخدم. لا يمنح الوصول إلى الكيانات القانونية أو العلامات أو المواقع.",
+      "اسم الشركة",
+      "تفويض صريح على مستوى الشركة داخل المستأجر المصادق عليه. لا يمنح نطاقات الجهات التابعة.",
     ],
-    assignmentMode: "IDENTITY_DERIVED",
+    assignmentMode: "EXPLICIT",
   },
   LEGAL_ENTITY: {
     en: [
       "Legal entity",
-      "Legal-entity identifier",
+      "Legal-entity name",
       "Exact legal, tax, payroll, and official-document ownership context.",
     ],
     ar: [
       "الكيان القانوني",
-      "معرّف الكيان القانوني",
+      "اسم الكيان القانوني",
       "سياق مطابق للملكية القانونية والضريبية والرواتب والمستندات الرسمية.",
     ],
     assignmentMode: "EXPLICIT",
@@ -80,12 +81,12 @@ const scopeTypeCopy: Readonly<
   BRAND: {
     en: [
       "Brand",
-      "Brand identifier",
+      "Brand name",
       "Exact brand context. It does not grant access to the brand's outlets or kitchens.",
     ],
     ar: [
       "العلامة التجارية",
-      "معرّف العلامة التجارية",
+      "اسم العلامة التجارية",
       "سياق مطابق للعلامة. لا يمنح الوصول إلى منافذها أو مطابخها.",
     ],
     assignmentMode: "EXPLICIT",
@@ -93,12 +94,12 @@ const scopeTypeCopy: Readonly<
   OUTLET: {
     en: [
       "Outlet",
-      "Outlet identifier",
+      "Outlet name",
       "Exact physical branch, drive-through, pickup point, or cloud-kitchen location.",
     ],
     ar: [
       "المنفذ",
-      "معرّف المنفذ",
+      "اسم المنفذ",
       "موقع مطابق لفرع فعلي أو خدمة سيارات أو نقطة استلام أو مطبخ سحابي.",
     ],
     assignmentMode: "EXPLICIT",
@@ -106,30 +107,30 @@ const scopeTypeCopy: Readonly<
   KITCHEN: {
     en: [
       "Kitchen",
-      "Kitchen identifier",
+      "Kitchen name",
       "Exact preparation location and operational-routing context.",
     ],
-    ar: ["المطبخ", "معرّف المطبخ", "موقع تحضير وسياق توجيه تشغيلي مطابق."],
+    ar: ["المطبخ", "اسم المطبخ", "موقع تحضير وسياق توجيه تشغيلي مطابق."],
     assignmentMode: "EXPLICIT",
   },
   DEPARTMENT: {
     en: [
       "Department",
-      "Department identifier",
+      "Department name",
       "Exact organization and HR department context.",
     ],
-    ar: ["القسم", "معرّف القسم", "سياق مطابق لقسم تنظيمي وموارد بشرية."],
+    ar: ["القسم", "اسم القسم", "سياق مطابق لقسم تنظيمي وموارد بشرية."],
     assignmentMode: "EXPLICIT",
   },
   SALES_CHANNEL: {
     en: [
       "Sales channel",
-      "Sales-channel identifier",
+      "Sales-channel name",
       "Exact mobile, in-branch, drive-through, platform, phone, or WhatsApp channel.",
     ],
     ar: [
       "قناة المبيعات",
-      "معرّف قناة المبيعات",
+      "اسم قناة المبيعات",
       "قناة مطابقة للتطبيق أو الفرع أو السيارات أو المنصة أو الهاتف أو واتساب.",
     ],
     assignmentMode: "EXPLICIT",
@@ -137,12 +138,12 @@ const scopeTypeCopy: Readonly<
   SELF: {
     en: [
       "Self",
-      "User identifier",
+      "User name",
       "The authenticated user's own identity only. It cannot be delegated to another user.",
     ],
     ar: [
       "الذات",
-      "معرّف المستخدم",
+      "اسم المستخدم",
       "هوية المستخدم المصادق عليه فقط. لا يمكن تفويضها إلى مستخدم آخر.",
     ],
     assignmentMode: "IDENTITY_DERIVED",
@@ -191,8 +192,66 @@ export function hasExactEffectiveScope(
   );
 }
 
-export function isExplicitlyAssignableScope(type: ScopeType): boolean {
-  return type !== Scope.IkalCompany && type !== Scope.Self;
+export function reconcileExactEffectiveScope<
+  T extends EffectiveScopeProjection,
+>(
+  access: T | null,
+  userId: string,
+  item: AccessScopeListItem,
+  assigned: boolean,
+): T | null {
+  if (access?.userId !== userId) return access;
+  const withoutTarget = access.resolvedScopes.filter(
+    (scope) =>
+      scope.type !== item.scopeType || scope.resourceId !== item.targetId,
+  );
+  return Object.freeze({
+    ...access,
+    resolvedScopes: Object.freeze(
+      assigned
+        ? [
+            ...withoutTarget,
+            Object.freeze({
+              type: item.scopeType,
+              resourceId: item.targetId,
+            }),
+          ]
+        : withoutTarget,
+    ),
+  });
+}
+
+const companyScopeRoleCodes = new Set([
+  "ceo",
+  Permission.SystemAdmin,
+  "system_admin",
+  "dev_super_admin",
+  "dev.full.access",
+  "operations_manager",
+  "finance_manager",
+  "hr_manager",
+  "marketing_manager",
+  "content_manager",
+  "customer_service_manager",
+]);
+
+export function isExplicitlyAssignableScope(
+  type: ScopeType,
+  target?: Pick<UserDirectoryRow, "userType" | "roleCodes" | "status">,
+  privilegedAdministrator = false,
+): boolean {
+  if (target !== undefined && target.status !== "ACTIVE") return false;
+  if (type === Scope.Self) return false;
+  if (type !== Scope.IkalCompany) {
+    return target?.userType !== "CUSTOMER" && target?.userType !== "APPLICANT";
+  }
+  return (
+    privilegedAdministrator &&
+    target?.userType === "INTERNAL" &&
+    target.roleCodes.some((code) =>
+      companyScopeRoleCodes.has(code.toLowerCase()),
+    )
+  );
 }
 
 export function adaptAccessScopeListItem(value: unknown): AccessScopeListItem {

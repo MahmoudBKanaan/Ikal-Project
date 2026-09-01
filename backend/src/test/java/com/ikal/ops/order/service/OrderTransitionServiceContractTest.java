@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 import com.ikal.ops.audit.AuditService;
+import com.ikal.ops.delivery.service.CarrierAssignmentService;
 import com.ikal.ops.order.repository.OrderRepository;
 import com.ikal.ops.order.repository.OrderStatusHistoryRepository;
 import com.ikal.ops.outlet.repository.OutletRepository;
@@ -30,6 +31,7 @@ class OrderTransitionServiceContractTest {
     @Mock private OrderKitchenStatusTransitionHook kitchenStatusTransitionHook;
     @Mock private PermissionService permissions;
     @Mock private AuditService audits;
+    @Mock private CarrierAssignmentService carrierAssignments;
 
     @Test
     void allOrderTransitionServicesRejectMissingInputsBeforeUsingCollaborators() {
@@ -46,7 +48,8 @@ class OrderTransitionServiceContractTest {
         }
 
         verifyNoInteractions(orders, histories, outletAvailabilityValidator,
-                outlets, kitchenAvailabilityValidator, kitchenStatusTransitionHook, permissions, audits);
+                outlets, kitchenAvailabilityValidator, kitchenStatusTransitionHook, permissions,
+                audits, carrierAssignments);
     }
 
     private List<TransitionOperation> operations() {
@@ -64,7 +67,7 @@ class OrderTransitionServiceContractTest {
                         audits, clock)::markPreparing,
                 new DefaultOrderReadyService(
                         orders, histories, permissions, kitchenStatusTransitionHook,
-                        audits, clock)::markReady,
+                        carrierAssignments, audits, clock)::markReady,
                 new DefaultOrderCompletionService(
                         orders, histories, permissions, kitchenStatusTransitionHook,
                         audits, clock)::completeOrder,

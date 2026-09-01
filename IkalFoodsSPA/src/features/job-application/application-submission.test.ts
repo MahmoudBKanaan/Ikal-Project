@@ -35,6 +35,28 @@ describe('application-submission (S-015, S-017)', () => {
     });
   });
 
+  it('blocks submission when a published required question is unanswered', () => {
+    const questions = [
+      {
+        id: 'question-1',
+        prompt: 'Why Ikal?',
+        responseType: 'LONG_TEXT' as const,
+        required: true,
+        options: [],
+        sortOrder: 0,
+      },
+    ];
+    expect(canSubmitApplication(base, { questions })).toEqual({
+      ok: false,
+      reason: 'missing-required-questions',
+    });
+    expect(
+      canSubmitApplication(mergeDraft(base, { questionAnswers: { 'question-1': ['Because.'] } }), {
+        questions,
+      }).ok,
+    ).toBe(true);
+  });
+
   it('parses submission receipt without applicant PII', () => {
     expect(
       parseApplicationSubmission({

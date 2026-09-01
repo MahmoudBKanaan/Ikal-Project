@@ -7,6 +7,7 @@ import com.ikal.ops.complaint.domain.ComplaintManagementAction;
 import com.ikal.ops.complaint.domain.ComplaintPriority;
 import com.ikal.ops.complaint.domain.ComplaintStatus;
 import com.ikal.ops.complaint.service.ComplaintAllowedActions;
+import com.ikal.ops.customer.domain.Customer;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -15,6 +16,9 @@ import java.util.UUID;
 public record ManagementComplaintDetail(
         UUID id,
         UUID customerId,
+        String customerName,
+        String customerEmail,
+        String customerPhone,
         UUID orderId,
         UUID brandId,
         ComplaintCategory category,
@@ -39,11 +43,16 @@ public record ManagementComplaintDetail(
 
     public static ManagementComplaintDetail from(
             Complaint complaint,
+            Customer customer,
             List<ManagementComplaintMessage> messages,
             List<ManagementComplaintStatusHistoryEntry> statusHistory,
             List<ComplaintAttachmentDtos.AttachmentResponse> attachments) {
         return new ManagementComplaintDetail(
-                complaint.getId(), complaint.getCustomerId(), complaint.getOrderId(),
+                complaint.getId(), complaint.getCustomerId(),
+                customer == null ? null : customer.getFullName(),
+                customer == null ? null : customer.getEmail(),
+                customer == null ? null : customer.getPhone(),
+                complaint.getOrderId(),
                 complaint.getBrandId(), complaint.getCategory(), complaint.getSubject(),
                 complaint.getDescription(), complaint.getStatus(),
                 ComplaintPriority.fromStatus(complaint.getStatus()), complaint.getAssignedTo(),

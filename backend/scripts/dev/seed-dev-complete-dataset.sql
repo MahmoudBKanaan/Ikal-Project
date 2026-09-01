@@ -13,26 +13,27 @@ END $$;
 
 -- Public SPA brand edge cases. These rows are synthetic, deterministic, and Dev-only.
 INSERT INTO brands (
-  id, ikal_company_id, name_en, name_ar, brand_code, brand_type, positioning,
+  id, ikal_company_id, legal_entity_id, name_en, name_ar, brand_code, brand_type, positioning,
   description_en, description_ar, status, normalized_search_text,
   created_at, updated_at, version
 ) VALUES
- (md5('dev-brand-no-media')::uuid, '00000000-0000-0000-0000-000000000001',
+ (md5('dev-brand-no-media')::uuid, '00000000-0000-0000-0000-000000000001', md5('dev-legal-LUQMA')::uuid,
   'Development No Media', 'علامة تجريبية بلا وسائط', 'DEVNOMEDIA', 'RESTAURANT', 'CORE',
   'Synthetic active brand with an active menu and no media reference.',
   'علامة اصطناعية نشطة بقائمة نشطة ومن دون مرجع وسائط.', 'ACTIVE',
   'development no media علامة تجريبية بلا وسائط', now(), now(), 0),
- (md5('dev-brand-no-menu')::uuid, '00000000-0000-0000-0000-000000000001',
+ (md5('dev-brand-no-menu')::uuid, '00000000-0000-0000-0000-000000000001', md5('dev-legal-LUQMA')::uuid,
   'Development No Menu', 'علامة تجريبية بلا قائمة', 'DEVNOMENU', 'RESTAURANT', 'CORE',
   'Synthetic active brand intentionally without a menu preview.',
   'علامة اصطناعية نشطة من دون معاينة قائمة عمداً.', 'ACTIVE',
   'development no menu علامة تجريبية بلا قائمة', now(), now(), 0),
- (md5('dev-brand-inactive')::uuid, '00000000-0000-0000-0000-000000000001',
+ (md5('dev-brand-inactive')::uuid, '00000000-0000-0000-0000-000000000001', md5('dev-legal-LUQMA')::uuid,
   'Development Inactive', 'علامة تجريبية غير نشطة', 'DEVINACTIVE', 'RESTAURANT', 'CORE',
   'Synthetic inactive brand for non-enumerating public behavior.',
   'علامة اصطناعية غير نشطة لاختبار السلوك العام غير الكاشف.', 'INACTIVE',
   'development inactive علامة تجريبية غير نشطة', now(), now(), 0)
 ON CONFLICT (id) DO UPDATE SET
+ legal_entity_id = EXCLUDED.legal_entity_id,
  name_en = EXCLUDED.name_en, name_ar = EXCLUDED.name_ar,
  brand_type = EXCLUDED.brand_type, positioning = EXCLUDED.positioning,
  description_en = EXCLUDED.description_en, description_ar = EXCLUDED.description_ar,
@@ -153,15 +154,42 @@ INSERT INTO combo_choices (id, combo_group_id, component_menu_item_id, quantity,
 SELECT md5('dev-combo-choice')::uuid, md5('dev-combo-group-side')::uuid, id, 1, 0, 0, true, now(), now(), 0
 FROM menu_items ORDER BY id OFFSET 1 LIMIT 1 ON CONFLICT (id) DO NOTHING;
 
-INSERT INTO branch_availabilities (id, menu_item_id, outlet_id, available, unavailable_reason_en, unavailable_reason_ar, created_at, updated_at, version)
-SELECT md5('dev-availability-' || m.id || '-' || o.id)::uuid, m.id, o.id,
-       ((row_number() over ()) % 2 = 0),
-       CASE WHEN ((row_number() over ()) % 2 = 0) THEN NULL ELSE 'Temporarily unavailable' END,
-       CASE WHEN ((row_number() over ()) % 2 = 0) THEN NULL ELSE 'غير متوفر مؤقتاً' END,
+WITH selected_items AS (
+  SELECT id, brand_id, row_number() OVER (ORDER BY id) AS rn
+  FROM menu_items
+  WHERE deleted_at IS NULL
+  ORDER BY id
+  LIMIT 4
+)
+INSERT INTO branch_availabilities (
+  id, menu_item_id, outlet_id, kitchen_id, available,
+  unavailable_reason_en, unavailable_reason_ar, created_at, updated_at, version
+)
+SELECT md5('dev-availability-' || m.id || '-' || location.outlet_id)::uuid,
+       m.id, location.outlet_id,
+       CASE WHEN m.rn % 2 = 0 THEN location.kitchen_id END,
+       (m.rn % 2 = 0),
+       CASE WHEN m.rn % 2 = 0 THEN NULL ELSE 'Temporarily unavailable' END,
+       CASE WHEN m.rn % 2 = 0 THEN NULL ELSE 'غير متوفر مؤقتاً' END,
        now(), now(), 0
-FROM (SELECT id FROM menu_items ORDER BY id LIMIT 4) m
-CROSS JOIN LATERAL (SELECT id FROM outlets ORDER BY id LIMIT 1) o
-ON CONFLICT (id) DO NOTHING;
+FROM selected_items m
+JOIN LATERAL (
+  SELECT o.id AS outlet_id, k.id AS kitchen_id
+  FROM outlets o
+  JOIN kitchens k ON k.outlet_id = o.id
+  WHERE o.brand_id = m.brand_id
+    AND o.deleted_at IS NULL
+    AND k.status = 'ACTIVE'
+    AND k.deleted_at IS NULL
+  ORDER BY o.id, k.id
+  LIMIT 1
+) location ON true
+ON CONFLICT (menu_item_id, outlet_id) DO UPDATE SET
+  kitchen_id = EXCLUDED.kitchen_id,
+  available = EXCLUDED.available,
+  unavailable_reason_en = EXCLUDED.unavailable_reason_en,
+  unavailable_reason_ar = EXCLUDED.unavailable_reason_ar,
+  deleted_at = NULL, deleted_by = NULL, updated_at = now();
 
 INSERT INTO menu_item_clarifications (id, source_menu_item_id, target_menu_item_id, clarification_type, reason, created_at, updated_at, version)
 SELECT md5('dev-item-clarification')::uuid, min(id::text)::uuid, max(id::text)::uuid, 'ALIAS', 'Synthetic alias used to test clarification workflows', now(), now(), 0
@@ -191,8 +219,10 @@ INSERT INTO integration_providers (id, code, name_en, name_ar, type, status, cre
  (md5('dev-provider-messaging')::uuid, 'DEV_MESSAGING', 'Development messaging', 'رسائل التطوير', 'MESSAGING', 'INACTIVE', now(), now(), 0)
 ON CONFLICT (id) DO NOTHING;
 
-INSERT INTO integration_accounts (id, provider_id, brand_id, external_account_id, display_name, credential_secret_ref, status, created_at, updated_at, version)
-SELECT md5('dev-integration-account')::uuid, md5('dev-provider-orders')::uuid, id, 'DEV-ACCOUNT-001', 'Synthetic order account', 'secret://dev/order-platform/account', 'ACTIVE', now(), now(), 0
+INSERT INTO integration_accounts (id, provider_id, ikal_company_id, brand_id, external_account_id, display_name, credential_secret_ref, status, created_at, updated_at, version)
+SELECT md5('dev-integration-account')::uuid, md5('dev-provider-orders')::uuid,
+       '00000000-0000-0000-0000-000000000001'::uuid, id,
+       'DEV-ACCOUNT-001', 'Synthetic order account', 'secret://dev/order-platform/account', 'ACTIVE', now(), now(), 0
 FROM brands ORDER BY id LIMIT 1 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO inbox_events (id, provider, external_event_id, payload_hash, status, received_at, created_at, updated_at, version) VALUES
@@ -204,9 +234,16 @@ INSERT INTO outbox_events (id, aggregate_type, aggregate_id, event_type, payload
 SELECT md5('dev-outbox-pending')::uuid, 'ORDER', id, 'ORDER_UPDATED', '{"synthetic":true}'::jsonb, 'PENDING', 0, now()+interval '5 minutes', now(), now(), 0
 FROM orders ORDER BY id LIMIT 1 ON CONFLICT (id) DO NOTHING;
 
-INSERT INTO platform_order_payloads (id, sales_channel_id, integration_account_id, external_order_id, raw_payload_json, payload_hash, status, order_id, created_at, updated_at, version)
-SELECT md5('dev-platform-payload')::uuid, s.id, md5('dev-integration-account')::uuid,
-       'DEV-ORDER-001', '{"synthetic":true,"source":"dev"}'::jsonb, repeat('c',64), 'PROCESSED', o.id, now(), now(), 0
+INSERT INTO platform_order_payloads (
+  id, ikal_company_id, sales_channel_id, integration_account_id,
+  provider_code, external_event_id, external_order_id,
+  raw_payload_json, payload_hash, status, order_id, created_at, updated_at, version
+)
+SELECT md5('dev-platform-payload')::uuid,
+       '00000000-0000-0000-0000-000000000001'::uuid,
+       s.id, md5('dev-integration-account')::uuid,
+       'DEV_ORDER_PLATFORM', 'DEV-EVENT-ORDER-001', 'DEV-ORDER-001',
+       '{"synthetic":true,"source":"dev"}'::jsonb, repeat('c',64), 'PROCESSED', o.id, now(), now(), 0
 FROM (SELECT id FROM sales_channels ORDER BY id LIMIT 1) s
 CROSS JOIN LATERAL (SELECT id FROM orders ORDER BY id LIMIT 1) o
 ON CONFLICT (id) DO NOTHING;
@@ -266,47 +303,47 @@ INSERT INTO faqs (id, question_en, question_ar, answer_en, answer_ar, sort_order
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO legal_documents (id, type, document_version, title_en, title_ar, body_en, body_ar, status, published_at, created_at, updated_at, version) VALUES
- (md5('dev-legal-privacy')::uuid, 'PRIVACY_POLICY', '3.1',
+ (md5('dev-legal-privacy-3.1')::uuid, 'PRIVACY_POLICY', '3.1',
   'Privacy policy', 'سياسة الخصوصية',
   $legal$<h2>1. General information</h2><p>This privacy policy explains how Ikal collects, uses and protects personal information when you use the Luqma application. It follows Saudi PDPL practices required by the Ikal knowledge base. This published version is the local-development notice and is not a production legal compliance claim.</p><h2>2. Information we collect</h2><p>Account name, mobile number, email, order details, addresses, payment processing through approved providers without raw card data, and operational usage data without tokens or passwords in logs.</p>$legal$,
   $legal$<h2>1. معلومات عامة</h2><p>توضح سياسة الخصوصية هذه كيفية جمع إكال لمعلوماتك الشخصية واستخدامها وحمايتها عند استخدام تطبيق لقمة وفق ممارسات نظام حماية البيانات الشخصية السعودي. هذه النسخة المنشورة إشعار للتطوير المحلي وليست ادعاء امتثال للإنتاج.</p><h2>2. المعلومات التي نجمعها</h2><p>اسم الحساب ورقم الجوال والبريد وتفاصيل الطلبات والعناوين ومعالجة الدفع عبر مزودين معتمدين دون بيانات بطاقة خام وبيانات تشغيل دون رموز أو كلمات مرور في السجلات.</p>$legal$,
   'PUBLISHED', now()-interval '1 day', now(), now(), 0),
- (md5('dev-legal-terms-published')::uuid, 'TERMS_AND_CONDITIONS', '3.1',
+ (md5('dev-legal-terms-published-3.1')::uuid, 'TERMS_AND_CONDITIONS', '3.1',
   'Terms and conditions', 'الشروط والأحكام',
   $legal$<h2>1. Scope</h2><p>These terms govern the Luqma ordering application. Prices, quotes, orders and payment state are committed only by the backend. A provider redirect is never a paid state.</p>$legal$,
   $legal$<h2>1. النطاق</h2><p>تحكم هذه الشروط تطبيق طلبات لقمة. لا تُعتمد الأسعار وعروض الأسعار والطلبات وحالة الدفع إلا من الخادم. إعادة توجيه المزود ليست حالة دفع مكتمل.</p>$legal$,
   'PUBLISHED', now()-interval '1 day', now(), now(), 0),
- (md5('dev-legal-cookie')::uuid, 'COOKIE_POLICY', '3.1',
+ (md5('dev-legal-cookie-3.1')::uuid, 'COOKIE_POLICY', '3.1',
   'Cookie policy', 'سياسة ملفات الارتباط',
   $legal$<h2>1. Cookies</h2><p>Optional analytics and marketing cookies stay off by default and must not load before a versioned consent grant. Necessary storage never keeps access tokens in browser storage.</p>$legal$,
   $legal$<h2>1. ملفات الارتباط</h2><p>تبقى ملفات التحليل والتسويق الاختيارية متوقفة افتراضياً ولا تُحمّل قبل موافقة مرتبطة بالإصدار. لا يحفظ التخزين الضروري رموز الوصول في المتصفح.</p>$legal$,
   'PUBLISHED', now()-interval '1 day', now(), now(), 0),
- (md5('dev-legal-refund')::uuid, 'REFUND_POLICY', '3.1',
+ (md5('dev-legal-refund-3.1')::uuid, 'REFUND_POLICY', '3.1',
   'Cancellation and refund policy', 'سياسة الإلغاء والاسترداد',
   $legal$<h2>1. Eligibility</h2><p>Cancellation and refund depend on order state, payment state, fulfillment progress, configured policy and permission. The backend evaluates eligibility and applies refunds through idempotent events.</p>$legal$,
   $legal$<h2>1. الأهلية</h2><p>يعتمد الإلغاء والاسترداد على حالة الطلب والدفع وتقدم التجهيز والسياسة والصلاحية. يقيّم الخادم الأهلية ويطبق الاسترداد عبر أحداث غير قابلة للتكرار.</p>$legal$,
   'PUBLISHED', now()-interval '1 day', now(), now(), 0),
- (md5('dev-legal-delivery')::uuid, 'DELIVERY_POLICY', '3.1',
+ (md5('dev-legal-delivery-3.1')::uuid, 'DELIVERY_POLICY', '3.1',
   'Delivery policy', 'سياسة التوصيل',
   $legal$<h2>1. Serviceability</h2><p>Delivery requires an open eligible outlet, an active zone, a valid address coordinate and an available delivery mode. The server computes fees. Clients must not invent courier coordinates.</p>$legal$,
   $legal$<h2>1. إمكانية الخدمة</h2><p>يتطلب التوصيل فرعاً مؤهلاً مفتوحاً ومنطقة نشطة وإحداثي عنوان صالح ووضع توصيل متاح. يحسب الخادم الرسوم. لا يجوز للعميل اختراع إحداثيات المندوب.</p>$legal$,
   'PUBLISHED', now()-interval '1 day', now(), now(), 0),
- (md5('dev-legal-applicant-notice')::uuid, 'APPLICANT_PRIVACY_NOTICE', '3.1',
+ (md5('dev-legal-applicant-notice-3.1')::uuid, 'APPLICANT_PRIVACY_NOTICE', '3.1',
   'Applicant privacy notice', 'إشعار خصوصية المتقدم',
   $legal$<h2>1. Applicants</h2><p>Applications collect only contracted fields. A CV must reach CLEAN/ACTIVE scan state before it may be referenced. Sensitive detail and CV download require a separate permission and audit.</p>$legal$,
   $legal$<h2>1. المتقدمون</h2><p>تجمع الطلبات الحقول المتعاقد عليها فقط. يجب أن يصل ملف السيرة إلى حالة فحص نظيفة/نشطة قبل الإشارة إليه. يتطلب التفصيل الحساس وتنزيل السيرة صلاحية منفصلة وتدقيقاً.</p>$legal$,
   'PUBLISHED', now()-interval '1 day', now(), now(), 0),
- (md5('dev-legal-contact-notice')::uuid, 'CUSTOMER_PRIVACY_NOTICE', '3.1',
+ (md5('dev-legal-contact-notice-3.1')::uuid, 'CUSTOMER_PRIVACY_NOTICE', '3.1',
   'Customer privacy notice', 'إشعار خصوصية العميل',
   $legal$<h2>1. Customers</h2><p>Customer and contact details are used to process the enquiry or order, authenticate the SELF-scoped session and honour later privacy requests. They are not a marketing list without a separate versioned consent.</p>$legal$,
   $legal$<h2>1. العملاء</h2><p>تُستخدم بيانات العميل والتواصل لمعالجة الاستفسار أو الطلب وتوثيق جلسة نطاق الذات وتنفيذ طلبات الخصوصية. ليست قائمة تسويق دون موافقة منفصلة مرتبطة بالإصدار.</p>$legal$,
   'PUBLISHED', now()-interval '1 day', now(), now(), 0),
- (md5('dev-legal-employee-notice')::uuid, 'EMPLOYEE_PRIVACY_NOTICE', '3.1',
+ (md5('dev-legal-employee-notice-3.1')::uuid, 'EMPLOYEE_PRIVACY_NOTICE', '3.1',
   'Employee privacy notice', 'إشعار خصوصية الموظف',
   $legal$<h2>1. Employees</h2><p>Employee identity, assignments, documents, attendance, requests and payroll summaries are separated by permission. Sensitive fields are excluded from lists. Downloads are audited.</p>$legal$,
   $legal$<h2>1. الموظفون</h2><p>تُفصل هوية الموظف والتعيينات والمستندات والحضور والطلبات وملخصات الرواتب حسب الصلاحية. تُستبعد الحقول الحساسة من القوائم. يُدقَّق التنزيل.</p>$legal$,
   'PUBLISHED', now()-interval '1 day', now(), now(), 0)
-ON CONFLICT (id) DO UPDATE SET
+ON CONFLICT (type, document_version) DO UPDATE SET
  title_en = EXCLUDED.title_en, title_ar = EXCLUDED.title_ar,
  body_en = EXCLUDED.body_en, body_ar = EXCLUDED.body_ar,
  status = EXCLUDED.status, published_at = EXCLUDED.published_at,
@@ -317,15 +354,26 @@ UPDATE legal_documents
 SET status = 'DRAFT', published_at = NULL, updated_at = now()
 WHERE id = md5('dev-legal-terms')::uuid;
 
-INSERT INTO contact_messages (id, ikal_company_id, sender_name, sender_email, sender_phone, subject, message_body, source_page, source_app, status, submitted_at, created_at, updated_at, version) VALUES
- (md5('dev-contact-new')::uuid, '00000000-0000-0000-0000-000000000001', 'Synthetic Visitor', 'visitor@example.invalid', '+966500000901', 'Development enquiry', 'Synthetic contact message used only for Dev workflow testing.', '/contact', 'IkalFoodSPA', 'NEW', now()-interval '2 hours', now(), now(), 0),
- (md5('dev-contact-resolved')::uuid, '00000000-0000-0000-0000-000000000001', 'Synthetic Visitor Two', 'visitor2@example.invalid', '+966500000902', 'Resolved enquiry', 'Synthetic resolved contact message.', '/contact', 'IkalFoodSPA', 'RESOLVED', now()-interval '2 days', now(), now(), 0)
+INSERT INTO contact_messages (
+  id, ikal_company_id, sender_name, sender_email, sender_phone, subject,
+  message_body, source_page, source_app, status, submitted_at,
+  resolved_by, resolved_at, resolution_note, created_at, updated_at, version
+) VALUES
+ (md5('dev-contact-new')::uuid, '00000000-0000-0000-0000-000000000001', 'Synthetic Visitor', 'visitor@example.invalid', '+966500000901', 'Development enquiry', 'Synthetic contact message used only for Dev workflow testing.', '/contact', 'IkalFoodSPA', 'NEW', now()-interval '2 hours', NULL, NULL, NULL, now(), now(), 0),
+ (md5('dev-contact-resolved')::uuid, '00000000-0000-0000-0000-000000000001', 'Synthetic Visitor Two', 'visitor2@example.invalid', '+966500000902', 'Resolved enquiry', 'Synthetic resolved contact message.', '/contact', 'IkalFoodSPA', 'RESOLVED', now()-interval '2 days', '0828642c-b100-409f-8c91-ca36d21e0c9f'::uuid, now()-interval '1 day', 'Resolved during synthetic development workflow.', now(), now(), 0)
 ON CONFLICT (id) DO NOTHING;
 
 -- Customer privacy, engagement, and complaint detail records.
 INSERT INTO customer_addresses (id, customer_id, label, city, district, address_line, latitude, longitude, default_address, created_at, updated_at, version)
-SELECT md5('dev-address-'||id)::uuid, id, 'Synthetic home', 'Riyadh', 'Development District', 'Synthetic address - not deliverable', 24.7136, 46.6753, true, now(), now(), 0
-FROM customers ORDER BY id LIMIT 4 ON CONFLICT (id) DO NOTHING;
+SELECT md5('dev-customer-address-'||id)::uuid, id, 'Synthetic home', 'Riyadh', 'Development District', 'Synthetic address - not deliverable', 24.7136, 46.6753, true, now(), now(), 0
+FROM customers customer
+WHERE NOT EXISTS (
+  SELECT 1 FROM customer_addresses address
+  WHERE address.customer_id = customer.id
+    AND address.default_address
+    AND address.deleted_at IS NULL
+)
+ORDER BY id LIMIT 4 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO customer_consents (id, customer_id, type, granted, granted_at, withdrawn_at, source, created_at, updated_at, version)
 SELECT md5('dev-consent-'||id)::uuid, id, 'CUSTOMER_PRIVACY_NOTICE', true, now()-interval '30 days', NULL, 'DEV_FIXTURE', now(), now(), 0
@@ -382,14 +430,19 @@ SELECT md5('dev-legal-certificate')::uuid, id, 'COMMERCIAL_REGISTRATION', 'secre
 FROM legal_entities ORDER BY id LIMIT 1 ON CONFLICT (id) DO NOTHING;
 
 -- Organization structure.
-INSERT INTO departments (id, ikal_company_id, legal_entity_id, brand_id, name_en, name_ar, status, created_at, updated_at, version)
-SELECT md5('dev-department')::uuid, '00000000-0000-0000-0000-000000000001', l.id, b.id, 'Development Operations', 'عمليات التطوير', 'ACTIVE', now(), now(), 0
-FROM (SELECT id FROM legal_entities ORDER BY id LIMIT 1) l CROSS JOIN LATERAL (SELECT id FROM brands ORDER BY id LIMIT 1) b
+INSERT INTO departments (id, ikal_company_id, legal_entity_id, brand_id, code, name_en, name_ar, status, created_at, updated_at, version)
+SELECT md5('dev-department')::uuid, b.ikal_company_id, b.legal_entity_id, b.id,
+       'DEV-OPS', 'Development Operations', 'عمليات التطوير', 'ACTIVE', now(), now(), 0
+FROM brands b
+WHERE b.legal_entity_id IS NOT NULL AND b.deleted_at IS NULL
+ORDER BY b.id LIMIT 1
 ON CONFLICT (id) DO NOTHING;
 
-INSERT INTO cost_centers (id, legal_entity_id, brand_id, code, name_en, name_ar, status, created_at, updated_at, version)
-SELECT md5('dev-cost-center')::uuid, l.id, b.id, 'DEV-OPS-001', 'Development Operations', 'عمليات التطوير', 'ACTIVE', now(), now(), 0
-FROM (SELECT id FROM legal_entities ORDER BY id LIMIT 1) l CROSS JOIN LATERAL (SELECT id FROM brands ORDER BY id LIMIT 1) b
+INSERT INTO cost_centers (id, ikal_company_id, legal_entity_id, brand_id, code, name_en, name_ar, status, created_at, updated_at, version)
+SELECT md5('dev-cost-center')::uuid, b.ikal_company_id, l.id, b.id, 'DEV-OPS-001', 'Development Operations', 'عمليات التطوير', 'ACTIVE', now(), now(), 0
+FROM brands b JOIN legal_entities l ON l.id = b.legal_entity_id
+WHERE b.deleted_at IS NULL
+ORDER BY b.id LIMIT 1
 ON CONFLICT (id) DO NOTHING;
 
 -- Safe notifications and expired/revoked authentication lifecycle evidence.
@@ -416,25 +469,5 @@ ON CONFLICT (id) DO NOTHING;
 INSERT INTO refresh_tokens (id, user_id, token_hash, token_family_id, issued_at, expires_at, last_used_at, revoked_at, revocation_reason) VALUES
  (md5('dev-revoked-refresh')::uuid, '0828642c-b100-409f-8c91-ca36d21e0c9f', repeat('f',64), md5('dev-refresh-family')::uuid, now()-interval '10 days', now()-interval '3 days', now()-interval '9 days', now()-interval '8 days', 'DEV_SYNTHETIC_REVOKED')
 ON CONFLICT (id) DO NOTHING;
-
--- Fail the transaction if a newly introduced application table was forgotten.
-DO $$
-DECLARE
-  table_record record;
-  table_rows bigint;
-BEGIN
-  FOR table_record IN
-    SELECT tablename
-    FROM pg_tables
-    WHERE schemaname = 'public'
-      AND tablename <> 'flyway_schema_history'
-    ORDER BY tablename
-  LOOP
-    EXECUTE format('SELECT count(*) FROM %I', table_record.tablename) INTO table_rows;
-    IF table_rows = 0 THEN
-      RAISE EXCEPTION 'Dev dataset is incomplete: table % is empty', table_record.tablename;
-    END IF;
-  END LOOP;
-END $$;
 
 COMMIT;

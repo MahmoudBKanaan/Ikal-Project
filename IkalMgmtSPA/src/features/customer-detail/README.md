@@ -6,16 +6,16 @@ strict UUID. Navigation from the customer list is contextual.
 The page is divided into separately permissioned sections. Only the selected
 authorized section is requested:
 
-| Section     | Permission gate                                      |
-| ----------- | ---------------------------------------------------- |
-| Profile     | `customer.read`; unmasked contact requires `customer.sensitive.read` (audited) |
-| Addresses   | `customer.read`                                      |
-| Orders      | `customer.read` or `orders.order.read`               |
-| Complaints  | `complaint.read` or `customer.read`                  |
-| Ratings     | `rating.moderate` or `customer.read`                 |
-| Loyalty     | `loyalty.read` / `loyalty.account.read` / `loyalty.manage` |
-| Wallet      | `loyalty.read` / `loyalty.account.read` / `wallet.adjust` |
-| Privacy     | `customer.privacy.manage`                            |
+| Section    | Permission gate                                                                |
+| ---------- | ------------------------------------------------------------------------------ |
+| Profile    | `customer.read`; unmasked contact requires `customer.sensitive.read` (audited) |
+| Addresses  | `customer.read`                                                                |
+| Orders     | `customer.read` or `orders.order.read`                                         |
+| Complaints | `complaint.read` or `customer.read`                                            |
+| Ratings    | `rating.moderate` or `customer.read`                                           |
+| Loyalty    | `loyalty.read` / `loyalty.account.read` / `loyalty.manage`                     |
+| Wallet     | `loyalty.read` / `loyalty.account.read` / `wallet.adjust`                      |
+| Privacy    | `customer.privacy.manage`                                                      |
 
 Unauthorized sections are omitted from the tablist and are not fetched. Query keys
 include company, legal entity, brand, outlet, and kitchen so scope changes cancel

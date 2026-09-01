@@ -82,14 +82,21 @@ export function KitchensManagementPage({
         <span className="visually-hidden">{ar ? "بحث" : "Search"}</span>
         <input
           aria-label={ar ? "بحث" : "Search"}
-          onChange={(event) => search.setQuery(event.target.value)}
+          onChange={(event) => {
+            search.setQuery(event.target.value);
+          }}
           placeholder={ar ? "بحث" : "Search"}
           type="search"
           value={search.query}
         />
       </label>
       {canManage ? (
-        <button onClick={() => setEditor("create")} type="button">
+        <button
+          onClick={() => {
+            setEditor("create");
+          }}
+          type="button"
+        >
           {ar ? "إنشاء مطبخ" : "Create kitchen"}
         </button>
       ) : null}
@@ -109,11 +116,21 @@ export function KitchensManagementPage({
                   <SpaLink href={`/brands/kitchens/${kitchen.id}/edit`}>
                     {ar ? "تعديل" : "Edit"}
                   </SpaLink>
-                  <button onClick={() => setStationFor(kitchen)} type="button">
+                  <button
+                    onClick={() => {
+                      setStationFor(kitchen);
+                    }}
+                    type="button"
+                  >
                     {ar ? "محطة" : "Station"}
                   </button>
                   {kitchen.status === "ACTIVE" ? (
-                    <button onClick={() => setLifecycle(kitchen)} type="button">
+                    <button
+                      onClick={() => {
+                        setLifecycle(kitchen);
+                      }}
+                      type="button"
+                    >
                       {ar ? "تعطيل" : "Deactivate"}
                     </button>
                   ) : (
@@ -133,14 +150,24 @@ export function KitchensManagementPage({
       {editor === null ? null : (
         <ManagementFormDialog
           locale={locale}
-          onCancel={() => setEditor(null)}
+          onCancel={() => {
+            setEditor(null);
+          }}
           onSubmit={(data) => {
+            const submittedOutletId = textValue(data, "outletId");
+            const submittedKitchenType = textValue(data, "kitchenType");
             const request: KitchenWriteRequest = {
-              outletId: textValue(data, "outletId") || scope.outlet?.id || "",
+              outletId:
+                submittedOutletId !== ""
+                  ? submittedOutletId
+                  : (scope.outlet?.id ?? ""),
               nameEn: textValue(data, "nameEn"),
               nameAr: textValue(data, "nameAr"),
               routingKey: textValue(data, "routingKey"),
-              kitchenType: textValue(data, "kitchenType") || "BRAND_KITCHEN",
+              kitchenType:
+                submittedKitchenType !== ""
+                  ? submittedKitchenType
+                  : "BRAND_KITCHEN",
               capacityLevel:
                 Number(textValue(data, "capacityLevel") || "0") || null,
             };
@@ -192,7 +219,9 @@ export function KitchensManagementPage({
       {stationFor === null ? null : (
         <ManagementFormDialog
           locale={locale}
-          onCancel={() => setStationFor(null)}
+          onCancel={() => {
+            setStationFor(null);
+          }}
           onSubmit={(data) => {
             void onCreateStation?.(stationFor.id, {
               nameEn: textValue(data, "nameEn"),
@@ -225,7 +254,9 @@ export function KitchensManagementPage({
               : "Deactivating a kitchen stops new routing and preserves historical records."
           }
           locale={locale}
-          onCancel={() => setLifecycle(null)}
+          onCancel={() => {
+            setLifecycle(null);
+          }}
           onConfirm={(reason) => {
             void onDeactivate?.(lifecycle.id, reason);
             setLifecycle(null);

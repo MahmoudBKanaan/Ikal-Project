@@ -133,8 +133,7 @@ public class SecurityConfig {
                                 "camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()"))
                         .addHeaderWriter((request, response) -> response.setHeader(
                                 "Cross-Origin-Resource-Policy",
-                                antMatcher(HttpMethod.GET, "/api/v1/public/menu-categories/*/icon")
-                                                .matches(request)
+                                isPublicEmbeddableAsset(request)
                                         ? "cross-origin"
                                         : "same-origin"))
                         .addHeaderWriter(new StaticHeadersWriter(
@@ -357,6 +356,14 @@ public class SecurityConfig {
                                 jwt::jwtAuthenticationConverter)))
                 .addFilterBefore(mfaEnforcementFilter, AuthorizationFilter.class)
                 .build();
+    }
+
+    private static boolean isPublicEmbeddableAsset(HttpServletRequest request) {
+        return antMatcher(HttpMethod.GET, "/catalog/**").matches(request)
+                || antMatcher(HttpMethod.GET, "/api/v1/public/menu-categories/*/icon")
+                        .matches(request)
+                || antMatcher(HttpMethod.GET, "/api/v1/public/menu-items/*/image")
+                        .matches(request);
     }
 
     static boolean hasExplicitTokenAuthorization(HttpServletRequest request) {

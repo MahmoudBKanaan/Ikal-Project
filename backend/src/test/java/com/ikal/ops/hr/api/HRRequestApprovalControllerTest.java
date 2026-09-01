@@ -49,17 +49,19 @@ class HRRequestApprovalControllerTest {
         UUID employeeId = UUID.randomUUID();
         Instant createdAt = Instant.parse("2026-07-15T08:00:00Z");
         Instant reviewedAt = Instant.parse("2026-07-15T09:00:00Z");
-        when(requests.approve(id, actor)).thenReturn(new HRRequestResponse(id, employeeId,
+        when(requests.approve(id, "Approved", actor)).thenReturn(new HRRequestResponse(id, employeeId,
                 HRRequestType.ANNUAL_LEAVE, "Annual leave", "Family holiday",
                 HRRequestStatus.APPROVED, actor.userId(), createdAt, reviewedAt));
 
-        mockMvc.perform(post("/api/v1/hr/requests/{id}/approve", id))
+        mockMvc.perform(post("/api/v1/hr/requests/{id}/approve", id)
+                        .contentType("application/json")
+                        .content("{\"reason\":\"Approved\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.id").value(id.toString()))
                 .andExpect(jsonPath("$.data.status").value("APPROVED"))
                 .andExpect(jsonPath("$.data.reviewedBy").value(actor.userId().toString()))
                 .andExpect(jsonPath("$.data.reviewedAt").value(reviewedAt.toString()))
                 .andExpect(jsonPath("$.data.ikalCompanyId").doesNotExist());
-        verify(requests).approve(id, actor);
+        verify(requests).approve(id, "Approved", actor);
     }
 }

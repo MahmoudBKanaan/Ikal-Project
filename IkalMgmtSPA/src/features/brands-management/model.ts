@@ -57,6 +57,37 @@ export interface ManagedBrand {
   readonly status: (typeof statuses)[number];
 }
 
+export interface ManagedBrandSummary {
+  readonly id: string;
+  readonly companyId: string;
+  readonly legalEntityId: string | null;
+  readonly name: Readonly<{ ar: string; en: string }>;
+  readonly code: string;
+  readonly status: (typeof statuses)[number];
+}
+
+/**
+ * Adapts the selector-safe projection returned by the brands search endpoint.
+ * Full editable fields are deliberately loaded from GET /brands/{id}.
+ */
+export function adaptManagedBrandSummary(value: unknown): ManagedBrandSummary {
+  if (!record(value)) throw new Error("Invalid brand summary");
+  return Object.freeze({
+    id: uuid(value["id"], "id"),
+    companyId: uuid(value["ikalCompanyId"], "ikalCompanyId"),
+    legalEntityId:
+      value["legalEntityId"] == null
+        ? null
+        : uuid(value["legalEntityId"], "legalEntityId"),
+    name: Object.freeze({
+      ar: text(value["nameAr"], "nameAr"),
+      en: text(value["nameEn"], "nameEn"),
+    }),
+    code: text(value["brandCode"], "brandCode"),
+    status: enumValue(value["status"], statuses, "status"),
+  });
+}
+
 export type BrandsManagementState =
   | { readonly kind: "loading" }
   | { readonly kind: "empty" }
@@ -123,7 +154,8 @@ export interface ManagedBrandContact {
 export interface ManagedBrandDestination {
   readonly id: string;
   readonly brandId: string;
-  readonly destinationType: "WEBSITE" | "APP_DEEP_LINK" | "PUBLIC_SPA" | "SOCIAL" | "OTHER";
+  readonly destinationType:
+    "WEBSITE" | "APP_DEEP_LINK" | "PUBLIC_SPA" | "SOCIAL" | "OTHER";
   readonly url: string;
   readonly labelEn: string;
   readonly labelAr: string;
@@ -137,7 +169,11 @@ export function adaptBrandDestination(value: unknown): ManagedBrandDestination {
   return Object.freeze({
     id: uuid(value["id"], "id"),
     brandId: uuid(value["brandId"], "brandId"),
-    destinationType: enumValue(value["destinationType"], ["WEBSITE", "APP_DEEP_LINK", "PUBLIC_SPA", "SOCIAL", "OTHER"] as const, "destinationType"),
+    destinationType: enumValue(
+      value["destinationType"],
+      ["WEBSITE", "APP_DEEP_LINK", "PUBLIC_SPA", "SOCIAL", "OTHER"] as const,
+      "destinationType",
+    ),
     url: text(value["url"], "url"),
     labelEn: text(value["labelEn"], "labelEn"),
     labelAr: text(value["labelAr"], "labelAr"),

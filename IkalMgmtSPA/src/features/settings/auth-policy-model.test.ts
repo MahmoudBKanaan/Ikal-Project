@@ -8,7 +8,7 @@ describe("authentication policy adapters", () => {
     expect(
       adaptAuthenticationPolicy({
         environment: "dev",
-        issuer: "http://localhost:8081/realms/ikal-dev",
+        issuer: "http://localhost:18080/realms/ikal-dev",
         mfaRequired: false,
         mfaDisabledReason: "dev-profile",
         identityProvider: "keycloak",

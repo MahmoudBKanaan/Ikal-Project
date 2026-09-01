@@ -1,4 +1,5 @@
 import { generatedOperationDescriptor } from "@shared/api/adapters/generated-operations";
+import { collectionContent } from "@shared/api/adapters/collection";
 import {
   parseUtcInstant,
   type UtcInstant,
@@ -126,7 +127,9 @@ export function adaptHireCase(value: unknown): HireCase {
 }
 
 export function adaptHireCaseList(value: unknown): readonly HireCase[] {
-  return Object.freeze(array(value, "onboarding cases").map(adaptHireCase));
+  return Object.freeze(
+    array(collectionContent(value), "onboarding cases").map(adaptHireCase),
+  );
 }
 
 export function actionIsExecutable(

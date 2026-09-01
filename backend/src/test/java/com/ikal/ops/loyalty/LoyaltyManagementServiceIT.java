@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ikal.ops.loyalty.service.LoyaltyManagementService;
 import com.ikal.ops.security.CurrentUser;
+import com.ikal.ops.security.ResolvedScope;
+import com.ikal.ops.security.ScopeType;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -57,7 +59,8 @@ class LoyaltyManagementServiceIT {
                 scope.userId(), scope.userId());
         CurrentUser actor = new CurrentUser(scope.userId(), scope.companyId(), "loyalty-it",
                 Set.of("loyalty.account.read", "loyalty.manage", "loyalty.points.adjust",
-                        "wallet.adjust"), Set.of());
+                        "wallet.adjust"),
+                Set.of(new ResolvedScope(ScopeType.IKAL_COMPANY, scope.companyId())));
         Instant now = Instant.now();
 
         assertThat(loyalty.rules(null, null, actor)).isNotNull();

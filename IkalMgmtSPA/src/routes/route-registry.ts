@@ -32,7 +32,12 @@ export interface RouteMetadata {
 const allScopes = Object.freeze([...generatedScopeTypes]);
 const companyScope = Object.freeze([Scope.IkalCompany]);
 const accountingScopes = Object.freeze([Scope.IkalCompany, Scope.LegalEntity]);
-const taxScopes = Object.freeze([Scope.LegalEntity]);
+// Tax operations are legal-entity based, but a selected legal entity is always
+// carried together with its company and may also have a brand/outlet context.
+// Scope selection is request context, not authorization, so keep the workspace
+// reachable for every valid selector state and let the runtime require the
+// legal-entity id before it loads data.
+const taxScopes = allScopes;
 const inventoryOperationalScopes = Object.freeze([
   Scope.IkalCompany,
   Scope.Outlet,
@@ -279,8 +284,8 @@ export const routeRegistry: readonly RouteMetadata[] = Object.freeze([
     "sensitive",
   ),
   protectedRoute(
-    "delivery-couriers",
-    "/delivery/couriers",
+    "carrier-management",
+    "/delivery/carriers",
     "IFM-19",
     "deliveryOrchestration",
     [Permission.DeliveryRead, Permission.DeliveryManage],
@@ -295,6 +300,14 @@ export const routeRegistry: readonly RouteMetadata[] = Object.freeze([
     "concealed",
   ),
   protectedRoute(
+    "complaint-detail",
+    "/complaints/:complaintId",
+    "IFM-20",
+    "complaints",
+    [Permission.ComplaintRead],
+    "sensitive",
+  ),
+  protectedRoute(
     "complaints",
     "/complaints",
     "IFM-20",
@@ -303,8 +316,8 @@ export const routeRegistry: readonly RouteMetadata[] = Object.freeze([
     "sensitive",
   ),
   protectedRoute(
-    "public-content",
-    "/content",
+    "ikal-content",
+    "/content/ikal",
     "IFM-21",
     "publicContentEditor",
     [
@@ -318,14 +331,14 @@ export const routeRegistry: readonly RouteMetadata[] = Object.freeze([
   ),
   protectedRoute(
     "content-page-create",
-    "/content/pages/new",
+    "/content/ikal/pages/new",
     "IFM-21",
     "publicContentEditor",
     [Permission.ContentManage],
   ),
   protectedRoute(
     "content-page-editor",
-    "/content/pages/:pageId/edit",
+    "/content/ikal/pages/:pageId/edit",
     "IFM-21",
     "publicContentEditor",
     [Permission.ContentManage],
@@ -333,7 +346,7 @@ export const routeRegistry: readonly RouteMetadata[] = Object.freeze([
   ),
   protectedRoute(
     "content-page-detail",
-    "/content/pages/:pageId",
+    "/content/ikal/pages/:pageId",
     "IFM-21",
     "publicContentEditor",
     [
@@ -346,28 +359,28 @@ export const routeRegistry: readonly RouteMetadata[] = Object.freeze([
   ),
   protectedRoute(
     "content-banners",
-    "/content/banners",
+    "/content/ikal/banners",
     "IFM-21",
     "publicContentEditor",
     [Permission.ContentManage, Permission.ContentPublish],
   ),
   protectedRoute(
     "content-faqs",
-    "/content/faqs",
+    "/content/ikal/faqs",
     "IFM-21",
     "publicContentEditor",
     [Permission.ContentManage, Permission.ContentPublish],
   ),
   protectedRoute(
     "content-legal",
-    "/content/legal",
+    "/content/ikal/legal",
     "IFM-21",
     "publicContentEditor",
     [Permission.ContentManage, Permission.LegalPublish],
   ),
   protectedRoute(
     "content-contact-messages",
-    "/content/contact-messages",
+    "/content/ikal/contact-messages",
     "IFM-21",
     "publicContentEditor",
     [Permission.ContentContactMessageRead, Permission.ContentManage],
@@ -375,15 +388,15 @@ export const routeRegistry: readonly RouteMetadata[] = Object.freeze([
   ),
   protectedRoute(
     "content-contact-message-detail",
-    "/content/contact-messages/:messageId",
+    "/content/ikal/contact-messages/:messageId",
     "IFM-21",
     "publicContentEditor",
     [Permission.ContentContactMessageRead, Permission.ContentManage],
     "concealed",
   ),
   protectedRoute(
-    "content-hero",
-    "/content/hero",
+    "luqma-content",
+    "/content/luqma",
     "IFM-21",
     "publicContentEditor",
     [Permission.ContentManage],
@@ -1307,10 +1320,11 @@ export type AppRoute =
   | "order-detail"
   | "delivery-board"
   | "delivery-zones"
-  | "delivery-couriers"
+  | "carrier-management"
   | "delivery-detail"
+  | "complaint-detail"
   | "complaints"
-  | "public-content"
+  | "ikal-content"
   | "content-page-create"
   | "content-page-detail"
   | "content-page-editor"
@@ -1319,7 +1333,7 @@ export type AppRoute =
   | "content-legal"
   | "content-contact-messages"
   | "content-contact-message-detail"
-  | "content-hero"
+  | "luqma-content"
   | "brands-management"
   | "legal-entities-management"
   | "outlets-management"

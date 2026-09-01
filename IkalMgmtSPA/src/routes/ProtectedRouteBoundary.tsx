@@ -25,7 +25,7 @@ export function ProtectedRouteBoundary({
   const location = useLocation();
   const route = matchRoute(location.pathname);
 
-  if (route === null) return <ConcealedNotFound locale={locale} />;
+  if (route === null) return <ConcealedNotFound invalidRoute locale={locale} />;
   if (route.authentication === "anonymous") return children;
   if (sessionResolution === "loading")
     return <SessionLoading locale={locale} />;
@@ -37,6 +37,12 @@ export function ProtectedRouteBoundary({
         to="/auth/login"
       />
     );
+  }
+  // A disabled module must not reveal whether its internal route exists. This
+  // check intentionally precedes permission handling: permission failures for
+  // an enabled internal module still render the explicit forbidden response.
+  if (route.capability !== null && capabilities[route.capability] !== true) {
+    return <ConcealedNotFound locale={locale} />;
   }
   if (
     !routeIsPermitted(route, session, capabilities) ||
@@ -72,14 +78,22 @@ function Forbidden({ locale }: { readonly locale: "ar" | "en" }) {
   );
 }
 
-function ConcealedNotFound({ locale }: { readonly locale: "ar" | "en" }) {
+function ConcealedNotFound({
+  locale,
+  invalidRoute = false,
+}: {
+  readonly locale: "ar" | "en";
+  readonly invalidRoute?: boolean;
+}) {
   return (
     <main className="app-shell">
       <h1>{locale === "ar" ? "الصفحة غير موجودة" : "Page not found"}</h1>
-      <p>
-        {locale === "ar"
-          ? "تعذر العثور على المورد المطلوب."
-          : "The requested resource could not be found."}
+      <p role="alert">
+        {invalidRoute
+          ? "Page unavailable."
+          : locale === "ar"
+            ? "هذه الصفحة غير متاحة."
+            : "This page is unavailable."}
       </p>
     </main>
   );

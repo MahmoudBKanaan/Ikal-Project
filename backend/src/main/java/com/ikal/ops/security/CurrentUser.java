@@ -26,10 +26,12 @@ public record CurrentUser(
     }
 
     public boolean hasScope(ScopeType scopeType, UUID scopeId) {
-        // IKAL_COMPANY is the tenant boundary. It must come from the authenticated
-        // user's company, never from a broad role or a supplied/resolved scope.
+        // Company tenancy and company-wide authorization are deliberately separate.
+        // Even a CEO must hold the persisted company scope before company-wide access
+        // succeeds. The tenant id remains mandatory for row filtering and isolation.
         if (scopeType == ScopeType.IKAL_COMPANY) {
-            return ikalCompanyId.equals(scopeId);
+            return ikalCompanyId.equals(scopeId)
+                    && scopes.stream().anyMatch(scope -> scope.matches(scopeType, scopeId));
         }
         // SELF is derived from the authenticated identity. It cannot be delegated
         // through an access-scope record or bypassed by a privileged role.

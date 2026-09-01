@@ -8,6 +8,7 @@ import com.ikal.ops.order.domain.OrderStatusHistory;
 import com.ikal.ops.order.repository.OrderRepository;
 import com.ikal.ops.order.repository.OrderStatusHistoryRepository;
 import com.ikal.ops.order.service.OfferRedemptionLifecycleService;
+import com.ikal.ops.order.service.OrderLoyaltyLifecycleService;
 import com.ikal.ops.payment.command.ApprovePaymentRefundCommand;
 import com.ikal.ops.payment.domain.Payment;
 import com.ikal.ops.payment.domain.PaymentStatus;
@@ -38,6 +39,7 @@ public class DefaultPaymentRefundApprovalService implements PaymentRefundApprova
     private final AuditService auditService;
     private final OfferRedemptionLifecycleService offerRedemptions;
     private final Clock clock;
+    private OrderLoyaltyLifecycleService loyalty = OrderLoyaltyLifecycleService.NONE;
 
     @org.springframework.beans.factory.annotation.Autowired
     public DefaultPaymentRefundApprovalService(PaymentRepository paymentRepository,
@@ -78,6 +80,11 @@ public class DefaultPaymentRefundApprovalService implements PaymentRefundApprova
         this.auditService = Objects.requireNonNull(auditService);
         this.offerRedemptions = Objects.requireNonNull(offerRedemptions);
         this.clock = Objects.requireNonNull(clock);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setLoyalty(OrderLoyaltyLifecycleService loyalty) {
+        this.loyalty = Objects.requireNonNull(loyalty, "loyalty is required");
     }
 
     @Override
@@ -152,6 +159,9 @@ public class DefaultPaymentRefundApprovalService implements PaymentRefundApprova
                     order.getLegalEntityId(), order.getBrandId(), user.userId(), order.getId(),
                     OrderStatus.REFUND_REQUESTED.name(), OrderStatus.REFUNDED.name(), "MANAGEMENT");
         }
+        loyalty.reverseForRefund(order, providerResult.refundedAmount(),
+                payment.getStatus() == PaymentStatus.REFUNDED,
+                providerResult.providerRefundId(), user.userId());
         return new PaymentRefundApprovalResult(payment.getId(),
                 providerResult.providerRefundId(), payment.getStatus(),
                 providerResult.refundedAmount(), providerResult.currency());

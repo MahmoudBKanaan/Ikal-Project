@@ -45,13 +45,13 @@ function record(value: unknown): value is Record<string, unknown> {
 export function adaptManagedKitchen(value: unknown): ManagedKitchen {
   if (!record(value)) throw new TypeError("Invalid kitchen");
   return Object.freeze({
-    id: String(value["id"] ?? ""),
-    companyId: String(value["ikalCompanyId"] ?? ""),
-    outletId: String(value["outletId"] ?? ""),
-    nameEn: String(value["nameEn"] ?? ""),
-    nameAr: String(value["nameAr"] ?? ""),
-    routingKey: String(value["routingKey"] ?? "GENERAL"),
-    kitchenType: String(value["kitchenType"] ?? "BRAND_KITCHEN"),
+    id: toText(value["id"]),
+    companyId: toText(value["ikalCompanyId"]),
+    outletId: toText(value["outletId"]),
+    nameEn: toText(value["nameEn"]),
+    nameAr: toText(value["nameAr"]),
+    routingKey: toText(value["routingKey"], "GENERAL"),
+    kitchenType: toText(value["kitchenType"], "BRAND_KITCHEN"),
     capacityLevel:
       typeof value["capacityLevel"] === "number"
         ? value["capacityLevel"]
@@ -64,10 +64,11 @@ export function adaptManagedKitchen(value: unknown): ManagedKitchen {
 export function adaptKitchenStation(value: unknown): KitchenStation {
   if (!record(value)) throw new TypeError("Invalid station");
   return Object.freeze({
-    id: String(value["id"] ?? ""),
-    nameEn: String(value["nameEn"] ?? ""),
-    nameAr: String(value["nameAr"] ?? ""),
+    id: toText(value["id"]),
+    nameEn: toText(value["nameEn"]),
+    nameAr: toText(value["nameAr"]),
     sortOrder: typeof value["sortOrder"] === "number" ? value["sortOrder"] : 0,
-    status: String(value["status"] ?? "ACTIVE"),
+    status: toText(value["status"], "ACTIVE"),
   });
 }
+import { toText } from "@shared/api/adapters/value-coercion";

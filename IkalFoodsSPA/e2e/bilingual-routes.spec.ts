@@ -50,19 +50,45 @@ const PRINCIPAL_ROUTES: readonly RouteCase[] = [
 ] as const;
 
 async function switchToEnglish(page: Page): Promise<void> {
-  const switchButton = page.getByRole('button', { name: /English|Switch to English/iu });
+  let switchButton = page.getByRole('button', { name: /English|Switch to English/iu });
+  const menuButton = page.getByRole('button', {
+    name: /فتح قائمة التنقل|Open navigation menu/iu,
+  });
+  await expect(switchButton.or(menuButton).first()).toBeVisible({ timeout: 15_000 });
+  if (await menuButton.isVisible()) {
+    await menuButton.click();
+    switchButton = page.getByRole('button', { name: /English|Switch to English/iu });
+  }
   await expect(switchButton).toBeVisible({ timeout: 15_000 });
   await switchButton.click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en', { timeout: 10_000 });
   await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
+  const openDialog = page.locator('dialog[open]');
+  if (await openDialog.isVisible()) {
+    await page.getByRole('button', { name: /إغلاق قائمة التنقل|Close navigation/iu }).click();
+    await expect(openDialog).not.toBeVisible();
+  }
 }
 
 async function switchToArabic(page: Page): Promise<void> {
-  const switchButton = page.getByRole('button', { name: /العربية|Switch to/iu });
+  let switchButton = page.getByRole('button', { name: /العربية|Switch to/iu });
+  const menuButton = page.getByRole('button', {
+    name: /فتح قائمة التنقل|Open navigation menu/iu,
+  });
+  await expect(switchButton.or(menuButton).first()).toBeVisible({ timeout: 15_000 });
+  if (await menuButton.isVisible()) {
+    await menuButton.click();
+    switchButton = page.getByRole('button', { name: /العربية|Switch to/iu });
+  }
   await expect(switchButton).toBeVisible({ timeout: 15_000 });
   await switchButton.click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'ar', { timeout: 10_000 });
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+  const openDialog = page.locator('dialog[open]');
+  if (await openDialog.isVisible()) {
+    await page.getByRole('button', { name: /إغلاق قائمة التنقل|Close navigation/iu }).click();
+    await expect(openDialog).not.toBeVisible();
+  }
 }
 
 async function assertShell(page: Page, shell: RouteCase['shell']): Promise<void> {
@@ -76,7 +102,11 @@ async function assertShell(page: Page, shell: RouteCase['shell']): Promise<void>
   }
 }
 
-async function assertRoutePainted(page: Page, route: RouteCase, locale: 'ar' | 'en'): Promise<void> {
+async function assertRoutePainted(
+  page: Page,
+  route: RouteCase,
+  locale: 'ar' | 'en',
+): Promise<void> {
   await assertShell(page, route.shell);
 
   if (route.applicationShell) {
@@ -108,7 +138,9 @@ async function assertRoutePainted(page: Page, route: RouteCase, locale: 'ar' | '
       return;
     }
     // Prefer page h1; accept generic unavailable StatePanel (h2) when seed has no parseable body.
-    const painted = page.locator('h1, [data-unavailable="generic"] h2, .state-panel[data-variant="unavailable"] h2');
+    const painted = page.locator(
+      'h1, [data-unavailable="generic"] h2, .state-panel[data-variant="unavailable"] h2',
+    );
     await expect(painted.first()).toBeVisible({ timeout: 25_000 });
   }
 }

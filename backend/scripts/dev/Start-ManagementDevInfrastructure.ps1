@@ -65,7 +65,7 @@ try {
     $passwordEnvironment = "IKAL_DEV_ADMIN_PASSWORD=$($configuration['IKAL_DEV_ADMIN_PASSWORD'])"
     # Keep this shell program on one line: PowerShell CRLF line endings otherwise
     # interfere with Bash backslash continuations inside the Linux container.
-    $bootstrapCommand = '/opt/keycloak/bin/kcadm.sh config credentials --server http://localhost:8080 --realm master --user "$KC_BOOTSTRAP_ADMIN_USERNAME" --password "$KC_BOOTSTRAP_ADMIN_PASSWORD" && /opt/keycloak/bin/kcadm.sh set-password --target-realm ikal-dev --username dev.admin@ikal.test --new-password "$IKAL_DEV_ADMIN_PASSWORD"'
+    $bootstrapCommand = '/opt/keycloak/bin/kcadm.sh config credentials --server http://localhost:8080 --realm master --user "$KC_BOOTSTRAP_ADMIN_USERNAME" --password "$KC_BOOTSTRAP_ADMIN_PASSWORD" && /opt/keycloak/bin/kcadm.sh set-password --target-realm ikal-dev --username dev.admin@ikal.test --new-password "$IKAL_DEV_ADMIN_PASSWORD" && /opt/keycloak/bin/kcadm.sh set-password --target-realm ikal-dev --username courier.ahmed@dev.ikal.test --new-password "$IKAL_DEV_ADMIN_PASSWORD" && /opt/keycloak/bin/kcadm.sh set-password --target-realm ikal-dev --username courier.khalid@dev.ikal.test --new-password "$IKAL_DEV_ADMIN_PASSWORD" && /opt/keycloak/bin/kcadm.sh set-password --target-realm ikal-dev --username courier.salem@dev.ikal.test --new-password "$IKAL_DEV_ADMIN_PASSWORD"'
     docker compose --env-file .env.dev -f $composePath exec -T `
       -e $passwordEnvironment keycloak-dev /bin/bash -ec $bootstrapCommand
     if ($LASTEXITCODE -ne 0) { throw 'Local Keycloak administrator bootstrap failed.' }

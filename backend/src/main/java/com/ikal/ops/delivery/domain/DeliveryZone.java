@@ -62,6 +62,10 @@ public class DeliveryZone extends IkalScopedEntity {
             this.centerLongitude = longitude == null ? null : coordinate(longitude, -180, 180, "centerLongitude");
             this.radiusKm = null;
             this.geoJson = requireText(geoJson, "geoJson is required for polygon zones");
+            if (!DeliveryZoneCoverage.isValidPolygonGeoJson(this.geoJson)) {
+                throw new IllegalArgumentException(
+                        "geoJson must contain a valid GeoJSON Polygon with closed rings");
+            }
         }
         this.deliveryFee = nonNegative(fee, "deliveryFee");
         this.minimumOrder = nonNegative(minimumOrder, "minimumOrder");

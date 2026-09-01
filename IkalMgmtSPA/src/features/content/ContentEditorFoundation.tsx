@@ -23,7 +23,13 @@ export function ContentEditorFoundation({
 }) {
   return (
     <div className="content-editor-split">
-      <form className="content-editor-foundation">
+      <div className="content-editor-foundation">
+        <header className="content-panel-heading">
+          <div>
+            <span className="content-page-eyebrow">Bilingual content</span>
+            <h2>Page content / محتوى الصفحة</h2>
+          </div>
+        </header>
         <BilingualFieldGroup
           legend="Title / العنوان"
           arabic={<input onChange={onTitleAr} value={draft.titleAr} />}
@@ -51,10 +57,13 @@ export function ContentEditorFoundation({
           Formatting is sanitized by the server. Publication uses a separate
           publish permission and confirmation.
         </p>
-      </form>
+      </div>
       <aside aria-label="Local draft summary" className="content-local-summary">
+        <span className="content-page-eyebrow">Draft summary</span>
         <h2>{draft.titleEn || "Untitled draft"}</h2>
-        <p>{draft.titleAr || "مسودة بلا عنوان"}</p>
+        <p className="content-local-summary__arabic">
+          {draft.titleAr || "مسودة بلا عنوان"}
+        </p>
         <p>
           This is a local text summary, not a public or server-authoritative
           preview.

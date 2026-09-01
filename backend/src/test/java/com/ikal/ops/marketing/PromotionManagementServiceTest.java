@@ -153,5 +153,56 @@ class PromotionManagementServiceTest {
         long placeholders = sql.getAllValues().get(insertIndex).chars()
                 .filter(character -> character == '?').count();
         assertThat(placeholders).isEqualTo(arguments.getAllValues().get(insertIndex).length);
+        Object[] insertArguments = arguments.getAllValues().get(insertIndex);
+        assertThat(insertArguments[21]).isInstanceOf(java.sql.Timestamp.class);
+        assertThat(insertArguments[22]).isNull();
+    }
+
+    @Test
+    void campaignCreatePersistsEverySelectedMenuItemInOrder() {
+        org.mockito.Mockito.reset(jdbc);
+        UUID firstItemId = UUID.randomUUID();
+        UUID secondItemId = UUID.randomUUID();
+        when(jdbc.queryForObject(anyString(), eq(Integer.class), any(Object[].class)))
+                .thenReturn(2);
+        CurrentUser user = new CurrentUser(UUID.randomUUID(), companyId, "manager",
+                Set.of("promotion.manage"), Set.of());
+        when(permissions.hasPermission(user, "promotion.manage", RequiredScope.ikalCompany(companyId)))
+                .thenReturn(true);
+        Instant startsAt = Instant.parse("2026-08-26T12:00:00Z");
+        ObjectMapper mapper = new ObjectMapper();
+        CampaignResponse created = new CampaignResponse(
+                UUID.randomUUID(), brandId, null, null, null, "MEAL_DEAL",
+                "Meal deal", "عرض الوجبة", "Selected items", "العناصر المحددة",
+                "ORDER_DISCOUNT", "PERCENTAGE", "10.0000", "0.0000", 10,
+                false, true, List.of(), "ALL_CUSTOMERS", null,
+                mapper.createObjectNode(), mapper.createObjectNode(), startsAt, null,
+                null, null, "DRAFT", null, null, 0L);
+        when(jdbc.query(anyString(), any(RowMapper.class), any(Object[].class)))
+                .thenReturn(List.of(created));
+        CampaignWriteRequest request = new CampaignWriteRequest(
+                brandId, null, "MEAL_DEAL", "Meal deal", "عرض الوجبة",
+                "Selected items", "العناصر المحددة", "ORDER_DISCOUNT", "PERCENTAGE",
+                new BigDecimal("10.0000"), BigDecimal.ZERO, 10, false, true,
+                List.of(firstItemId, secondItemId), "ALL_CUSTOMERS", null,
+                mapper.createObjectNode(), mapper.createObjectNode(), startsAt, null,
+                null, null, null);
+
+        assertThat(service.create(request, user)).isEqualTo(created);
+
+        ArgumentCaptor<String> sql = ArgumentCaptor.forClass(String.class);
+        ArgumentCaptor<Object[]> arguments = ArgumentCaptor.forClass(Object[].class);
+        verify(jdbc, org.mockito.Mockito.times(4)).update(sql.capture(), arguments.capture());
+        List<Object[]> targetInserts = new java.util.ArrayList<>();
+        for (int index = 0; index < sql.getAllValues().size(); index++) {
+            if (sql.getAllValues().get(index).contains("INSERT INTO promotion_menu_items")) {
+                targetInserts.add(arguments.getAllValues().get(index));
+            }
+        }
+        assertThat(targetInserts).hasSize(2);
+        Object promotionId = targetInserts.get(0)[0];
+        assertThat(promotionId).isInstanceOf(UUID.class);
+        assertThat(targetInserts.get(0)).containsExactly(promotionId, firstItemId, 0);
+        assertThat(targetInserts.get(1)).containsExactly(promotionId, secondItemId, 1);
     }
 }

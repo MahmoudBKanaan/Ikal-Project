@@ -105,6 +105,15 @@ const list = <T>(
   if (!Array.isArray(v)) throw new ApiContractError(n + " must be an array");
   return Object.freeze(v.map(adapt));
 };
+const collection = <T>(
+  v: unknown,
+  n: string,
+  adapt: (x: unknown) => T,
+): readonly T[] => {
+  if (Array.isArray(v)) return list(v, n, adapt);
+  const page = object(v, n + " page");
+  return list(page["content"], n, adapt);
+};
 
 export const adaptSalaryProfile = (v: unknown): SalaryProfile => {
   const d = object(v, "salary profile");
@@ -121,7 +130,7 @@ export const adaptSalaryProfile = (v: unknown): SalaryProfile => {
   });
 };
 export const adaptSalaryProfiles = (v: unknown) =>
-  list(v, "salary profiles", adaptSalaryProfile);
+  collection(v, "salary profiles", adaptSalaryProfile);
 const adaptLine = (v: unknown): PayrollLine => {
   const d = object(v, "payroll line");
   return Object.freeze({
@@ -172,7 +181,7 @@ export const adaptPayrollRun = (v: unknown): PayrollRun => {
   });
 };
 export const adaptPayrollRuns = (v: unknown) =>
-  list(v, "payroll runs", adaptPayrollRun);
+  collection(v, "payroll runs", adaptPayrollRun);
 const adaptAdvance = (v: unknown): Advance => {
   const d = object(v, "advance");
   return Object.freeze({
@@ -193,7 +202,8 @@ const adaptAdvance = (v: unknown): Advance => {
     approvedBy: nullable(d["approvedBy"], "approvedBy"),
   });
 };
-export const adaptAdvances = (v: unknown) => list(v, "advances", adaptAdvance);
+export const adaptAdvances = (v: unknown) =>
+  collection(v, "advances", adaptAdvance);
 export const adaptEos = (v: unknown): EosCalculation => {
   const d = object(v, "EOS calculation");
   return Object.freeze({
@@ -212,7 +222,7 @@ export const adaptEos = (v: unknown): EosCalculation => {
   });
 };
 export const adaptEosList = (v: unknown) =>
-  list(v, "EOS calculations", adaptEos);
+  collection(v, "EOS calculations", adaptEos);
 export const payrollQueryKey = (
   scope: CurrentScope,
   view: PayrollView,

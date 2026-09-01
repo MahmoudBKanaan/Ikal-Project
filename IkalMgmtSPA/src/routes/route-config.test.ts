@@ -313,7 +313,7 @@ describe("login route", () => {
   it("registers the private lazy Delivery Board route", () => {
     expect(resolveRoute("/delivery")).toBe("delivery-board");
     expect(resolveRoute("/delivery/zones")).toBe("delivery-zones");
-    expect(resolveRoute("/delivery/couriers")).toBe("delivery-couriers");
+    expect(resolveRoute("/delivery/carriers")).toBe("carrier-management");
     expect(resolveRoute("/delivery/00000000-0000-4000-8000-000000000019")).toBe(
       "delivery-detail",
     );
@@ -396,6 +396,10 @@ describe("login route", () => {
 
   it("registers the private lazy Complaints route", () => {
     expect(resolveRoute("/complaints")).toBe("complaints");
+    expect(
+      resolveRoute("/complaints/00000000-0000-0000-0000-000000000020"),
+    ).toBe("complaint-detail");
+    expect(resolveRoute("/complaints/not-a-uuid")).toBe("not-found");
     expect(routeDefinitions).toContainEqual({
       id: "complaints",
       path: "/complaints",
@@ -403,33 +407,49 @@ describe("login route", () => {
       navigation: "application-entry",
       lazy: true,
     });
+    expect(routeDefinitions).toContainEqual({
+      id: "complaint-detail",
+      path: "/complaints/:complaintId",
+      public: false,
+      navigation: "application-entry",
+      lazy: true,
+    });
   });
 
   it("registers IFM-21 content list, detail, editor, and collection routes", () => {
-    expect(resolveRoute("/content")).toBe("public-content");
-    expect(resolveRoute("/content/pages/new")).toBe("content-page-create");
+    expect(resolveRoute("/content/ikal")).toBe("ikal-content");
+    expect(resolveRoute("/content/ikal/pages/new")).toBe("content-page-create");
     expect(
-      resolveRoute("/content/pages/00000000-0000-4000-8000-000000000021"),
+      resolveRoute("/content/ikal/pages/00000000-0000-4000-8000-000000000021"),
     ).toBe("content-page-detail");
     expect(
-      resolveRoute("/content/pages/00000000-0000-4000-8000-000000000021/edit"),
+      resolveRoute(
+        "/content/ikal/pages/00000000-0000-4000-8000-000000000021/edit",
+      ),
     ).toBe("content-page-editor");
-    expect(resolveRoute("/content/pages/not-an-id")).toBe("not-found");
-    expect(resolveRoute("/content/banners")).toBe("content-banners");
-    expect(resolveRoute("/content/faqs")).toBe("content-faqs");
-    expect(resolveRoute("/content/legal")).toBe("content-legal");
-    expect(resolveRoute("/content/contact-messages")).toBe(
+    expect(resolveRoute("/content/ikal/pages/not-an-id")).toBe("not-found");
+    expect(resolveRoute("/content/ikal/banners")).toBe("content-banners");
+    expect(resolveRoute("/content/ikal/faqs")).toBe("content-faqs");
+    expect(resolveRoute("/content/ikal/legal")).toBe("content-legal");
+    expect(resolveRoute("/content/ikal/contact-messages")).toBe(
       "content-contact-messages",
     );
     expect(
       resolveRoute(
-        "/content/contact-messages/00000000-0000-4000-8000-000000000021",
+        "/content/ikal/contact-messages/00000000-0000-4000-8000-000000000021",
       ),
     ).toBe("content-contact-message-detail");
-    expect(resolveRoute("/content/hero")).toBe("content-hero");
+    expect(resolveRoute("/content/luqma")).toBe("luqma-content");
     expect(routeDefinitions).toContainEqual({
-      id: "public-content",
-      path: "/content",
+      id: "ikal-content",
+      path: "/content/ikal",
+      public: false,
+      navigation: "application-entry",
+      lazy: true,
+    });
+    expect(routeDefinitions).toContainEqual({
+      id: "luqma-content",
+      path: "/content/luqma",
       public: false,
       navigation: "application-entry",
       lazy: true,

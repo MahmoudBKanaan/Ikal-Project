@@ -96,7 +96,8 @@ class PublicJobQueryServiceTest {
         assertThat(PublicJobResponse.class.getRecordComponents())
                 .extracting(component -> component.getName())
                 .containsExactly("id", "title", "description", "requirements",
-                        "jobType", "publishedAt")
+                        "jobType", "publishedAt", "applicationsOpenAt",
+                        "applicationsCloseAt", "questions")
                 .doesNotContain("ikalCompanyId", "status", "titleEn", "titleAr",
                         "descriptionEn", "descriptionAr", "requirementsEn", "requirementsAr");
     }

@@ -180,7 +180,12 @@ export const opsModules = Object.freeze({
     [],
     [
       extra("providers", "searchIntegrationProviders", "Providers", "المزودون"),
-      extra("health", "getIntegrationProviderHealth", "Provider health", "صحة المزودين"),
+      extra(
+        "health",
+        "getIntegrationProviderHealth",
+        "Provider health",
+        "صحة المزودين",
+      ),
       extra("outbox", "searchIntegrationOutbox", "Outbox", "صندوق الصادر"),
       extra("inbox", "searchIntegrationInbox", "Inbox", "صندوق الوارد"),
     ],

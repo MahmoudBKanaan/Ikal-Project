@@ -10,6 +10,7 @@ import {
   adaptComplaintDetail,
   adaptComplaintSummary,
   type ComplaintQueueFilters,
+  type ComplaintQueueStatus,
 } from "./model";
 
 export class ComplaintsClient {
@@ -24,12 +25,15 @@ export class ComplaintsClient {
       size: String(filters.size),
     });
     if (filters.brandId) query.set("brandId", filters.brandId);
-    if (filters.status) query.set("status", filters.status);
+    if (filters.customerId) query.set("customerId", filters.customerId);
+    appendComplaintStatusFilter(query, filters.status);
     if (filters.category) query.set("category", filters.category);
     if (filters.assignedTo) query.set("assignedTo", filters.assignedTo);
+    if (filters.createdFrom) query.set("createdFrom", filters.createdFrom);
+    if (filters.createdTo) query.set("createdTo", filters.createdTo);
     return this.transport.request({
       operationKey: "complaints.search",
-      path: generatedOperationPath("search_2", { query }),
+      path: generatedOperationPath("search", { query }),
       locale: this.locale(),
       parseData: adaptComplaintQueuePage,
       retryMode: "safe-read",
@@ -40,7 +44,7 @@ export class ComplaintsClient {
   loadDetail(id: string, signal?: AbortSignal) {
     return this.transport.request({
       operationKey: "complaints.detail",
-      path: generatedOperationPath("get_7", { path: { id } }),
+      path: generatedOperationPath("get_6", { path: { id } }),
       locale: this.locale(),
       parseData: adaptComplaintDetail,
       retryMode: "safe-read",
@@ -114,13 +118,16 @@ export async function loadComplaints(
     size: String(filters.size),
   });
   if (filters.brandId) query.set("brandId", filters.brandId);
-  if (filters.status) query.set("status", filters.status);
+  if (filters.customerId) query.set("customerId", filters.customerId);
+  appendComplaintStatusFilter(query, filters.status);
   if (filters.category) query.set("category", filters.category);
   if (filters.assignedTo) query.set("assignedTo", filters.assignedTo);
+  if (filters.createdFrom) query.set("createdFrom", filters.createdFrom);
+  if (filters.createdTo) query.set("createdTo", filters.createdTo);
   return (
     await apiRequest({
       operationKey: "complaints.search",
-      path: generatedOperationPath("search_2", { query }),
+      path: generatedOperationPath("search", { query }),
       locale,
       parseData: adaptComplaintQueuePage,
       retryMode: "safe-read",
@@ -137,13 +144,24 @@ export async function loadComplaintDetail(
   return (
     await apiRequest({
       operationKey: "complaints.detail",
-      path: generatedOperationPath("get_7", { path: { id: complaintId } }),
+      path: generatedOperationPath("get_6", { path: { id: complaintId } }),
       locale,
       parseData: adaptComplaintDetail,
       retryMode: "safe-read",
       ...(signal === undefined ? {} : { signal }),
     })
   ).data;
+}
+
+function appendComplaintStatusFilter(
+  query: URLSearchParams,
+  status: ComplaintQueueStatus | null,
+) {
+  if (status === "OPERATIONAL") {
+    query.set("operationalOnly", "true");
+  } else if (status !== null) {
+    query.set("status", status);
+  }
 }
 
 export async function requestComplaintAttachmentDownload(

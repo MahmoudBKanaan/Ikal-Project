@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 
 import type { CurrentUserSession } from "@shared/auth/auth-contracts";
 import { Permission } from "@shared/permissions/permission-catalogue";
@@ -72,9 +72,37 @@ describe("central route protection", () => {
     expect(screen.queryByText("protected content")).not.toBeInTheDocument();
   });
 
+  it("conceals disabled internal capabilities before permission evaluation", () => {
+    renderBoundary("/dashboard", session, "authenticated", {});
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "This page is unavailable.",
+    );
+    expect(screen.queryByText("Access denied")).not.toBeInTheDocument();
+  });
+
   it("mounts only after permission and capability checks pass", () => {
     renderBoundary("/menus", session, "authenticated", { menuList: true });
     expect(screen.getByText("protected content")).toBeInTheDocument();
+  });
+
+  it("keeps every registered protected page URL authoritative", () => {
+    const routeId = "00000000-0000-4000-8000-000000000099";
+    for (const route of routeRegistry) {
+      if (
+        route.authentication !== "authenticated" ||
+        route.id === "foundation"
+      ) {
+        continue;
+      }
+      const pathname = route.path.replaceAll(/:[^/]+/gu, routeId);
+      const retainedUrl = `${pathname}?retained=true#current-section`;
+      const view = renderBoundary(retainedUrl, session, "authenticated", {});
+
+      expect(screen.getByTestId("current-location")).toHaveTextContent(
+        retainedUrl,
+      );
+      view.unmount();
+    }
   });
 
   it("selects the first non-parameterized permitted route", () => {
@@ -117,6 +145,22 @@ describe("central route protection", () => {
     expect(firstPermittedRoute({}, session)).toBe("/");
   });
 
+  it("keeps the tax workspace reachable from hierarchical scope selections", () => {
+    const tax = routeRegistry.find(({ id }) => id === "tax-simulator");
+    expect(tax).toBeDefined();
+    if (tax === undefined) return;
+
+    expect(
+      routeAcceptsCurrentScope(tax, {
+        company: { id: "company", label: "Ikal" },
+        legalEntity: { id: "legal", label: "Ikal Foods" },
+        brand: { id: "brand", label: "Luqma" },
+        outlet: { id: "outlet", label: "Riyadh" },
+        kitchen: null,
+      }),
+    ).toBe(true);
+  });
+
   it.each([
     ["not-found", "Page not found"],
     ["permission", "Access denied"],
@@ -154,6 +198,18 @@ function renderBoundary(
         />
         <Route path="/auth/login" element={<p>login destination</p>} />
       </Routes>
+      <CurrentLocation />
     </MemoryRouter>,
+  );
+}
+
+function CurrentLocation() {
+  const location = useLocation();
+  return (
+    <output data-testid="current-location">
+      {location.pathname}
+      {location.search}
+      {location.hash}
+    </output>
   );
 }

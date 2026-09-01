@@ -142,7 +142,7 @@ export function EmployeeFormPage({
                   defaultValue={state.employee.employeeNumber}
                   maxLength={100}
                   name="employeeNumber"
-                  readOnly={!creating || !state.canSave}
+                  readOnly={!creating}
                   required
                 />
               </label>

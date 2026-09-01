@@ -1,8 +1,9 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 import { AuditEventsPage } from "./AuditEventsPage";
 import { SafeStructuredViewer } from "./SafeStructuredViewer";
 import { Permission } from "@shared/permissions/permission-catalogue";
+import { generatedOperationPath } from "@shared/api/adapters/generated-operations";
 import {
   adaptAuditEvent,
   adaptAuditEventDetail,
@@ -41,6 +42,16 @@ const event = adaptAuditEvent({
   userAgent: "Synthetic agent",
   requestId: "00000000-0000-4000-8000-000000000007",
   correlationId: "upstream-chain-9",
+  actorDisplayNameEn: "Test Manager",
+  actorDisplayNameAr: "مدير الاختبار",
+  companyDisplayNameEn: "Ikal Foods",
+  companyDisplayNameAr: "إيكال فودز",
+  legalEntityDisplayNameEn: "Ikal Operations",
+  legalEntityDisplayNameAr: "عمليات إيكال",
+  brandDisplayNameEn: "Lugma",
+  brandDisplayNameAr: "لقمة",
+  resourceDisplayNameEn: "Signature item",
+  resourceDisplayNameAr: "الصنف المميز",
   detailsJson: '{"synthetic":true}',
   createdAt: "2026-07-30T10:00:00Z",
 });
@@ -55,8 +66,35 @@ describe("Audit Events foundation", () => {
     expect(event).not.toHaveProperty("ipAddress");
     expect(event).not.toHaveProperty("userAgent");
     expect(event).not.toHaveProperty("detailsJson");
-    expect(auditEventOperations.search).toBe("GET /api/v1/audit/events");
-    expect(auditEventOperations.export).toBe("POST /api/v1/audit/events/exports");
+    expect(auditEventOperations.search).toBe(
+      `GET ${generatedOperationPath("searchAuditEvents")}`,
+    );
+    expect(auditEventOperations.export).toBe(
+      `POST ${generatedOperationPath("exportAuditEvents")}`,
+    );
+  });
+
+  it("accepts canonical PostgreSQL UUIDs used by deterministic company and scope seeds", () => {
+    expect(
+      adaptAuditEvent({
+        id: "00000000-0000-0000-0000-000000000101",
+        ikalCompanyId: "00000000-0000-0000-0000-000000000001",
+        legalEntityId: "10000000-0000-0000-0000-000000000001",
+        brandId: null,
+        actorUserId: null,
+        action: "audit.read",
+        resourceType: "AUDIT_EVENT",
+        resourceId: null,
+        requestId: null,
+        correlationId: null,
+        detailsJson: null,
+        createdAt: "2026-08-29T10:00:00Z",
+      }),
+    ).toMatchObject({
+      id: "00000000-0000-0000-0000-000000000101",
+      companyId: "00000000-0000-0000-0000-000000000001",
+      legalEntityId: "10000000-0000-0000-0000-000000000001",
+    });
   });
 
   it("guards read and export separately", () => {
@@ -114,12 +152,12 @@ describe("Audit Events foundation", () => {
 
   it("declares responsive, RTL/LTR, Riyadh, and privacy boundaries", () => {
     expect(auditEventsDisplayPolicy).toMatchObject({
-      desktop: "table",
-      tablet: "compact-scrollable-table",
-      mobile: "cards",
+      desktop: "elevated-event-list",
+      tablet: "responsive-event-list",
+      mobile: "stacked-event-list",
       equivalentFieldsAndActions: true,
       hoverOnlyBehavior: false,
-      identifiers: "bdi",
+      identifiers: "resolved-to-display-labels",
       timeZone: "Asia/Riyadh",
       currency: "not-applicable-no-money-field",
     });
@@ -169,7 +207,8 @@ describe("Audit Events foundation", () => {
       resourceId: "00000000-0000-4000-8000-000000000006",
       requestId: null,
       correlationId: "upstream-chain-9",
-      detailsJson: '{"markup":"<script>unsafe()</script>","password":"secret","count":1}',
+      detailsJson:
+        '{"markup":"<script>unsafe()</script>","password":"secret","count":1}',
       createdAt: "2026-07-30T10:00:00Z",
     });
     render(<SafeStructuredViewer label="Details" value={detail.details} />);
@@ -188,6 +227,21 @@ describe("Audit Events foundation", () => {
     );
   });
 
+  it("replaces UUID values in structured details with meaningful references", () => {
+    const relatedId = "00000000-0000-4000-8000-000000000088";
+    render(
+      <SafeStructuredViewer
+        label="Details"
+        references={{ [relatedId]: "Lugma menu" }}
+        value={{ menuId: relatedId, unknownId: event.id }}
+      />,
+    );
+    expect(screen.getByText("Lugma menu")).toBeVisible();
+    expect(screen.getByText("Related record")).toBeVisible();
+    expect(screen.queryByText(relatedId)).not.toBeInTheDocument();
+    expect(screen.queryByText(event.id)).not.toBeInTheDocument();
+  });
+
   it("keeps viewer append-only and exports bounded", () => {
     expect(auditViewerContract).toMatchObject({
       appendOnly: true,
@@ -195,27 +249,30 @@ describe("Audit Events foundation", () => {
       updateControls: false,
       deleteControls: false,
       riskMarker: "absent-from-audit-contract",
-      detailSheet: "implemented-structural",
+      detailDialog: "centered-material-dialog",
     });
+    const exportId = "00000000-0000-4000-8000-000000000099";
     expect(auditExportPolicy).toEqual({
       enabled: true,
-      endpoint: "/api/v1/audit/events/exports",
-      statusEndpoint: "/api/v1/reports/exports/{id}",
+      endpoint: generatedOperationPath("exportAuditEvents"),
+      statusEndpoint: generatedOperationPath("getReportExport", {
+        path: { id: exportId },
+      }).replace(exportId, "{id}"),
       permission: Permission.AuditExport,
       bounds: "server-enforced",
       confirmation: "not-required",
       auditReference: "audit.bulk_export",
     });
     expect(auditSupportReferencePolicy).toMatchObject({
-      requestIdVisible: true,
-      correlationIdField: "implemented",
+      requestIdVisible: false,
+      correlationIdField: "support-status-only",
       supportToolUrlTemplate: null,
       automaticExternalLink: false,
       secretsInReference: false,
     });
   });
 
-  it("renders success in English and Arabic with bidi identifiers", () => {
+  it("renders success in English and Arabic with human-readable references", () => {
     const { rerender } = render(
       <AuditEventsPage
         locale="en"
@@ -226,7 +283,12 @@ describe("Audit Events foundation", () => {
     expect(
       screen.getByRole("heading", { name: "Audit Events", level: 1 }),
     ).toBeInTheDocument();
-    expect(screen.getAllByText(event.resourceId)[0]?.tagName).toBe("BDI");
+    expect(
+      screen.getAllByText("STRUCTURAL_RESOURCE · Signature item")[0],
+    ).toBeVisible();
+    expect(screen.getAllByText("Test Manager")[0]).toBeVisible();
+    expect(screen.queryByText(event.resourceId ?? "")).not.toBeInTheDocument();
+    expect(screen.queryByText(event.actorUserId ?? "")).not.toBeInTheDocument();
     rerender(
       <AuditEventsPage
         locale="ar"
@@ -237,16 +299,106 @@ describe("Audit Events foundation", () => {
     expect(
       screen.getByRole("heading", { name: "سجل التدقيق", level: 1 }),
     ).toBeInTheDocument();
+    expect(
+      screen.getAllByText("STRUCTURAL_RESOURCE · الصنف المميز")[0],
+    ).toBeVisible();
+    expect(screen.getAllByText("مدير الاختبار")[0]).toBeVisible();
   });
 
-  it("exposes every canonical audit filter and the active scope", () => {
-    render(<AuditEventsPage locale="en" scope={scope} state={{ kind: "empty" }} />);
+  it("opens event details in a centered Material dialog", () => {
+    const detail = adaptAuditEventDetail({
+      id: event.id,
+      ikalCompanyId: event.companyId,
+      legalEntityId: event.legalEntityId,
+      brandId: event.brandId,
+      actorUserId: event.actorUserId,
+      action: event.action,
+      resourceType: event.resourceType,
+      resourceId: event.resourceId,
+      requestId: event.requestId,
+      correlationId: event.correlationId,
+      detailsJson: '{"result":"success"}',
+      createdAt: event.createdAt,
+    });
+    const onSelect = vi.fn();
+    const onCloseDetail = vi.fn();
+    render(
+      <AuditEventsPage
+        detail={detail}
+        locale="en"
+        onCloseDetail={onCloseDetail}
+        onSelect={onSelect}
+        scope={scope}
+        state={{ kind: "success", events: [event] }}
+      />,
+    );
+
+    expect(document.querySelector("table")).toBeNull();
+    expect(document.querySelector(".audit-events-list-card")).not.toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "View details" }));
+    expect(onSelect).toHaveBeenCalledWith(event.id);
+    const dialog = screen.getByRole("dialog", {
+      name: "Audit event details",
+    });
+    expect(dialog).toHaveClass("audit-event-detail-dialog");
+    expect(dialog.parentElement).toHaveClass("audit-event-detail-layer");
+    expect(screen.getByText("Structured event data")).toBeVisible();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Close details window" }),
+    );
+    expect(onCloseDetail).toHaveBeenCalledOnce();
+  });
+
+  it("uses human-readable audit filters and keeps technical references hidden", () => {
+    render(
+      <AuditEventsPage locale="en" scope={scope} state={{ kind: "empty" }} />,
+    );
     for (const name of [
-      "Actor ID", "Action", "Resource type", "Resource ID", "Request ID",
-      "Correlation ID", "From", "To",
+      "Actor",
+      "Action",
+      "Resource type",
+      "Resource",
+      "From",
+      "To",
     ]) {
       expect(screen.getByLabelText(name)).toBeInTheDocument();
     }
+    expect(screen.queryByLabelText("Actor ID")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Resource ID")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Request ID")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Correlation ID")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Actor").tagName).toBe("SELECT");
+    expect(screen.getByLabelText("Resource").tagName).toBe("SELECT");
+    expect(screen.getByLabelText("Action").tagName).toBe("SELECT");
+    expect(screen.getByLabelText("Resource type").tagName).toBe("SELECT");
     expect(screen.getByText(/Current scope: Company/u)).toBeInTheDocument();
+  });
+
+  it("expands and collapses the Material filter card", () => {
+    render(
+      <AuditEventsPage
+        locale="en"
+        onSearch={() => undefined}
+        scope={scope}
+        state={{ kind: "success", events: [event] }}
+      />,
+    );
+
+    expect(
+      screen.getByRole("option", { name: "structural.action" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("option", { name: "STRUCTURAL_RESOURCE" }),
+    ).toBeInTheDocument();
+    const toggle = screen.getByRole("button", { name: /Hide filters/u });
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    const chevron = toggle.querySelector(".audit-filter-card__chevron");
+    expect(chevron).not.toBeNull();
+    expect(chevron?.querySelector("svg")).not.toBeNull();
+    fireEvent.click(toggle);
+    expect(screen.queryByLabelText("Actor")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /Show filters/u }),
+    ).toHaveAttribute("aria-expanded", "false");
   });
 });

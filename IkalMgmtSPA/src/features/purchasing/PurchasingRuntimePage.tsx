@@ -7,6 +7,7 @@ import { sessionHasPermission } from "@shared/permissions/permission-set";
 import type { CurrentScope } from "@shared/scope/current-scope";
 import { requestConfirmation } from "@shared/ui/confirmation-flow";
 import { PageMeta } from "@shared/ui/PageMeta";
+import { formatCurrencyAmount } from "@shared/api/adapters/money";
 import {
   approveOrder,
   cancelOrder,
@@ -163,7 +164,7 @@ export function PurchasingRuntimePage({
           ar={locale === "ar"}
           data={result.value}
           disabled={busy}
-          order={order}
+          {...(order === undefined ? {} : { order })}
           legalEntityId={scope.legalEntity?.id ?? order?.legalEntityId ?? null}
           onSave={(input) =>
             run(
@@ -344,7 +345,7 @@ function Queue({ ar, data }: { ar: boolean; data: PurchasingWorkspace }) {
             <th>{ar ? "الرقم" : "Number"}</th>
             <th>{ar ? "المورد" : "Supplier"}</th>
             <th>{ar ? "الحالة" : "Status"}</th>
-            <th>{ar ? "الإجمالي" : "Exact total"}</th>
+            <th>{ar ? "الإجمالي" : "Total"}</th>
           </tr>
         </thead>
         <tbody>
@@ -358,9 +359,7 @@ function Queue({ ar, data }: { ar: boolean; data: PurchasingWorkspace }) {
               <td>{supplierName(data, o.supplierId, ar)}</td>
               <td>{o.status}</td>
               <td>
-                <bdi>
-                  {o.grandTotal} {o.currency}
-                </bdi>
+                <bdi>{money(o.grandTotal, o.currency, ar)}</bdi>
               </td>
             </tr>
           ))}
@@ -387,12 +386,13 @@ function Suppliers({
     if (!legalEntityId) return;
     const f = e.currentTarget,
       v = new FormData(f);
+    const contactEmail = field(v, "contactEmail");
     await onCreate({
       legalEntityId,
       code: field(v, "code"),
       nameEn: field(v, "nameEn"),
       nameAr: field(v, "nameAr"),
-      contactEmail: field(v, "contactEmail") || undefined,
+      ...(contactEmail === "" ? {} : { contactEmail }),
       status: "ACTIVE",
     });
     f.reset();
@@ -451,14 +451,16 @@ function OrderEditor({
     if (!legalEntityId) return;
     const f = e.currentTarget,
       v = new FormData(f);
+    const expectedDate = field(v, "expectedDate");
+    const notes = field(v, "notes");
     await onSave({
       legalEntityId,
       supplierId: field(v, "supplierId"),
       orderNumber: field(v, "orderNumber"),
       currency: field(v, "currency").toUpperCase(),
       orderDate: field(v, "orderDate"),
-      expectedDate: field(v, "expectedDate") || undefined,
-      notes: field(v, "notes") || undefined,
+      ...(expectedDate === "" ? {} : { expectedDate }),
+      ...(notes === "" ? {} : { notes }),
       lines: [
         {
           inventoryItemId: field(v, "inventoryItemId"),
@@ -585,12 +587,11 @@ function OrderDetail({
       </p>
       <p>
         <strong>
-          {ar ? "الإجمالي" : "Exact total"}:{" "}
-          <bdi>
-            {order.grandTotal} {order.currency}
-          </bdi>
+          {ar ? "الإجمالي" : "Total"}:{" "}
+          <bdi>{money(order.grandTotal, order.currency, ar)}</bdi>
         </strong>{" "}
-        ({order.subtotal} + {order.taxTotal})
+        ({money(order.subtotal, order.currency, ar)} +{" "}
+        {money(order.taxTotal, order.currency, ar)})
       </p>
       <table>
         <thead>
@@ -609,7 +610,7 @@ function OrderDetail({
               <td>{l.quantity}</td>
               <td>{l.receivedQuantity}</td>
               <td>{outstandingQuantity(l)}</td>
-              <td>{l.total}</td>
+              <td>{money(l.total, order.currency, ar)}</td>
             </tr>
           ))}
         </tbody>
@@ -701,16 +702,21 @@ function ReceiptEditor({
     e.preventDefault();
     const f = e.currentTarget,
       v = new FormData(f);
+    const supplierDeliveryReference = field(v, "reference");
+    const lotNumber = field(v, "lotNumber");
+    const lotExpiry = field(v, "lotExpiry");
     await onSave({
       locationId: field(v, "locationId"),
       receiptNumber: field(v, "receiptNumber"),
-      supplierDeliveryReference: field(v, "reference") || undefined,
+      ...(supplierDeliveryReference === ""
+        ? {}
+        : { supplierDeliveryReference }),
       lines: [
         {
           purchaseOrderLineId: field(v, "lineId"),
           quantity: field(v, "quantity"),
-          lotNumber: field(v, "lotNumber") || undefined,
-          lotExpiry: field(v, "lotExpiry") || undefined,
+          ...(lotNumber === "" ? {} : { lotNumber }),
+          ...(lotExpiry === "" ? {} : { lotExpiry }),
         },
       ],
     });
@@ -824,7 +830,7 @@ function Input({
 }: {
   label: string;
   name: string;
-  initial?: string;
+  initial?: string | undefined;
   optional?: boolean;
   type?: string;
   decimal?: boolean;
@@ -852,7 +858,7 @@ function Select({
   label: string;
   name: string;
   options: readonly (readonly [string, string])[];
-  initial?: string;
+  initial?: string | undefined;
 }) {
   return (
     <label>
@@ -882,6 +888,8 @@ const locationName = (d: PurchasingWorkspace, id: string, ar: boolean) => {
   const v = d.locations.find((x) => x.id === id);
   return v ? (ar ? v.nameAr : v.nameEn) : id;
 };
+const money = (value: string, currency: string, ar: boolean) =>
+  formatCurrencyAmount(value, currency, ar ? "ar" : "en");
 const field = (values: FormData, name: string) => {
   const value = values.get(name);
   return typeof value === "string" ? value : "";

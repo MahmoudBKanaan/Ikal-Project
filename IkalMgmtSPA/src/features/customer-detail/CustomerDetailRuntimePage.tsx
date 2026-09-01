@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { CurrentUserSession } from "@shared/auth/auth-contracts";
 import type { CurrentScope } from "@shared/scope/current-scope";
 import { useBackendResource } from "@shared/api/use-backend-resource";
+import { formatCurrencyAmount } from "@shared/api/adapters/money";
 import { requestConfirmation } from "@shared/ui/confirmation-flow";
 import { Permission } from "@shared/permissions/permission-catalogue";
 import {
@@ -29,7 +30,6 @@ import {
   mayResolvePrivacyRequest,
   type CustomerDetailSection,
   type CustomerDetailState,
-  type PrivacyRequestOutcome,
 } from "./model";
 
 export function CustomerDetailRuntimePage(props: {
@@ -50,6 +50,7 @@ export function CustomerDetailRuntimePage(props: {
   const [ratingsRevision, setRatingsRevision] = useState(0);
   const [privacyRevision, setPrivacyRevision] = useState(0);
   const [ledgerRevision, setLedgerRevision] = useState(0);
+  const [addressesRevision, setAddressesRevision] = useState(0);
   const [submitting, setSubmitting] = useState(false);
 
   const profile = useBackendResource(
@@ -108,6 +109,7 @@ export function CustomerDetailRuntimePage(props: {
       props.scope,
       props.customerId,
       loadAddresses,
+      addressesRevision,
     ]),
     (signal) =>
       loadAddresses
@@ -248,7 +250,7 @@ export function CustomerDetailRuntimePage(props: {
           customer: profile.value,
           selectedSection,
           addresses: addresses.kind === "success" ? addresses.value : null,
-          addressesLoading: loadAddresses && addresses.kind === "loading",
+          addressesState: loadAddresses ? addresses.kind : "idle",
           records: history.kind === "success" ? history.value : [],
           recordsLoading:
             (loadOrders || loadComplaints || loadRatings) &&
@@ -301,6 +303,9 @@ export function CustomerDetailRuntimePage(props: {
           outletId,
         )
       }
+      onRetryAddresses={() => {
+        setAddressesRevision((value) => value + 1);
+      }}
       state={state}
       canLoadSensitive={access.mayLoadSensitive}
       canAdjustLoyalty={access.mayAdjustLoyalty}
@@ -321,7 +326,7 @@ export function CustomerDetailRuntimePage(props: {
         setRatingsRevision((value) => value + 1);
       }}
       onAdjustLoyalty={async (data) => {
-        const amount = Number(String(data.get("amount") ?? "").trim());
+        const amount = Number(toText(data.get("amount")).trim());
         await confirmAdjustment(
           "Confirm points adjustment",
           `${amount} points will be posted as an immutable ledger entry.`,
@@ -332,20 +337,24 @@ export function CustomerDetailRuntimePage(props: {
               {
                 points: amount,
                 transactionType: "MANUAL_ADJUSTMENT",
-                sourceType: String(data.get("sourceType") ?? "").trim(),
-                sourceId: String(data.get("sourceId") ?? "").trim(),
-                reason: String(data.get("reason") ?? "").trim(),
-                auditReference: String(data.get("auditReference") ?? "").trim(),
+                sourceType: toText(data.get("sourceType")).trim(),
+                sourceId: toText(data.get("sourceId")).trim(),
+                reason: toText(data.get("reason")).trim(),
+                auditReference: toText(data.get("auditReference")).trim(),
                 confirmation: "CONFIRM",
               },
             ),
         );
       }}
       onAdjustWallet={async (data) => {
-        const amount = String(data.get("amount") ?? "").trim();
+        const amount = toText(data.get("amount")).trim();
         await confirmAdjustment(
           "Confirm wallet adjustment",
-          `${amount} SAR will be posted as an immutable ledger entry.`,
+          `${formatCurrencyAmount(
+            amount,
+            "SAR",
+            props.locale,
+          )} will be posted as an immutable ledger entry.`,
           () =>
             customerLoyaltyMutations.adjustWallet(
               props.locale,
@@ -353,10 +362,10 @@ export function CustomerDetailRuntimePage(props: {
               {
                 amount,
                 transactionType: "MANUAL_ADJUSTMENT",
-                sourceType: String(data.get("sourceType") ?? "").trim(),
-                sourceId: String(data.get("sourceId") ?? "").trim(),
-                reason: String(data.get("reason") ?? "").trim(),
-                auditReference: String(data.get("auditReference") ?? "").trim(),
+                sourceType: toText(data.get("sourceType")).trim(),
+                sourceId: toText(data.get("sourceId")).trim(),
+                reason: toText(data.get("reason")).trim(),
+                auditReference: toText(data.get("auditReference")).trim(),
                 confirmation: "CONFIRM",
               },
             ),
@@ -393,7 +402,7 @@ export function CustomerDetailRuntimePage(props: {
             props.customerId,
             requestId,
             {
-              outcome: outcome as PrivacyRequestOutcome,
+              outcome: outcome,
               reason,
               notes,
               auditAcknowledged: true,
@@ -432,3 +441,4 @@ function customerDetailSectionsFor(
 }
 
 export default CustomerDetailRuntimePage;
+import { toText } from "@shared/api/adapters/value-coercion";

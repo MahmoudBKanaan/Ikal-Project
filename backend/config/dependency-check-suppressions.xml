@@ -11,11 +11,16 @@
     </suppress>
     <suppress>
         <notes><![CDATA[
-            CVE-2026-66299 is confined to Tomcat's optional WebSocket chat example
-            application. tomcat-embed-core does not contain or deploy the examples
-            web application, so the vulnerable component is absent from this image.
+            CVE-2026-59313 requires Spring MVC functional RouterFunction endpoints
+            that stream attacker-controlled plain-text Server-Sent Events through
+            ServerResponse.sse(). This application has no functional MVC routes or
+            SSE endpoints; it uses annotated JSON REST controllers exclusively.
+            Spring Framework 6.2 has no public OSS patch release for this low-severity,
+            configuration-specific issue, so suppress Dependency-Check's generic
+            Spring Framework CPE matches until a compatible patched OSS framework
+            is available.
         ]]></notes>
-        <packageUrl regex="true">^pkg:maven/org\.apache\.tomcat\.embed/tomcat-embed-(?:core|websocket)@.*$</packageUrl>
-        <cve>CVE-2026-66299</cve>
+        <packageUrl regex="true">^pkg:maven/org\.springframework/spring-[^@]+@6\.2\..*$</packageUrl>
+        <cve>CVE-2026-59313</cve>
     </suppress>
 </suppressions>

@@ -1,0 +1,89 @@
+{
+  "schemaVersion": 1,
+  "suite": "real-backend-performance-smoke",
+  "generatedAt": "2026-09-01T04:12:06.413Z",
+  "thresholds": {
+    "maximumReadMs": 2500,
+    "maximumWriteMs": 3500,
+    "maximumResponseBytes": 2000000
+  },
+  "measurements": [
+    {
+      "name": "dashboard",
+      "path": "/api/v1/dashboard",
+      "durationMs": 26.05,
+      "status": 200,
+      "responseBytes": 1530
+    },
+    {
+      "name": "customers page",
+      "path": "/api/v1/customers?page=0&size=20",
+      "durationMs": 32.58,
+      "status": 200,
+      "responseBytes": 4389
+    },
+    {
+      "name": "customers search",
+      "path": "/api/v1/customers?page=0&size=20&query=test",
+      "durationMs": 30.33,
+      "status": 200,
+      "responseBytes": 4482
+    },
+    {
+      "name": "orders page",
+      "path": "/api/v1/orders?page=0&size=20",
+      "durationMs": 44.28,
+      "status": 200,
+      "responseBytes": 20130
+    },
+    {
+      "name": "employees page",
+      "path": "/api/v1/hr/employees?page=0&size=20",
+      "durationMs": 30.68,
+      "status": 200,
+      "responseBytes": 4805
+    },
+    {
+      "name": "audit page",
+      "path": "/api/v1/audit/events?limit=20&offset=0",
+      "durationMs": 47.71,
+      "status": 200,
+      "responseBytes": 22556
+    },
+    {
+      "name": "inventory items",
+      "path": "/api/v1/inventory/items?page=0&size=20",
+      "durationMs": 25.37,
+      "status": 200,
+      "responseBytes": 552
+    },
+    {
+      "name": "upload ticket write",
+      "path": "/api/v1/files/upload-requests",
+      "durationMs": 48.86,
+      "status": 201,
+      "responseBytes": 745
+    },
+    {
+      "name": "upload ticket replay",
+      "path": "/api/v1/files/upload-requests",
+      "durationMs": 26.5,
+      "status": 201,
+      "responseBytes": 742
+    },
+    {
+      "name": "report definitions",
+      "path": "/api/v1/reports/definitions",
+      "durationMs": 22.03,
+      "status": 200,
+      "responseBytes": 5452
+    },
+    {
+      "name": "bounded report export",
+      "path": "/api/v1/reports/complaints/exports",
+      "durationMs": 331.76,
+      "status": 200,
+      "responseBytes": 588
+    }
+  ]
+}

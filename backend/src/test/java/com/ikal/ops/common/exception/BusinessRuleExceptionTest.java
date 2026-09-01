@@ -56,6 +56,12 @@ class BusinessRuleExceptionTest {
                 .isEqualTo("business.state.already_inactive");
         assertThat(BusinessRuleException.duplicateCode().resolvedMessageKey())
                 .isEqualTo("business.duplicate.code");
+        assertThat(BusinessRuleException.duplicateCarrierCode().field()).contains("code");
+        assertThat(BusinessRuleException.duplicateCarrierWhatsapp().resolvedMessageKey())
+                .isEqualTo("business.duplicate.carrier_whatsapp");
+        assertThat(BusinessRuleException.duplicateCarrierWhatsapp().field()).contains("whatsappNumber");
+        assertThat(BusinessRuleException.duplicateCarrierEmployee().field()).contains("employeeId");
+        assertThat(BusinessRuleException.duplicateCarrierUser().field()).contains("userId");
         assertThat(BusinessRuleException.duplicateUsername().resolvedMessageKey())
                 .isEqualTo("business.duplicate.username");
         assertThat(BusinessRuleException.duplicateUsername().field()).contains("displayName");

@@ -55,11 +55,10 @@ public class OrderManagementController {
     @GetMapping("/cashier-menu")
     @PreAuthorize("hasAuthority('orders.order.manage')")
     public ApiResponse<CashierMenuResponse> getCashierMenu(
-            @RequestParam UUID brandId,
             @RequestParam UUID outletId,
             @RequestParam(defaultValue = "en") String locale,
             CurrentUser currentUser) {
-        return ApiResponse.success(cashierMenus.getMenu(brandId, outletId, locale, currentUser));
+        return ApiResponse.success(cashierMenus.getMenu(outletId, locale, currentUser));
     }
 
     @GetMapping("/{id}")

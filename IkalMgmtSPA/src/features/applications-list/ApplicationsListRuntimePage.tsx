@@ -16,6 +16,7 @@ import {
   mayUseApplicationDetailRoute,
 } from "./queue-policy";
 import { useBackendRefresh } from "@shared/api/use-backend-refresh";
+import { isCanonicalPostgresUuid } from "@shared/api/adapters/postgres-uuid";
 
 export function ApplicationsListRuntimePage(props: {
   readonly locale: "ar" | "en";
@@ -42,10 +43,7 @@ export function ApplicationsListRuntimePage(props: {
     const requestFilters: ApplicationFilters = {
       ...filters,
       jobPostId:
-        filters.jobPostId !== null &&
-        /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(
-          filters.jobPostId,
-        )
+        filters.jobPostId !== null && isCanonicalPostgresUuid(filters.jobPostId)
           ? filters.jobPostId
           : null,
     };

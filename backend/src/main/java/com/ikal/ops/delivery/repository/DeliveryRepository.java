@@ -22,4 +22,7 @@ public interface DeliveryRepository extends JpaRepository<Delivery, UUID> {
 
     long countByCourierIdAndStatusInAndDeletedAtIsNull(UUID courierId,
             Collection<DeliveryStatus> statuses);
+
+    long countByCourierIdAndIdNotAndStatusInAndDeletedAtIsNull(UUID courierId,
+            UUID excludedDeliveryId, Collection<DeliveryStatus> statuses);
 }

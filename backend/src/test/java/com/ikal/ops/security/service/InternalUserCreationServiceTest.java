@@ -17,15 +17,20 @@ import com.ikal.ops.security.ScopeType;
 import com.ikal.ops.security.domain.AccessScope;
 import com.ikal.ops.security.domain.AppUser;
 import com.ikal.ops.security.domain.LoginProvider;
+import com.ikal.ops.security.domain.Role;
+import com.ikal.ops.security.domain.RoleStatus;
 import com.ikal.ops.security.domain.UserAccessScope;
+import com.ikal.ops.security.domain.UserRole;
 import com.ikal.ops.security.domain.UserIdentity;
 import com.ikal.ops.security.domain.UserType;
 import com.ikal.ops.security.dto.CreateInternalUserRequest;
 import com.ikal.ops.security.dto.InternalUserCreationResponse;
 import com.ikal.ops.security.repository.AccessScopeRepository;
 import com.ikal.ops.security.repository.AppUserRepository;
+import com.ikal.ops.security.repository.RoleRepository;
 import com.ikal.ops.security.repository.UserAccessScopeRepository;
 import com.ikal.ops.security.repository.UserIdentityRepository;
+import com.ikal.ops.security.repository.UserRoleRepository;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -51,7 +56,8 @@ class InternalUserCreationServiceTest {
     @Mock private ManagementIdentityProvisioner identityProvisioner;
     @Mock private AccessScopeRepository accessScopeRepository;
     @Mock private UserAccessScopeRepository userAccessScopeRepository;
-    @Mock private AccessScope companyScope;
+    @Mock private RoleRepository roleRepository;
+    @Mock private UserRoleRepository userRoleRepository;
     @Mock private AppUser savedUser;
     @Mock private PermissionService permissionService;
     @Mock private AuditService auditService;
@@ -67,25 +73,62 @@ class InternalUserCreationServiceTest {
                 identityProvisioner,
                 accessScopeRepository,
                 userAccessScopeRepository,
+                roleRepository,
+                userRoleRepository,
                 permissionService,
                 auditService,
                 Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
     @Test
-    void provisionsEmployeeInsideCreatorsCompanyWithForcedResetAndCompanyScope() {
+    void atomicallyPersistsAdministratorSelectedRoleAndExactCompanyScope() {
         UUID creatorId = UUID.randomUUID();
         UUID companyId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
+        UUID roleId = UUID.randomUUID();
         UUID scopeId = UUID.randomUUID();
+        Role role = org.mockito.Mockito.mock(Role.class);
+        AccessScope scope = org.mockito.Mockito.mock(AccessScope.class);
+        CurrentUser creator = new CurrentUser(
+                creatorId, companyId, "administrator",
+                Set.of("security.user.manage", "system.admin"),
+                Set.of(new com.ikal.ops.security.ResolvedScope(ScopeType.IKAL_COMPANY, companyId)));
+        when(currentUserResolver.currentUser()).thenReturn(creator);
+        when(userRepository.existsByEmailIgnoreCaseAndDeletedAtIsNull("manager@example.com"))
+                .thenReturn(false);
+        when(roleRepository.findAccessibleById(roleId, companyId)).thenReturn(Optional.of(role));
+        when(role.getId()).thenReturn(roleId);
+        when(role.getCode()).thenReturn("system.admin");
+        when(role.getStatus()).thenReturn(RoleStatus.ACTIVE);
+        when(accessScopeRepository.findAccessibleById(scopeId, companyId)).thenReturn(Optional.of(scope));
+        when(scope.getId()).thenReturn(scopeId);
+        when(scope.getScopeType()).thenReturn(ScopeType.IKAL_COMPANY);
+        when(userRepository.save(any(AppUser.class))).thenReturn(savedUser);
+        when(savedUser.getId()).thenReturn(userId);
+        when(identityProvisioner.provision(
+                "manager@example.com", "Manager", "temporary pass 123"))
+                .thenReturn(new ManagementIdentityProvisioner.ProvisionedIdentity("keycloak-manager"));
+
+        InternalUserCreationResponse response = service.createInternalUser(new CreateInternalUserRequest(
+                "manager@example.com", "Manager", null, UserType.INTERNAL,
+                "temporary pass 123", Set.of(roleId), Set.of(scopeId)));
+
+        verify(userRoleRepository).save(any(UserRole.class));
+        verify(userAccessScopeRepository).save(any(UserAccessScope.class));
+        verify(auditService).recordRoleAssigned(companyId, creatorId, userId, roleId);
+        verify(auditService).recordScopeAssigned(companyId, creatorId, userId, scopeId);
+        assertThat(response.companyScopeAssigned()).isTrue();
+    }
+
+    @Test
+    void provisionsTenantOnlyEmployeeWithoutImplicitCompanyScope() {
+        UUID creatorId = UUID.randomUUID();
+        UUID companyId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
         when(currentUserResolver.currentUser()).thenReturn(new CurrentUser(
                 creatorId, companyId, "admin-subject", Set.of("security.user.manage"), Set.of()));
         when(userRepository.existsByEmailIgnoreCaseAndDeletedAtIsNull("employee@example.com"))
                 .thenReturn(false);
-        when(accessScopeRepository.findByIkalCompanyIdAndScopeTypeAndScopeId(
-                companyId, ScopeType.IKAL_COMPANY, companyId)).thenReturn(Optional.of(companyScope));
-        when(companyScope.isDeleted()).thenReturn(false);
-        when(companyScope.getId()).thenReturn(scopeId);
         when(userRepository.save(any(AppUser.class))).thenReturn(savedUser);
         when(savedUser.getId()).thenReturn(userId);
         when(identityProvisioner.provision(
@@ -97,7 +140,7 @@ class InternalUserCreationServiceTest {
                 UserType.EMPLOYEE, "temporary pass 123"));
 
         assertThat(response).isEqualTo(new InternalUserCreationResponse(
-                userId, companyId, "employee@example.com", UserType.EMPLOYEE, true, true));
+                userId, companyId, "employee@example.com", UserType.EMPLOYEE, true, false));
         ArgumentCaptor<AppUser> userCaptor = ArgumentCaptor.forClass(AppUser.class);
         verify(userRepository).save(userCaptor.capture());
         assertThat(userCaptor.getValue().getIkalCompanyId()).isEqualTo(companyId);
@@ -110,10 +153,7 @@ class InternalUserCreationServiceTest {
         assertThat(identityCaptor.getValue().getProviderSubject()).isEqualTo("keycloak-employee-subject");
         assertThat(identityCaptor.getValue().isVerified()).isTrue();
 
-        ArgumentCaptor<UserAccessScope> scopeCaptor = ArgumentCaptor.forClass(UserAccessScope.class);
-        verify(userAccessScopeRepository).save(scopeCaptor.capture());
-        assertThat(scopeCaptor.getValue().getUserId()).isEqualTo(userId);
-        assertThat(scopeCaptor.getValue().getAccessScopeId()).isEqualTo(scopeId);
+        verify(userAccessScopeRepository, never()).save(any());
         verify(auditService).recordUserCreated(
                 companyId, creatorId, userId, UserType.EMPLOYEE, "KEYCLOAK_PROVISIONING");
     }
@@ -122,15 +162,10 @@ class InternalUserCreationServiceTest {
     void createsInternalUserThroughExplicitServiceMethod() {
         UUID companyId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
-        UUID scopeId = UUID.randomUUID();
         when(currentUserResolver.currentUser()).thenReturn(new CurrentUser(
                 UUID.randomUUID(), companyId, "admin-subject", Set.of("security.user.manage"), Set.of()));
         when(userRepository.existsByEmailIgnoreCaseAndDeletedAtIsNull("manager@example.com"))
                 .thenReturn(false);
-        when(accessScopeRepository.findByIkalCompanyIdAndScopeTypeAndScopeId(
-                companyId, ScopeType.IKAL_COMPANY, companyId)).thenReturn(Optional.of(companyScope));
-        when(companyScope.isDeleted()).thenReturn(false);
-        when(companyScope.getId()).thenReturn(scopeId);
         when(userRepository.save(any(AppUser.class))).thenReturn(savedUser);
         when(savedUser.getId()).thenReturn(userId);
         when(identityProvisioner.provision(
@@ -142,7 +177,7 @@ class InternalUserCreationServiceTest {
 
         assertThat(response.userType()).isEqualTo(UserType.INTERNAL);
         assertThat(response.passwordResetRequired()).isTrue();
-        assertThat(response.companyScopeAssigned()).isTrue();
+        assertThat(response.companyScopeAssigned()).isFalse();
     }
 
     @Test
@@ -212,9 +247,6 @@ class InternalUserCreationServiceTest {
         when(currentUserResolver.currentUser()).thenReturn(actor);
         when(userRepository.existsByEmailIgnoreCaseAndDeletedAtIsNull("manager@example.com"))
                 .thenReturn(false);
-        when(accessScopeRepository.findByIkalCompanyIdAndScopeTypeAndScopeId(
-                companyId, ScopeType.IKAL_COMPANY, companyId)).thenReturn(Optional.of(companyScope));
-        when(companyScope.isDeleted()).thenReturn(false);
         when(identityProvisioner.provision(
                 "manager@example.com", "Manager", "temporary pass 123"))
                 .thenReturn(new ManagementIdentityProvisioner.ProvisionedIdentity("keycloak-subject"));

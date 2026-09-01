@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-08-13T19:22:50+03:00",
-  "commit": "8d8414c2b503a21df0ab39f5f31ca7cd75334e79",
-  "commitShort": "8d8414c",
+  "generatedAt": "2026-08-26T16:36:56+03:00",
+  "commit": "ece1bd53195db2f794ef1efe4b0e10b1982d6b73",
+  "commitShort": "ece1bd5",
   "kb": {
     "path": "Knowledge Base.txt",
     "version": "3.1",
@@ -13,14 +13,14 @@
   },
   "backend": {
     "source": "backend/src/main/java controllers at this commit",
-    "endpointCount": 542,
-    "uniqueMethodPathCount": 542
+    "endpointCount": 612,
+    "uniqueMethodPathCount": 612
   },
   "counts": {
-    "implemented-domain": 352,
-    "implemented-generic": 45,
-    "alias/mismatch": 12,
-    "missing": 20
+    "implemented-domain": 388,
+    "implemented-generic": 7,
+    "alias/mismatch": 11,
+    "missing": 23
   },
   "addendaCounts": {
     "implemented-domain": 4,
@@ -61,9 +61,17 @@
       "purpose": "Non-secret client runtime configuration",
       "access": "Mixed",
       "permission": "-",
-      "classification": "missing",
-      "match": "none",
-      "backend": []
+      "classification": "implemented-domain",
+      "match": "exact",
+      "backend": [
+        {
+          "method": "GET",
+          "path": "/api/v1/runtime-config",
+          "operationId": "getRuntimeConfig",
+          "source": "backend/src/main/java/com/ikal/ops/common/api/RuntimeConfigController.java",
+          "implementation": "domain"
+        }
+      ]
     },
     {
       "familyId": "61.1",
@@ -1804,17 +1812,9 @@
       "purpose": "Assign brand",
       "access": "INTERNAL exact scope",
       "permission": "outlet.manage / kitchen.manage",
-      "classification": "implemented-domain",
-      "match": "exact",
-      "backend": [
-        {
-          "method": "POST",
-          "path": "/api/v1/kitchens/{id}/brand-assignments",
-          "operationId": "assignBrand",
-          "source": "backend/src/main/java/com/ikal/ops/kitchen/api/KitchenController.java",
-          "implementation": "domain"
-        }
-      ]
+      "classification": "missing",
+      "match": "none",
+      "backend": []
     },
     {
       "familyId": "61.15",
@@ -1824,17 +1824,9 @@
       "purpose": "Unassign brand",
       "access": "INTERNAL exact scope",
       "permission": "outlet.manage / kitchen.manage",
-      "classification": "implemented-domain",
-      "match": "exact",
-      "backend": [
-        {
-          "method": "DELETE",
-          "path": "/api/v1/kitchens/{id}/brand-assignments/{brandId}",
-          "operationId": "unassignBrand",
-          "source": "backend/src/main/java/com/ikal/ops/kitchen/api/KitchenController.java",
-          "implementation": "domain"
-        }
-      ]
+      "classification": "missing",
+      "match": "none",
+      "backend": []
     },
     {
       "familyId": "61.15",
@@ -2963,15 +2955,15 @@
       "purpose": "Promotion search",
       "access": "INTERNAL exact scope",
       "permission": "promotion.manage",
-      "classification": "implemented-generic",
+      "classification": "implemented-domain",
       "match": "exact",
       "backend": [
         {
           "method": "GET",
           "path": "/api/v1/promotions",
-          "operationId": "promotions",
-          "source": "backend/src/main/java/com/ikal/ops/mgmt/api/IfmCompletenessController.java",
-          "implementation": "generic"
+          "operationId": "campaigns",
+          "source": "backend/src/main/java/com/ikal/ops/marketing/api/PromotionManagementController.java",
+          "implementation": "domain"
         }
       ]
     },
@@ -2983,15 +2975,15 @@
       "purpose": "Create promotion",
       "access": "INTERNAL exact scope",
       "permission": "promotion.manage",
-      "classification": "implemented-generic",
+      "classification": "implemented-domain",
       "match": "exact",
       "backend": [
         {
           "method": "POST",
           "path": "/api/v1/promotions",
-          "operationId": "createPromotion",
-          "source": "backend/src/main/java/com/ikal/ops/mgmt/api/IfmCompletenessController.java",
-          "implementation": "generic"
+          "operationId": "create",
+          "source": "backend/src/main/java/com/ikal/ops/marketing/api/PromotionManagementController.java",
+          "implementation": "domain"
         }
       ]
     },
@@ -3003,15 +2995,15 @@
       "purpose": "Promotion detail",
       "access": "INTERNAL exact scope",
       "permission": "promotion.manage",
-      "classification": "implemented-generic",
+      "classification": "implemented-domain",
       "match": "exact",
       "backend": [
         {
           "method": "GET",
           "path": "/api/v1/promotions/{id}",
-          "operationId": "promotion",
-          "source": "backend/src/main/java/com/ikal/ops/mgmt/api/IfmCompletenessController.java",
-          "implementation": "generic"
+          "operationId": "detail",
+          "source": "backend/src/main/java/com/ikal/ops/marketing/api/PromotionManagementController.java",
+          "implementation": "domain"
         }
       ]
     },
@@ -3023,15 +3015,15 @@
       "purpose": "Update promotion",
       "access": "INTERNAL exact scope",
       "permission": "promotion.manage",
-      "classification": "implemented-generic",
+      "classification": "implemented-domain",
       "match": "exact",
       "backend": [
         {
           "method": "PATCH",
           "path": "/api/v1/promotions/{id}",
-          "operationId": "updatePromotion",
-          "source": "backend/src/main/java/com/ikal/ops/mgmt/api/IfmCompletenessController.java",
-          "implementation": "generic"
+          "operationId": "update",
+          "source": "backend/src/main/java/com/ikal/ops/marketing/api/PromotionManagementController.java",
+          "implementation": "domain"
         }
       ]
     },
@@ -3043,15 +3035,15 @@
       "purpose": "Simulate eligibility/effect",
       "access": "INTERNAL exact scope",
       "permission": "promotion.manage",
-      "classification": "implemented-generic",
+      "classification": "implemented-domain",
       "match": "exact",
       "backend": [
         {
           "method": "POST",
           "path": "/api/v1/promotions/{id}/simulate",
-          "operationId": "simulatePromotion",
-          "source": "backend/src/main/java/com/ikal/ops/mgmt/api/IfmCompletenessController.java",
-          "implementation": "generic"
+          "operationId": "simulate",
+          "source": "backend/src/main/java/com/ikal/ops/marketing/api/PromotionManagementController.java",
+          "implementation": "domain"
         }
       ]
     },
@@ -3063,15 +3055,15 @@
       "purpose": "Publish promotion",
       "access": "INTERNAL exact scope",
       "permission": "promotion.manage",
-      "classification": "implemented-generic",
+      "classification": "implemented-domain",
       "match": "exact",
       "backend": [
         {
           "method": "POST",
           "path": "/api/v1/promotions/{id}/publish",
-          "operationId": "publishPromotion",
-          "source": "backend/src/main/java/com/ikal/ops/mgmt/api/IfmCompletenessController.java",
-          "implementation": "generic"
+          "operationId": "publish",
+          "source": "backend/src/main/java/com/ikal/ops/marketing/api/PromotionManagementController.java",
+          "implementation": "domain"
         }
       ]
     },
@@ -3083,15 +3075,15 @@
       "purpose": "Deactivate promotion",
       "access": "INTERNAL exact scope",
       "permission": "promotion.manage",
-      "classification": "implemented-generic",
+      "classification": "implemented-domain",
       "match": "exact",
       "backend": [
         {
           "method": "POST",
           "path": "/api/v1/promotions/{id}/deactivate",
-          "operationId": "deactivatePromotion",
-          "source": "backend/src/main/java/com/ikal/ops/mgmt/api/IfmCompletenessController.java",
-          "implementation": "generic"
+          "operationId": "deactivate",
+          "source": "backend/src/main/java/com/ikal/ops/marketing/api/PromotionManagementController.java",
+          "implementation": "domain"
         }
       ]
     },
@@ -3103,15 +3095,15 @@
       "purpose": "Coupon search",
       "access": "INTERNAL exact scope",
       "permission": "promotion.manage",
-      "classification": "implemented-generic",
+      "classification": "implemented-domain",
       "match": "exact",
       "backend": [
         {
           "method": "GET",
           "path": "/api/v1/coupons",
           "operationId": "coupons",
-          "source": "backend/src/main/java/com/ikal/ops/mgmt/api/IfmCompletenessController.java",
-          "implementation": "generic"
+          "source": "backend/src/main/java/com/ikal/ops/marketing/api/PromotionManagementController.java",
+          "implementation": "domain"
         }
       ]
     },
@@ -3123,15 +3115,15 @@
       "purpose": "Create coupon/batch",
       "access": "INTERNAL exact scope",
       "permission": "promotion.manage",
-      "classification": "implemented-generic",
+      "classification": "implemented-domain",
       "match": "exact",
       "backend": [
         {
           "method": "POST",
           "path": "/api/v1/coupons",
           "operationId": "createCoupon",
-          "source": "backend/src/main/java/com/ikal/ops/mgmt/api/IfmCompletenessController.java",
-          "implementation": "generic"
+          "source": "backend/src/main/java/com/ikal/ops/marketing/api/PromotionManagementController.java",
+          "implementation": "domain"
         }
       ]
     },
@@ -3143,17 +3135,9 @@
       "purpose": "Coupon detail",
       "access": "INTERNAL exact scope",
       "permission": "promotion.manage",
-      "classification": "implemented-generic",
-      "match": "exact",
-      "backend": [
-        {
-          "method": "GET",
-          "path": "/api/v1/coupons/{id}",
-          "operationId": "coupon",
-          "source": "backend/src/main/java/com/ikal/ops/mgmt/api/IfmCompletenessController.java",
-          "implementation": "generic"
-        }
-      ]
+      "classification": "missing",
+      "match": "none",
+      "backend": []
     },
     {
       "familyId": "61.19",
@@ -3163,17 +3147,9 @@
       "purpose": "Update coupon",
       "access": "INTERNAL exact scope",
       "permission": "promotion.manage",
-      "classification": "implemented-generic",
-      "match": "exact",
-      "backend": [
-        {
-          "method": "PATCH",
-          "path": "/api/v1/coupons/{id}",
-          "operationId": "updateCoupon",
-          "source": "backend/src/main/java/com/ikal/ops/mgmt/api/IfmCompletenessController.java",
-          "implementation": "generic"
-        }
-      ]
+      "classification": "missing",
+      "match": "none",
+      "backend": []
     },
     {
       "familyId": "61.19",
@@ -3183,15 +3159,15 @@
       "purpose": "Deactivate coupon",
       "access": "INTERNAL exact scope",
       "permission": "promotion.manage",
-      "classification": "implemented-generic",
+      "classification": "implemented-domain",
       "match": "exact",
       "backend": [
         {
           "method": "POST",
           "path": "/api/v1/coupons/{id}/deactivate",
           "operationId": "deactivateCoupon",
-          "source": "backend/src/main/java/com/ikal/ops/mgmt/api/IfmCompletenessController.java",
-          "implementation": "generic"
+          "source": "backend/src/main/java/com/ikal/ops/marketing/api/PromotionManagementController.java",
+          "implementation": "domain"
         }
       ]
     },
@@ -3203,15 +3179,15 @@
       "purpose": "Redemption search",
       "access": "INTERNAL exact scope",
       "permission": "promotion.manage",
-      "classification": "implemented-generic",
+      "classification": "implemented-domain",
       "match": "exact",
       "backend": [
         {
           "method": "GET",
           "path": "/api/v1/coupons/redemptions",
           "operationId": "redemptions",
-          "source": "backend/src/main/java/com/ikal/ops/mgmt/api/IfmCompletenessController.java",
-          "implementation": "generic"
+          "source": "backend/src/main/java/com/ikal/ops/marketing/api/PromotionManagementController.java",
+          "implementation": "domain"
         }
       ]
     },
@@ -3223,15 +3199,15 @@
       "purpose": "Loyalty rule search",
       "access": "INTERNAL exact scope",
       "permission": "loyalty.manage / wallet.adjust",
-      "classification": "implemented-generic",
+      "classification": "implemented-domain",
       "match": "exact",
       "backend": [
         {
           "method": "GET",
           "path": "/api/v1/loyalty/rules",
-          "operationId": "loyaltyRules",
-          "source": "backend/src/main/java/com/ikal/ops/mgmt/api/IfmCompletenessController.java",
-          "implementation": "generic"
+          "operationId": "rules",
+          "source": "backend/src/main/java/com/ikal/ops/loyalty/api/LoyaltyManagementController.java",
+          "implementation": "domain"
         }
       ]
     },
@@ -3243,15 +3219,15 @@
       "purpose": "Create loyalty rule",
       "access": "INTERNAL exact scope",
       "permission": "loyalty.manage / wallet.adjust",
-      "classification": "implemented-generic",
+      "classification": "implemented-domain",
       "match": "exact",
       "backend": [
         {
           "method": "POST",
           "path": "/api/v1/loyalty/rules",
-          "operationId": "createLoyaltyRule",
-          "source": "backend/src/main/java/com/ikal/ops/mgmt/api/IfmCompletenessController.java",
-          "implementation": "generic"
+          "operationId": "createRule",
+          "source": "backend/src/main/java/com/ikal/ops/loyalty/api/LoyaltyManagementController.java",
+          "implementation": "domain"
         }
       ]
     },
@@ -3263,15 +3239,15 @@
       "purpose": "Update loyalty rule",
       "access": "INTERNAL exact scope",
       "permission": "loyalty.manage / wallet.adjust",
-      "classification": "implemented-generic",
+      "classification": "implemented-domain",
       "match": "exact",
       "backend": [
         {
           "method": "PATCH",
           "path": "/api/v1/loyalty/rules/{id}",
-          "operationId": "updateLoyaltyRule",
-          "source": "backend/src/main/java/com/ikal/ops/mgmt/api/IfmCompletenessController.java",
-          "implementation": "generic"
+          "operationId": "updateRule",
+          "source": "backend/src/main/java/com/ikal/ops/loyalty/api/LoyaltyManagementController.java",
+          "implementation": "domain"
         }
       ]
     },
@@ -3283,15 +3259,15 @@
       "purpose": "Activate rule",
       "access": "INTERNAL exact scope",
       "permission": "loyalty.manage / wallet.adjust",
-      "classification": "implemented-generic",
+      "classification": "implemented-domain",
       "match": "exact",
       "backend": [
         {
           "method": "POST",
           "path": "/api/v1/loyalty/rules/{id}/activate",
-          "operationId": "activateLoyaltyRule",
-          "source": "backend/src/main/java/com/ikal/ops/mgmt/api/IfmCompletenessController.java",
-          "implementation": "generic"
+          "operationId": "activateRule",
+          "source": "backend/src/main/java/com/ikal/ops/loyalty/api/LoyaltyManagementController.java",
+          "implementation": "domain"
         }
       ]
     },
@@ -3303,15 +3279,15 @@
       "purpose": "Deactivate rule",
       "access": "INTERNAL exact scope",
       "permission": "loyalty.manage / wallet.adjust",
-      "classification": "implemented-generic",
+      "classification": "implemented-domain",
       "match": "exact",
       "backend": [
         {
           "method": "POST",
           "path": "/api/v1/loyalty/rules/{id}/deactivate",
-          "operationId": "deactivateLoyaltyRule",
-          "source": "backend/src/main/java/com/ikal/ops/mgmt/api/IfmCompletenessController.java",
-          "implementation": "generic"
+          "operationId": "deactivateRule",
+          "source": "backend/src/main/java/com/ikal/ops/loyalty/api/LoyaltyManagementController.java",
+          "implementation": "domain"
         }
       ]
     },
@@ -3323,15 +3299,15 @@
       "purpose": "Tier search",
       "access": "INTERNAL exact scope",
       "permission": "loyalty.manage / wallet.adjust",
-      "classification": "implemented-generic",
+      "classification": "implemented-domain",
       "match": "exact",
       "backend": [
         {
           "method": "GET",
           "path": "/api/v1/loyalty/tiers",
-          "operationId": "loyaltyTiers",
-          "source": "backend/src/main/java/com/ikal/ops/mgmt/api/IfmCompletenessController.java",
-          "implementation": "generic"
+          "operationId": "tiers",
+          "source": "backend/src/main/java/com/ikal/ops/loyalty/api/LoyaltyManagementController.java",
+          "implementation": "domain"
         }
       ]
     },
@@ -3343,15 +3319,15 @@
       "purpose": "Create tier",
       "access": "INTERNAL exact scope",
       "permission": "loyalty.manage / wallet.adjust",
-      "classification": "implemented-generic",
+      "classification": "implemented-domain",
       "match": "exact",
       "backend": [
         {
           "method": "POST",
           "path": "/api/v1/loyalty/tiers",
-          "operationId": "createLoyaltyTier",
-          "source": "backend/src/main/java/com/ikal/ops/mgmt/api/IfmCompletenessController.java",
-          "implementation": "generic"
+          "operationId": "createTier",
+          "source": "backend/src/main/java/com/ikal/ops/loyalty/api/LoyaltyManagementController.java",
+          "implementation": "domain"
         }
       ]
     },
@@ -3363,15 +3339,15 @@
       "purpose": "Update tier",
       "access": "INTERNAL exact scope",
       "permission": "loyalty.manage / wallet.adjust",
-      "classification": "implemented-generic",
+      "classification": "implemented-domain",
       "match": "exact",
       "backend": [
         {
           "method": "PATCH",
           "path": "/api/v1/loyalty/tiers/{id}",
-          "operationId": "updateLoyaltyTier",
-          "source": "backend/src/main/java/com/ikal/ops/mgmt/api/IfmCompletenessController.java",
-          "implementation": "generic"
+          "operationId": "updateTier",
+          "source": "backend/src/main/java/com/ikal/ops/loyalty/api/LoyaltyManagementController.java",
+          "implementation": "domain"
         }
       ]
     },
@@ -3383,15 +3359,15 @@
       "purpose": "Customer loyalty account",
       "access": "INTERNAL exact scope",
       "permission": "loyalty.manage / wallet.adjust",
-      "classification": "implemented-generic",
+      "classification": "implemented-domain",
       "match": "exact",
       "backend": [
         {
           "method": "GET",
           "path": "/api/v1/loyalty/accounts/{customerId}",
           "operationId": "loyaltyAccount",
-          "source": "backend/src/main/java/com/ikal/ops/mgmt/api/IfmCompletenessController.java",
-          "implementation": "generic"
+          "source": "backend/src/main/java/com/ikal/ops/loyalty/api/LoyaltyManagementController.java",
+          "implementation": "domain"
         }
       ]
     },
@@ -3403,15 +3379,15 @@
       "purpose": "Controlled points adjustment",
       "access": "INTERNAL exact scope",
       "permission": "loyalty.manage / wallet.adjust",
-      "classification": "implemented-generic",
+      "classification": "implemented-domain",
       "match": "exact",
       "backend": [
         {
           "method": "POST",
           "path": "/api/v1/loyalty/accounts/{customerId}/adjustments",
-          "operationId": "adjustLoyalty",
-          "source": "backend/src/main/java/com/ikal/ops/mgmt/api/IfmCompletenessController.java",
-          "implementation": "generic"
+          "operationId": "adjustPoints",
+          "source": "backend/src/main/java/com/ikal/ops/loyalty/api/LoyaltyManagementController.java",
+          "implementation": "domain"
         }
       ]
     },
@@ -3423,15 +3399,15 @@
       "purpose": "Customer wallet",
       "access": "INTERNAL exact scope",
       "permission": "loyalty.manage / wallet.adjust",
-      "classification": "implemented-generic",
+      "classification": "implemented-domain",
       "match": "exact",
       "backend": [
         {
           "method": "GET",
           "path": "/api/v1/wallet/accounts/{customerId}",
           "operationId": "walletAccount",
-          "source": "backend/src/main/java/com/ikal/ops/mgmt/api/IfmCompletenessController.java",
-          "implementation": "generic"
+          "source": "backend/src/main/java/com/ikal/ops/loyalty/api/LoyaltyManagementController.java",
+          "implementation": "domain"
         }
       ]
     },
@@ -3443,15 +3419,15 @@
       "purpose": "Controlled wallet adjustment",
       "access": "INTERNAL exact scope",
       "permission": "loyalty.manage / wallet.adjust",
-      "classification": "implemented-generic",
+      "classification": "implemented-domain",
       "match": "exact",
       "backend": [
         {
           "method": "POST",
           "path": "/api/v1/wallet/accounts/{customerId}/adjustments",
           "operationId": "adjustWallet",
-          "source": "backend/src/main/java/com/ikal/ops/mgmt/api/IfmCompletenessController.java",
-          "implementation": "generic"
+          "source": "backend/src/main/java/com/ikal/ops/loyalty/api/LoyaltyManagementController.java",
+          "implementation": "domain"
         }
       ]
     },
@@ -4125,7 +4101,7 @@
         {
           "method": "GET",
           "path": "/api/v1/customers",
-          "operationId": "search",
+          "operationId": "searchCustomers",
           "source": "backend/src/main/java/com/ikal/ops/customer/api/CustomerManagementController.java",
           "implementation": "domain"
         }
@@ -4239,15 +4215,15 @@
       "purpose": "Privacy requests",
       "access": "INTERNAL exact scope",
       "permission": "customer.read / customer.sensitive.read",
-      "classification": "implemented-generic",
+      "classification": "implemented-domain",
       "match": "exact",
       "backend": [
         {
           "method": "GET",
           "path": "/api/v1/customers/{id}/privacy-requests",
-          "operationId": "privacyRequests",
-          "source": "backend/src/main/java/com/ikal/ops/mgmt/api/IfmSupportController.java",
-          "implementation": "generic"
+          "operationId": "list",
+          "source": "backend/src/main/java/com/ikal/ops/customer/api/CustomerManagementPrivacyRequestController.java",
+          "implementation": "domain"
         }
       ]
     },
@@ -4259,14 +4235,13 @@
       "purpose": "Create bounded audited export",
       "access": "INTERNAL exact scope",
       "permission": "customer.read / customer.sensitive.read",
-      "classification": "alias/mismatch",
-      "match": "method-or-path-alias",
-      "reason": "KB POST /customers/exports vs backend GET /customers/export",
+      "classification": "implemented-domain",
+      "match": "exact",
       "backend": [
         {
-          "method": "GET",
-          "path": "/api/v1/customers/export",
-          "operationId": "export",
+          "method": "POST",
+          "path": "/api/v1/customers/exports",
+          "operationId": "createCustomerExport",
           "source": "backend/src/main/java/com/ikal/ops/customer/api/CustomerExportController.java",
           "implementation": "domain"
         }
@@ -4280,9 +4255,17 @@
       "purpose": "Resolve privacy request",
       "access": "INTERNAL exact scope",
       "permission": "customer.read / customer.sensitive.read",
-      "classification": "missing",
-      "match": "none",
-      "backend": []
+      "classification": "implemented-domain",
+      "match": "exact",
+      "backend": [
+        {
+          "method": "POST",
+          "path": "/api/v1/customers/{id}/privacy-requests/{requestId}/resolve",
+          "operationId": "resolve",
+          "source": "backend/src/main/java/com/ikal/ops/customer/api/CustomerManagementPrivacyRequestController.java",
+          "implementation": "domain"
+        }
+      ]
     },
     {
       "familyId": "61.25",
@@ -4559,8 +4542,8 @@
         {
           "method": "GET",
           "path": "/api/v1/blacklist-cases",
-          "operationId": "blacklistCases",
-          "source": "backend/src/main/java/com/ikal/ops/mgmt/api/IfmSupportController.java",
+          "operationId": "search",
+          "source": "backend/src/main/java/com/ikal/ops/customer/api/BlacklistCaseController.java",
           "implementation": "domain"
         }
       ]
@@ -4579,8 +4562,8 @@
         {
           "method": "POST",
           "path": "/api/v1/blacklist-cases",
-          "operationId": "createBlacklist",
-          "source": "backend/src/main/java/com/ikal/ops/mgmt/api/IfmSupportController.java",
+          "operationId": "create",
+          "source": "backend/src/main/java/com/ikal/ops/customer/api/BlacklistCaseController.java",
           "implementation": "domain"
         }
       ]
@@ -4599,8 +4582,8 @@
         {
           "method": "GET",
           "path": "/api/v1/blacklist-cases/{id}",
-          "operationId": "blacklistCase",
-          "source": "backend/src/main/java/com/ikal/ops/mgmt/api/IfmSupportController.java",
+          "operationId": "get",
+          "source": "backend/src/main/java/com/ikal/ops/customer/api/BlacklistCaseController.java",
           "implementation": "domain"
         }
       ]
@@ -4613,9 +4596,17 @@
       "purpose": "Update draft case",
       "access": "INTERNAL exact scope",
       "permission": "complaint.manage / rating.moderate / blacklist.manage",
-      "classification": "missing",
-      "match": "none",
-      "backend": []
+      "classification": "implemented-domain",
+      "match": "exact",
+      "backend": [
+        {
+          "method": "PATCH",
+          "path": "/api/v1/blacklist-cases/{id}",
+          "operationId": "updateDraft",
+          "source": "backend/src/main/java/com/ikal/ops/customer/api/BlacklistCaseController.java",
+          "implementation": "domain"
+        }
+      ]
     },
     {
       "familyId": "61.25",
@@ -4631,8 +4622,8 @@
         {
           "method": "POST",
           "path": "/api/v1/blacklist-cases/{id}/activate",
-          "operationId": "activateBlacklist",
-          "source": "backend/src/main/java/com/ikal/ops/mgmt/api/IfmSupportController.java",
+          "operationId": "activate",
+          "source": "backend/src/main/java/com/ikal/ops/customer/api/BlacklistCaseController.java",
           "implementation": "domain"
         }
       ]
@@ -4651,8 +4642,8 @@
         {
           "method": "POST",
           "path": "/api/v1/blacklist-cases/{id}/restore",
-          "operationId": "restoreBlacklist",
-          "source": "backend/src/main/java/com/ikal/ops/mgmt/api/IfmSupportController.java",
+          "operationId": "restore",
+          "source": "backend/src/main/java/com/ikal/ops/customer/api/BlacklistCaseController.java",
           "implementation": "domain"
         }
       ]
@@ -5965,15 +5956,15 @@
       "purpose": "Shift search",
       "access": "INTERNAL exact scope",
       "permission": "hr.attendance.manage",
-      "classification": "implemented-generic",
+      "classification": "implemented-domain",
       "match": "exact",
       "backend": [
         {
           "method": "GET",
           "path": "/api/v1/attendance/shifts",
-          "operationId": "shifts",
-          "source": "backend/src/main/java/com/ikal/ops/mgmt/api/IfmCompletenessController.java",
-          "implementation": "generic"
+          "operationId": "searchAttendanceShifts",
+          "source": "backend/src/main/java/com/ikal/ops/attendance/api/AttendanceController.java",
+          "implementation": "domain"
         }
       ]
     },
@@ -5985,15 +5976,15 @@
       "purpose": "Create shift",
       "access": "INTERNAL exact scope",
       "permission": "hr.attendance.manage",
-      "classification": "implemented-generic",
+      "classification": "implemented-domain",
       "match": "exact",
       "backend": [
         {
           "method": "POST",
           "path": "/api/v1/attendance/shifts",
-          "operationId": "createShift",
-          "source": "backend/src/main/java/com/ikal/ops/mgmt/api/IfmCompletenessController.java",
-          "implementation": "generic"
+          "operationId": "createAttendanceShift",
+          "source": "backend/src/main/java/com/ikal/ops/attendance/api/AttendanceController.java",
+          "implementation": "domain"
         }
       ]
     },
@@ -6005,15 +5996,15 @@
       "purpose": "Update shift",
       "access": "INTERNAL exact scope",
       "permission": "hr.attendance.manage",
-      "classification": "implemented-generic",
+      "classification": "implemented-domain",
       "match": "exact",
       "backend": [
         {
           "method": "PATCH",
           "path": "/api/v1/attendance/shifts/{id}",
-          "operationId": "updateShift",
-          "source": "backend/src/main/java/com/ikal/ops/mgmt/api/IfmCompletenessController.java",
-          "implementation": "generic"
+          "operationId": "updateAttendanceShift",
+          "source": "backend/src/main/java/com/ikal/ops/attendance/api/AttendanceController.java",
+          "implementation": "domain"
         }
       ]
     },
@@ -6025,15 +6016,15 @@
       "purpose": "Attendance search",
       "access": "INTERNAL exact scope",
       "permission": "hr.attendance.manage",
-      "classification": "implemented-generic",
+      "classification": "implemented-domain",
       "match": "exact",
       "backend": [
         {
           "method": "GET",
           "path": "/api/v1/attendance/records",
-          "operationId": "attendanceRecords",
-          "source": "backend/src/main/java/com/ikal/ops/mgmt/api/IfmCompletenessController.java",
-          "implementation": "generic"
+          "operationId": "searchAttendanceRecords",
+          "source": "backend/src/main/java/com/ikal/ops/attendance/api/AttendanceController.java",
+          "implementation": "domain"
         }
       ]
     },
@@ -6045,15 +6036,15 @@
       "purpose": "Record check-in",
       "access": "INTERNAL exact scope",
       "permission": "hr.attendance.manage",
-      "classification": "implemented-generic",
+      "classification": "implemented-domain",
       "match": "exact",
       "backend": [
         {
           "method": "POST",
           "path": "/api/v1/attendance/records/check-in",
-          "operationId": "checkIn",
-          "source": "backend/src/main/java/com/ikal/ops/mgmt/api/IfmCompletenessController.java",
-          "implementation": "generic"
+          "operationId": "checkInAttendance",
+          "source": "backend/src/main/java/com/ikal/ops/attendance/api/AttendanceController.java",
+          "implementation": "domain"
         }
       ]
     },
@@ -6065,17 +6056,9 @@
       "purpose": "Record check-out",
       "access": "INTERNAL exact scope",
       "permission": "hr.attendance.manage",
-      "classification": "implemented-generic",
-      "match": "exact",
-      "backend": [
-        {
-          "method": "POST",
-          "path": "/api/v1/attendance/records/check-out",
-          "operationId": "checkOut",
-          "source": "backend/src/main/java/com/ikal/ops/mgmt/api/IfmCompletenessController.java",
-          "implementation": "generic"
-        }
-      ]
+      "classification": "missing",
+      "match": "none",
+      "backend": []
     },
     {
       "familyId": "61.30",
@@ -6085,15 +6068,15 @@
       "purpose": "Correction queue",
       "access": "INTERNAL exact scope",
       "permission": "hr.attendance.manage",
-      "classification": "implemented-generic",
+      "classification": "implemented-domain",
       "match": "exact",
       "backend": [
         {
           "method": "GET",
           "path": "/api/v1/attendance/corrections",
-          "operationId": "corrections",
-          "source": "backend/src/main/java/com/ikal/ops/mgmt/api/IfmCompletenessController.java",
-          "implementation": "generic"
+          "operationId": "searchAttendanceCorrections",
+          "source": "backend/src/main/java/com/ikal/ops/attendance/api/AttendanceController.java",
+          "implementation": "domain"
         }
       ]
     },
@@ -6105,15 +6088,15 @@
       "purpose": "Approve correction",
       "access": "INTERNAL exact scope",
       "permission": "hr.attendance.manage",
-      "classification": "implemented-generic",
+      "classification": "implemented-domain",
       "match": "exact",
       "backend": [
         {
           "method": "POST",
           "path": "/api/v1/attendance/corrections/{id}/approve",
-          "operationId": "approveCorrection",
-          "source": "backend/src/main/java/com/ikal/ops/mgmt/api/IfmCompletenessController.java",
-          "implementation": "generic"
+          "operationId": "approveAttendanceCorrection",
+          "source": "backend/src/main/java/com/ikal/ops/attendance/api/AttendanceController.java",
+          "implementation": "domain"
         }
       ]
     },
@@ -6125,15 +6108,15 @@
       "purpose": "Reject correction",
       "access": "INTERNAL exact scope",
       "permission": "hr.attendance.manage",
-      "classification": "implemented-generic",
+      "classification": "implemented-domain",
       "match": "exact",
       "backend": [
         {
           "method": "POST",
           "path": "/api/v1/attendance/corrections/{id}/reject",
-          "operationId": "rejectCorrection",
-          "source": "backend/src/main/java/com/ikal/ops/mgmt/api/IfmCompletenessController.java",
-          "implementation": "generic"
+          "operationId": "rejectAttendanceCorrection",
+          "source": "backend/src/main/java/com/ikal/ops/attendance/api/AttendanceController.java",
+          "implementation": "domain"
         }
       ]
     },
@@ -8149,17 +8132,9 @@
       "purpose": "Platform order webhook",
       "access": "INTERNAL / provider",
       "permission": "integration.manage / platform_order.manage",
-      "classification": "implemented-domain",
-      "match": "exact",
-      "backend": [
-        {
-          "method": "POST",
-          "path": "/api/v1/webhooks/platform-orders/{provider}",
-          "operationId": "receivePlatformOrderWebhook",
-          "source": "backend/src/main/java/com/ikal/ops/platformorder/api/PlatformOrderWebhookController.java",
-          "implementation": "domain"
-        }
-      ]
+      "classification": "missing",
+      "match": "none",
+      "backend": []
     },
     {
       "familyId": "61.39",
@@ -8269,15 +8244,15 @@
       "purpose": "Available report definitions",
       "access": "INTERNAL exact scope",
       "permission": "analytics.read / audit.read",
-      "classification": "implemented-generic",
+      "classification": "implemented-domain",
       "match": "exact",
       "backend": [
         {
           "method": "GET",
           "path": "/api/v1/reports/definitions",
           "operationId": "reportDefinitions",
-          "source": "backend/src/main/java/com/ikal/ops/mgmt/api/IfmSupportController.java",
-          "implementation": "generic"
+          "source": "backend/src/main/java/com/ikal/ops/analytics/api/ReportController.java",
+          "implementation": "domain"
         }
       ]
     },
@@ -8289,15 +8264,15 @@
       "purpose": "Run server aggregate",
       "access": "INTERNAL exact scope",
       "permission": "analytics.read / audit.read",
-      "classification": "implemented-generic",
+      "classification": "implemented-domain",
       "match": "exact",
       "backend": [
         {
           "method": "POST",
           "path": "/api/v1/reports/{code}/run",
           "operationId": "runReport",
-          "source": "backend/src/main/java/com/ikal/ops/mgmt/api/IfmSupportController.java",
-          "implementation": "generic"
+          "source": "backend/src/main/java/com/ikal/ops/analytics/api/ReportController.java",
+          "implementation": "domain"
         }
       ]
     },
@@ -8309,15 +8284,15 @@
       "purpose": "Create bounded export",
       "access": "INTERNAL exact scope",
       "permission": "analytics.read / audit.read",
-      "classification": "implemented-generic",
+      "classification": "implemented-domain",
       "match": "exact",
       "backend": [
         {
           "method": "POST",
           "path": "/api/v1/reports/{code}/exports",
           "operationId": "exportReport",
-          "source": "backend/src/main/java/com/ikal/ops/mgmt/api/IfmSupportController.java",
-          "implementation": "generic"
+          "source": "backend/src/main/java/com/ikal/ops/analytics/api/ReportController.java",
+          "implementation": "domain"
         }
       ]
     },
@@ -8355,7 +8330,7 @@
         {
           "method": "GET",
           "path": "/api/v1/audit/events",
-          "operationId": "listAuditEvents",
+          "operationId": "searchAuditEvents",
           "source": "backend/src/main/java/com/ikal/ops/audit/api/AuditController.java",
           "implementation": "domain"
         }
@@ -8558,6 +8533,13 @@
     },
     {
       "method": "DELETE",
+      "path": "/api/v1/delivery/carriers/{id}",
+      "operationId": "deleteDeliveryCarrier",
+      "source": "backend/src/main/java/com/ikal/ops/delivery/api/DeliveryManagementController.java",
+      "implementation": "domain"
+    },
+    {
+      "method": "DELETE",
       "path": "/api/v1/dev/provider-faults",
       "operationId": "clearDevProviderFaults",
       "source": "backend/src/main/java/com/ikal/ops/dev/api/DevControlController.java",
@@ -8579,6 +8561,13 @@
     },
     {
       "method": "DELETE",
+      "path": "/api/v1/menu/specification-groups/{id}",
+      "operationId": "deleteGroup",
+      "source": "backend/src/main/java/com/ikal/ops/menu/api/SpecificationGroupManagementController.java",
+      "implementation": "domain"
+    },
+    {
+      "method": "DELETE",
       "path": "/api/v1/menu/specification-options/{id}",
       "operationId": "deleteSpecificationOption",
       "source": "backend/src/main/java/com/ikal/ops/menu/api/ModifierSpecificationManagementController.java",
@@ -8589,6 +8578,69 @@
       "path": "/api/v1/menu/specifications/{id}",
       "operationId": "deleteSpecification",
       "source": "backend/src/main/java/com/ikal/ops/menu/api/ModifierSpecificationManagementController.java",
+      "implementation": "domain"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/recruitment/questions/{id}",
+      "operationId": "deleteJobQuestion",
+      "source": "backend/src/main/java/com/ikal/ops/recruitment/api/RecruitmentWorkflowController.java",
+      "implementation": "domain"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/accounting/accounts/{id}",
+      "operationId": "getChartOfAccount",
+      "source": "backend/src/main/java/com/ikal/ops/accounting/api/AccountingController.java",
+      "implementation": "domain"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/accounting/periods/{id}",
+      "operationId": "getAccountingPeriod",
+      "source": "backend/src/main/java/com/ikal/ops/accounting/api/AccountingController.java",
+      "implementation": "domain"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/accounting/source-postings/reconciliation",
+      "operationId": "reconcileAccountingSourcePostings",
+      "source": "backend/src/main/java/com/ikal/ops/accounting/api/AccountingController.java",
+      "implementation": "domain"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/attendance/corrections/{id}",
+      "operationId": "getAttendanceCorrection",
+      "source": "backend/src/main/java/com/ikal/ops/attendance/api/AttendanceController.java",
+      "implementation": "domain"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/attendance/employees",
+      "operationId": "searchAttendanceEmployees",
+      "source": "backend/src/main/java/com/ikal/ops/attendance/api/AttendanceController.java",
+      "implementation": "domain"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/attendance/records/{id}",
+      "operationId": "getAttendanceRecord",
+      "source": "backend/src/main/java/com/ikal/ops/attendance/api/AttendanceController.java",
+      "implementation": "domain"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/attendance/shifts/{id}",
+      "operationId": "getAttendanceShift",
+      "source": "backend/src/main/java/com/ikal/ops/attendance/api/AttendanceController.java",
+      "implementation": "domain"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/audit/security-events/alerts",
+      "operationId": "listUnresolvedSecurityAlerts",
+      "source": "backend/src/main/java/com/ikal/ops/audit/api/AuditController.java",
       "implementation": "domain"
     },
     {
@@ -8621,10 +8673,45 @@
     },
     {
       "method": "GET",
+      "path": "/api/v1/customers/{id}/addresses/{addressId}/serviceability",
+      "operationId": "assessServiceability",
+      "source": "backend/src/main/java/com/ikal/ops/customer/api/CustomerManagementAddressController.java",
+      "implementation": "domain"
+    },
+    {
+      "method": "GET",
       "path": "/api/v1/customers/{id}/consents",
       "operationId": "customerConsents",
       "source": "backend/src/main/java/com/ikal/ops/mgmt/api/IfmSupportController.java",
       "implementation": "generic"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/customers/{id}/privacy-requests/{requestId}",
+      "operationId": "get",
+      "source": "backend/src/main/java/com/ikal/ops/customer/api/CustomerManagementPrivacyRequestController.java",
+      "implementation": "domain"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/customers/exports/{id}",
+      "operationId": "getCustomerExport",
+      "source": "backend/src/main/java/com/ikal/ops/customer/api/CustomerExportController.java",
+      "implementation": "domain"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/delivery/carrier-assignment-policy",
+      "operationId": "getCarrierAssignmentPolicy",
+      "source": "backend/src/main/java/com/ikal/ops/delivery/api/DeliveryManagementController.java",
+      "implementation": "domain"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/delivery/carriers",
+      "operationId": "searchDeliveryCarriers",
+      "source": "backend/src/main/java/com/ikal/ops/delivery/api/DeliveryManagementController.java",
+      "implementation": "domain"
     },
     {
       "method": "GET",
@@ -8635,10 +8722,17 @@
     },
     {
       "method": "GET",
-      "path": "/api/v1/hr/employees/{id}/attendance",
-      "operationId": "employeeAttendance",
-      "source": "backend/src/main/java/com/ikal/ops/mgmt/api/IfmCompletenessController.java",
-      "implementation": "generic"
+      "path": "/api/v1/hr/employees/{employeeId}/attendance",
+      "operationId": "getEmployeeAttendance",
+      "source": "backend/src/main/java/com/ikal/ops/attendance/api/AttendanceController.java",
+      "implementation": "domain"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/hr/employees/{employeeId}/lifecycle",
+      "operationId": "getEmployeeLifecycle",
+      "source": "backend/src/main/java/com/ikal/ops/hr/api/EmployeeLifecycleController.java",
+      "implementation": "domain"
     },
     {
       "method": "GET",
@@ -8677,9 +8771,65 @@
     },
     {
       "method": "GET",
+      "path": "/api/v1/inventory/lots",
+      "operationId": "searchInventoryLots",
+      "source": "backend/src/main/java/com/ikal/ops/inventory/api/InventoryController.java",
+      "implementation": "domain"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/loyalty/customers",
+      "operationId": "customers",
+      "source": "backend/src/main/java/com/ikal/ops/loyalty/api/LoyaltyManagementController.java",
+      "implementation": "domain"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/loyalty/reconciliation/{customerId}",
+      "operationId": "reconcile",
+      "source": "backend/src/main/java/com/ikal/ops/loyalty/api/LoyaltyManagementController.java",
+      "implementation": "domain"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/loyalty/rules/{id}",
+      "operationId": "rule",
+      "source": "backend/src/main/java/com/ikal/ops/loyalty/api/LoyaltyManagementController.java",
+      "implementation": "domain"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/menu/items/{id}/availability",
+      "operationId": "listItemAvailability",
+      "source": "backend/src/main/java/com/ikal/ops/menu/api/MenuItemAvailabilityController.java",
+      "implementation": "domain"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/menu/items/{id}/prices/context",
+      "operationId": "getPriceContext",
+      "source": "backend/src/main/java/com/ikal/ops/menu/api/MenuItemPricingController.java",
+      "implementation": "domain"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/menu/items/{id}/prices/history",
+      "operationId": "listPriceHistory",
+      "source": "backend/src/main/java/com/ikal/ops/menu/api/MenuItemPricingController.java",
+      "implementation": "domain"
+    },
+    {
+      "method": "GET",
       "path": "/api/v1/menu/items/{itemId}/modifier-groups",
       "operationId": "assignments",
       "source": "backend/src/main/java/com/ikal/ops/menu/api/ModifierSpecificationManagementController.java",
+      "implementation": "domain"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/menu/items/{itemId}/specification-groups",
+      "operationId": "assignments",
+      "source": "backend/src/main/java/com/ikal/ops/menu/api/SpecificationGroupManagementController.java",
       "implementation": "domain"
     },
     {
@@ -8694,6 +8844,20 @@
       "path": "/api/v1/menu/modifier-groups/{groupId}/options",
       "operationId": "modifiers",
       "source": "backend/src/main/java/com/ikal/ops/menu/api/ModifierSpecificationManagementController.java",
+      "implementation": "domain"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/menu/specification-groups/{id}",
+      "operationId": "detail",
+      "source": "backend/src/main/java/com/ikal/ops/menu/api/SpecificationGroupManagementController.java",
+      "implementation": "domain"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/menu/specification-groups/{id}/options",
+      "operationId": "listOptions",
+      "source": "backend/src/main/java/com/ikal/ops/menu/api/SpecificationGroupManagementController.java",
       "implementation": "domain"
     },
     {
@@ -8719,6 +8883,13 @@
     },
     {
       "method": "GET",
+      "path": "/api/v1/orders/cashier-menu",
+      "operationId": "getCashierMenu",
+      "source": "backend/src/main/java/com/ikal/ops/order/api/OrderManagementController.java",
+      "implementation": "domain"
+    },
+    {
+      "method": "GET",
       "path": "/api/v1/organization/cost-centres/{id}",
       "operationId": "getCostCentre",
       "source": "backend/src/main/java/com/ikal/ops/organization/api/OrganizationController.java",
@@ -8726,9 +8897,65 @@
     },
     {
       "method": "GET",
+      "path": "/api/v1/payroll/eos",
+      "operationId": "searchEndOfServiceCalculations",
+      "source": "backend/src/main/java/com/ikal/ops/payroll/api/PayrollController.java",
+      "implementation": "domain"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/products/{id}/allergens",
+      "operationId": "listProductAllergens",
+      "source": "backend/src/main/java/com/ikal/ops/product/api/ProductController.java",
+      "implementation": "domain"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/products/{id}/variants",
+      "operationId": "listProductVariants",
+      "source": "backend/src/main/java/com/ikal/ops/product/api/ProductController.java",
+      "implementation": "domain"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/promotions/options",
+      "operationId": "options",
+      "source": "backend/src/main/java/com/ikal/ops/marketing/api/PromotionManagementController.java",
+      "implementation": "domain"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/purchasing/inventory-destinations",
+      "operationId": "searchPurchasingInventoryDestinations",
+      "source": "backend/src/main/java/com/ikal/ops/purchasing/api/PurchasingController.java",
+      "implementation": "domain"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/purchasing/items",
+      "operationId": "searchPurchasingItems",
+      "source": "backend/src/main/java/com/ikal/ops/purchasing/api/PurchasingController.java",
+      "implementation": "domain"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/recruitment/jobs/{id}/preview",
+      "operationId": "previewRecruitmentJob",
+      "source": "backend/src/main/java/com/ikal/ops/recruitment/api/RecruitmentJobManagementController.java",
+      "implementation": "domain"
+    },
+    {
+      "method": "GET",
       "path": "/api/v1/recruitment/jobs/{id}/questions",
       "operationId": "listJobQuestions",
       "source": "backend/src/main/java/com/ikal/ops/recruitment/api/RecruitmentWorkflowController.java",
+      "implementation": "domain"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/settings/outlet-printers/{outletId}",
+      "operationId": "get",
+      "source": "backend/src/main/java/com/ikal/ops/kitchen/api/OutletKitchenPrinterController.java",
       "implementation": "domain"
     },
     {
@@ -8754,9 +8981,23 @@
     },
     {
       "method": "PATCH",
+      "path": "/api/v1/delivery/carriers/{id}",
+      "operationId": "updateDeliveryCarrier",
+      "source": "backend/src/main/java/com/ikal/ops/delivery/api/DeliveryManagementController.java",
+      "implementation": "domain"
+    },
+    {
+      "method": "PATCH",
       "path": "/api/v1/ikal/company",
       "operationId": "updateCompany",
       "source": "backend/src/main/java/com/ikal/ops/organization/api/OrganizationController.java",
+      "implementation": "domain"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/inventory/lots/{id}",
+      "operationId": "updateInventoryLot",
+      "source": "backend/src/main/java/com/ikal/ops/inventory/api/InventoryController.java",
       "implementation": "domain"
     },
     {
@@ -8782,9 +9023,16 @@
     },
     {
       "method": "POST",
-      "path": "/api/v1/audit/events/search",
-      "operationId": "searchAuditEvents",
-      "source": "backend/src/main/java/com/ikal/ops/audit/api/AuditController.java",
+      "path": "/api/v1/attendance/corrections",
+      "operationId": "requestAttendanceCorrection",
+      "source": "backend/src/main/java/com/ikal/ops/attendance/api/AttendanceController.java",
+      "implementation": "domain"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/attendance/records/{id}/check-out",
+      "operationId": "checkOutAttendance",
+      "source": "backend/src/main/java/com/ikal/ops/attendance/api/AttendanceController.java",
       "implementation": "domain"
     },
     {
@@ -8831,6 +9079,41 @@
     },
     {
       "method": "POST",
+      "path": "/api/v1/blacklist-cases/{id}/expire",
+      "operationId": "expire",
+      "source": "backend/src/main/java/com/ikal/ops/customer/api/BlacklistCaseController.java",
+      "implementation": "domain"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/complaints/{id}/reopen",
+      "operationId": "reopen",
+      "source": "backend/src/main/java/com/ikal/ops/complaint/api/ManagementComplaintController.java",
+      "implementation": "domain"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/coupons/batches",
+      "operationId": "createBatch",
+      "source": "backend/src/main/java/com/ikal/ops/marketing/api/PromotionManagementController.java",
+      "implementation": "domain"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/customers/exports/{id}/download",
+      "operationId": "downloadCustomerExport",
+      "source": "backend/src/main/java/com/ikal/ops/customer/api/CustomerExportController.java",
+      "implementation": "domain"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/delivery/carriers",
+      "operationId": "createDeliveryCarrier",
+      "source": "backend/src/main/java/com/ikal/ops/delivery/api/DeliveryManagementController.java",
+      "implementation": "domain"
+    },
+    {
+      "method": "POST",
       "path": "/api/v1/dev/files/{id}/scan-result",
       "operationId": "setDevFileScanResult",
       "source": "backend/src/main/java/com/ikal/ops/file/api/DevFileScanController.java",
@@ -8873,6 +9156,13 @@
     },
     {
       "method": "POST",
+      "path": "/api/v1/dev/security-events",
+      "operationId": "generateDevSecurityEvent",
+      "source": "backend/src/main/java/com/ikal/ops/dev/api/DevControlController.java",
+      "implementation": "domain"
+    },
+    {
+      "method": "POST",
       "path": "/api/v1/dev/time/advance",
       "operationId": "advanceDevTime",
       "source": "backend/src/main/java/com/ikal/ops/dev/api/DevControlController.java",
@@ -8881,8 +9171,50 @@
     {
       "method": "POST",
       "path": "/api/v1/dev/zatca-simulator/results",
-      "operationId": "simulatorResult",
-      "source": "backend/src/main/java/com/ikal/ops/zatca/api/ZatcaController.java",
+      "operationId": "result",
+      "source": "backend/src/main/java/com/ikal/ops/zatca/api/DevZatcaSimulatorController.java",
+      "implementation": "domain"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/hr/employees/{id}/orchestration",
+      "operationId": "resumeEmployeeCreation",
+      "source": "backend/src/main/java/com/ikal/ops/hr/api/EmployeeCreationController.java",
+      "implementation": "domain"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/hr/employees/orchestration",
+      "operationId": "orchestrateEmployeeCreation",
+      "source": "backend/src/main/java/com/ikal/ops/hr/api/EmployeeCreationController.java",
+      "implementation": "domain"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/hr/onboarding/{id}/accept-application",
+      "operationId": "acceptOnboardingApplication",
+      "source": "backend/src/main/java/com/ikal/ops/hr/api/HRWorkflowController.java",
+      "implementation": "domain"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/hr/onboarding/{id}/employee-orchestration",
+      "operationId": "orchestrateOnboardingEmployee",
+      "source": "backend/src/main/java/com/ikal/ops/hr/api/HRWorkflowController.java",
+      "implementation": "domain"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/hr/requests/self",
+      "operationId": "submitOwnHRRequest",
+      "source": "backend/src/main/java/com/ikal/ops/hr/api/EmployeeHRRequestController.java",
+      "implementation": "domain"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/inventory/lots",
+      "operationId": "createInventoryLot",
+      "source": "backend/src/main/java/com/ikal/ops/inventory/api/InventoryController.java",
       "implementation": "domain"
     },
     {
@@ -8904,6 +9236,34 @@
       "path": "/api/v1/kitchens/{id}/stations/{stationId}/deactivate",
       "operationId": "deactivateStation",
       "source": "backend/src/main/java/com/ikal/ops/kitchen/api/KitchenController.java",
+      "implementation": "domain"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/loyalty/accounts/{customerId}/earn",
+      "operationId": "earn",
+      "source": "backend/src/main/java/com/ikal/ops/loyalty/api/LoyaltyManagementController.java",
+      "implementation": "domain"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/loyalty/accounts/{customerId}/redeem",
+      "operationId": "redeem",
+      "source": "backend/src/main/java/com/ikal/ops/loyalty/api/LoyaltyManagementController.java",
+      "implementation": "domain"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/loyalty/accounts/{customerId}/refund",
+      "operationId": "refundPoints",
+      "source": "backend/src/main/java/com/ikal/ops/loyalty/api/LoyaltyManagementController.java",
+      "implementation": "domain"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/loyalty/expiry/run",
+      "operationId": "expire",
+      "source": "backend/src/main/java/com/ikal/ops/loyalty/api/LoyaltyManagementController.java",
       "implementation": "domain"
     },
     {
@@ -8964,6 +9324,41 @@
     },
     {
       "method": "POST",
+      "path": "/api/v1/menu/specification-group-options/{id}/activate",
+      "operationId": "transitionOption",
+      "source": "backend/src/main/java/com/ikal/ops/menu/api/SpecificationGroupManagementController.java",
+      "implementation": "domain"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/menu/specification-group-options/{id}/deactivate",
+      "operationId": "transitionOption",
+      "source": "backend/src/main/java/com/ikal/ops/menu/api/SpecificationGroupManagementController.java",
+      "implementation": "domain"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/menu/specification-groups/{id}/activate",
+      "operationId": "transition",
+      "source": "backend/src/main/java/com/ikal/ops/menu/api/SpecificationGroupManagementController.java",
+      "implementation": "domain"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/menu/specification-groups/{id}/deactivate",
+      "operationId": "transition",
+      "source": "backend/src/main/java/com/ikal/ops/menu/api/SpecificationGroupManagementController.java",
+      "implementation": "domain"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/menu/specification-groups/{id}/options/reorder",
+      "operationId": "reorderOptions",
+      "source": "backend/src/main/java/com/ikal/ops/menu/api/SpecificationGroupManagementController.java",
+      "implementation": "domain"
+    },
+    {
+      "method": "POST",
       "path": "/api/v1/menu/specifications/{id}/options",
       "operationId": "createSpecificationOption",
       "source": "backend/src/main/java/com/ikal/ops/menu/api/ModifierSpecificationManagementController.java",
@@ -8978,9 +9373,23 @@
     },
     {
       "method": "POST",
+      "path": "/api/v1/orders",
+      "operationId": "createCashierOrder",
+      "source": "backend/src/main/java/com/ikal/ops/order/api/OrderManagementController.java",
+      "implementation": "domain"
+    },
+    {
+      "method": "POST",
       "path": "/api/v1/orders/{id}/out-for-delivery",
       "operationId": "markOutForDelivery",
       "source": "backend/src/main/java/com/ikal/ops/order/api/OrderOutForDeliveryController.java",
+      "implementation": "domain"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/orders/{id}/refund-reject",
+      "operationId": "rejectRefund",
+      "source": "backend/src/main/java/com/ikal/ops/order/api/OrderHistoryAndRefundController.java",
       "implementation": "domain"
     },
     {
@@ -8995,6 +9404,20 @@
       "path": "/api/v1/organization/cost-centres/{id}/deactivate",
       "operationId": "deactivateCostCentre",
       "source": "backend/src/main/java/com/ikal/ops/organization/api/OrganizationController.java",
+      "implementation": "domain"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/payments/{id}/retry",
+      "operationId": "retryManagementPayment",
+      "source": "backend/src/main/java/com/ikal/ops/payment/api/PaymentManagementController.java",
+      "implementation": "domain"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/payroll/advances",
+      "operationId": "createAdvancePaymentRequest",
+      "source": "backend/src/main/java/com/ikal/ops/payroll/api/PayrollController.java",
       "implementation": "domain"
     },
     {
@@ -9019,10 +9442,38 @@
       "implementation": "domain"
     },
     {
+      "method": "POST",
+      "path": "/api/v1/wallet/accounts/{customerId}/refund",
+      "operationId": "refundWallet",
+      "source": "backend/src/main/java/com/ikal/ops/loyalty/api/LoyaltyManagementController.java",
+      "implementation": "domain"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/zatca/submissions/{id}/retry",
+      "operationId": "retrySubmission",
+      "source": "backend/src/main/java/com/ikal/ops/zatca/api/ZatcaController.java",
+      "implementation": "domain"
+    },
+    {
       "method": "PUT",
       "path": "/api/v1/brands/{brandId}/contact",
       "operationId": "upsert",
       "source": "backend/src/main/java/com/ikal/ops/brand/api/BrandContactController.java",
+      "implementation": "domain"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/delivery/carrier-assignment-policy",
+      "operationId": "updateCarrierAssignmentPolicy",
+      "source": "backend/src/main/java/com/ikal/ops/delivery/api/DeliveryManagementController.java",
+      "implementation": "domain"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/settings/outlet-printers/{outletId}",
+      "operationId": "save",
+      "source": "backend/src/main/java/com/ikal/ops/kitchen/api/OutletKitchenPrinterController.java",
       "implementation": "domain"
     }
   ]

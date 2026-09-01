@@ -91,7 +91,9 @@ public class DevControlService {
                 """, (rs, row) -> new SeedAlias(rs.getString("email"), rs.getString("user_type"),
                         split(rs.getString("roles"))), user.ikalCompanyId());
         List<String> brands = jdbc.query("""
-                SELECT code FROM brands WHERE ikal_company_id = ? AND deleted_at IS NULL ORDER BY code
+                SELECT brand_code FROM brands
+                WHERE ikal_company_id = ? AND deleted_at IS NULL
+                ORDER BY brand_code
                 """, (rs, row) -> rs.getString(1), user.ikalCompanyId());
         return new SeedManifestResponse(state.seedVersion(), state.generation(), clock.instant(),
                 List.copyOf(aliases), List.copyOf(brands),

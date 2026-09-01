@@ -32,7 +32,7 @@ class ManagementApiScopeTest {
                 "findByIdAndIkalCompanyIdAndDeletedAtIsNull");
         assertSource("hr/service/EmployeeSearchService.java",
                 "RequiredScope.ikalCompany(user.ikalCompanyId())",
-                "searchAccessible(user.ikalCompanyId()");
+                "Page<Employee> page = employees.searchAccessible(", "user.ikalCompanyId(),");
         assertSource("security/service/AccessScopeService.java",
                 "RequiredScope.ikalCompany(user.ikalCompanyId())",
                 "searchAccessible(user.ikalCompanyId(), normalized)");
@@ -49,7 +49,7 @@ class ManagementApiScopeTest {
                 "RequiredScope.outlet");
         assertSource("kitchen/service/DefaultKitchenService.java", "RequiredScope.kitchen");
         assertSource("menu/service/DefaultMenuManagementService.java", "RequiredScope.brand");
-        assertSource("menu/service/DefaultMenuItemManagementService.java", "RequiredScope.brand");
+        assertSource("menu/service/DefaultMenuItemManagementService.java", "ScopeType.BRAND");
         assertSource("order/service/DefaultManagementOrderDetailService.java",
                 "RequiredScope.ikalCompany", "RequiredScope.brand",
                 "RequiredScope.outlet", "RequiredScope.kitchen");
@@ -62,7 +62,7 @@ class ManagementApiScopeTest {
         assertSource("hr/service/EmployeeDetailService.java",
                 "RequiredScope.legalEntity(employee.getLegalEntityId())",
                 "RequiredScope.brand(employee.getBrandId())",
-                "employee sensitive details require legal-entity or brand scope");
+                "permissions.hasPermission(user, SENSITIVE_READ_PERMISSION, scope)");
         assertSource("hr/service/EmployeeUpdateService.java",
                 "RequiredScope.legalEntity(legalEntityId)",
                 "RequiredScope.brand(brandId)",
@@ -92,7 +92,9 @@ class ManagementApiScopeTest {
         UUID companyId = UUID.randomUUID();
         UUID brandId = UUID.randomUUID();
         CurrentUser user = new CurrentUser(UUID.randomUUID(), companyId, "manager", Set.of(),
-                Set.of(new ResolvedScope(ScopeType.BRAND, brandId)));
+                Set.of(
+                        new ResolvedScope(ScopeType.IKAL_COMPANY, companyId),
+                        new ResolvedScope(ScopeType.BRAND, brandId)));
 
         assertThat(RequiredScope.ikalCompany(companyId).isSatisfiedBy(user)).isTrue();
         assertThat(RequiredScope.brand(brandId).isSatisfiedBy(user)).isTrue();

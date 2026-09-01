@@ -22,6 +22,7 @@ import com.ikal.ops.complaint.domain.Complaint;
 import com.ikal.ops.complaint.dto.ManagementComplaintSummary;
 import com.ikal.ops.complaint.dto.ManagementComplaintDetail;
 import java.time.Instant;
+import java.time.LocalDate;
 import com.ikal.ops.security.CurrentUser;
 import com.ikal.ops.security.CurrentUserMethodArgumentResolver;
 import com.ikal.ops.security.CurrentUserResolver;
@@ -68,7 +69,8 @@ class ManagementComplaintControllerTest {
         UUID brandId=UUID.randomUUID(), customerId=UUID.randomUUID(), assigneeId=UUID.randomUUID();
         ManagementComplaintSearchCriteria criteria = new ManagementComplaintSearchCriteria(
                 brandId, customerId, assigneeId, ComplaintCategory.DELIVERY,
-                ComplaintStatus.IN_REVIEW, "late order");
+                ComplaintStatus.IN_REVIEW, false, "late order",
+                LocalDate.parse("2026-07-01"), LocalDate.parse("2026-07-31"));
         PaginationRequest pagination = new PaginationRequest(1, 25);
         when(searchService.search(criteria, pagination, user))
                 .thenReturn(PageResponse.emptyPage(pagination));
@@ -77,6 +79,7 @@ class ManagementComplaintControllerTest {
                         .param("brandId",brandId.toString()).param("customerId",customerId.toString())
                         .param("assignedTo",assigneeId.toString()).param("category","DELIVERY")
                         .param("status","IN_REVIEW").param("query","late order")
+                        .param("createdFrom", "2026-07-01").param("createdTo", "2026-07-31")
                         .param("page","1").param("size","25"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
@@ -91,7 +94,7 @@ class ManagementComplaintControllerTest {
         String query = "تَأَخُّر الـطَّلَب";
         PaginationRequest pagination = PaginationRequest.defaults();
         ManagementComplaintSearchCriteria criteria = new ManagementComplaintSearchCriteria(
-                null, null, null, null, null, query);
+                null, null, null, null, null, false, query, null, null);
         when(searchService.search(criteria, pagination, user))
                 .thenReturn(PageResponse.emptyPage(pagination));
 
@@ -104,9 +107,25 @@ class ManagementComplaintControllerTest {
     }
 
     @Test
+    void exposesOperationalComplaintsAsACompositeQueueFilter() throws Exception {
+        PaginationRequest pagination = PaginationRequest.defaults();
+        ManagementComplaintSearchCriteria criteria = new ManagementComplaintSearchCriteria(
+                null, null, null, null, null, true, null, null, null);
+        when(searchService.search(criteria, pagination, user))
+                .thenReturn(PageResponse.emptyPage(pagination));
+
+        mockMvc.perform(get("/api/v1/complaints")
+                        .param("operationalOnly", "true"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true));
+
+        verify(searchService).search(criteria, pagination, user);
+    }
+
+    @Test
     void usesDefaultsAndRequiresComplaintReadAuthority() throws Exception {
         ManagementComplaintSearchCriteria criteria = new ManagementComplaintSearchCriteria(
-                null,null,null,null,null,null);
+                null,null,null,null,null,false,null,null,null);
         PaginationRequest pagination = PaginationRequest.defaults();
         when(searchService.search(criteria,pagination,user)).thenReturn(PageResponse.emptyPage(pagination));
 
@@ -134,7 +153,8 @@ class ManagementComplaintControllerTest {
     void getsComplaintDetailById() throws Exception {
         UUID id=UUID.randomUUID(), brandId=UUID.randomUUID();
         ManagementComplaintDetail detail = new ManagementComplaintDetail(
-                id,UUID.randomUUID(),UUID.randomUUID(),brandId,ComplaintCategory.SERVICE,
+                id,UUID.randomUUID(),"Amina Customer","amina@example.test","+966500000001",
+                UUID.randomUUID(),brandId,ComplaintCategory.SERVICE,
                 "Service issue","Details",ComplaintStatus.OPEN,
                 com.ikal.ops.complaint.domain.ComplaintPriority.HIGH,null,
                 Instant.parse("2026-07-14T10:00:00Z"),null,
@@ -148,6 +168,9 @@ class ManagementComplaintControllerTest {
                 .andExpect(jsonPath("$.data.id").value(id.toString()))
                 .andExpect(jsonPath("$.data.brandId").value(brandId.toString()))
                 .andExpect(jsonPath("$.data.description").value("Details"))
+                .andExpect(jsonPath("$.data.customerName").value("Amina Customer"))
+                .andExpect(jsonPath("$.data.customerEmail").value("amina@example.test"))
+                .andExpect(jsonPath("$.data.customerPhone").value("+966500000001"))
                 .andExpect(jsonPath("$.data.attachments").isArray());
         verify(detailService).get(id,user);
     }

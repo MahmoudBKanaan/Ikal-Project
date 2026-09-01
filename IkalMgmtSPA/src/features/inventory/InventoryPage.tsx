@@ -1,5 +1,6 @@
-import { useState, type FormEvent } from "react";
+import { useState, type SyntheticEvent } from "react";
 import { formatRiyadhInstant } from "@shared/api/adapters/date-time";
+import { toText } from "@shared/api/adapters/value-coercion";
 import { PageMeta } from "@shared/ui/PageMeta";
 import type {
   InventorySection,
@@ -68,7 +69,9 @@ export function InventoryPage({
           <button
             aria-selected={section === value}
             key={value}
-            onClick={() => onSectionChange(value)}
+            onClick={() => {
+              onSectionChange(value);
+            }}
             role="tab"
             type="button"
           >
@@ -268,27 +271,27 @@ function MovementActions({
   onTransfer: (input: TransferInput) => Promise<void>;
 }) {
   const [mode, setMode] = useState<"adjust" | "transfer">("adjust");
-  const submit = async (event: FormEvent<HTMLFormElement>) => {
+  const submit = async (event: SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = event.currentTarget;
     const values = new FormData(form);
     try {
       if (mode === "adjust")
         await onAdjust({
-          itemId: String(values.get("itemId")),
-          locationId: String(values.get("locationId")),
+          itemId: toText(values.get("itemId")),
+          locationId: toText(values.get("locationId")),
           lotId: optional(values.get("lotId")),
-          quantityDelta: String(values.get("quantity")),
-          reason: String(values.get("reason")),
+          quantityDelta: toText(values.get("quantity")),
+          reason: toText(values.get("reason")),
         });
       else
         await onTransfer({
-          itemId: String(values.get("itemId")),
-          fromLocationId: String(values.get("fromLocationId")),
-          toLocationId: String(values.get("toLocationId")),
+          itemId: toText(values.get("itemId")),
+          fromLocationId: toText(values.get("fromLocationId")),
+          toLocationId: toText(values.get("toLocationId")),
           lotId: optional(values.get("lotId")),
-          quantity: String(values.get("quantity")),
-          reason: String(values.get("reason")),
+          quantity: toText(values.get("quantity")),
+          reason: toText(values.get("reason")),
         });
       form.reset();
     } catch {
@@ -303,14 +306,18 @@ function MovementActions({
       <div>
         <button
           aria-pressed={mode === "adjust"}
-          onClick={() => setMode("adjust")}
+          onClick={() => {
+            setMode("adjust");
+          }}
           type="button"
         >
           {ar ? "تسوية" : "Adjustment"}
         </button>
         <button
           aria-pressed={mode === "transfer"}
-          onClick={() => setMode("transfer")}
+          onClick={() => {
+            setMode("transfer");
+          }}
           type="button"
         >
           {ar ? "تحويل" : "Transfer"}
@@ -412,25 +419,25 @@ function Counts({
   onComplete: (countId: string) => Promise<void>;
 }) {
   const openCounts = data.counts.filter((count) => count.status === "OPEN");
-  const submitStart = async (event: FormEvent<HTMLFormElement>) => {
+  const submitStart = async (event: SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = event.currentTarget;
     try {
-      await onStart(String(new FormData(form).get("locationId")));
+      await onStart(toText(new FormData(form).get("locationId")));
       form.reset();
     } catch {
       // Preserve the selected location when the server rejects the operation.
     }
   };
-  const submitLine = async (event: FormEvent<HTMLFormElement>) => {
+  const submitLine = async (event: SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = event.currentTarget;
     const values = new FormData(form);
     try {
-      await onRecord(String(values.get("countId")), {
-        itemId: String(values.get("itemId")),
+      await onRecord(toText(values.get("countId")), {
+        itemId: toText(values.get("itemId")),
         lotId: optional(values.get("lotId")),
-        countedQuantity: String(values.get("countedQuantity")),
+        countedQuantity: toText(values.get("countedQuantity")),
       });
       form.reset();
     } catch {
@@ -596,7 +603,7 @@ function Select({
 }
 
 const optional = (value: FormDataEntryValue | null) =>
-  value === null || String(value) === "" ? null : String(value);
+  value === null || toText(value) === "" ? null : toText(value);
 const itemName = (data: InventoryViewModel, id: string, ar: boolean) => {
   const item = data.items.find((candidate) => candidate.id === id);
   return item === undefined ? id : ar ? item.nameAr : item.nameEn;

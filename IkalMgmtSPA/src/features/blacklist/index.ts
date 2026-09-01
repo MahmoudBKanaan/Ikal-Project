@@ -14,4 +14,8 @@ export {
   orderContextMatchesExactScope,
   selectedExactScope,
 } from "./model";
-export type { BlacklistCase, BlacklistState, BlacklistViewState } from "./model";
+export type {
+  BlacklistCase,
+  BlacklistState,
+  BlacklistViewState,
+} from "./model";

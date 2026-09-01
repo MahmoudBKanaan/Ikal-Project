@@ -24,6 +24,8 @@ import com.ikal.ops.outlet.domain.Outlet;
 import com.ikal.ops.outlet.repository.OutletRepository;
 import com.ikal.ops.platformorder.domain.SalesChannel;
 import com.ikal.ops.platformorder.repository.SalesChannelRepository;
+import com.ikal.ops.payment.domain.Payment;
+import com.ikal.ops.payment.repository.PaymentRepository;
 import com.ikal.ops.security.CurrentUser;
 import com.ikal.ops.security.PermissionService;
 import com.ikal.ops.security.RequiredScope;
@@ -55,6 +57,7 @@ public class DefaultManagementOrderDetailService implements ManagementOrderDetai
     private final OutletRepository outletRepository;
     private final KitchenRepository kitchenRepository;
     private final SalesChannelRepository salesChannelRepository;
+    private final PaymentRepository paymentRepository;
 
     @org.springframework.beans.factory.annotation.Autowired
     public DefaultManagementOrderDetailService(OrderRepository orderRepository,
@@ -67,6 +70,7 @@ public class DefaultManagementOrderDetailService implements ManagementOrderDetai
             OutletRepository outletRepository,
             KitchenRepository kitchenRepository,
             SalesChannelRepository salesChannelRepository,
+            PaymentRepository paymentRepository,
             JdbcTemplate jdbc) {
         this.orderRepository = Objects.requireNonNull(orderRepository, "orderRepository is required");
         this.itemRepository = Objects.requireNonNull(itemRepository, "itemRepository is required");
@@ -86,6 +90,8 @@ public class DefaultManagementOrderDetailService implements ManagementOrderDetai
                 kitchenRepository, "kitchenRepository is required");
         this.salesChannelRepository = Objects.requireNonNull(
                 salesChannelRepository, "salesChannelRepository is required");
+        this.paymentRepository = Objects.requireNonNull(
+                paymentRepository, "paymentRepository is required");
         this.jdbc = Objects.requireNonNull(jdbc, "jdbc is required");
     }
 
@@ -105,6 +111,7 @@ public class DefaultManagementOrderDetailService implements ManagementOrderDetai
         this.outletRepository = null;
         this.kitchenRepository = null;
         this.salesChannelRepository = null;
+        this.paymentRepository = null;
         this.jdbc = null;
     }
 
@@ -118,6 +125,22 @@ public class DefaultManagementOrderDetailService implements ManagementOrderDetai
             OutletRepository outletRepository,
             KitchenRepository kitchenRepository,
             SalesChannelRepository salesChannelRepository) {
+        this(orderRepository, itemRepository, modifierRepository, specificationRepository,
+                permissionService, legalEntityRepository, brandRepository, outletRepository,
+                kitchenRepository, salesChannelRepository, null);
+    }
+
+    DefaultManagementOrderDetailService(OrderRepository orderRepository,
+            OrderItemRepository itemRepository,
+            OrderItemModifierRepository modifierRepository,
+            OrderItemSpecificationOptionRepository specificationRepository,
+            PermissionService permissionService,
+            LegalEntityRepository legalEntityRepository,
+            BrandRepository brandRepository,
+            OutletRepository outletRepository,
+            KitchenRepository kitchenRepository,
+            SalesChannelRepository salesChannelRepository,
+            PaymentRepository paymentRepository) {
         this.orderRepository = Objects.requireNonNull(orderRepository, "orderRepository is required");
         this.itemRepository = Objects.requireNonNull(itemRepository, "itemRepository is required");
         this.modifierRepository = Objects.requireNonNull(
@@ -131,6 +154,7 @@ public class DefaultManagementOrderDetailService implements ManagementOrderDetai
         this.outletRepository = outletRepository;
         this.kitchenRepository = kitchenRepository;
         this.salesChannelRepository = salesChannelRepository;
+        this.paymentRepository = paymentRepository;
         this.jdbc = null;
     }
 
@@ -154,6 +178,10 @@ public class DefaultManagementOrderDetailService implements ManagementOrderDetai
                 : outletRepository.findById(order.getOutletId()).orElse(null);
         SalesChannel salesChannel = salesChannelRepository == null ? null
                 : salesChannelRepository.findById(order.getSalesChannelId()).orElse(null);
+        Payment payment = paymentRepository == null ? null : paymentRepository
+                .findFirstByOrderIdAndIkalCompanyIdAndDeletedAtIsNullOrderByCreatedAtDesc(
+                        orderId, user.ikalCompanyId())
+                .orElse(null);
         Map<UUID, Kitchen> kitchens = kitchenDirectory(order, storedItems);
         BigDecimal subtotal = order.getSubtotal() == null ? BigDecimal.ZERO : order.getSubtotal();
         BigDecimal taxTotal = order.getTaxTotal() == null ? BigDecimal.ZERO : order.getTaxTotal();
@@ -194,7 +222,10 @@ public class DefaultManagementOrderDetailService implements ManagementOrderDetai
                 salesChannel == null ? unavailableEn() : salesChannel.getNameEn(),
                 salesChannel == null ? unavailableAr() : salesChannel.getNameAr(),
                 order.getOrderType(),
-                order.getStatus(), order.getSubtotal(), order.getDiscountTotal(),
+                order.getStatus(),
+                payment == null ? null : payment.getMethod(),
+                payment == null ? null : payment.getStatus(),
+                order.getSubtotal(), order.getDiscountTotal(),
                 order.getDeliveryFee(), order.getTaxTotal(), order.getGrandTotal(),
                 order.getCurrency(), order.getCustomerNote(), order.getDeliveryAddressLabel(),
                 order.getDeliveryCity(), order.getDeliveryDistrict(),

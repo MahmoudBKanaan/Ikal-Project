@@ -90,6 +90,8 @@ export interface InventoryViewModel {
   readonly counts: readonly StockCountView[];
 }
 
+// The expression is fully anchored and its input comes from bounded form/API fields.
+// eslint-disable-next-line security/detect-unsafe-regex
 const decimalPattern = /^-?(?:0|[1-9]\d*)(?:\.\d{1,4})?$/u;
 
 function record(value: unknown, name: string): Record<string, unknown> {

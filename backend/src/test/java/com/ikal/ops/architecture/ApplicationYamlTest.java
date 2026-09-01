@@ -101,6 +101,17 @@ class ApplicationYamlTest {
     }
 
     @Test
+    void devProfileAdvertisesTheDockerKeycloakBrowserPortInsteadOfTheExpoPort() {
+        Properties properties = loadApplicationYaml("application-dev.yml");
+
+        assertThat(properties.getProperty("spring.security.oauth2.resourceserver.jwt.issuer-uri"))
+                .isEqualTo("${OIDC_ISSUER_URI:http://localhost:18080/realms/ikal-dev}");
+        assertThat(properties.getProperty("spring.security.oauth2.resourceserver.jwt.jwk-set-uri"))
+                .isEqualTo(
+                        "${OIDC_JWK_SET_URI:http://localhost:18080/realms/ikal-dev/protocol/openid-connect/certs}");
+    }
+
+    @Test
     void testProfileYamlSupportsCiAndTestcontainers() {
         Properties properties = loadApplicationYaml("application-test.yml");
 

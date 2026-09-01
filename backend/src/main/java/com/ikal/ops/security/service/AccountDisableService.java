@@ -10,8 +10,10 @@ import com.ikal.ops.security.api.DisableUserResponse;
 import com.ikal.ops.security.domain.AppUser;
 import com.ikal.ops.security.domain.RefreshToken;
 import com.ikal.ops.security.domain.UserStatus;
+import com.ikal.ops.security.domain.UserAccessScope;
 import com.ikal.ops.security.repository.AppUserRepository;
 import com.ikal.ops.security.repository.RefreshTokenRepository;
+import com.ikal.ops.security.repository.UserAccessScopeRepository;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
@@ -34,6 +36,7 @@ public class AccountDisableService {
     private final PermissionService permissionService;
     private final AuditService auditService;
     private final CustomerBiometricDeviceService biometricDeviceService;
+    private final UserAccessScopeRepository userAccessScopeRepository;
 
     @org.springframework.beans.factory.annotation.Autowired
     public AccountDisableService(
@@ -42,9 +45,10 @@ public class AccountDisableService {
             CurrentUserResolver currentUserResolver,
             PermissionService permissionService,
             AuditService auditService,
-            CustomerBiometricDeviceService biometricDeviceService) {
+            CustomerBiometricDeviceService biometricDeviceService,
+            UserAccessScopeRepository userAccessScopeRepository) {
         this(appUserRepository, refreshTokenRepository, currentUserResolver, permissionService,
-                auditService, biometricDeviceService, Clock.systemUTC());
+                auditService, biometricDeviceService, userAccessScopeRepository, Clock.systemUTC());
     }
 
     AccountDisableService(
@@ -54,6 +58,7 @@ public class AccountDisableService {
             PermissionService permissionService,
             AuditService auditService,
             CustomerBiometricDeviceService biometricDeviceService,
+            UserAccessScopeRepository userAccessScopeRepository,
             Clock clock) {
         this.appUserRepository = Objects.requireNonNull(appUserRepository, "appUserRepository is required");
         this.refreshTokenRepository = Objects.requireNonNull(refreshTokenRepository, "refreshTokenRepository is required");
@@ -62,6 +67,8 @@ public class AccountDisableService {
         this.auditService = Objects.requireNonNull(auditService, "auditService is required");
         this.biometricDeviceService = Objects.requireNonNull(
                 biometricDeviceService, "biometricDeviceService is required");
+        this.userAccessScopeRepository = Objects.requireNonNull(
+                userAccessScopeRepository, "userAccessScopeRepository is required");
         this.clock = Objects.requireNonNull(clock, "clock is required");
     }
 
@@ -100,6 +107,13 @@ public class AccountDisableService {
             refreshTokenRepository.saveAll(activeTokens);
         }
         biometricDeviceService.revokeAllForUser(userId, REVOCATION_REASON);
+        List<UserAccessScope> activeScopes = userAccessScopeRepository.findByUserIdAndDeletedAtIsNull(userId);
+        activeScopes.forEach(assignment -> {
+            assignment.markDeleted(actor.userId());
+            userAccessScopeRepository.save(assignment);
+            auditService.recordScopeRemoved(
+                    actor.ikalCompanyId(), actor.userId(), userId, assignment.getAccessScopeId());
+        });
         auditService.recordUserDisabled(
                 actor.ikalCompanyId(), actor.userId(), userId, reason.trim());
 

@@ -239,6 +239,15 @@ public class GlobalExceptionHandler {
                 request);
     }
 
+    @ExceptionHandler(ResourceConflictException.class)
+    ResponseEntity<ApiResponse<Void>> handleResourceConflict(
+            ResourceConflictException exception, HttpServletRequest request) {
+        return failure(
+                HttpStatus.CONFLICT,
+                catalogApiError(ErrorCodes.RESOURCE_CONFLICT, resolveLocaleObject(request)),
+                request);
+    }
+
     /**
      * Domain invariant or business-rule violation (SKB §15.4 — business rule exception).
      */
@@ -295,6 +304,18 @@ public class GlobalExceptionHandler {
         for (Throwable cause = exception; cause != null; cause = cause.getCause()) {
             String message = cause.getMessage();
             if (message == null) continue;
+            if (message.contains("uq_delivery_courier_code")) {
+                return BusinessRuleException.duplicateCarrierCode();
+            }
+            if (message.contains("uq_delivery_carrier_whatsapp")) {
+                return BusinessRuleException.duplicateCarrierWhatsapp();
+            }
+            if (message.contains("uq_delivery_courier_employee")) {
+                return BusinessRuleException.duplicateCarrierEmployee();
+            }
+            if (message.contains("uq_delivery_courier_user")) {
+                return BusinessRuleException.duplicateCarrierUser();
+            }
             if (message.contains("uq_app_users_active_customer_display_name_ci")) {
                 return BusinessRuleException.duplicateUsername();
             }

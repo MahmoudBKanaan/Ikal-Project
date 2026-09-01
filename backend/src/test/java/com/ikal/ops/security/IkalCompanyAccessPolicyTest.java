@@ -26,7 +26,8 @@ class IkalCompanyAccessPolicyTest {
     @Test
     void grantsOwnCompanyWhenPermissionIsPresent() {
         UUID companyId = UUID.randomUUID();
-        CurrentUser user = user(companyId, Set.of("security.user.manage"), Set.of());
+        CurrentUser user = user(companyId, Set.of("security.user.manage"),
+                Set.of(ResolvedScope.of(ScopeType.IKAL_COMPANY, companyId)));
         RequiredScope scope = RequiredScope.ikalCompany(companyId);
         PermissionService service = service();
 
@@ -56,7 +57,9 @@ class IkalCompanyAccessPolicyTest {
         CurrentUser user = user(
                 ownCompanyId,
                 Set.of("security.scope.manage"),
-                Set.of(ResolvedScope.of(ScopeType.IKAL_COMPANY, foreignCompanyId)));
+                Set.of(
+                        ResolvedScope.of(ScopeType.IKAL_COMPANY, ownCompanyId),
+                        ResolvedScope.of(ScopeType.IKAL_COMPANY, foreignCompanyId)));
 
         assertThat(RequiredScope.ikalCompany(ownCompanyId).isSatisfiedBy(user)).isTrue();
         assertThat(RequiredScope.ikalCompany(foreignCompanyId).isSatisfiedBy(user)).isFalse();
@@ -65,7 +68,8 @@ class IkalCompanyAccessPolicyTest {
     @Test
     void ceoBroadAccessDoesNotCrossTheCompanyTenantBoundary() {
         UUID ownCompanyId = UUID.randomUUID();
-        CurrentUser ceo = user(ownCompanyId, Set.of("ikal.ceo", "security.user.manage"), Set.of());
+        CurrentUser ceo = user(ownCompanyId, Set.of("ikal.ceo", "security.user.manage"),
+                Set.of(ResolvedScope.of(ScopeType.IKAL_COMPANY, ownCompanyId)));
 
         assertThat(RequiredScope.ikalCompany(ownCompanyId).isSatisfiedBy(ceo)).isTrue();
         assertThat(RequiredScope.ikalCompany(UUID.randomUUID()).isSatisfiedBy(ceo)).isFalse();
@@ -86,7 +90,8 @@ class IkalCompanyAccessPolicyTest {
     @Test
     void ownCompanyScopeDoesNotReplaceTheRequiredPermission() {
         UUID companyId = UUID.randomUUID();
-        CurrentUser user = user(companyId, Set.of(), Set.of());
+        CurrentUser user = user(companyId, Set.of(),
+                Set.of(ResolvedScope.of(ScopeType.IKAL_COMPANY, companyId)));
         RequiredScope scope = RequiredScope.ikalCompany(companyId);
 
         assertThat(service().hasPermission(user, "security.permission.read", scope)).isFalse();

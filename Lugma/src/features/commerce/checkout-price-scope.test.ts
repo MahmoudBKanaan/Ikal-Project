@@ -23,11 +23,7 @@ const catalog = [
 describe('checkout price scope', () => {
   it('uses the selected outlet and catalog channel for a global price', () => {
     expect(
-      resolveCheckoutPriceScope(
-        catalog,
-        { status: 'ACTIVE' },
-        outletId,
-      ),
+      resolveCheckoutPriceScope(catalog, { status: 'ACTIVE' }, outletId),
     ).toEqual({ outletId, salesChannelId: channelId });
   });
 
@@ -64,5 +60,42 @@ describe('checkout price scope', () => {
         outletId,
       ),
     ).toBeUndefined();
+  });
+
+  it('uses the backend-resolved channel for a multi-channel catalog', () => {
+    const multiChannelCatalog = [
+      ...catalog,
+      {
+        detail: {
+          prices: [
+            {
+              outletId,
+              salesChannelId: 'other-channel',
+              status: 'ACTIVE',
+            },
+          ],
+        },
+      },
+    ];
+
+    expect(
+      resolveCheckoutPriceScope(
+        multiChannelCatalog,
+        { outletId, salesChannelId: channelId, status: 'ACTIVE' },
+        outletId,
+        channelId,
+      ),
+    ).toEqual({ outletId, salesChannelId: channelId });
+  });
+
+  it('rejects a price from a different channel than the backend-resolved scope', () => {
+    expect(
+      resolveCheckoutPriceScope(
+        catalog,
+        { outletId, salesChannelId: 'other-channel', status: 'ACTIVE' },
+        outletId,
+        channelId,
+      ),
+    ).toBeNull();
   });
 });

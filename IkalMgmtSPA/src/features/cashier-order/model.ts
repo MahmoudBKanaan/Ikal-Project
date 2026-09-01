@@ -67,7 +67,15 @@ export interface CreatedCashierOrder {
     readonly amount: string;
     readonly currency: string;
   };
+  readonly billPrint: null | {
+    readonly jobId: string;
+    readonly status: "QUEUED" | "RETRYING" | "PRINTED" | "WAITING_FOR_PRINTER";
+    readonly printerName: string | null;
+  };
 }
+
+export const cashierPaymentMethods = Object.freeze(["CASH", "MADA"] as const);
+export type CashierPaymentMethod = (typeof cashierPaymentMethods)[number];
 
 export function cartLineKey(
   itemId: string,

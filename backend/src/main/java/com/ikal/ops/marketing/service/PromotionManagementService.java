@@ -142,7 +142,8 @@ public class PromotionManagementService {
                 MoneyValues.normalize(request.minimumSubtotal()), request.priority(), request.combinable(),
                 request.automaticApply(), compatibilityMenuItemId, request.audienceType(),
                 normalizedSegment(request), writeJson(request.conditions()), writeJson(request.effectRules()),
-                request.startsAt(), request.endsAt(), request.perCustomerLimit(), request.totalRedemptionLimit());
+                sqlTimestamp(request.startsAt()), sqlTimestamp(request.endsAt()),
+                request.perCustomerLimit(), request.totalRedemptionLimit());
         replaceMenuItems(id, menuItemIds);
         record(user, "promotion.campaign.created", id);
         return campaign(id, user.ikalCompanyId());
@@ -174,7 +175,8 @@ public class PromotionManagementService {
                 request.promotionType(), request.discountType(), MoneyValues.normalize(request.discountValue()),
                 MoneyValues.normalize(request.minimumSubtotal()), request.priority(), request.combinable(),
                 request.automaticApply(), compatibilityMenuItemId, request.audienceType(), normalizedSegment(request),
-                writeJson(request.conditions()), writeJson(request.effectRules()), request.startsAt(), request.endsAt(),
+                writeJson(request.conditions()), writeJson(request.effectRules()),
+                sqlTimestamp(request.startsAt()), sqlTimestamp(request.endsAt()),
                 request.perCustomerLimit(), request.totalRedemptionLimit(), id, user.ikalCompanyId(), request.version());
         replaceMenuItems(id, menuItemIds);
         record(user, "promotion.campaign.updated", id);
@@ -263,7 +265,7 @@ public class PromotionManagementService {
                     total_redemption_limit,per_customer_limit,created_by)
                 VALUES (?,?,?,?,?,?,?,?,?)
                 """, id, user.ikalCompanyId(), request.promotionId(), normalizeCode(request.code()),
-                request.startsAt(), request.endsAt(), request.totalRedemptionLimit(),
+                sqlTimestamp(request.startsAt()), sqlTimestamp(request.endsAt()), request.totalRedemptionLimit(),
                 request.perCustomerLimit(), user.userId());
         record(user, "promotion.coupon.created", id);
         return coupon(id, user.ikalCompanyId());
@@ -280,7 +282,8 @@ public class PromotionManagementService {
                     prefix,starts_at,ends_at,per_coupon_limit,total_redemption_limit,
                     per_customer_limit,created_by) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
                 """, batchId, user.ikalCompanyId(), request.promotionId(), normalizeCode(request.batchCode()),
-                request.quantity(), blankToNull(request.prefix()), request.startsAt(), request.endsAt(),
+                request.quantity(), blankToNull(request.prefix()),
+                sqlTimestamp(request.startsAt()), sqlTimestamp(request.endsAt()),
                 request.totalRedemptionLimit(), request.totalRedemptionLimit(),
                 request.perCustomerLimit(), user.userId());
         List<CouponResponse> created = new ArrayList<>();
@@ -290,8 +293,9 @@ public class PromotionManagementService {
             jdbc.update("""
                     INSERT INTO promotion_coupons (id,ikal_company_id,promotion_id,batch_id,code,starts_at,ends_at,
                         total_redemption_limit,per_customer_limit,created_by) VALUES (?,?,?,?,?,?,?,?,?,?)
-                    """, id, user.ikalCompanyId(), request.promotionId(), batchId, code, request.startsAt(),
-                    request.endsAt(), request.totalRedemptionLimit(), request.perCustomerLimit(), user.userId());
+                    """, id, user.ikalCompanyId(), request.promotionId(), batchId, code,
+                    sqlTimestamp(request.startsAt()), sqlTimestamp(request.endsAt()),
+                    request.totalRedemptionLimit(), request.perCustomerLimit(), user.userId());
             created.add(coupon(id, user.ikalCompanyId()));
         }
         record(user, "promotion.coupon.batch.created", batchId);
@@ -336,7 +340,7 @@ public class PromotionManagementService {
                         rs.getObject("order_id", UUID.class), rs.getBigDecimal("discount_amount").toPlainString(),
                         rs.getString("status"), rs.getObject("redeemed_at", java.time.OffsetDateTime.class).toInstant()),
                 user.ikalCompanyId(), promotionId, promotionId, couponId, couponId, customerId, customerId,
-                from, from, to, to);
+                sqlTimestamp(from), sqlTimestamp(from), sqlTimestamp(to), sqlTimestamp(to));
     }
 
     private CampaignResponse campaign(UUID id, UUID companyId) {
@@ -483,7 +487,8 @@ public class PromotionManagementService {
                        WHERE r.coupon_id=c.id AND r.status='REDEEMED') < c.total_redemption_limit
                   AND (? IS NULL OR (SELECT count(*) FROM promotion_coupon_redemptions r
                        WHERE r.coupon_id=c.id AND r.customer_id=? AND r.status='REDEEMED') < c.per_customer_limit)
-                """, Integer.class, companyId, campaignId, code, request.evaluatedAt(), request.evaluatedAt(),
+                """, Integer.class, companyId, campaignId, code,
+                sqlTimestamp(request.evaluatedAt()), sqlTimestamp(request.evaluatedAt()),
                 request.customerId(), request.customerId());
         return count != null && count > 0;
     }
@@ -533,6 +538,7 @@ public class PromotionManagementService {
     private static String blankToNull(String value) { return value == null || value.isBlank() ? null : value.trim(); }
     private static String randomCode(int length) { StringBuilder value = new StringBuilder(length); for (int i=0;i<length;i++) value.append(COUPON_ALPHABET[RANDOM.nextInt(COUPON_ALPHABET.length)]); return value.toString(); }
     private static String decimal(ResultSet rs, String column) throws SQLException { BigDecimal value=rs.getBigDecimal(column); return value == null ? null : value.toPlainString(); }
+    private static java.sql.Timestamp sqlTimestamp(Instant value) { return value == null ? null : java.sql.Timestamp.from(value); }
     private static Instant instant(ResultSet rs, String column) throws SQLException { java.time.OffsetDateTime value=rs.getObject(column, java.time.OffsetDateTime.class); return value == null ? null : value.toInstant(); }
     private String writeJson(JsonNode value) { try { return json.writeValueAsString(value); } catch (JsonProcessingException e) { throw new IllegalArgumentException("Invalid rule JSON", e); } }
     private JsonNode readJson(String value) { try { return json.readTree(value); } catch (JsonProcessingException e) { throw new IllegalStateException("Stored rule JSON is invalid", e); } }

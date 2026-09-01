@@ -3,6 +3,8 @@ package com.ikal.ops.order.dto;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.ikal.ops.order.domain.OrderStatus;
 import com.ikal.ops.order.domain.OrderType;
+import com.ikal.ops.payment.domain.PaymentMethod;
+import com.ikal.ops.payment.domain.PaymentStatus;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -30,6 +32,8 @@ public record ManagementOrderDetail(
         String salesChannelNameAr,
         OrderType orderType,
         OrderStatus status,
+        PaymentMethod paymentMethod,
+        PaymentStatus paymentStatus,
         @JsonFormat(shape = JsonFormat.Shape.STRING) BigDecimal subtotal,
         @JsonFormat(shape = JsonFormat.Shape.STRING) BigDecimal discountTotal,
         @JsonFormat(shape = JsonFormat.Shape.STRING) BigDecimal deliveryFee,
@@ -68,7 +72,8 @@ public record ManagementOrderDetail(
         this(id, null, legalEntityId, null, null, brandId, null, null,
                 outletId, null, null, kitchenId, null, null, customerId,
                 salesChannelId, null, null,
-                orderType, status, subtotal, discountTotal, deliveryFee, taxTotal, grandTotal,
+                orderType, status, null, null, subtotal, discountTotal, deliveryFee, taxTotal,
+                grandTotal,
                 currency, customerNote, null, null, null, null, null, null, null, null, null,
                 null, placedAt, createdAt, items, List.of(), null, List.of());
     }

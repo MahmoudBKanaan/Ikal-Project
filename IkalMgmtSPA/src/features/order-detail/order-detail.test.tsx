@@ -5,6 +5,7 @@ import { HttpTransportError } from "@shared/api/client/transport-state";
 import { OrderDetailPage } from "./OrderDetailPage";
 import { Permission } from "@shared/permissions/permission-catalogue";
 import { configureRouterNavigation } from "@routes/navigation";
+import { parseUtcInstant } from "@shared/api/adapters/date-time";
 import {
   adaptOrderDetail,
   adaptOrderPaymentAggregate,
@@ -42,6 +43,8 @@ const payload = {
   salesChannelNameAr: "تطبيق لقمة",
   orderType: "PICKUP",
   status: "PLACED",
+  paymentMethod: "CASH",
+  paymentStatus: "INITIATED",
   subtotal: "40.0000",
   discountTotal: "0.0000",
   deliveryFee: "0.0000",
@@ -95,12 +98,36 @@ describe("Order Detail", () => {
       currency: "SAR",
     });
     expect(order.serverValidActions).toEqual([]);
+    expect(order.paymentMethod).toBe("CASH");
+    expect(order.paymentStatus).toBe("INITIATED");
   });
 
   it("rejects numeric backend money until the exact-string contract is fixed", () => {
     expect(() => adaptOrderDetail({ ...payload, grandTotal: 46 })).toThrow(
       "decimal string",
     );
+  });
+
+  it("accepts guest orders without a customer account", () => {
+    const order = adaptOrderDetail({ ...payload, customerId: null });
+
+    expect(order.customerId).toBeNull();
+  });
+
+  it("renders Mada as the selected order payment method", () => {
+    render(
+      <OrderDetailPage
+        locale="en"
+        orderId={orderId}
+        scope={scope}
+        state={{
+          kind: "success",
+          order: adaptOrderDetail({ ...payload, paymentMethod: "MADA" }),
+        }}
+      />,
+    );
+
+    expect(screen.getByText("Mada")).toBeVisible();
   });
 
   it("rejects invalid item quantity and UTC values at the adapter edge", () => {
@@ -148,7 +175,7 @@ describe("Order Detail", () => {
       />,
     );
     expect(screen.getAllByText("Captured")).toHaveLength(2);
-    expect(screen.getAllByText("SAR 46.0000")).toHaveLength(2);
+    expect(screen.getAllByText(/SAR\s46\.00/)).toHaveLength(2);
     expect(screen.getByText("Review required")).toBeVisible();
   });
 
@@ -196,8 +223,8 @@ describe("Order Detail", () => {
     );
     expect(screen.getByRole("heading", { name: "Order Detail" })).toBeVisible();
     expect(screen.getByText("Burger")).toBeVisible();
-    expect(screen.getByText("Size: Big — SAR 2.0000")).toBeVisible();
-    expect(screen.getByText("SAR 46.0000")).toBeVisible();
+    expect(screen.getByText(/Size: Big — SAR\s2\.00/)).toBeVisible();
+    expect(screen.getByText(/SAR\s46\.00/)).toBeVisible();
     expect(screen.getByText(/13:00/u)).toBeVisible();
     expect(screen.getByText("IKL-2026-000001").tagName).toBe("BDI");
     expect(screen.getByText("Ikal Foods LLC")).toBeVisible();
@@ -205,6 +232,8 @@ describe("Order Detail", () => {
     expect(screen.getByText("Riyadh outlet")).toBeVisible();
     expect(screen.getByText("Main kitchen")).toBeVisible();
     expect(screen.getByText("Lugma app")).toBeVisible();
+    expect(screen.getByText("Cash")).toBeVisible();
+    expect(screen.getByText("Initiated")).toBeVisible();
     expect(screen.queryByText("brand-id")).not.toBeInTheDocument();
     expect(screen.getByText("private customer note")).toBeVisible();
     expect(screen.getByText("cust…r-id")).toBeVisible();
@@ -219,6 +248,7 @@ describe("Order Detail", () => {
     expect(screen.getByRole("heading", { name: "تفاصيل الطلب" })).toBeVisible();
     expect(screen.getByText("برجر")).toBeVisible();
     expect(screen.getByText("سياق التسعير")).toBeVisible();
+    expect(screen.getByText("نقداً")).toBeVisible();
   });
 
   it("returns to the orders page through SPA navigation", async () => {
@@ -350,7 +380,7 @@ describe("Order Detail", () => {
           {
             id: "00000000-0000-4000-8000-000000000021",
             action: "order.status.changed",
-            createdAt: "2026-07-30T10:00:00Z",
+            createdAt: parseUtcInstant("2026-07-30T10:00:00Z"),
           },
         ]}
         delivery={{
@@ -369,7 +399,7 @@ describe("Order Detail", () => {
             status: "CAPTURED",
             amount: { amount: "46.0000", currency: "SAR" } as never,
             provider: "local-simulator",
-            createdAt: "2026-07-30T10:01:00Z",
+            createdAt: parseUtcInstant("2026-07-30T10:01:00Z"),
             validActions: ["REFUND"],
           },
         ]}
@@ -442,7 +472,7 @@ describe("Order Detail", () => {
             status: "FAILED",
             amount: { amount: "46.0000", currency: "SAR" } as never,
             provider: "local-simulator",
-            createdAt: "2026-07-30T10:01:00Z",
+            createdAt: parseUtcInstant("2026-07-30T10:01:00Z"),
             validActions: ["VERIFY", "RETRY"],
           },
         ]}

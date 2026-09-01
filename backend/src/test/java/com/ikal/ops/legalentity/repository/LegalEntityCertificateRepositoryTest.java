@@ -214,7 +214,6 @@ class LegalEntityCertificateRepositoryTest extends BaseIntegrationTest {
                 .createNativeQuery("""
                         INSERT INTO legal_entities (
                             ikal_company_id,
-                            brand_id,
                             legal_name_en,
                             legal_name_ar,
                             commercial_registration_number,
@@ -223,7 +222,6 @@ class LegalEntityCertificateRepositoryTest extends BaseIntegrationTest {
                         )
                         VALUES (
                             :companyId,
-                            :brandId,
                             'Legal Entity Certificate Test Legal Entity',
                             'Legal Entity Certificate Test Legal Entity AR',
                             :commercialRegistrationNumber,
@@ -233,7 +231,6 @@ class LegalEntityCertificateRepositoryTest extends BaseIntegrationTest {
                         RETURNING id
                         """)
                 .setParameter("companyId", companyId)
-                .setParameter("brandId", brandId)
                 .setParameter("commercialRegistrationNumber", uniqueCode("CERT-CR"))
                 .getSingleResult();
     }

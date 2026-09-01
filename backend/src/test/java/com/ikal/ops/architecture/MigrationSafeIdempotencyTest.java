@@ -53,12 +53,16 @@ class MigrationSafeIdempotencyTest {
             "V214__activate_offer_campaigns_and_coupons.sql",
             "V216__activate_loyalty_and_wallet_ledgers.sql",
             "V217__create_customer_privacy_requests.sql",
+            "V257__enforce_explicit_company_authorization_scope.sql",
             "V226__complete_payroll_workflows_and_accounting_posting.sql",
             "V229__restore_luqma_menu_item_catalog_relations.sql",
             "V230__reason_security_event_resolutions.sql",
             "V232__activate_settings_provider_health_access.sql",
             "V241__align_legacy_offer_permissions.sql",
-            "V246__support_multi_item_offer_campaigns.sql");
+            "V246__support_multi_item_offer_campaigns.sql",
+            "V248__carrier_management_and_auto_assignment.sql",
+            "V249__bootstrap_luqma_in_branch_cashier_prices.sql",
+            "V250__reconcile_ceo_business_permissions.sql");
     private static final Set<String> APPROVED_RETRY_GUARD_MIGRATIONS = Set.of(
             "V13__finalize_security_schema_alignment.sql",
             "V105__create_customer_consent_history.sql",
@@ -72,7 +76,9 @@ class MigrationSafeIdempotencyTest {
             "V240__support_reusable_specification_order_snapshots.sql",
             "V243__add_menu_category_icons.sql",
             "V244__replace_category_icon_keys_with_webp_files.sql",
-            "V245__support_category_icon_file_purposes.sql");
+            "V245__support_category_icon_file_purposes.sql",
+            // Bounded removal of the legacy security.read grant from the seeded CEO role.
+            "V250__reconcile_ceo_business_permissions.sql");
     private static final Set<String> IMMUTABLE_PRE_POLICY_BACKFILLS = Set.of(
             "V84__add_menu_item_normalized_search_text.sql",
             "V133__add_employee_normalized_search.sql",

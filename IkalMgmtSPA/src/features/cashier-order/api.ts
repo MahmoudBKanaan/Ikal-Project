@@ -1,7 +1,4 @@
-import {
-  apiRequest,
-  dangerousApiMutation,
-} from "@shared/api/client/request";
+import { apiRequest, dangerousApiMutation } from "@shared/api/client/request";
 import type { ApiLocale } from "@shared/api/contracts/api-response";
 import { generatedOperationPath } from "@shared/api/adapters/generated-operations";
 import type {
@@ -10,6 +7,7 @@ import type {
   CashierMenuItem,
   CashierMenuOption,
   CashierSelectionGroup,
+  CashierPaymentMethod,
   CreatedCashierOrder,
 } from "./model";
 
@@ -127,13 +125,11 @@ function parseMenu(value: unknown): CashierMenu {
         return result;
       }),
     ),
-    items: Object.freeze(
-      array(data["items"], "menu.items").map(menuItem),
-    ),
+    items: Object.freeze(array(data["items"], "menu.items").map(menuItem)),
   });
 }
 
-function parseOrder(value: unknown): CreatedCashierOrder {
+export function parseCashierOrderResponse(value: unknown): CreatedCashierOrder {
   const data = object(value, "order");
   const paymentValue = data["payment"];
   const payment =
@@ -149,6 +145,31 @@ function parseOrder(value: unknown): CreatedCashierOrder {
             currency: text(record["currency"], "order.payment.currency"),
           });
         })();
+  const billPrintValue = data["billPrint"];
+  const billPrint =
+    billPrintValue === null || billPrintValue === undefined
+      ? null
+      : (() => {
+          const record = object(billPrintValue, "order.billPrint");
+          const status = text(record["status"], "order.billPrint.status");
+          if (
+            !["QUEUED", "RETRYING", "PRINTED", "WAITING_FOR_PRINTER"].includes(
+              status,
+            )
+          ) {
+            throw new TypeError("order.billPrint.status is invalid");
+          }
+          return Object.freeze({
+            jobId: text(record["jobId"], "order.billPrint.jobId"),
+            status: status as NonNullable<
+              CreatedCashierOrder["billPrint"]
+            >["status"],
+            printerName: nullableText(
+              record["printerName"],
+              "order.billPrint.printerName",
+            ),
+          });
+        })();
   return Object.freeze({
     id: text(data["id"], "order.id"),
     orderNumber: text(data["orderNumber"], "order.orderNumber"),
@@ -159,12 +180,12 @@ function parseOrder(value: unknown): CreatedCashierOrder {
     grandTotal: text(data["grandTotal"], "order.grandTotal"),
     currency: text(data["currency"], "order.currency"),
     payment,
+    billPrint,
   });
 }
 
 export async function loadCashierMenu(
   locale: ApiLocale,
-  brandId: string,
   outletId: string,
   signal?: AbortSignal,
 ): Promise<CashierMenu> {
@@ -172,7 +193,7 @@ export async function loadCashierMenu(
     await apiRequest({
       operationKey: "orders.cashier-menu",
       path: generatedOperationPath("getCashierMenu", {
-        query: { brandId, outletId, locale },
+        query: { outletId, locale },
       }),
       locale,
       parseData: parseMenu,
@@ -184,7 +205,9 @@ export async function loadCashierMenu(
 
 export async function createCashierOrder(
   locale: ApiLocale,
-  request: Readonly<Record<string, unknown>>,
+  request: Readonly<
+    Record<string, unknown> & { readonly paymentMethod: CashierPaymentMethod }
+  >,
   idempotencyKey: string,
 ): Promise<CreatedCashierOrder> {
   return (
@@ -195,7 +218,7 @@ export async function createCashierOrder(
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(request),
-      parseData: parseOrder,
+      parseData: parseCashierOrderResponse,
       replayProtection: { kind: "idempotency-key", value: idempotencyKey },
     })
   ).data;

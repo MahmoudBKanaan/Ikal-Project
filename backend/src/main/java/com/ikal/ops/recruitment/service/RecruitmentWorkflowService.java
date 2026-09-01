@@ -112,6 +112,7 @@ public class RecruitmentWorkflowService {
     question.changeSortOrder(request.sortOrder());
     question.markUpdated(user.userId());
     questions.save(question);
+    questions.flush();
     audit(user, "recruitment.question.updated", "JOB_QUESTION", id);
     receipt(user, key, "update-question", fp, id);
     return JobQuestionResponse.from(question);
@@ -143,6 +144,7 @@ public class RecruitmentWorkflowService {
       question.markUpdated(user.userId());
     }
     questions.saveAll(current);
+    questions.flush();
     audit(user, "recruitment.questions.reordered", "JOB_POST", jobId);
     receipt(user, key, "reorder-questions", fp, jobId);
     return questionResponses(jobId, user);

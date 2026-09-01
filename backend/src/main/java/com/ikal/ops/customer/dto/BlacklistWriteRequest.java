@@ -10,6 +10,7 @@ import java.util.UUID;
 
 public record BlacklistWriteRequest(
         @NotNull UUID customerId,
+        @NotBlank @Size(max = 160) String caseName,
         @NotNull ScopeType scopeType,
         @NotNull UUID scopeId,
         @NotNull BlacklistReasonCode reasonCode,

@@ -10,17 +10,23 @@ import com.ikal.ops.security.ScopeType;
 import com.ikal.ops.security.domain.AccessScope;
 import com.ikal.ops.security.domain.AppUser;
 import com.ikal.ops.security.domain.LoginProvider;
+import com.ikal.ops.security.domain.Role;
+import com.ikal.ops.security.domain.RoleStatus;
 import com.ikal.ops.security.domain.UserAccessScope;
 import com.ikal.ops.security.domain.UserIdentity;
+import com.ikal.ops.security.domain.UserRole;
 import com.ikal.ops.security.domain.UserType;
 import com.ikal.ops.security.dto.CreateInternalUserRequest;
 import com.ikal.ops.security.dto.InternalUserCreationResponse;
 import com.ikal.ops.security.repository.AccessScopeRepository;
 import com.ikal.ops.security.repository.AppUserRepository;
+import com.ikal.ops.security.repository.RoleRepository;
 import com.ikal.ops.security.repository.UserAccessScopeRepository;
 import com.ikal.ops.security.repository.UserIdentityRepository;
+import com.ikal.ops.security.repository.UserRoleRepository;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.LinkedHashSet;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
@@ -46,6 +52,8 @@ public class InternalUserCreationService {
     private final ManagementIdentityProvisioner identityProvisioner;
     private final AccessScopeRepository accessScopeRepository;
     private final UserAccessScopeRepository userAccessScopeRepository;
+    private final RoleRepository roleRepository;
+    private final UserRoleRepository userRoleRepository;
     private final Clock clock;
     private final PermissionService permissionService;
     private final AuditService auditService;
@@ -58,10 +66,22 @@ public class InternalUserCreationService {
             ManagementIdentityProvisioner identityProvisioner,
             AccessScopeRepository accessScopeRepository,
             UserAccessScopeRepository userAccessScopeRepository,
+            RoleRepository roleRepository,
+            UserRoleRepository userRoleRepository,
             PermissionService permissionService,
             AuditService auditService) {
-        this(currentUserResolver, userRepository, identityRepository, identityProvisioner,
-                accessScopeRepository, userAccessScopeRepository, permissionService, auditService, Clock.systemUTC());
+        this(
+                currentUserResolver,
+                userRepository,
+                identityRepository,
+                identityProvisioner,
+                accessScopeRepository,
+                userAccessScopeRepository,
+                roleRepository,
+                userRoleRepository,
+                permissionService,
+                auditService,
+                Clock.systemUTC());
     }
 
     InternalUserCreationService(
@@ -74,12 +94,41 @@ public class InternalUserCreationService {
             PermissionService permissionService,
             AuditService auditService,
             Clock clock) {
+        this(
+                currentUserResolver,
+                userRepository,
+                identityRepository,
+                identityProvisioner,
+                accessScopeRepository,
+                userAccessScopeRepository,
+                null,
+                null,
+                permissionService,
+                auditService,
+                clock);
+    }
+
+    InternalUserCreationService(
+            CurrentUserResolver currentUserResolver,
+            AppUserRepository userRepository,
+            UserIdentityRepository identityRepository,
+            ManagementIdentityProvisioner identityProvisioner,
+            AccessScopeRepository accessScopeRepository,
+            UserAccessScopeRepository userAccessScopeRepository,
+            RoleRepository roleRepository,
+            UserRoleRepository userRoleRepository,
+            PermissionService permissionService,
+            AuditService auditService,
+            Clock clock) {
         this.currentUserResolver = Objects.requireNonNull(currentUserResolver, "currentUserResolver is required");
         this.userRepository = Objects.requireNonNull(userRepository, "userRepository is required");
         this.identityRepository = Objects.requireNonNull(identityRepository, "identityRepository is required");
         this.identityProvisioner = Objects.requireNonNull(identityProvisioner, "identityProvisioner is required");
         this.accessScopeRepository = Objects.requireNonNull(accessScopeRepository, "accessScopeRepository is required");
-        this.userAccessScopeRepository = Objects.requireNonNull(userAccessScopeRepository, "userAccessScopeRepository is required");
+        this.userAccessScopeRepository = Objects.requireNonNull(
+                userAccessScopeRepository, "userAccessScopeRepository is required");
+        this.roleRepository = roleRepository;
+        this.userRoleRepository = userRoleRepository;
         this.permissionService = Objects.requireNonNull(permissionService, "permissionService is required");
         this.auditService = Objects.requireNonNull(auditService, "auditService is required");
         this.clock = Objects.requireNonNull(clock, "clock is required");
@@ -119,10 +168,12 @@ public class InternalUserCreationService {
         }
 
         UUID companyId = creator.ikalCompanyId();
-        AccessScope companyScope = accessScopeRepository
-                .findByIkalCompanyIdAndScopeTypeAndScopeId(companyId, ScopeType.IKAL_COMPANY, companyId)
-                .filter(scope -> !scope.isDeleted())
-                .orElseThrow(BusinessRuleException::generic);
+        LinkedHashSet<Role> selectedRoles = resolveRoles(request, companyId);
+        Set<String> selectedRoleCodes = selectedRoles.stream()
+                .map(Role::getCode)
+                .collect(java.util.stream.Collectors.toUnmodifiableSet());
+        LinkedHashSet<AccessScope> selectedScopes =
+                resolveScopes(request, companyId, selectedRoleCodes, creator);
 
         ManagementIdentityProvisioner.ProvisionedIdentity externalIdentity = identityProvisioner.provision(
                 email, request.displayName().trim(), request.temporaryPassword());
@@ -138,15 +189,58 @@ public class InternalUserCreationService {
             identityRepository.save(new UserIdentity(
                     savedUser.getId(), LoginProvider.LOCAL_PASSWORD, externalIdentity.subject(),
                     email, request.phone(), true, createdAt));
-            userAccessScopeRepository.save(new UserAccessScope(savedUser.getId(), companyScope.getId()));
+            selectedRoles.forEach(role ->
+                    userRoleRepository.save(new UserRole(savedUser.getId(), role.getId())));
+            selectedScopes.forEach(scope -> userAccessScopeRepository.save(
+                    new UserAccessScope(savedUser.getId(), scope.getId())));
+            selectedRoles.forEach(role -> auditService.recordRoleAssigned(
+                    companyId, creator.userId(), savedUser.getId(), role.getId()));
+            selectedScopes.forEach(scope -> auditService.recordScopeAssigned(
+                    companyId, creator.userId(), savedUser.getId(), scope.getId()));
             auditService.recordUserCreated(
                     companyId, creator.userId(), savedUser.getId(), request.userType(), "KEYCLOAK_PROVISIONING");
 
             return new InternalUserCreationResponse(
-                    savedUser.getId(), companyId, email, request.userType(), true, true);
+                    savedUser.getId(), companyId, email, request.userType(), true,
+                    selectedScopes.stream().anyMatch(scope -> scope.getScopeType() == ScopeType.IKAL_COMPANY));
         } catch (RuntimeException exception) {
             if (!transactionCompensationRegistered) safeDeprovision(externalIdentity.subject());
             throw exception;
+        }
+    }
+
+    private LinkedHashSet<Role> resolveRoles(CreateInternalUserRequest request, UUID companyId) {
+        if (request.roleIds().isEmpty()) return new LinkedHashSet<>();
+        requireAssignmentRepositories();
+        LinkedHashSet<Role> roles = new LinkedHashSet<>();
+        request.roleIds().forEach(roleId -> {
+            Role role = roleRepository.findAccessibleById(roleId, companyId)
+                    .orElseThrow(BusinessRuleException::generic);
+            if (role.getStatus() != RoleStatus.ACTIVE) {
+                throw BusinessRuleException.invalidTransition();
+            }
+            AccessAssignmentPolicy.requireRoleCompatible(request.userType(), role.getCode());
+            roles.add(role);
+        });
+        return roles;
+    }
+
+    private LinkedHashSet<AccessScope> resolveScopes(
+            CreateInternalUserRequest request, UUID companyId, Set<String> roleCodes, CurrentUser creator) {
+        LinkedHashSet<AccessScope> scopes = new LinkedHashSet<>();
+        request.accessScopeIds().forEach(scopeId -> {
+            AccessScope scope = accessScopeRepository.findAccessibleById(scopeId, companyId)
+                    .orElseThrow(BusinessRuleException::generic);
+            AccessAssignmentPolicy.requireScopeCompatible(
+                    request.userType(), scope.getScopeType(), roleCodes, creator);
+            scopes.add(scope);
+        });
+        return scopes;
+    }
+
+    private void requireAssignmentRepositories() {
+        if (roleRepository == null || userRoleRepository == null) {
+            throw new IllegalStateException("Role assignment repositories are unavailable");
         }
     }
 

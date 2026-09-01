@@ -17,6 +17,7 @@ import com.ikal.ops.customer.service.CustomerManagementSearchService;
 import com.ikal.ops.security.CurrentUser;
 import com.ikal.ops.security.CurrentUserMethodArgumentResolver;
 import com.ikal.ops.security.CurrentUserResolver;
+import io.swagger.v3.oas.annotations.Operation;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -102,6 +103,17 @@ class CustomerManagementControllerTest {
             "deletedBy",
             "updatedBy",
             "version");
+  }
+
+  @Test
+  void customerDetailUsesAStableOpenApiOperationId() throws Exception {
+    Operation operation =
+        CustomerManagementController.class
+            .getDeclaredMethod("get", UUID.class, CurrentUser.class)
+            .getAnnotation(Operation.class);
+
+    assertThat(operation).isNotNull();
+    assertThat(operation.operationId()).isEqualTo("getCustomer");
   }
 
   @Test

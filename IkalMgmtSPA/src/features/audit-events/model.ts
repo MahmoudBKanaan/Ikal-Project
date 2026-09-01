@@ -7,6 +7,7 @@ import {
   type UtcInstant,
 } from "@shared/api/adapters/date-time";
 import { generatedOperationDescriptor } from "@shared/api/adapters/generated-operations";
+import { isCanonicalPostgresUuid } from "@shared/api/adapters/postgres-uuid";
 import { Permission } from "@shared/permissions/permission-catalogue";
 
 export const auditEventPermissions = Object.freeze({
@@ -31,6 +32,16 @@ export interface AuditEventViewModel {
   readonly resourceId: string | null;
   readonly requestId: string | null;
   readonly correlationId: string | null;
+  readonly actorDisplayNameEn: string | null;
+  readonly actorDisplayNameAr: string | null;
+  readonly companyDisplayNameEn: string | null;
+  readonly companyDisplayNameAr: string | null;
+  readonly legalEntityDisplayNameEn: string | null;
+  readonly legalEntityDisplayNameAr: string | null;
+  readonly brandDisplayNameEn: string | null;
+  readonly brandDisplayNameAr: string | null;
+  readonly resourceDisplayNameEn: string | null;
+  readonly resourceDisplayNameAr: string | null;
   readonly hasDetails: boolean;
   readonly createdAt: UtcInstant;
 }
@@ -60,6 +71,46 @@ export function adaptAuditEvent(value: unknown): AuditEventViewModel {
     resourceId: optionalUuid(value["resourceId"], "resourceId"),
     requestId: optionalUuid(value["requestId"], "requestId"),
     correlationId: optionalText(value["correlationId"], "correlationId"),
+    actorDisplayNameEn: optionalText(
+      value["actorDisplayNameEn"],
+      "actorDisplayNameEn",
+    ),
+    actorDisplayNameAr: optionalText(
+      value["actorDisplayNameAr"],
+      "actorDisplayNameAr",
+    ),
+    companyDisplayNameEn: optionalText(
+      value["companyDisplayNameEn"],
+      "companyDisplayNameEn",
+    ),
+    companyDisplayNameAr: optionalText(
+      value["companyDisplayNameAr"],
+      "companyDisplayNameAr",
+    ),
+    legalEntityDisplayNameEn: optionalText(
+      value["legalEntityDisplayNameEn"],
+      "legalEntityDisplayNameEn",
+    ),
+    legalEntityDisplayNameAr: optionalText(
+      value["legalEntityDisplayNameAr"],
+      "legalEntityDisplayNameAr",
+    ),
+    brandDisplayNameEn: optionalText(
+      value["brandDisplayNameEn"],
+      "brandDisplayNameEn",
+    ),
+    brandDisplayNameAr: optionalText(
+      value["brandDisplayNameAr"],
+      "brandDisplayNameAr",
+    ),
+    resourceDisplayNameEn: optionalText(
+      value["resourceDisplayNameEn"],
+      "resourceDisplayNameEn",
+    ),
+    resourceDisplayNameAr: optionalText(
+      value["resourceDisplayNameAr"],
+      "resourceDisplayNameAr",
+    ),
     hasDetails:
       typeof value["detailsJson"] === "string" &&
       value["detailsJson"].trim() !== "",
@@ -168,12 +219,12 @@ export const auditEventsScopePolicy = Object.freeze({
 });
 
 export const auditEventsDisplayPolicy = Object.freeze({
-  desktop: "table",
-  tablet: "compact-scrollable-table",
-  mobile: "cards",
+  desktop: "elevated-event-list",
+  tablet: "responsive-event-list",
+  mobile: "stacked-event-list",
   equivalentFieldsAndActions: true,
   hoverOnlyBehavior: false,
-  identifiers: "bdi",
+  identifiers: "resolved-to-display-labels",
   timeZone: "Asia/Riyadh",
   currency: "not-applicable-no-money-field",
   clientFinancialCalculations: false,
@@ -213,7 +264,7 @@ export const auditViewerContract = Object.freeze({
   riskMarker: "absent-from-audit-contract",
   search: "implemented-by-backend-search",
   filters: "implemented-by-backend-search",
-  detailSheet: "implemented-structural",
+  detailDialog: "centered-material-dialog",
 });
 
 export const auditDetailsViewerPolicy = Object.freeze({
@@ -231,7 +282,10 @@ export const auditDetailsViewerPolicy = Object.freeze({
 export const auditExportPolicy = Object.freeze({
   enabled: true,
   endpoint: generatedOperationDescriptor("exportAuditEvents").split(" ", 2)[1],
-  statusEndpoint: generatedOperationDescriptor("getReportExport").split(" ", 2)[1],
+  statusEndpoint: generatedOperationDescriptor("getReportExport").split(
+    " ",
+    2,
+  )[1],
   permission: Permission.AuditExport,
   bounds: "server-enforced",
   confirmation: "not-required",
@@ -239,8 +293,8 @@ export const auditExportPolicy = Object.freeze({
 });
 
 export const auditSupportReferencePolicy = Object.freeze({
-  requestIdVisible: true,
-  correlationIdField: "implemented",
+  requestIdVisible: false,
+  correlationIdField: "support-status-only",
   supportToolUrlTemplate: null,
   automaticExternalLink: false,
   secretsInReference: false,
@@ -281,12 +335,7 @@ function requiredText(value: unknown, field: string): string {
 
 function requiredUuid(value: unknown, field: string): string {
   const text = requiredText(value, field);
-  if (
-    !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(
-      text,
-    )
-  )
-    throw new Error(`Invalid ${field}`);
+  if (!isCanonicalPostgresUuid(text)) throw new Error(`Invalid ${field}`);
   return text;
 }
 
@@ -331,9 +380,30 @@ function normalizeSafeJson(
 function isSensitiveAuditKey(key: string) {
   const normalized = key.toLowerCase().replace(/[^a-z0-9]/gu, "");
   return [
-    "password", "passcode", "token", "authorization", "cookie", "session",
-    "secret", "apikey", "otp", "pin", "cardnumber", "cvv", "cvc", "iban",
-    "salary", "bankaccount", "filecontent", "documentcontent", "nationalid",
-    "iqama", "email", "phone", "mobile", "fullname", "dateofbirth",
+    "password",
+    "passcode",
+    "token",
+    "authorization",
+    "cookie",
+    "session",
+    "secret",
+    "apikey",
+    "otp",
+    "pin",
+    "cardnumber",
+    "cvv",
+    "cvc",
+    "iban",
+    "salary",
+    "bankaccount",
+    "filecontent",
+    "documentcontent",
+    "nationalid",
+    "iqama",
+    "email",
+    "phone",
+    "mobile",
+    "fullname",
+    "dateofbirth",
   ].some((part) => normalized.includes(part));
 }

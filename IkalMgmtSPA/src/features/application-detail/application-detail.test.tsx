@@ -211,6 +211,9 @@ describe("Application Detail foundation", () => {
     expect(
       screen.getByRole("heading", { name: "Application detail" }),
     ).toBeVisible();
+    expect(
+      screen.queryByRole("heading", { name: "Activation status" }),
+    ).not.toBeInTheDocument();
     expect(screen.getByText("applicant@example.invalid").tagName).toBe("BDI");
     expect(screen.getByText("خطاب تقديم اختباري")).toBeVisible();
     expect(
@@ -225,6 +228,9 @@ describe("Application Detail foundation", () => {
     expect(screen.getByRole("heading", { name: "Identity" })).toBeVisible();
     expect(screen.getByRole("heading", { name: "Answers" })).toBeVisible();
     expect(screen.getByRole("heading", { name: "Timeline" })).toBeVisible();
+    expect(
+      document.querySelectorAll(".application-detail-section-card"),
+    ).toHaveLength(7);
     expect(
       document.querySelector('[data-section="interviews"]'),
     ).toHaveAttribute("data-section-allowed", "false");

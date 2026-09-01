@@ -59,7 +59,9 @@ describe("item group assignment lists", () => {
       />,
     );
 
-    expect(screen.getByRole("group", { name: "Modifier groups" })).toBeVisible();
+    expect(
+      screen.getByRole("group", { name: "Modifier groups" }),
+    ).toBeVisible();
     expect(
       screen.getByRole("group", { name: "Specification groups" }),
     ).toBeVisible();

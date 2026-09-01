@@ -1,6 +1,7 @@
 import { generatedOperationPath } from "@shared/api/adapters/generated-operations";
 import { apiRequest } from "@shared/api/client/request";
 import type { ApiLocale } from "@shared/api/contracts/api-response";
+import { collectionContent } from "@shared/api/adapters/collection";
 import {
   adaptCostCentre,
   adaptDepartment,
@@ -17,7 +18,8 @@ export async function loadDepartments(
       operationKey: "organization.departments.list",
       path: generatedOperationPath("getDepartments"),
       locale,
-      parseData: (value) => adaptOrganizationUnitList(value, "department"),
+      parseData: (value) =>
+        adaptOrganizationUnitList(collectionContent(value), "department"),
       retryMode: "safe-read",
       ...(signal === undefined ? {} : { signal }),
     })
@@ -33,7 +35,8 @@ export async function loadCostCentres(
       operationKey: "organization.cost-centres.list",
       path: generatedOperationPath("getCostCentres"),
       locale,
-      parseData: (value) => adaptOrganizationUnitList(value, "cost-centre"),
+      parseData: (value) =>
+        adaptOrganizationUnitList(collectionContent(value), "cost-centre"),
       retryMode: "safe-read",
       ...(signal === undefined ? {} : { signal }),
     })

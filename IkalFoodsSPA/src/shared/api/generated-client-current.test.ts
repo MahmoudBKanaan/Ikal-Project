@@ -48,6 +48,7 @@ describe('X-010 generated client vs OpenAPI snapshot', () => {
       'listBrands',
       'getBrand',
       'list',
+      'list1',
       'get',
       'getLegalDocument',
       'submit1',
@@ -57,6 +58,15 @@ describe('X-010 generated client vs OpenAPI snapshot', () => {
     ] as const) {
       expect(typeof (sdk as Record<string, unknown>)[name], name).toBe('function');
     }
+  });
+
+  it('keeps the generated careers list operation bound to the jobs endpoint', async () => {
+    const { list1 } = await import('./generated/sdk.gen');
+    const get = vi.fn(() => Promise.resolve({}));
+
+    void list1({ client: { get } as never });
+
+    expect(get).toHaveBeenCalledWith(expect.objectContaining({ url: '/api/v1/public/jobs' }));
   });
 
   it('documents how to fully recompile the client against the snapshot', () => {

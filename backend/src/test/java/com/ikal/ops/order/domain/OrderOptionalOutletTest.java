@@ -33,23 +33,21 @@ class OrderOptionalOutletTest {
     }
 
     @Test
-    void outletMappingIsNullableAndImmutableAfterCreation() throws Exception {
+    void outletMappingIsRequiredAndImmutableAfterCreation() throws Exception {
         Column column = Order.class.getDeclaredField("outletId").getAnnotation(Column.class);
 
         assertThat(column.name()).isEqualTo("outlet_id");
-        assertThat(column.nullable()).isTrue();
+        assertThat(column.nullable()).isFalse();
         assertThat(column.updatable()).isFalse();
     }
 
     @Test
-    void databaseKeepsOutletForeignKeyOptional() throws Exception {
+    void databaseRequiresOutletAfterRoutingBackfill() throws Exception {
         String migration = Files.readString(Path.of(
-                "src/main/resources/db/migration/V115__create_orders.sql"),
+                "src/main/resources/db/migration/V222__enforce_outlet_kitchen_menu_routing.sql"),
                 StandardCharsets.UTF_8);
 
-        assertThat(migration)
-                .contains("outlet_id UUID REFERENCES outlets(id)")
-                .doesNotContain("outlet_id UUID NOT NULL");
+        assertThat(migration).contains("ALTER TABLE orders ALTER COLUMN outlet_id SET NOT NULL");
     }
 
     private static Order order(UUID outletId) {

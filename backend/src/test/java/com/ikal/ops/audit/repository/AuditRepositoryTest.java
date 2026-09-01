@@ -258,19 +258,17 @@ class AuditRepositoryTest extends BaseIntegrationTest {
                 """
                 INSERT INTO legal_entities (
                     ikal_company_id,
-                    brand_id,
                     legal_name_en,
                     legal_name_ar,
                     commercial_registration_number,
                     country_code,
                     status
                 )
-                VALUES (?, ?, ?, ?, ?, 'SA', 'ACTIVE')
+                VALUES (?, ?, ?, ?, 'SA', 'ACTIVE')
                 RETURNING id
                 """,
                 UUID.class,
                 companyId,
-                brandId,
                 "Audit Repository Legal Entity",
                 "Audit Repository Legal Entity AR",
                 "CR-" + UUID.randomUUID());

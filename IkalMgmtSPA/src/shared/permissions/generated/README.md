@@ -1,7 +1,7 @@
 # Generated permission catalogue
 
 This directory is produced by `pnpm permissions:generate` from
-`../contracts/permissions.json` (SHA-256 `b06e23c0f0cf455960431746772eae7327bf3e06a1f0e73d214523cedee7ce82`).
+`../contracts/permissions.json` (SHA-256 `c657445c126a5bcc01ec1f81ee0ef7d2cddc47d564bcb68f22ec76a70f30f0b1`).
 
 Do not edit these files. UI and features import
 `@shared/permissions/permission-catalogue`, not this directory.

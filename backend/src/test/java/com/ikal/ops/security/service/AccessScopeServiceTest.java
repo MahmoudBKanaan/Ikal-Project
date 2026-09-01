@@ -59,6 +59,23 @@ class AccessScopeServiceTest {
     }
 
     @Test
+    void listsUnfilteredCatalogWithoutBindingANullSearchParameter() {
+        UUID companyId = UUID.randomUUID();
+        CurrentUser actor = new CurrentUser(UUID.randomUUID(), companyId, "admin",
+                Set.of("security.scope.read"), Set.of());
+        when(scopes.findAllByIkalCompanyIdAndDeletedAtIsNullOrderByNameEnAsc(companyId))
+                .thenReturn(List.of());
+
+        var result = new AccessScopeService(scopes, permissions).list(null, actor);
+
+        assertThat(result).isEmpty();
+        verify(permissions).require(actor, "security.scope.read",
+                RequiredScope.ikalCompany(companyId));
+        verify(scopes).findAllByIkalCompanyIdAndDeletedAtIsNullOrderByNameEnAsc(companyId);
+        verify(scopes, never()).searchAccessible(companyId, null);
+    }
+
+    @Test
     void readsCanonicalScopeDetailAfterPermissionCheck() {
         UUID companyId = UUID.randomUUID();
         UUID scopeId = UUID.randomUUID();

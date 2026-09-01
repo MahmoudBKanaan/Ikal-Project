@@ -109,7 +109,7 @@ export function SettingsRuntimePage(props: {
         maySimulate
           ? loadDevSeedManifest(props.locale, signal).catch(() => null)
           : Promise.resolve(null),
-        mayReadPrinter && outletId !== null
+        mayReadPrinter
           ? loadOutletKitchenPrinter(props.locale, outletId, signal)
           : Promise.resolve(null),
       ]);

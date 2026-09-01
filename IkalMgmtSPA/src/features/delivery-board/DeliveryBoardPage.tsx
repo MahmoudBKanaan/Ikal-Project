@@ -7,6 +7,7 @@ import type { CurrentScope } from "@shared/scope/current-scope";
 import { PageMeta } from "@shared/ui/PageMeta";
 import { SpaLink } from "@shared/ui/SpaLink";
 import { useState } from "react";
+import { operationalValueLabel } from "@shared/localization/operational-value-label";
 import {
   assignableCouriers,
   assignmentConflict,
@@ -69,13 +70,15 @@ export function DeliveryBoardPage({
       <h1 id="delivery-board-title">
         {ar ? "لوحة التوصيل" : "Delivery Board"}
       </h1>
-      <p>
+      <nav
+        aria-label={ar ? "روابط التوصيل" : "Delivery links"}
+        className="delivery-board-links"
+      >
         <SpaLink href="/delivery/zones">{ar ? "المناطق" : "Zones"}</SpaLink>
-        {" · "}
-        <SpaLink href="/delivery/couriers">
-          {ar ? "المندوبون" : "Couriers"}
+        <SpaLink href="/delivery/carriers">
+          {ar ? "إدارة الناقلين" : "Carrier management"}
         </SpaLink>
-      </p>
+      </nav>
       {state.kind !== "success" ? (
         <div aria-live="polite">
           <p
@@ -94,7 +97,7 @@ export function DeliveryBoardPage({
           ) : null}
         </div>
       ) : (
-        <>
+        <div className="delivery-board-lanes">
           <DeliveryLane
             ar={ar}
             canManage={canManage}
@@ -117,7 +120,7 @@ export function DeliveryBoardPage({
             setCourierSelections={setCourierSelections}
             title={ar ? "نشطة" : "Active"}
           />
-        </>
+        </div>
       )}
       <p className="visually-hidden">
         {scope.outlet?.id ?? scope.company?.id ?? ""}
@@ -156,33 +159,62 @@ function DeliveryLane({
   ) => Promise<void>;
 }) {
   return (
-    <section>
-      <h2>{title}</h2>
+    <section className="delivery-lane">
+      <header className="delivery-lane-header">
+        <h2>{title}</h2>
+        <span aria-label={ar ? "عدد الطلبات" : "Order count"}>
+          {deliveries.length}
+        </span>
+      </header>
       {deliveries.length === 0 ? (
-        <p>{ar ? "لا توجد عمليات" : "No deliveries"}</p>
+        <p className="delivery-lane-empty">
+          {ar ? "لا توجد عمليات" : "No deliveries"}
+        </p>
       ) : (
-        <ul>
+        <ul className="delivery-order-list">
           {deliveries.map((delivery) => {
-            const options = assignableCouriers(couriers, delivery);
-            const selectedCourierId =
-              courierSelections[delivery.id] ?? options[0]?.id;
+            const isReassignment = delivery.courierId !== null;
+            const options = assignableCouriers(couriers, delivery).filter(
+              (courier) => !isReassignment || courier.id !== delivery.courierId,
+            );
+            const assignedCourierName =
+              delivery.courierId === null
+                ? null
+                : (couriers.find((courier) => courier.id === delivery.courierId)
+                    ?.displayName ?? null);
+            const requestedCourierId = courierSelections[delivery.id];
+            const selectedCourierId = options.some(
+              (courier) => courier.id === requestedCourierId,
+            )
+              ? requestedCourierId
+              : options[0]?.id;
             return (
               <li key={delivery.id}>
-                <article>
-                  <h3>
-                    <SpaLink href={`/delivery/${delivery.id}`}>
-                      <bdi>{delivery.orderNumber}</bdi>
-                    </SpaLink>
-                  </h3>
-                  <dl>
+                <article
+                  aria-labelledby={`delivery-order-${delivery.id}`}
+                  className="delivery-order-card"
+                >
+                  <header className="delivery-order-card-header">
                     <div>
-                      <dt>{ar ? "الحالة" : "Status"}</dt>
-                      <dd>{delivery.status}</dd>
+                      <span>{ar ? "رقم الطلب" : "Order"}</span>
+                      <h3 id={`delivery-order-${delivery.id}`}>
+                        <SpaLink href={`/delivery/${delivery.id}`}>
+                          <bdi>{delivery.orderNumber}</bdi>
+                        </SpaLink>
+                      </h3>
                     </div>
+                    <span
+                      className="delivery-status-chip"
+                      data-status={delivery.status}
+                    >
+                      {operationalValueLabel(delivery.status, ar)}
+                    </span>
+                  </header>
+                  <dl className="delivery-order-meta">
                     <div>
                       <dt>{ar ? "المندوب" : "Courier"}</dt>
                       <dd>
-                        <bdi>{delivery.courierId ?? "—"}</bdi>
+                        <bdi>{assignedCourierName ?? "—"}</bdi>
                       </dd>
                     </div>
                     <div>
@@ -198,11 +230,11 @@ function DeliveryLane({
                     </div>
                   </dl>
                   {canManage && delivery.validActions.includes("ASSIGN") ? (
-                    <label>
-                      {ar ? "المندوب" : "Courier"}
+                    <label className="delivery-courier-field">
+                      <span>{ar ? "اختيار المندوب" : "Select courier"}</span>
                       <select
                         aria-label={
-                          delivery.status === "ASSIGNED"
+                          isReassignment
                             ? ar
                               ? "إعادة التعيين"
                               : "Reassign courier"
@@ -217,13 +249,17 @@ function DeliveryLane({
                             [delivery.id]: selected,
                           }));
                         }}
-                        value={
-                          courierSelections[delivery.id] ?? options[0]?.id ?? ""
-                        }
+                        value={selectedCourierId ?? ""}
                       >
                         {options.length === 0 ? (
                           <option value="">
-                            {ar ? "لا يوجد مندوب متاح" : "No available courier"}
+                            {delivery.zoneId === null
+                              ? ar
+                                ? "العنوان خارج مناطق التوصيل"
+                                : "Address outside delivery zones"
+                              : ar
+                                ? "لا يوجد مندوب مؤهل لهذه المنطقة"
+                                : "No eligible courier for this zone"}
                           </option>
                         ) : (
                           options.map((courier) => (
@@ -235,33 +271,65 @@ function DeliveryLane({
                       </select>
                     </label>
                   ) : null}
-                  {canManage
-                    ? delivery.validActions.map((action) => (
+                  {canManage && delivery.validActions.length > 0 ? (
+                    <div
+                      aria-label={ar ? "إجراءات الطلب" : "Order actions"}
+                      className="delivery-order-actions"
+                    >
+                      {delivery.validActions.includes("DELIVERED") ? (
                         <button
-                          key={action}
+                          className="delivery-order-action delivery-order-action--delivered"
+                          data-action="DELIVERED"
                           onClick={() => {
                             void confirmDeliveryAction({
-                              action,
+                              action: "DELIVERED",
                               ar,
                               delivery,
                               options,
-                              ...(action === "ASSIGN" &&
-                              selectedCourierId !== undefined
-                                ? { input: selectedCourierId }
-                                : {}),
                               ...(onAction === undefined ? {} : { onAction }),
                             });
                           }}
                           type="button"
                         >
-                          {action === "ASSIGN" && delivery.status === "ASSIGNED"
-                            ? ar
-                              ? "إعادة التعيين"
-                              : "Reassign courier"
-                            : label(action, ar)}
+                          <span aria-hidden="true">✓</span>
+                          {ar ? "تحديد كمُسلّم" : "Mark as delivered"}
                         </button>
-                      ))
-                    : null}
+                      ) : null}
+                      {delivery.validActions
+                        .filter((action) => action !== "DELIVERED")
+                        .map((action) => (
+                          <button
+                            className="delivery-order-action"
+                            data-action={action}
+                            disabled={
+                              action === "ASSIGN" &&
+                              selectedCourierId === undefined
+                            }
+                            key={action}
+                            onClick={() => {
+                              void confirmDeliveryAction({
+                                action,
+                                ar,
+                                delivery,
+                                options,
+                                ...(action === "ASSIGN" &&
+                                selectedCourierId !== undefined
+                                  ? { input: selectedCourierId }
+                                  : {}),
+                                ...(onAction === undefined ? {} : { onAction }),
+                              });
+                            }}
+                            type="button"
+                          >
+                            {action === "ASSIGN" && isReassignment
+                              ? ar
+                                ? "إعادة التعيين"
+                                : "Reassign courier"
+                              : label(action, ar)}
+                          </button>
+                        ))}
+                    </div>
+                  ) : null}
                 </article>
               </li>
             );
@@ -299,7 +367,7 @@ async function confirmDeliveryAction({
     if (assignmentConflict(courier, delivery) !== null) return;
     await requestConfirmation({
       title:
-        delivery.status === "ASSIGNED"
+        delivery.courierId !== null
           ? ar
             ? "إعادة تعيين المندوب"
             : "Reassign courier"

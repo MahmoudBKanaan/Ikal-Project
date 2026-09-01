@@ -1328,25 +1328,241 @@
 }
 .auth-shell {
   display: grid;
-  gap: 2rem;
-  margin-inline: auto;
-  max-width: 32rem;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: clamp(1.5rem, 4vw, 3rem);
+  isolation: isolate;
+  inline-size: 100%;
+  margin: 0;
+  max-width: none;
   min-height: 100vh;
-  padding: 1rem;
+  overflow: hidden;
+  padding: clamp(1rem, 3vw, 2.5rem);
+  position: relative;
 }
-.auth-shell header {
+
+.auth-shell__backdrop {
+  background:
+    radial-gradient(
+      circle at 12% 18%,
+      color-mix(in srgb, var(--md-primary-container) 74%, transparent),
+      transparent 31rem
+    ),
+    radial-gradient(
+      circle at 88% 82%,
+      color-mix(in srgb, var(--md-tertiary-container) 58%, transparent),
+      transparent 28rem
+    ),
+    var(--md-surface-container-low);
+  inset: 0;
+  position: absolute;
+  z-index: -1;
+}
+
+.auth-shell__topbar {
+  align-items: center;
+  background: color-mix(
+    in srgb,
+    var(--md-surface-container-lowest) 88%,
+    transparent
+  );
+  border: 0;
+  border-radius: var(--md-shape-extra-large);
+  box-shadow: var(--elevation-2);
   display: flex;
+  gap: var(--space-4);
   justify-content: space-between;
+  padding: var(--space-3) var(--space-4);
+  position: relative;
+  z-index: 1;
 }
-.auth-shell header button {
-  align-self: flex-start;
+
+.auth-shell__brand {
+  align-items: center;
+  display: flex;
+  gap: var(--space-3);
+  min-inline-size: 0;
 }
+
+.auth-shell__brand-mark {
+  align-items: center;
+  background: var(--md-primary-container);
+  border-radius: var(--radius-full);
+  color: var(--md-on-primary-container);
+  display: inline-flex;
+  flex: 0 0 auto;
+  inline-size: 3rem;
+  block-size: 3rem;
+  justify-content: center;
+  box-shadow: var(--elevation-1);
+}
+
+.auth-shell__brand-mark svg {
+  fill: none;
+  inline-size: 1.65rem;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+}
+
+.auth-shell__brand-copy {
+  display: grid;
+  min-inline-size: 0;
+}
+
+.auth-shell__brand-copy strong,
+.auth-shell__brand-copy small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.auth-shell__brand-copy small {
+  color: var(--md-on-surface-variant);
+}
+
+.auth-shell__locale-button {
+  background: var(--md-secondary-container);
+  box-shadow: var(--elevation-1);
+  color: var(--md-on-secondary-container);
+  flex: 0 0 auto;
+}
+
+.auth-shell__content {
+  align-items: center;
+  display: grid;
+  justify-items: center;
+  min-block-size: 0;
+  padding-block: clamp(1rem, 5vh, 4rem);
+  position: relative;
+  z-index: 1;
+}
+
 .login-card {
   align-self: center;
-  border: 1px solid currentColor;
-  border-radius: 0.5rem;
-  padding: clamp(1rem, 4vw, 2rem);
+  background: var(--md-surface-container-lowest);
+  border: 0;
+  border-radius: var(--md-shape-extra-large);
+  box-shadow: var(--elevation-5);
+  display: grid;
+  gap: var(--space-6);
+  inline-size: min(100%, 35rem);
+  overflow: hidden;
+  padding: clamp(1.5rem, 5vw, 3rem);
+  position: relative;
 }
+
+.login-card::before {
+  background: linear-gradient(90deg, var(--md-primary), var(--md-tertiary));
+  block-size: 0.45rem;
+  content: "";
+  inset-block-start: 0;
+  inset-inline: 0;
+  position: absolute;
+}
+
+.login-card > nav {
+  color: var(--md-on-surface-variant);
+  font-size: 0.8125rem;
+}
+
+.login-card__security-icon {
+  align-items: center;
+  background: var(--md-primary-container);
+  block-size: 4.5rem;
+  border-radius: var(--radius-full);
+  box-shadow: var(--elevation-2);
+  color: var(--md-on-primary-container);
+  display: inline-flex;
+  inline-size: 4.5rem;
+  justify-content: center;
+}
+
+.login-card__security-icon svg {
+  fill: none;
+  inline-size: 2.25rem;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+}
+
+.login-card__heading {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.login-card__heading > span {
+  color: var(--md-primary);
+  font-size: 0.75rem;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.login-card__heading h1,
+.login-card__heading p,
+.login-card__security-note p {
+  margin: 0;
+}
+
+.login-card__heading p {
+  font-size: 1rem;
+  line-height: 1.7;
+}
+
+.login-card__status {
+  background: var(--md-tertiary-container);
+  border-radius: var(--md-shape-large);
+  color: var(--md-on-tertiary-container);
+  margin: 0;
+  padding: var(--space-4);
+}
+
+.login-card__status[data-error="true"] {
+  background: var(--md-error-container);
+  color: var(--md-on-error-container);
+}
+
+.login-card__primary-action {
+  box-shadow: var(--elevation-3);
+  inline-size: 100%;
+  justify-content: space-between;
+  min-block-size: 3.5rem;
+  padding-inline: var(--space-6);
+}
+
+.login-card__action-icon {
+  align-items: center;
+  background: color-mix(in srgb, var(--md-on-primary) 18%, transparent);
+  block-size: 2rem;
+  border-radius: var(--radius-full);
+  display: inline-flex;
+  inline-size: 2rem;
+  justify-content: center;
+}
+
+.login-card__security-note {
+  align-items: center;
+  background: var(--md-surface-container-low);
+  border-radius: var(--md-shape-large);
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+.login-card__security-note > span {
+  align-items: center;
+  background: var(--md-secondary-container);
+  block-size: 2rem;
+  border-radius: var(--radius-full);
+  color: var(--md-on-secondary-container);
+  display: inline-flex;
+  flex: 0 0 auto;
+  inline-size: 2rem;
+  justify-content: center;
+}
+
 .login-card form {
   display: grid;
   gap: 0.75rem;
@@ -1355,6 +1571,31 @@
 .login-card button {
   min-height: var(--ifm-touch-target);
   width: 100%;
+}
+
+@media (max-width: 36rem) {
+  .auth-shell {
+    gap: var(--space-4);
+    padding: var(--space-3);
+  }
+
+  .auth-shell__topbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .auth-shell__locale-button {
+    inline-size: 100%;
+  }
+
+  .auth-shell__content {
+    padding-block: var(--space-3);
+  }
+
+  .login-card {
+    gap: var(--space-5);
+    padding: var(--space-6);
+  }
 }
 .otp-code-input {
   position: relative;

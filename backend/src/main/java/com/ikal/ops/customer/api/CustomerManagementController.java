@@ -50,6 +50,7 @@ public class CustomerManagementController {
 
   @GetMapping("/{id}")
   @PreAuthorize("hasAuthority('customer.read')")
+  @Operation(operationId = "getCustomer")
   public ApiResponse<ManagementCustomerSummary> get(
       @PathVariable UUID id, CurrentUser currentUser) {
     return ApiResponse.success(detailService.get(id, currentUser));

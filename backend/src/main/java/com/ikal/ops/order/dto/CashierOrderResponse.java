@@ -16,9 +16,14 @@ public record CashierOrderResponse(
         String taxTotal,
         String grandTotal,
         String currency,
-        PaymentSummary payment) {
+        PaymentSummary payment,
+        BillPrintSummary billPrint) {
 
     public record PaymentSummary(
             UUID id, PaymentMethod method, PaymentStatus status, String amount, String currency) {
+    }
+
+    public record BillPrintSummary(
+            UUID jobId, String status, String printerName) {
     }
 }

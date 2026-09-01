@@ -129,7 +129,9 @@ export async function exportCustomers(
             retryMode: "none",
           })
         ).data,
-      openDownload: (url) => window.location.assign(url),
+      openDownload: (url) => {
+        window.location.assign(url);
+      },
       onState,
       pollIntervalMs: 1000,
       maximumPollAttempts: 30,

@@ -3,6 +3,7 @@ package com.ikal.ops.complaint.service;
 import com.ikal.ops.common.api.PageResponse;
 import com.ikal.ops.common.api.PaginationRequest;
 import com.ikal.ops.common.search.ArabicSearchNormalizer;
+import com.ikal.ops.common.time.IkalTimeZones;
 import com.ikal.ops.complaint.dto.ManagementComplaintSearchCriteria;
 import com.ikal.ops.complaint.dto.ManagementComplaintSummary;
 import com.ikal.ops.complaint.repository.ComplaintRepository;
@@ -10,6 +11,7 @@ import com.ikal.ops.security.CurrentUser;
 import com.ikal.ops.security.PermissionService;
 import com.ikal.ops.security.RequiredScope;
 import java.util.Objects;
+import java.time.Instant;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -17,6 +19,10 @@ import org.springframework.util.StringUtils;
 @Service
 public class DefaultManagementComplaintSearchService
         implements ManagementComplaintSearchService {
+    static final Instant UNBOUNDED_CREATED_FROM = Instant.parse("0001-01-01T00:00:00Z");
+    static final Instant UNBOUNDED_CREATED_TO_EXCLUSIVE =
+            Instant.parse("9999-12-31T23:59:59.999999Z");
+
     private final ComplaintRepository complaintRepository;
     private final PermissionService permissionService;
 
@@ -41,9 +47,16 @@ public class DefaultManagementComplaintSearchService
                 permissionService, user, "complaint.read", criteria.brandId());
         String query = StringUtils.hasText(criteria.query())
                 ? ArabicSearchNormalizer.normalizeForSearch(criteria.query()) : null;
+        Instant createdFrom = criteria.createdFrom() == null ? UNBOUNDED_CREATED_FROM
+                : criteria.createdFrom().atStartOfDay(IkalTimeZones.ZONE_ASIA_RIYADH).toInstant();
+        Instant createdToExclusive = criteria.createdTo() == null ? UNBOUNDED_CREATED_TO_EXCLUSIVE
+                : criteria.createdTo().plusDays(1)
+                        .atStartOfDay(IkalTimeZones.ZONE_ASIA_RIYADH).toInstant();
         return PageResponse.from(complaintRepository.searchManagementComplaints(
                         user.ikalCompanyId(), criteria.brandId(), criteria.customerId(),
-                        criteria.assignedTo(), criteria.category(), criteria.status(), query,
+                        criteria.assignedTo(), criteria.category(), criteria.status(),
+                        criteria.operationalOnly(), query,
+                        createdFrom, createdToExclusive,
                         pagination.toPageable())
                 .map(ManagementComplaintSummary::from));
     }

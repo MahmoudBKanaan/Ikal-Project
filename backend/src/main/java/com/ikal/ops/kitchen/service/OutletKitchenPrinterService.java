@@ -75,6 +75,14 @@ public class OutletKitchenPrinterService {
                     existingId, request.version());
             if (updated != 1) throw new OptimisticLockingFailureException("printer version changed");
         }
+        if (request.enabled()) {
+            jdbc.update("""
+                    UPDATE customer_thermal_bill_jobs
+                    SET status='PENDING',attempt_count=0,next_attempt_at=now(),
+                        last_error=NULL,updated_at=now()
+                    WHERE ikal_company_id=? AND outlet_id=? AND status='FAILED'
+                    """, user.ikalCompanyId(), outletId);
+        }
         return get(outletId, user);
     }
 

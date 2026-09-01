@@ -3,6 +3,7 @@ package com.ikal.ops.file.service;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ikal.ops.audit.*;
 import com.ikal.ops.common.exception.NotFoundOrAccessDeniedException;
+import com.ikal.ops.common.exception.ResourceConflictException;
 import com.ikal.ops.file.domain.*;
 import com.ikal.ops.file.dto.*;
 import com.ikal.ops.file.mapper.FileAssetMapper;
@@ -13,6 +14,7 @@ import java.security.*;
 import java.time.*;
 import java.util.*;
 import java.util.function.Supplier;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,12 +30,13 @@ public class FileLifecycleService {
     private final AuditService audit;
     private final ObjectMapper json;
     private final Clock clock;
+    private final JdbcTemplate jdbc;
 
     public FileLifecycleService(FileService files,FileAssetRepository assets,FileAssetMapper mapper,
             FileCommandReceiptRepository receipts,PermissionService permissions,AuditService audit,
-            ObjectMapper json,Clock clock) {
+            ObjectMapper json,Clock clock,JdbcTemplate jdbc) {
         this.files=files; this.assets=assets; this.mapper=mapper; this.receipts=receipts;
-        this.permissions=permissions; this.audit=audit; this.json=json; this.clock=clock;
+        this.permissions=permissions; this.audit=audit; this.json=json; this.clock=clock; this.jdbc=jdbc;
     }
 
     @Transactional
@@ -112,11 +115,15 @@ public class FileLifecycleService {
     private <T> T execute(UUID companyId,String key,String operation,Object request,Class<T> type,
             Supplier<T> action,java.util.function.Function<T,UUID> resourceId) {
         String safe=safeKey(key),fingerprint=sha256(operation+"|"+Objects.toString(request));
+        jdbc.queryForObject(
+                "SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(?, 0))",
+                Integer.class,
+                companyId + "|" + safe);
         Optional<FileCommandReceipt> prior=receipts.findByIkalCompanyIdAndIdempotencyKey(companyId,safe);
         if(prior.isPresent()) {
             FileCommandReceipt value=prior.get();
             if(!value.getOperation().equals(operation)||!value.getRequestFingerprint().equals(fingerprint))
-                throw new IllegalStateException("Idempotency-Key was reused with a different file command");
+                throw new ResourceConflictException();
             try{return json.readValue(value.getResponseJson(),type);}
             catch(Exception exception){throw new IllegalStateException("stored file command response is invalid",exception);}
         }

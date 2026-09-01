@@ -45,6 +45,7 @@ const parameterRules: Partial<
   "blacklist-editor": { caseId: uuid },
   "order-detail": { orderId: uuid },
   "delivery-detail": { deliveryId: uuid },
+  "complaint-detail": { complaintId: uuid },
   "content-page-detail": { pageId: uuid },
   "content-page-editor": { pageId: uuid },
   "roles-detail": { roleId: uuid },
@@ -182,6 +183,8 @@ export const orderIdFromPath = (path: string) =>
   routeParameter(path, "order-detail", "orderId");
 export const deliveryIdFromPath = (path: string) =>
   routeParameter(path, "delivery-detail", "deliveryId");
+export const complaintIdFromPath = (path: string) =>
+  routeParameter(path, "complaint-detail", "complaintId");
 export const contentPageIdFromPath = (path: string) =>
   routeParameter(path, "content-page-detail", "pageId") ??
   routeParameter(path, "content-page-editor", "pageId");

@@ -23,7 +23,7 @@ const session: CurrentUserSession = {
   status: "ACTIVE",
   mfaEnabled: true,
   effectivePermissions: [],
-  resolvedScopes: [],
+  resolvedScopes: [{ type: "IKAL_COMPANY", resourceId: "company" }],
 };
 
 describe("current scope rehydration", () => {
@@ -117,5 +117,63 @@ describe("current scope rehydration", () => {
     expect(scope.company?.id).toBe("company");
     expect(scope.legalEntity).toBeNull();
     expect(loadLegalEntityChoices).not.toHaveBeenCalled();
+  });
+
+  it("rejects a persisted brand that is not present in the session grants", async () => {
+    const scope = await rehydrateCurrentScope(
+      "en",
+      {
+        ...session,
+        resolvedScopes: [
+          {
+            type: "BRAND",
+            resourceId: "granted-brand",
+            nameEn: "Luqma",
+            nameAr: "لقمة",
+          },
+        ],
+      },
+      {
+        companyId: "company",
+        legalEntityId: null,
+        brandId: "persisted-other-brand",
+        outletId: null,
+        kitchenId: null,
+      },
+    );
+
+    expect(scope.brand).toMatchObject({ id: "granted-brand", label: "Luqma" });
+    expect(loadBrandChoices).not.toHaveBeenCalled();
+  });
+
+  it("restores a narrow brand directly from the authoritative session grant", async () => {
+    const scope = await rehydrateCurrentScope(
+      "ar",
+      {
+        ...session,
+        resolvedScopes: [
+          {
+            type: "BRAND",
+            resourceId: "brand",
+            nameEn: "Luqma",
+            nameAr: "لقمة",
+          },
+        ],
+      },
+      {
+        companyId: "company",
+        legalEntityId: null,
+        brandId: "brand",
+        outletId: null,
+        kitchenId: null,
+      },
+    );
+
+    expect(scope.brand).toMatchObject({
+      id: "brand",
+      label: "Luqma",
+      labels: { en: "Luqma", ar: "لقمة" },
+    });
+    expect(loadBrandChoices).not.toHaveBeenCalled();
   });
 });

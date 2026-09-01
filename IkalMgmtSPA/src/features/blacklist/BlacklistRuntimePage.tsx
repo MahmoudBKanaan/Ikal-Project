@@ -5,11 +5,13 @@ import type { CurrentUserSession } from "@shared/auth/auth-contracts";
 import { useBackendResource } from "@shared/api/use-backend-resource";
 import { Permission } from "@shared/permissions/permission-catalogue";
 import { sessionHasPermission } from "@shared/permissions/permission-set";
+import { caseIdFromPath, resolveRoute } from "@routes/route-config";
 import {
-  caseIdFromPath,
-  resolveRoute,
-} from "@routes/route-config";
-import { BlacklistPage, type BlacklistView } from "./BlacklistPage";
+  BlacklistPage,
+  type BlacklistCustomerOptionsState,
+  type BlacklistView,
+} from "./BlacklistPage";
+import { loadCustomers } from "../customer-list/api";
 import {
   createBlacklistCase,
   loadBlacklistCase,
@@ -48,14 +50,11 @@ export function BlacklistRuntimePage(props: {
   const canManage =
     sessionHasPermission(props.session, Permission.BlacklistManage) ||
     sessionHasPermission(props.session, Permission.CustomerManage);
+  const canReadCustomers =
+    sessionHasPermission(props.session, Permission.CustomerRead) ||
+    sessionHasPermission(props.session, Permission.CustomerManage);
   const queue = useBackendResource(
-    JSON.stringify([
-      props.locale,
-      props.scope,
-      statusFilter,
-      generation,
-      view,
-    ]),
+    JSON.stringify([props.locale, props.scope, statusFilter, generation, view]),
     (signal) =>
       view === "queue"
         ? loadBlacklistCases(
@@ -76,6 +75,46 @@ export function BlacklistRuntimePage(props: {
         ? loadBlacklistCase(props.locale, caseId, signal)
         : Promise.resolve(null),
   );
+  const customerDirectory = useBackendResource(
+    JSON.stringify([
+      props.locale,
+      props.scope,
+      selectedScope,
+      canReadCustomers,
+      view,
+    ]),
+    (signal) =>
+      view === "editor" && canReadCustomers && selectedScope !== null
+        ? loadCustomers(
+            props.locale,
+            {
+              query: "",
+              status: null,
+              page: 0,
+              size: 100,
+              sortBy: "fullName",
+              sortDirection: "ASC",
+            },
+            signal,
+          )
+        : Promise.resolve(null),
+  );
+  const customerOptions =
+    customerDirectory.kind === "success" && customerDirectory.value !== null
+      ? customerDirectory.value.customers.map((customer) => ({
+          id: customer.id,
+          fullName: customer.fullName,
+        }))
+      : [];
+  const customerOptionsState: BlacklistCustomerOptionsState = !canReadCustomers
+    ? "permission-limited"
+    : customerDirectory.kind === "loading"
+      ? "loading"
+      : customerDirectory.kind === "success"
+        ? customerDirectory.value === null || customerOptions.length === 0
+          ? "empty"
+          : "success"
+        : "unavailable";
   const queueState: BlacklistViewState =
     queue.kind === "success"
       ? queue.value.length === 0
@@ -87,7 +126,13 @@ export function BlacklistRuntimePage(props: {
   const detailState: BlacklistViewState =
     detail.kind === "success"
       ? detail.value === null
-        ? { kind: view === "editor" && route === "blacklist-create" ? "success" : "not-found", cases: [] }
+        ? {
+            kind:
+              view === "editor" && route === "blacklist-create"
+                ? "success"
+                : "not-found",
+            cases: [],
+          }
         : { kind: "success", cases: [detail.value] }
       : { kind: detail.kind };
   const run = async (operation: () => Promise<unknown>) => {
@@ -103,6 +148,8 @@ export function BlacklistRuntimePage(props: {
   return (
     <BlacklistPage
       canManage={canManage}
+      customerOptions={customerOptions}
+      customerOptionsState={customerOptionsState}
       editorCase={
         route === "blacklist-editor" && detail.kind === "success"
           ? detail.value
@@ -132,9 +179,7 @@ export function BlacklistRuntimePage(props: {
           : undefined
       }
       scope={props.scope}
-      selected={
-        detail.kind === "success" ? detail.value : null
-      }
+      selected={detail.kind === "success" ? detail.value : null}
       state={
         submitting
           ? { kind: "submitting" }

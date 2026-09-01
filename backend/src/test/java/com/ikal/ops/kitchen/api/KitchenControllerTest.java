@@ -11,18 +11,12 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.ikal.ops.kitchen.domain.BrandKitchenStatus;
 import com.ikal.ops.kitchen.domain.KitchenStatus;
 import com.ikal.ops.kitchen.domain.KitchenType;
-import com.ikal.ops.kitchen.dto.BrandKitchenResponse;
-import com.ikal.ops.kitchen.dto.CreateBrandKitchenCommand;
-import com.ikal.ops.kitchen.dto.CreateBrandKitchenRequest;
 import com.ikal.ops.kitchen.dto.CreateKitchenCommand;
 import com.ikal.ops.kitchen.dto.CreateKitchenRequest;
 import com.ikal.ops.kitchen.dto.KitchenResponse;
 import com.ikal.ops.kitchen.dto.KitchenSearchQuery;
-import com.ikal.ops.kitchen.dto.UpdateBrandKitchenCommand;
-import com.ikal.ops.kitchen.dto.UpdateBrandKitchenRequest;
 import com.ikal.ops.kitchen.dto.UpdateKitchenCommand;
 import com.ikal.ops.kitchen.dto.UpdateKitchenRequest;
 import com.ikal.ops.kitchen.service.KitchenService;
@@ -90,6 +84,7 @@ class KitchenControllerTest {
                                   "outletId":"%s",
                                   "nameEn":"Main Kitchen",
                                   "nameAr":"المطبخ الرئيسي",
+                                  "routingKey":"MAIN",
                                   "kitchenType":"BRAND_KITCHEN",
                                   "capacityLevel":3
                                 }
@@ -131,117 +126,6 @@ class KitchenControllerTest {
     }
 
     @Test
-    void assignsBrandToKitchenAndReturnsCreated() throws Exception {
-        UUID assignmentId = UUID.randomUUID();
-        UUID brandId = UUID.randomUUID();
-        UUID kitchenId = UUID.randomUUID();
-        when(kitchenService.linkBrandToKitchen(
-                        any(CreateBrandKitchenCommand.class), any(CurrentUser.class)))
-                .thenReturn(new BrandKitchenResponse(
-                        assignmentId, brandId, kitchenId, BrandKitchenStatus.ACTIVE));
-
-        mockMvc.perform(post("/api/v1/kitchens/brand-assignments")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"brandId":"%s","kitchenId":"%s"}
-                                """.formatted(brandId, kitchenId)))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.success").value(true))
-                .andExpect(jsonPath("$.data.id").value(assignmentId.toString()))
-                .andExpect(jsonPath("$.data.brandId").value(brandId.toString()))
-                .andExpect(jsonPath("$.data.kitchenId").value(kitchenId.toString()))
-                .andExpect(jsonPath("$.data.status").value("ACTIVE"));
-
-        ArgumentCaptor<CreateBrandKitchenCommand> command =
-                ArgumentCaptor.forClass(CreateBrandKitchenCommand.class);
-        verify(kitchenService).linkBrandToKitchen(
-                command.capture(), org.mockito.ArgumentMatchers.same(currentUser));
-        assertThat(command.getValue().brandId()).isEqualTo(brandId);
-        assertThat(command.getValue().kitchenId()).isEqualTo(kitchenId);
-    }
-
-    @Test
-    void rejectsBrandKitchenAssignmentWithoutRequiredIds() throws Exception {
-        mockMvc.perform(post("/api/v1/kitchens/brand-assignments")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{}"))
-                .andExpect(status().isBadRequest());
-
-        verify(kitchenService, never()).linkBrandToKitchen(any(), any());
-    }
-
-    @Test
-    void brandKitchenAssignmentRequiresKitchenManageAuthority() throws Exception {
-        PreAuthorize permission = KitchenController.class
-                .getDeclaredMethod(
-                        "assignBrandToKitchen", CurrentUser.class, CreateBrandKitchenRequest.class)
-                .getAnnotation(PreAuthorize.class);
-
-        assertThat(permission).isNotNull();
-        assertThat(permission.value()).isEqualTo("hasAuthority('kitchen.manage')");
-    }
-
-    @Test
-    void deactivatesBrandKitchenAssignment() throws Exception {
-        UUID assignmentId = UUID.randomUUID();
-        UUID brandId = UUID.randomUUID();
-        UUID kitchenId = UUID.randomUUID();
-        when(kitchenService.updateBrandKitchen(
-                        org.mockito.ArgumentMatchers.eq(assignmentId),
-                        any(UpdateBrandKitchenCommand.class),
-                        any(CurrentUser.class)))
-                .thenReturn(new BrandKitchenResponse(
-                        assignmentId, brandId, kitchenId, BrandKitchenStatus.INACTIVE));
-
-        mockMvc.perform(patch("/api/v1/kitchens/brand-assignments/{id}", assignmentId)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"status":"INACTIVE","statusReason":"Temporarily paused"}
-                                """))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.success").value(true))
-                .andExpect(jsonPath("$.data.id").value(assignmentId.toString()))
-                .andExpect(jsonPath("$.data.brandId").value(brandId.toString()))
-                .andExpect(jsonPath("$.data.kitchenId").value(kitchenId.toString()))
-                .andExpect(jsonPath("$.data.status").value("INACTIVE"));
-
-        ArgumentCaptor<UpdateBrandKitchenCommand> command =
-                ArgumentCaptor.forClass(UpdateBrandKitchenCommand.class);
-        verify(kitchenService).updateBrandKitchen(
-                org.mockito.ArgumentMatchers.eq(assignmentId),
-                command.capture(),
-                org.mockito.ArgumentMatchers.same(currentUser));
-        assertThat(command.getValue().status()).isEqualTo(BrandKitchenStatus.INACTIVE);
-        assertThat(command.getValue().statusReason()).isEqualTo("Temporarily paused");
-    }
-
-    @Test
-    void rejectsBrandKitchenUpdateWithoutStatus() throws Exception {
-        UUID assignmentId = UUID.randomUUID();
-
-        mockMvc.perform(patch("/api/v1/kitchens/brand-assignments/{id}", assignmentId)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{}"))
-                .andExpect(status().isBadRequest());
-
-        verify(kitchenService, never()).updateBrandKitchen(any(), any(), any());
-    }
-
-    @Test
-    void brandKitchenUpdateRequiresKitchenManageAuthority() throws Exception {
-        PreAuthorize permission = KitchenController.class
-                .getDeclaredMethod(
-                        "updateBrandKitchenAssignment",
-                        UUID.class,
-                        CurrentUser.class,
-                        UpdateBrandKitchenRequest.class)
-                .getAnnotation(PreAuthorize.class);
-
-        assertThat(permission).isNotNull();
-        assertThat(permission.value()).isEqualTo("hasAuthority('kitchen.manage')");
-    }
-
-    @Test
     void updatesKitchenAndReturnsUpdatedRepresentation() throws Exception {
         UUID kitchenId = UUID.randomUUID();
         UUID outletId = UUID.randomUUID();
@@ -266,6 +150,7 @@ class KitchenControllerTest {
                                 {
                                   "nameEn":"Production Kitchen",
                                   "nameAr":"Updated Arabic Name",
+                                  "routingKey":"PRODUCTION",
                                   "kitchenType":"SHARED_KITCHEN",
                                   "capacityLevel":5,
                                   "status":"INACTIVE",

@@ -16,11 +16,11 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 public class CarrierWhatsAppDispatcher {
-    private final CarrierWhatsAppDispatchRepository dispatches;
+    private final Optional<CarrierWhatsAppDispatchRepository> dispatches;
     private final Optional<WhatsAppNotificationGateway> gateway;
     private final Clock clock;
 
-    public CarrierWhatsAppDispatcher(CarrierWhatsAppDispatchRepository dispatches,
+    public CarrierWhatsAppDispatcher(Optional<CarrierWhatsAppDispatchRepository> dispatches,
             Optional<WhatsAppNotificationGateway> gateway, Clock clock) {
         this.dispatches = dispatches;
         this.gateway = gateway;
@@ -30,15 +30,21 @@ public class CarrierWhatsAppDispatcher {
     @Scheduled(fixedDelayString = "${ikal.delivery.carrier-whatsapp.poll-delay-ms:2000}")
     @Transactional
     public void dispatchPending() {
-        List<CarrierWhatsAppDispatch> pending = dispatches
+        CarrierWhatsAppDispatchRepository repository = dispatches.orElse(null);
+        if (repository == null) {
+            return;
+        }
+        List<CarrierWhatsAppDispatch> pending = repository
                 .findAllByStatusInAndNextAttemptAtLessThanEqualOrderByCreatedAtAsc(
                         List.of(CarrierWhatsAppDispatchStatus.PENDING,
                                 CarrierWhatsAppDispatchStatus.FAILED),
                         clock.instant(), PageRequest.of(0, 20));
-        pending.stream().filter(CarrierWhatsAppDispatch::mayAttempt).forEach(this::deliver);
+        pending.stream().filter(CarrierWhatsAppDispatch::mayAttempt)
+                .forEach(dispatch -> deliver(repository, dispatch));
     }
 
-    private void deliver(CarrierWhatsAppDispatch dispatch) {
+    private void deliver(CarrierWhatsAppDispatchRepository repository,
+            CarrierWhatsAppDispatch dispatch) {
         try {
             WhatsAppNotificationGateway provider = gateway.orElseThrow(
                     () -> new IllegalStateException("WhatsApp provider is not configured"));
@@ -49,6 +55,6 @@ public class CarrierWhatsAppDispatcher {
         } catch (RuntimeException error) {
             dispatch.markFailed(error.getMessage(), clock.instant(), null);
         }
-        dispatches.save(dispatch);
+        repository.save(dispatch);
     }
 }

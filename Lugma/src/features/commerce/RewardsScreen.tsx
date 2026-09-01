@@ -2,8 +2,10 @@ import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { Image as ExpoImage } from 'expo-image';
 import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { catalogAssets, catalogFallbackImage } from '@/features/catalog/assets';
+import Svg, { Circle, Path } from 'react-native-svg';
+import { catalogAssets } from '@/features/catalog/assets';
 import { cartKey } from '@/features/catalog/cart-actions';
+import { CatalogImage } from '@/features/catalog/CatalogImage';
 import {
   activePrice,
   cartOutletId as resolveCartOutletId,
@@ -23,6 +25,7 @@ import {
   type PublicOffer,
 } from './commerce-api';
 import { GuestSignInCard } from './GuestSignInCard';
+import { singleOfferMenuItemId } from './offer-targets';
 import { useCartStore } from '@/features/cart/store';
 
 async function loadRewardsPageData() {
@@ -58,6 +61,15 @@ export function RewardsScreen() {
   });
   const loyalty = rewards.data?.loyalty;
   const points = loyalty?.availablePoints ?? loyalty?.pointsBalance;
+  const walletBalance = loyalty?.walletBalance;
+  const walletDisplay =
+    walletBalance !== undefined
+      ? formatWalletBalance(
+          walletBalance,
+          loyalty?.walletCurrency ?? 'SAR',
+          rtl,
+        )
+      : undefined;
   const number = new Intl.NumberFormat(rtl ? 'ar-SA' : 'en-SA');
   return (
     <ScreenBackground source={catalogAssets.rewardsBackground} mirror={rtl}>
@@ -208,6 +220,74 @@ export function RewardsScreen() {
                           testID="loyalty-points-icon"
                         />
                       </View>
+                      {walletBalance !== undefined ? (
+                        <View
+                          style={[
+                            styles.walletCard,
+                            !rtl && styles.walletCardEnglish,
+                          ]}
+                          testID="loyalty-wallet-card"
+                        >
+                          <View
+                            style={styles.walletIconContainer}
+                            testID="loyalty-wallet-icon"
+                          >
+                            <WalletIcon />
+                          </View>
+                          <View
+                            style={[
+                              styles.walletCopy,
+                              rtl && styles.walletCopyRtl,
+                            ]}
+                          >
+                            <Text
+                              style={[
+                                styles.walletLabel,
+                                rtl ? styles.rtlText : styles.ltrText,
+                              ]}
+                              testID="loyalty-wallet-label"
+                            >
+                              {rtl ? 'رصيد المحفظة' : 'Wallet balance'}
+                            </Text>
+                            <View
+                              accessibilityLabel={`${walletDisplay?.amount} ${walletDisplay?.currency}`}
+                              style={[
+                                styles.walletBalanceRow,
+                                rtl && styles.walletBalanceRowRtl,
+                              ]}
+                              testID="loyalty-wallet-value"
+                            >
+                              {rtl ? (
+                                <>
+                                  <Text style={styles.walletBalance}>
+                                    {walletDisplay?.amount}
+                                  </Text>
+                                  <Text style={styles.walletCurrency}>
+                                    {walletDisplay?.currency}
+                                  </Text>
+                                </>
+                              ) : (
+                                <>
+                                  <Text style={styles.walletCurrency}>
+                                    {walletDisplay?.currency}
+                                  </Text>
+                                  <Text style={styles.walletBalance}>
+                                    {walletDisplay?.amount}
+                                  </Text>
+                                </>
+                              )}
+                            </View>
+                            <Text
+                              style={[
+                                styles.walletSupporting,
+                                rtl ? styles.rtlText : styles.ltrText,
+                              ]}
+                            >
+                              {rtl ? 'متاح للاستخدام' : 'Available to use'}
+                            </Text>
+                          </View>
+                        </View>
+                      ) : null}
                     </>
                   ) : (
                     <Unavailable
@@ -224,164 +304,166 @@ export function RewardsScreen() {
                 </View>
               ) : null}
               <View testID="offers-panel" style={styles.offersPanel}>
-                {rewards.data.offers?.content.map((offer, index) => (
-                  <View
-                    key={offer.id}
-                    testID={`offer-row-${offer.id}`}
-                    style={[styles.offer, rtl && styles.offerRtl]}
-                  >
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={
-                        offer.menuItemId
-                          ? rtl
-                            ? 'فتح صفحة الصنف'
-                            : 'Open item page'
-                          : undefined
-                      }
-                      disabled={!offer.menuItemId}
-                      onPress={() => {
-                        if (!offer.menuItemId) return;
-                        router.push(`/menu/items/${offer.menuItemId}`);
-                      }}
-                      style={[
-                        styles.offerImage,
-                        !rtl && styles.offerImageEnglish,
-                      ]}
-                      testID={`offer-image-button-${offer.id}`}
+                {rewards.data.offers?.content.map((offer, index) => {
+                  const targetItemId = singleOfferMenuItemId(offer);
+                  const targetEntry = catalog.data?.items.find(
+                    (candidate) => candidate.item.id === targetItemId,
+                  );
+                  return (
+                    <View
+                      key={offer.id}
+                      testID={`offer-row-${offer.id}`}
+                      style={[styles.offer, rtl && styles.offerRtl]}
                     >
-                      <ExpoImage
-                        source={
-                          offer.imageUrl
-                            ? {
-                                uri: offer.imageUrl,
-                                cacheKey: `offer:${offer.id}:${offer.imageUrl}`,
-                              }
-                            : catalogFallbackImage(index, 640)
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={
+                          targetItemId
+                            ? rtl
+                              ? 'فتح صفحة الصنف'
+                              : 'Open item page'
+                            : undefined
                         }
-                        recyclingKey={`offer:${offer.id}`}
-                        cachePolicy="memory-disk"
-                        contentFit="cover"
-                        transition={0}
-                        style={styles.offerImageMedia}
-                        testID={`offer-image-${offer.id}`}
-                      />
-                    </Pressable>
-                    <View style={styles.offerCopy}>
-                      <Text
+                        disabled={!targetItemId}
+                        onPress={() => {
+                          if (!targetItemId) return;
+                          router.push(`/menu/items/${targetItemId}`);
+                        }}
                         style={[
-                          styles.offerTitle,
-                          rtl ? styles.rtlText : styles.ltrText,
-                          rtl && styles.rtlCardText,
-                          !rtl && styles.englishOfferTitle,
+                          styles.offerImage,
+                          !rtl && styles.offerImageEnglish,
                         ]}
-                        testID={`offer-title-${offer.id}`}
+                        testID={`offer-image-button-${offer.id}`}
                       >
-                        {displayOfferTitle(offer, rtl)}
-                      </Text>
-                      <Text
-                        numberOfLines={rtl ? undefined : 2}
-                        ellipsizeMode="tail"
-                        style={[
-                          styles.offerDescription,
-                          rtl ? styles.rtlText : styles.ltrText,
-                          rtl && styles.rtlCardText,
-                          !rtl && styles.englishOfferDescription,
-                        ]}
-                        testID={`offer-description-${offer.id}`}
-                      >
-                        {(rtl ? offer.descriptionAr : offer.descriptionEn) ||
-                          offer.description ||
-                          '—'}
-                      </Text>
-                      {offer.endsAt ? (
+                        {targetEntry ? (
+                          <CatalogImage
+                            item={targetEntry.item}
+                            fallbackIndex={index}
+                            style={styles.offerImageMedia}
+                            testID={`offer-image-${offer.id}`}
+                          />
+                        ) : (
+                          <ExpoImage
+                            source={catalogAssets.rewards.defaultOffer}
+                            recyclingKey={`offer:${offer.id}:default`}
+                            cachePolicy="memory-disk"
+                            contentFit="cover"
+                            transition={0}
+                            style={styles.offerImageMedia}
+                            testID={`offer-image-${offer.id}`}
+                          />
+                        )}
+                      </Pressable>
+                      <View style={styles.offerCopy}>
                         <Text
                           style={[
-                            styles.validity,
+                            styles.offerTitle,
                             rtl ? styles.rtlText : styles.ltrText,
                             rtl && styles.rtlCardText,
+                            !rtl && styles.englishOfferTitle,
                           ]}
+                          testID={`offer-title-${offer.id}`}
                         >
-                          {rtl
-                            ? `متاح حتى ${formatOfferDate(offer.endsAt, rtl)}`
-                            : `Available until ${formatOfferDate(offer.endsAt, rtl)}`}
+                          {displayOfferTitle(offer, rtl)}
                         </Text>
-                      ) : null}
-                      <View style={styles.offerSpacer} />
-                      <View
-                        style={[
-                          styles.offerActions,
-                          !rtl && styles.offerActionsEnglish,
-                        ]}
-                        testID={`offer-actions-${offer.id}`}
-                      >
-                        {offer.discountType && offer.discountValue ? (
-                          <View
+                        <Text
+                          numberOfLines={rtl ? undefined : 2}
+                          ellipsizeMode="tail"
+                          style={[
+                            styles.offerDescription,
+                            rtl ? styles.rtlText : styles.ltrText,
+                            rtl && styles.rtlCardText,
+                            !rtl && styles.englishOfferDescription,
+                          ]}
+                          testID={`offer-description-${offer.id}`}
+                        >
+                          {(rtl ? offer.descriptionAr : offer.descriptionEn) ||
+                            offer.description ||
+                            '—'}
+                        </Text>
+                        {offer.endsAt ? (
+                          <Text
                             style={[
-                              styles.benefitBadge,
-                              rtl
-                                ? styles.arabicBenefitBadge
-                                : styles.englishBenefitBadge,
+                              styles.validity,
+                              rtl ? styles.rtlText : styles.ltrText,
+                              rtl && styles.rtlCardText,
                             ]}
-                            testID={`offer-price-card-${offer.id}`}
                           >
-                            <Image
-                              source={catalogAssets.rewards.discount}
+                            {rtl
+                              ? `متاح حتى ${formatOfferDate(offer.endsAt, rtl)}`
+                              : `Available until ${formatOfferDate(offer.endsAt, rtl)}`}
+                          </Text>
+                        ) : null}
+                        <View style={styles.offerSpacer} />
+                        <View
+                          style={[
+                            styles.offerActions,
+                            !rtl && styles.offerActionsEnglish,
+                          ]}
+                          testID={`offer-actions-${offer.id}`}
+                        >
+                          {offer.discountType && offer.discountValue ? (
+                            <View
                               style={[
-                                styles.benefitIcon,
+                                styles.benefitBadge,
                                 rtl
-                                  ? styles.arabicBenefitIcon
-                                  : styles.englishBenefitIcon,
+                                  ? styles.arabicBenefitBadge
+                                  : styles.englishBenefitBadge,
                               ]}
-                              resizeMode="contain"
-                              testID={`offer-discount-tag-${offer.id}`}
-                            />
-                            {offer.discountType !== 'PERCENTAGE' ? (
-                              <Image
-                                source={catalogAssets.sar}
-                                style={[
-                                  styles.offerCurrencyIcon,
-                                  !rtl && styles.englishOfferCurrencyIcon,
-                                ]}
-                                resizeMode="contain"
-                                testID={`offer-currency-${offer.id}`}
-                              />
-                            ) : null}
-                            <Text
-                              numberOfLines={1}
-                              style={[
-                                styles.offerPrice,
-                                rtl ? styles.arabicOfferPrice : styles.ltrText,
-                              ]}
-                              testID={`offer-price-${offer.id}`}
+                              testID={`offer-price-card-${offer.id}`}
                             >
-                              {rtl
-                                ? formatArabicOfferValue(
-                                    offer.discountType,
-                                    offer.discountValue,
-                                  )
-                                : formatEnglishOfferValue(
-                                    offer.discountType,
-                                    offer.discountValue,
-                                  )}
-                            </Text>
-                          </View>
-                        ) : null}
-                        {offer.discountType ? (
-                          <OfferCounter
-                            offer={offer}
-                            entry={catalog.data?.items.find(
-                              (candidate) =>
-                                candidate.item.id === offer.menuItemId,
-                            )}
-                            outletId={outletId}
-                            rtl={rtl}
-                          />
-                        ) : null}
+                              <OfferDiscountTag
+                                offer={offer}
+                                entry={targetEntry}
+                                outletId={outletId}
+                                rtl={rtl}
+                              />
+                              {offer.discountType !== 'PERCENTAGE' ? (
+                                <Image
+                                  source={catalogAssets.sar}
+                                  style={[
+                                    styles.offerCurrencyIcon,
+                                    !rtl && styles.englishOfferCurrencyIcon,
+                                  ]}
+                                  resizeMode="contain"
+                                  testID={`offer-currency-${offer.id}`}
+                                />
+                              ) : null}
+                              <Text
+                                numberOfLines={1}
+                                style={[
+                                  styles.offerPrice,
+                                  rtl
+                                    ? styles.arabicOfferPrice
+                                    : styles.ltrText,
+                                ]}
+                                testID={`offer-price-${offer.id}`}
+                              >
+                                {rtl
+                                  ? formatArabicOfferValue(
+                                      offer.discountType,
+                                      offer.discountValue,
+                                    )
+                                  : formatEnglishOfferValue(
+                                      offer.discountType,
+                                      offer.discountValue,
+                                    )}
+                              </Text>
+                            </View>
+                          ) : null}
+                          {offer.discountType ? (
+                            <OfferCounter
+                              offer={offer}
+                              entry={targetEntry}
+                              outletId={outletId}
+                              rtl={rtl}
+                            />
+                          ) : null}
+                        </View>
                       </View>
                     </View>
-                  </View>
-                ))}
+                  );
+                })}
                 {rewards.data.offersFailed ? (
                   <Unavailable
                     loading={false}
@@ -417,6 +499,23 @@ export function RewardsScreen() {
   );
 }
 
+function WalletIcon() {
+  return (
+    <Svg accessibilityElementsHidden height={42} viewBox="0 0 48 48" width={42}>
+      <Path
+        d="M8.5 13.5A5.5 5.5 0 0 1 14 8h21.5a4 4 0 0 1 4 4v4H13a4.5 4.5 0 0 0-4.5 4.5v-7Z"
+        fill="#CDE9DD"
+      />
+      <Path
+        d="M8.5 20.5A4.5 4.5 0 0 1 13 16h26.5v23A4.5 4.5 0 0 1 35 43H13a4.5 4.5 0 0 1-4.5-4.5v-18Z"
+        fill="#FFF4EA"
+      />
+      <Path d="M39.5 24.5h-8a5.5 5.5 0 0 0 0 11h8v-11Z" fill="#FF8A73" />
+      <Circle cx={32} cy={30} fill="#08764F" r={1.8} />
+    </Svg>
+  );
+}
+
 function OfferCounter({
   offer,
   entry,
@@ -428,7 +527,8 @@ function OfferCounter({
   outletId?: string;
   rtl: boolean;
 }) {
-  const key = offer.menuItemId ? cartKey(offer.menuItemId) : '';
+  const targetItemId = singleOfferMenuItemId(offer);
+  const key = targetItemId ? cartKey(targetItemId) : '';
   const price = entry ? activePrice(entry, outletId) : undefined;
   const effectiveOutletId = entry
     ? resolveCartOutletId(entry, outletId)
@@ -448,17 +548,17 @@ function OfferCounter({
   const couponCode = useCartStore((state) => state.couponCode);
   const setCouponCode = useCartStore((state) => state.setCouponCode);
   const enabled = Boolean(
-    offer.menuItemId && entry && price && effectiveOutletId && available,
+    targetItemId && entry && price && effectiveOutletId && available,
   );
 
   const change = (nextQuantity: number) => {
-    if (!enabled || !offer.menuItemId || !effectiveOutletId) return;
+    if (!enabled || !targetItemId || !effectiveOutletId) return;
     const next = Math.max(0, Math.min(99, nextQuantity));
     setContext(effectiveOutletId, 'MOBILE_PICKUP');
     if (quantity === 0 && next > 0) {
       add({
         key,
-        menuItemId: offer.menuItemId,
+        menuItemId: targetItemId,
         quantity: next,
         selections: [],
       });
@@ -469,7 +569,7 @@ function OfferCounter({
     else if (couponCode === offer.code) setCouponCode(undefined);
   };
 
-  if (!offer.menuItemId) {
+  if (!targetItemId) {
     return (
       <Pressable
         accessibilityRole="button"
@@ -535,6 +635,82 @@ function OfferCounter({
   );
 }
 
+function OfferDiscountTag({
+  offer,
+  entry,
+  outletId,
+  rtl,
+}: {
+  offer: PublicOffer;
+  entry?: CatalogItem;
+  outletId?: string;
+  rtl: boolean;
+}) {
+  const detail = offerDiscountTagDetail(offer, entry, outletId, rtl);
+  if (!detail) return null;
+
+  return (
+    <View
+      accessibilityLabel={`${detail.label} ${detail.value}`}
+      style={styles.benefitIcon}
+      testID={`offer-discount-tag-${offer.id}`}
+    >
+      <View pointerEvents="none" style={styles.discountTagGlow} />
+      <View pointerEvents="none" style={styles.discountTagSpark} />
+      <Text style={styles.discountTagLabel}>{detail.label}</Text>
+      <Text
+        numberOfLines={1}
+        style={[
+          styles.discountTagValue,
+          detail.crossedOut && styles.discountTagPreviousValue,
+        ]}
+        testID={`offer-discount-tag-value-${offer.id}`}
+      >
+        {detail.value}
+      </Text>
+    </View>
+  );
+}
+
+function offerDiscountTagDetail(
+  offer: PublicOffer,
+  entry?: CatalogItem,
+  outletId?: string,
+  rtl = false,
+) {
+  if (offer.discountType === 'FIXED_ITEM_PRICE') {
+    const originalPrice = entry ? activePrice(entry, outletId)?.price : null;
+    const value = formatCompactOfferValue(originalPrice);
+    return value
+      ? { value, label: rtl ? 'كان' : 'WAS', crossedOut: true }
+      : null;
+  }
+  if (offer.discountType === 'PERCENTAGE') {
+    const percentage = formatCompactOfferValue(offer.discountValue);
+    return percentage
+      ? {
+          value: `${percentage}${rtl ? '٪' : '%'}`,
+          label: rtl ? 'خصم' : 'OFF',
+          crossedOut: false,
+        }
+      : null;
+  }
+  const value = formatCompactOfferValue(offer.discountValue);
+  return value
+    ? { value, label: rtl ? 'وفّر' : 'SAVE', crossedOut: false }
+    : null;
+}
+
+function formatCompactOfferValue(value?: string | number | null) {
+  if (value == null || value === '') return null;
+  const numeric = Number(value);
+  if (!Number.isFinite(numeric)) return null;
+  return new Intl.NumberFormat('en-US', {
+    maximumFractionDigits: 2,
+    useGrouping: false,
+  }).format(numeric);
+}
+
 function formatOfferDate(value: string, rtl: boolean) {
   return new Intl.DateTimeFormat(rtl ? 'ar-SA' : 'en-SA', {
     day: 'numeric',
@@ -551,6 +727,16 @@ function formatEnglishOfferValue(type: string, rawValue: string | number) {
 function formatArabicOfferValue(type: string, rawValue: string | number) {
   const value = String(rawValue).replace(/\.0+$/, '');
   return type === 'PERCENTAGE' ? `${value}٪` : value;
+}
+
+function formatWalletBalance(value: string, currency: string, rtl: boolean) {
+  const amount = Number(value);
+  const formatted = new Intl.NumberFormat(rtl ? 'ar-SA' : 'en-SA', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(Number.isFinite(amount) ? amount : 0);
+  const currencyLabel = currency === 'SAR' && rtl ? 'ر.س.' : currency;
+  return { amount: formatted, currency: currencyLabel };
 }
 
 function Unavailable({
@@ -671,6 +857,51 @@ const styles = StyleSheet.create({
   pointsLabel: { color: '#FF6554', fontSize: 20 },
   points: { color: '#FF6554', fontSize: 47, lineHeight: 52 },
   tier: { color: '#08764F', fontSize: 16 },
+  walletCard: {
+    minHeight: 108,
+    marginTop: 13,
+    paddingHorizontal: 17,
+    paddingVertical: 14,
+    borderRadius: 28,
+    backgroundColor: '#EAF2ED',
+    flexDirection: 'row',
+    direction: 'ltr',
+    alignItems: 'center',
+    gap: 15,
+    ...shadow,
+  },
+  walletCardEnglish: { flexDirection: 'row-reverse' },
+  walletIconContainer: {
+    width: 68,
+    height: 68,
+    borderRadius: 24,
+    backgroundColor: '#08764F',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  walletCopy: { flex: 1, minWidth: 0, alignItems: 'stretch' },
+  walletCopyRtl: { alignItems: 'stretch' },
+  walletLabel: { color: '#FF6554', fontSize: 18, lineHeight: 24 },
+  walletBalanceRow: {
+    flexDirection: 'row',
+    direction: 'ltr',
+    alignItems: 'baseline',
+    gap: 12,
+  },
+  walletBalanceRowRtl: { justifyContent: 'flex-end' },
+  walletBalance: {
+    color: '#08764F',
+    fontSize: 32,
+    lineHeight: 39,
+    fontWeight: '700',
+  },
+  walletCurrency: {
+    color: '#08764F',
+    fontSize: 19,
+    lineHeight: 26,
+    fontWeight: '600',
+  },
+  walletSupporting: { color: '#667D72', fontSize: 13, lineHeight: 18 },
   offersPanel: {
     marginTop: 17,
   },
@@ -735,21 +966,65 @@ const styles = StyleSheet.create({
   },
   benefitIcon: {
     position: 'absolute',
-    top: -26.3,
-    right: -6.3,
-    width: 34.4,
-    height: 34.4,
-    transform: [{ translateX: 10.32 }, { translateY: 6.88 }],
+    top: -22,
+    right: -8,
+    width: 50.4,
+    height: 36,
+    paddingTop: 3,
+    paddingBottom: 3.5,
+    paddingHorizontal: 5.4,
+    borderWidth: 0,
+    borderRadius: 11.7,
+    backgroundColor: '#EAC478',
+    alignItems: 'center',
+    justifyContent: 'center',
+    transform: [{ translateX: 18 }, { translateY: -3.6 }, { rotate: '-4deg' }],
+    shadowColor: '#7A5000',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.3,
+    shadowRadius: 12,
+    elevation: 12,
+    overflow: 'hidden',
   },
-  englishBenefitIcon: {
-    transform: [{ translateX: 3.44 }, { translateY: 6.88 }],
+  discountTagGlow: {
+    position: 'absolute',
+    top: -15,
+    right: -9,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: '#FFF4EA52',
   },
-  arabicBenefitIcon: {
-    top: -33.7,
-    right: -7,
-    width: 40.8,
-    height: 40.8,
-    transform: [{ translateX: 12.24 }, { translateY: 8.16 }],
+  discountTagSpark: {
+    position: 'absolute',
+    top: 5,
+    right: 6,
+    width: 3,
+    height: 3,
+    borderRadius: 2,
+    backgroundColor: '#FFF9EF',
+  },
+  discountTagLabel: {
+    color: '#542018',
+    fontSize: 8.25,
+    lineHeight: 9.9,
+    fontWeight: '800',
+    letterSpacing: 0.8,
+    textAlign: 'center',
+  },
+  discountTagValue: {
+    maxWidth: 41.4,
+    color: '#351410',
+    fontSize: 15.4,
+    lineHeight: 18.7,
+    fontWeight: '800',
+    textAlign: 'center',
+  },
+  discountTagPreviousValue: {
+    color: '#4A1B15',
+    textDecorationLine: 'line-through',
+    textDecorationColor: '#FFF4EA',
+    textDecorationStyle: 'solid',
   },
   offerPrice: {
     maxWidth: 68,

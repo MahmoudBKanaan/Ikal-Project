@@ -40,25 +40,28 @@ function record(value: unknown): value is Record<string, unknown> {
 export function adaptManagedOutlet(value: unknown): ManagedOutlet {
   if (!record(value)) throw new TypeError("Invalid outlet");
   return Object.freeze({
-    id: String(value["id"] ?? ""),
-    companyId: String(value["ikalCompanyId"] ?? ""),
+    id: toText(value["id"]),
+    companyId: toText(value["ikalCompanyId"]),
     legalEntityId:
       typeof value["legalEntityId"] === "string"
         ? value["legalEntityId"]
         : null,
-    brandId: String(value["brandId"] ?? ""),
-    nameEn: String(value["nameEn"] ?? ""),
-    nameAr: String(value["nameAr"] ?? ""),
-    outletType: String(value["outletType"] ?? "PHYSICAL_BRANCH"),
+    brandId: toText(value["brandId"]),
+    nameEn: toText(value["nameEn"]),
+    nameAr: toText(value["nameAr"]),
+    outletType: toText(value["outletType"], "PHYSICAL_BRANCH"),
     city: typeof value["city"] === "string" ? value["city"] : null,
     cityId: typeof value["cityId"] === "string" ? value["cityId"] : null,
-    neighborhoodId: typeof value["neighborhoodId"] === "string" ? value["neighborhoodId"] : null,
+    neighborhoodId:
+      typeof value["neighborhoodId"] === "string"
+        ? value["neighborhoodId"]
+        : null,
     addressEn:
       typeof value["addressEn"] === "string" ? value["addressEn"] : null,
     addressAr:
       typeof value["addressAr"] === "string" ? value["addressAr"] : null,
-    latitude: value["latitude"] == null ? null : String(value["latitude"]),
-    longitude: value["longitude"] == null ? null : String(value["longitude"]),
+    latitude: toNullableText(value["latitude"]),
+    longitude: toNullableText(value["longitude"]),
     status: value["status"] === "INACTIVE" ? "INACTIVE" : "ACTIVE",
     defaultOutlet: value["defaultOutlet"] === true,
     version: typeof value["version"] === "number" ? value["version"] : 0,
@@ -106,7 +109,7 @@ export function adaptOutletHours(value: unknown): OutletHours {
     weekly: Array.isArray(value["weekly"])
       ? value["weekly"].filter(record).map((row) =>
           Object.freeze({
-            dayOfWeek: String(row["dayOfWeek"] ?? ""),
+            dayOfWeek: toText(row["dayOfWeek"]),
             closed: row["closed"] === true,
             openTime:
               typeof row["openTime"] === "string" ? row["openTime"] : null,
@@ -118,7 +121,7 @@ export function adaptOutletHours(value: unknown): OutletHours {
     exceptions: Array.isArray(value["exceptions"])
       ? value["exceptions"].filter(record).map((row) =>
           Object.freeze({
-            exceptionDate: String(row["exceptionDate"] ?? ""),
+            exceptionDate: toText(row["exceptionDate"]),
             closed: row["closed"] === true,
             openTime:
               typeof row["openTime"] === "string" ? row["openTime"] : null,
@@ -134,21 +137,31 @@ export function adaptOutletHours(value: unknown): OutletHours {
 export function adaptServiceArea(value: unknown): OutletServiceArea {
   if (!record(value)) throw new TypeError("Invalid service area");
   return Object.freeze({
-    id: String(value["id"] ?? ""),
-    nameEn: String(value["nameEn"] ?? ""),
-    nameAr: String(value["nameAr"] ?? ""),
+    id: toText(value["id"]),
+    nameEn: toText(value["nameEn"]),
+    nameAr: toText(value["nameAr"]),
     city: typeof value["city"] === "string" ? value["city"] : null,
     cityId: typeof value["cityId"] === "string" ? value["cityId"] : null,
-    neighborhoodId: typeof value["neighborhoodId"] === "string" ? value["neighborhoodId"] : null,
-    areaType: value["areaType"] === "RADIUS" || value["areaType"] === "POLYGON" ? value["areaType"] : "CITY",
-    radiusKm: value["radiusKm"] == null ? null : String(value["radiusKm"]),
-    centerLatitude: value["centerLatitude"] == null ? null : String(value["centerLatitude"]),
-    centerLongitude: value["centerLongitude"] == null ? null : String(value["centerLongitude"]),
+    neighborhoodId:
+      typeof value["neighborhoodId"] === "string"
+        ? value["neighborhoodId"]
+        : null,
+    areaType:
+      value["areaType"] === "RADIUS" || value["areaType"] === "POLYGON"
+        ? value["areaType"]
+        : "CITY",
+    radiusKm: toNullableText(value["radiusKm"]),
+    centerLatitude: toNullableText(value["centerLatitude"]),
+    centerLongitude:
+      value["centerLongitude"] == null
+        ? null
+        : toNullableText(value["centerLongitude"]),
     geoJson: typeof value["geoJson"] === "string" ? value["geoJson"] : null,
-    deliveryFee: String(value["deliveryFee"] ?? "0.00"),
-    minimumOrderAmount: String(value["minimumOrderAmount"] ?? "0.00"),
+    deliveryFee: toText(value["deliveryFee"], "0.00"),
+    minimumOrderAmount: toText(value["minimumOrderAmount"], "0.00"),
     pickupEnabled: value["pickupEnabled"] !== false,
     deliveryEnabled: value["deliveryEnabled"] !== false,
-    status: String(value["status"] ?? "ACTIVE"),
+    status: toText(value["status"], "ACTIVE"),
   });
 }
+import { toNullableText, toText } from "@shared/api/adapters/value-coercion";

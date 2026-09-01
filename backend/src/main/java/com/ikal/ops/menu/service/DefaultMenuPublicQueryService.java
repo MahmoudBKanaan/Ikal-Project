@@ -61,6 +61,7 @@ import com.ikal.ops.menu.repository.SpecificationGroupOptionRepository;
 import com.ikal.ops.menu.repository.SpecificationGroupRepository;
 import com.ikal.ops.outlet.repository.OutletRepository;
 import com.ikal.ops.outlet.domain.OutletStatus;
+import com.ikal.ops.platformorder.repository.SalesChannelRepository;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -95,6 +96,7 @@ public class DefaultMenuPublicQueryService implements MenuPublicQueryService {
     private final BranchAvailabilityRepository availability;
     private final OutletRepository outlets;
     private final FileAssetRepository fileAssets;
+    private final SalesChannelRepository salesChannels;
     private final MenuMapper menuMapper;
     private final MenuCategoryMapper categoryMapper;
     private final MenuItemPriceMapper priceMapper;
@@ -116,6 +118,7 @@ public class DefaultMenuPublicQueryService implements MenuPublicQueryService {
             SpecificationGroupOptionRepository specificationGroupOptions,
             BranchAvailabilityRepository availability,
             OutletRepository outlets, FileAssetRepository fileAssets,
+            SalesChannelRepository salesChannels,
             MenuMapper menuMapper, MenuCategoryMapper categoryMapper,
             MenuItemPriceMapper priceMapper, ModifierGroupMapper groupMapper,
             ModifierMapper modifierMapper, ItemSpecificationMapper specificationMapper,
@@ -138,6 +141,7 @@ public class DefaultMenuPublicQueryService implements MenuPublicQueryService {
         this.availability = Objects.requireNonNull(availability);
         this.outlets = Objects.requireNonNull(outlets);
         this.fileAssets = Objects.requireNonNull(fileAssets);
+        this.salesChannels = Objects.requireNonNull(salesChannels);
         this.menuMapper = Objects.requireNonNull(menuMapper);
         this.categoryMapper = Objects.requireNonNull(categoryMapper);
         this.priceMapper = Objects.requireNonNull(priceMapper);
@@ -198,7 +202,15 @@ public class DefaultMenuPublicQueryService implements MenuPublicQueryService {
     @Override
     @Transactional(readOnly = true)
     public PublicMenuCatalogResponse getBrandMenu(String brandCode, String locale) {
+        return getBrandMenu(brandCode, null, locale);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PublicMenuCatalogResponse getBrandMenu(
+            String brandCode, String salesChannelCode, String locale) {
         Brand brand = loadBrand(brandCode);
+        UUID salesChannelId = resolveSalesChannelId(salesChannelCode);
         List<Menu> activeMenus = menus.searchAccessible(brand.getId(), MenuStatus.ACTIVE, null);
         List<MenuCategory> activeCategories = new ArrayList<>();
         List<MenuItem> activeItems = new ArrayList<>();
@@ -218,14 +230,23 @@ public class DefaultMenuPublicQueryService implements MenuPublicQueryService {
                 activeCategories.stream().map(category -> publicCategory(category, locale)).toList(),
                 activeItems.stream().map(item -> publicItem(item, locale)).toList(),
                 activeItems.stream()
-                        .map(item -> publicItemDetail(item, locale, relations))
-                        .toList());
+                        .map(item -> publicItemDetail(item, locale, relations, salesChannelId))
+                        .toList(),
+                salesChannelId);
     }
 
     @Override
     @Transactional(readOnly = true)
     public PublicMenuItemDetailResponse getMenuItem(UUID menuItemId, String locale) {
+        return getMenuItem(menuItemId, null, locale);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PublicMenuItemDetailResponse getMenuItem(
+            UUID menuItemId, String salesChannelCode, String locale) {
         Objects.requireNonNull(menuItemId, "menuItemId is required");
+        UUID salesChannelId = resolveSalesChannelId(salesChannelCode);
         MenuItem item = items.findAccessibleById(menuItemId)
                 .filter(candidate -> candidate.getStatus() == MenuItemStatus.ACTIVE)
                 .orElseThrow(() -> new IllegalArgumentException("Menu item not found"));
@@ -243,7 +264,8 @@ public class DefaultMenuPublicQueryService implements MenuPublicQueryService {
                 .filter(category -> category.getMenuId().equals(item.getMenuId()))
                 .filter(category -> category.getStatus() == MenuCategoryStatus.ACTIVE)
                 .orElseThrow(() -> new IllegalArgumentException("Menu item not found"));
-        return publicItemDetail(item, locale, loadCatalogRelations(List.of(item), brand));
+        return publicItemDetail(
+                item, locale, loadCatalogRelations(List.of(item), brand), salesChannelId);
     }
 
     @Override
@@ -261,12 +283,18 @@ public class DefaultMenuPublicQueryService implements MenuPublicQueryService {
         categories.findAccessibleById(item.getMenuCategoryId())
                 .filter(category -> category.getMenuId().equals(item.getMenuId()))
                 .orElseThrow(() -> new IllegalArgumentException("Menu item not found"));
-        return publicItemDetail(item, locale, loadCatalogRelations(List.of(item), brand));
+        return publicItemDetail(item, locale, loadCatalogRelations(List.of(item), brand), null);
     }
 
     private PublicMenuItemDetailResponse publicItemDetail(
-            MenuItem item, String locale, CatalogRelations relations) {
+            MenuItem item, String locale, CatalogRelations relations, UUID salesChannelId) {
         List<MenuItemPrice> activePrices = relations.pricesByItem().getOrDefault(item.getId(), List.of());
+        if (salesChannelId != null) {
+            activePrices = activePrices.stream()
+                    .filter(price -> price.getSalesChannelId() == null
+                            || salesChannelId.equals(price.getSalesChannelId()))
+                    .toList();
+        }
         List<ModifierGroup> activeGroups = relations.groupsByItem().getOrDefault(item.getId(), List.of());
         List<Modifier> activeModifiers = relations.modifiersByItem().getOrDefault(item.getId(), List.of());
         List<ItemSpecification> itemSpecifications =
@@ -433,6 +461,17 @@ public class DefaultMenuPublicQueryService implements MenuPublicQueryService {
         return brands.findPublicActiveByBrandCode(brandCode.trim())
                 .filter(this::isPublicBrand)
                 .orElseThrow(() -> new IllegalArgumentException("Brand not found"));
+    }
+
+    private UUID resolveSalesChannelId(String salesChannelCode) {
+        if (salesChannelCode == null || salesChannelCode.isBlank()) {
+            return null;
+        }
+        return salesChannels.findByCodeAndDeletedAtIsNull(
+                        salesChannelCode.trim().toUpperCase(java.util.Locale.ROOT))
+                .filter(channel -> channel.isActive())
+                .map(com.ikal.ops.platformorder.domain.SalesChannel::getId)
+                .orElseThrow(() -> new IllegalArgumentException("Sales channel not found"));
     }
 
     private boolean isPublicBrand(Brand brand) {

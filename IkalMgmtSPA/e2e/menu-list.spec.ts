@@ -19,5 +19,7 @@ test("disabled Menu List deep link fails closed", async ({ page }) => {
 test("disabled Menu detail deep link fails closed", async ({ page }) => {
   await page.goto("/menus/00000000-0000-4000-8000-000000000001");
   await expect(page.getByRole("alert")).toBeVisible();
-  await expect(page.getByText(/Menu detail|تفاصيل القائمة/u)).toHaveCount(0);
+  await expect(
+    page.getByRole("heading", { name: /Menu detail|تفاصيل القائمة/u }),
+  ).toHaveCount(0);
 });

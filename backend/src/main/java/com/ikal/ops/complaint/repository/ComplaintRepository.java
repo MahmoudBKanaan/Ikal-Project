@@ -5,6 +5,7 @@ import com.ikal.ops.complaint.domain.ComplaintStatus;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.time.Instant;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -50,8 +51,14 @@ public interface ComplaintRepository extends JpaRepository<Complaint, UUID> {
               and (:assignedTo is null or complaint.assignedTo = :assignedTo)
               and complaint.category = coalesce(:category, complaint.category)
               and complaint.status = coalesce(:status, complaint.status)
+              and (:operationalOnly = false or complaint.status in (
+                  com.ikal.ops.complaint.domain.ComplaintStatus.OPEN,
+                  com.ikal.ops.complaint.domain.ComplaintStatus.IN_REVIEW,
+                  com.ikal.ops.complaint.domain.ComplaintStatus.WAITING_CUSTOMER))
               and (cast(:normalizedQuery as string) is null
                    or complaint.normalizedSearchText like concat('%', cast(:normalizedQuery as string), '%'))
+              and complaint.createdAt >= :createdFrom
+              and complaint.createdAt < :createdToExclusive
             """)
     Page<Complaint> searchManagementComplaints(
             @Param("companyId") UUID companyId,
@@ -60,6 +67,9 @@ public interface ComplaintRepository extends JpaRepository<Complaint, UUID> {
             @Param("assignedTo") UUID assignedTo,
             @Param("category") com.ikal.ops.complaint.domain.ComplaintCategory category,
             @Param("status") ComplaintStatus status,
+            @Param("operationalOnly") boolean operationalOnly,
             @Param("normalizedQuery") String normalizedQuery,
+            @Param("createdFrom") Instant createdFrom,
+            @Param("createdToExclusive") Instant createdToExclusive,
             Pageable pageable);
 }

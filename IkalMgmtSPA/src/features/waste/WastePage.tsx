@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { PageMeta } from "@shared/ui/PageMeta";
+import { formatCurrencyAmount } from "@shared/api/adapters/money";
 import type { UploadLifecycleState } from "@shared/files/upload-flow";
 import type { WasteDraftInput } from "./api";
 import type { WasteEventView, WasteWorkspace } from "./model";
@@ -25,7 +26,7 @@ export function WastePage(props: {
   const selected = props.workspace.selected;
   const title = ar ? "إدارة الهدر" : "Waste management";
   return (
-    <main aria-labelledby="waste-title">
+    <section aria-labelledby="waste-title">
       <PageMeta
         breadcrumbs={
           ar ? ["الرئيسية", "المخزون", "الهدر"] : ["Home", "Inventory", "Waste"]
@@ -52,7 +53,7 @@ export function WastePage(props: {
           onReject={props.onReject}
         />
       )}
-    </main>
+    </section>
   );
 }
 
@@ -97,7 +98,11 @@ function WasteQueue({
                 </td>
                 <td>
                   <bdi>
-                    {event.totalCost} {event.currency}
+                    {formatCurrencyAmount(
+                      event.totalCost,
+                      event.currency,
+                      locale,
+                    )}
                   </bdi>
                 </td>
                 <td>
@@ -150,7 +155,11 @@ function WasteDetail(props: {
         <dt>{ar ? "التكلفة" : "Cost"}</dt>
         <dd>
           <bdi>
-            {event.totalCost} {event.currency}
+            {formatCurrencyAmount(
+              event.totalCost,
+              event.currency,
+              props.locale,
+            )}
           </bdi>
         </dd>
         <dt>{ar ? "دليل نظيف" : "Clean evidence"}</dt>
@@ -170,7 +179,9 @@ function WasteDetail(props: {
       {event.allowedActions.includes("APPROVE") ? (
         <button
           disabled={props.submitting}
-          onClick={() => props.onApprove(event)}
+          onClick={() => {
+            props.onApprove(event);
+          }}
           type="button"
         >
           {ar ? "اعتماد ونشر حركة المخزون" : "Approve and post stock movement"}
@@ -179,7 +190,9 @@ function WasteDetail(props: {
       {event.allowedActions.includes("REJECT") ? (
         <button
           disabled={props.submitting}
-          onClick={() => props.onReject(event)}
+          onClick={() => {
+            props.onReject(event);
+          }}
           type="button"
         >
           {ar ? "رفض" : "Reject"}
@@ -227,8 +240,11 @@ function WasteEditor(
   const valid =
     itemId !== "" &&
     locationId !== "" &&
+    // Inputs are length-bounded and both expressions are fully anchored.
+    // eslint-disable-next-line security/detect-unsafe-regex
     /^(?:0|[1-9]\d*)(?:\.\d{1,4})?$/u.test(quantity) &&
     Number(quantity) > 0 &&
+    // eslint-disable-next-line security/detect-unsafe-regex
     /^(?:0|[1-9]\d*)(?:\.\d{1,4})?$/u.test(unitCost);
   return (
     <form
@@ -283,7 +299,9 @@ function WasteEditor(
         <select
           required
           value={locationId}
-          onChange={(change) => setLocationId(change.target.value)}
+          onChange={(change) => {
+            setLocationId(change.target.value);
+          }}
         >
           <option value="">{ar ? "اختر" : "Select"}</option>
           {props.workspace.locations
@@ -299,7 +317,9 @@ function WasteEditor(
         {ar ? "الدفعة" : "Lot"}
         <select
           value={lotId}
-          onChange={(change) => setLotId(change.target.value)}
+          onChange={(change) => {
+            setLotId(change.target.value);
+          }}
         >
           <option value="">{ar ? "بدون دفعة" : "No lot"}</option>
           {lots.map((lot) => (
@@ -315,7 +335,9 @@ function WasteEditor(
           required
           inputMode="decimal"
           value={quantity}
-          onChange={(change) => setQuantity(change.target.value)}
+          onChange={(change) => {
+            setQuantity(change.target.value);
+          }}
         />
       </label>
       <label>
@@ -324,7 +346,9 @@ function WasteEditor(
           required
           maxLength={100}
           value={reasonCode}
-          onChange={(change) => setReasonCode(change.target.value)}
+          onChange={(change) => {
+            setReasonCode(change.target.value);
+          }}
         />
       </label>
       <label>
@@ -332,7 +356,9 @@ function WasteEditor(
         <textarea
           maxLength={2000}
           value={reasonNotes}
-          onChange={(change) => setReasonNotes(change.target.value)}
+          onChange={(change) => {
+            setReasonNotes(change.target.value);
+          }}
         />
       </label>
       <label>
@@ -341,7 +367,9 @@ function WasteEditor(
           required
           inputMode="decimal"
           value={unitCost}
-          onChange={(change) => setUnitCost(change.target.value)}
+          onChange={(change) => {
+            setUnitCost(change.target.value);
+          }}
         />
       </label>
       <label>

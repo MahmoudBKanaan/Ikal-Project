@@ -1,24 +1,16 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { runtimeFailureKind } from "@shared/api/runtime-failure";
 import type { CurrentScope } from "@shared/scope/current-scope";
 import type { CurrentUserSession } from "@shared/auth/auth-contracts";
-import {
-  loadComplaintDetail,
-  loadComplaints,
-  mutateComplaint,
-  requestComplaintAttachmentDownload,
-  type ComplaintMutation,
-} from "./api";
+import { loadComplaints } from "./api";
 import { ComplaintsPage } from "./ComplaintsPage";
 import {
   defaultComplaintQueueFilters,
-  type ComplaintDetail,
+  type ComplaintQueueFilters,
   type ComplaintsState,
 } from "./model";
 import { useBackendRefresh } from "@shared/api/use-backend-refresh";
-import { requestAndOpenDownload } from "@shared/files/download";
-import { Permission } from "@shared/permissions/permission-catalogue";
-import { sessionHasPermission } from "@shared/permissions/permission-set";
 
 export function ComplaintsRuntimePage(props: {
   readonly locale: "ar" | "en";
@@ -26,27 +18,30 @@ export function ComplaintsRuntimePage(props: {
   readonly session: CurrentUserSession | null;
 }) {
   const [state, setState] = useState<ComplaintsState>({ kind: "loading" });
-  const [selected, setSelected] = useState<ComplaintDetail | null>(null);
-  const [attachmentError, setAttachmentError] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
-  const [mutationGeneration, setMutationGeneration] = useState(0);
+  const [filters, setFilters] = useState<ComplaintQueueFilters>({
+    ...defaultComplaintQueueFilters,
+    brandId: props.scope.brand?.id ?? null,
+  });
   const refreshGeneration = useBackendRefresh();
+  const navigate = useNavigate();
 
   useEffect(() => {
     const controller = new AbortController();
-    void loadComplaints(
-      props.locale,
-      {
-        ...defaultComplaintQueueFilters,
-        brandId: props.scope.brand?.id ?? null,
-      },
-      controller.signal,
-    )
+    const scopedFilters = {
+      ...filters,
+      brandId: props.scope.brand?.id ?? null,
+    };
+    void loadComplaints(props.locale, scopedFilters, controller.signal)
       .then((page) => {
         if (!controller.signal.aborted) {
           setState(
             page.complaints.length === 0
-              ? { kind: "empty" }
+              ? {
+                  kind:
+                    activeFilterCount(scopedFilters) > 0
+                      ? "filtered-empty"
+                      : "empty",
+                }
               : { kind: "success", complaints: page.complaints },
           );
         }
@@ -57,66 +52,37 @@ export function ComplaintsRuntimePage(props: {
     return () => {
       controller.abort();
     };
-  }, [props.locale, props.scope, refreshGeneration, mutationGeneration]);
-
-  const selectComplaint = async (complaintId: string) => {
-    setAttachmentError(false);
-    setSelected(await loadComplaintDetail(props.locale, complaintId));
-  };
-  const openAttachment = async (attachmentId: string) => {
-    if (selected === null) return;
-    const attachment = selected.attachments.find(
-      (item) => item.id === attachmentId,
-    );
-    if (attachment === undefined || !attachment.downloadable) {
-      setAttachmentError(true);
-      return;
-    }
-    setAttachmentError(false);
-    try {
-      await requestAndOpenDownload(attachmentId, {
-        requestSignedDownload: () =>
-          requestComplaintAttachmentDownload(
-            props.locale,
-            selected.id,
-            attachmentId,
-          ),
-        openDownload: (url) => {
-          window.open(url, "_blank", "noopener,noreferrer");
-        },
-      });
-    } catch {
-      setAttachmentError(true);
-    }
-  };
-  const runMutation = async (mutation: ComplaintMutation) => {
-    if (selected === null || submitting) return;
-    setSubmitting(true);
-    try {
-      await mutateComplaint(props.locale, selected.id, mutation);
-      setSelected(await loadComplaintDetail(props.locale, selected.id));
-      setMutationGeneration((generation) => generation + 1);
-    } finally {
-      setSubmitting(false);
-    }
-  };
+  }, [props.locale, props.scope.brand?.id, filters, refreshGeneration]);
 
   return (
     <ComplaintsPage
       {...props}
-      canManage={sessionHasPermission(
-        props.session,
-        Permission.ComplaintManage,
-      )}
-      onMutate={runMutation}
-      onOpenAttachment={openAttachment}
-      onSelect={selectComplaint}
-      selected={selected}
-      attachmentError={attachmentError}
-      submitting={submitting}
+      filters={filters}
+      onApplyFilters={(nextFilters) => {
+        setState({ kind: "loading" });
+        setFilters({
+          ...nextFilters,
+          brandId: props.scope.brand?.id ?? null,
+          page: 0,
+        });
+      }}
+      onSelect={(complaintId) => {
+        void navigate(`/complaints/${complaintId}`);
+      }}
       state={state}
     />
   );
+}
+
+function activeFilterCount(filters: ComplaintQueueFilters): number {
+  return [
+    filters.customerId,
+    filters.status,
+    filters.category,
+    filters.assignedTo,
+    filters.createdFrom,
+    filters.createdTo,
+  ].filter(Boolean).length;
 }
 
 function failureKind(

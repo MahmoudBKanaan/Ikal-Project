@@ -20,8 +20,9 @@ const number = (value: unknown, field: string) => {
 };
 const page = <T>(value: unknown, adapt: (item: unknown) => T) => {
   const source = object(value);
-  if (!Array.isArray(source.content)) throw new TypeError("content is invalid");
-  return Object.freeze(source.content.map(adapt));
+  if (!Array.isArray(source["content"]))
+    throw new TypeError("content is invalid");
+  return Object.freeze(source["content"].map(adapt));
 };
 
 export type NotificationChannel =
@@ -80,56 +81,56 @@ export interface Preview {
 export const adaptTemplate = (value: unknown): NotificationTemplate => {
   const x = object(value);
   return Object.freeze({
-    id: text(x.id, "id"),
-    code: text(x.code, "code"),
-    titleEn: text(x.titleEn, "titleEn"),
-    titleAr: text(x.titleAr, "titleAr"),
-    bodyEn: text(x.bodyEn, "bodyEn"),
-    bodyAr: text(x.bodyAr, "bodyAr"),
-    channel: text(x.channel, "channel") as NotificationChannel,
-    status: text(x.status, "status") as TemplateStatus,
-    createdAt: text(x.createdAt, "createdAt"),
-    updatedAt: text(x.updatedAt, "updatedAt"),
+    id: text(x["id"], "id"),
+    code: text(x["code"], "code"),
+    titleEn: text(x["titleEn"], "titleEn"),
+    titleAr: text(x["titleAr"], "titleAr"),
+    bodyEn: text(x["bodyEn"], "bodyEn"),
+    bodyAr: text(x["bodyAr"], "bodyAr"),
+    channel: text(x["channel"], "channel") as NotificationChannel,
+    status: text(x["status"], "status") as TemplateStatus,
+    createdAt: text(x["createdAt"], "createdAt"),
+    updatedAt: text(x["updatedAt"], "updatedAt"),
   });
 };
 
 export const adaptDispatch = (value: unknown): NotificationDispatch => {
   const x = object(value);
   return Object.freeze({
-    id: text(x.id, "id"),
-    templateId: text(x.templateId, "templateId"),
-    templateCode: text(x.templateCode, "templateCode"),
-    recipientUserId: text(x.recipientUserId, "recipientUserId"),
-    type: text(x.type, "type"),
-    channel: text(x.channel, "channel") as NotificationChannel,
-    locale: text(x.locale, "locale") as "ar" | "en",
-    title: text(x.title, "title"),
-    body: text(x.body, "body"),
-    status: text(x.status, "status") as NotificationDispatch["status"],
-    attemptCount: number(x.attemptCount, "attemptCount"),
+    id: text(x["id"], "id"),
+    templateId: text(x["templateId"], "templateId"),
+    templateCode: text(x["templateCode"], "templateCode"),
+    recipientUserId: text(x["recipientUserId"], "recipientUserId"),
+    type: text(x["type"], "type"),
+    channel: text(x["channel"], "channel") as NotificationChannel,
+    locale: text(x["locale"], "locale") as "ar" | "en",
+    title: text(x["title"], "title"),
+    body: text(x["body"], "body"),
+    status: text(x["status"], "status") as NotificationDispatch["status"],
+    attemptCount: number(x["attemptCount"], "attemptCount"),
     allowedActions: Object.freeze(
-      Array.isArray(x.allowedActions)
-        ? x.allowedActions.map((v) => text(v, "allowedAction"))
+      Array.isArray(x["allowedActions"])
+        ? x["allowedActions"].map((v) => text(v, "allowedAction"))
         : [],
     ),
-    lastError: optionalText(x.lastError),
-    sentAt: optionalText(x.sentAt),
-    createdAt: text(x.createdAt, "createdAt"),
+    lastError: optionalText(x["lastError"]),
+    sentAt: optionalText(x["sentAt"]),
+    createdAt: text(x["createdAt"], "createdAt"),
   });
 };
 
 export const adaptAttempt = (value: unknown): DeliveryAttempt => {
   const x = object(value);
   return Object.freeze({
-    id: text(x.id, "id"),
-    attemptNumber: number(x.attemptNumber, "attemptNumber"),
-    channel: text(x.channel, "channel") as NotificationChannel,
-    provider: text(x.provider, "provider"),
-    destinationMasked: optionalText(x.destinationMasked),
-    status: text(x.status, "status") as DeliveryAttempt["status"],
-    externalId: optionalText(x.externalId),
-    lastError: optionalText(x.lastError),
-    attemptedAt: text(x.attemptedAt, "attemptedAt"),
+    id: text(x["id"], "id"),
+    attemptNumber: number(x["attemptNumber"], "attemptNumber"),
+    channel: text(x["channel"], "channel") as NotificationChannel,
+    provider: text(x["provider"], "provider"),
+    destinationMasked: optionalText(x["destinationMasked"]),
+    status: text(x["status"], "status") as DeliveryAttempt["status"],
+    externalId: optionalText(x["externalId"]),
+    lastError: optionalText(x["lastError"]),
+    attemptedAt: text(x["attemptedAt"], "attemptedAt"),
   });
 };
 
@@ -140,9 +141,9 @@ export const notificationAdapters = {
   preview: (value: unknown): Preview => {
     const x = object(value);
     return Object.freeze({
-      locale: text(x.locale, "locale") as "ar" | "en",
-      title: text(x.title, "title"),
-      body: text(x.body, "body"),
+      locale: text(x["locale"], "locale") as "ar" | "en",
+      title: text(x["title"], "title"),
+      body: text(x["body"], "body"),
     });
   },
 };

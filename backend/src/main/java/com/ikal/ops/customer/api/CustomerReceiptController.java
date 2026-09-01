@@ -32,7 +32,11 @@ public class CustomerReceiptController {
 
     @PostMapping("/{orderId}/receipt")
     @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "Ensure a simplified tax invoice exists for the owned order")
+    @Operation(
+            summary = "Ensure a simplified tax invoice exists for the owned order",
+            responses = @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "409",
+                    description = "Standard failure envelope (stable codes: resource.conflict)"))
     public ApiResponse<CustomerReceiptResponse> ensure(
             CurrentUser user,
             @PathVariable UUID orderId,

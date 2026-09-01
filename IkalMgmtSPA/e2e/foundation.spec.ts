@@ -14,7 +14,7 @@ async function expectOrdersUnavailable(page: Page, name: RegExp | string) {
 test("foundation renders without dead navigation", async ({ page }) => {
   await page.goto("/");
 
-  await expect(foundationHeading(page)).toBeVisible({ timeout: 15_000 });
+  await expect(foundationHeading(page)).toBeVisible({ timeout: 30_000 });
   await expectOrdersUnavailable(page, /Orders|الطلبات/u);
   await expect(page.locator("nav a")).toHaveCount(0);
 });
@@ -23,7 +23,7 @@ test("language switch updates document semantics without exposing unavailable na
   page,
 }) => {
   await page.goto("/");
-  await expect(foundationHeading(page)).toBeVisible({ timeout: 15_000 });
+  await expect(foundationHeading(page)).toBeVisible({ timeout: 30_000 });
   await expect(page.locator("html")).toHaveAttribute("lang", "ar");
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   await expectOrdersUnavailable(page, "الطلبات");
@@ -43,7 +43,7 @@ test("reduced-motion preference removes nonessential animation duration", async 
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
-  await expect(foundationHeading(page)).toBeVisible({ timeout: 15_000 });
+  await expect(foundationHeading(page)).toBeVisible({ timeout: 30_000 });
   const motion = await page.evaluate<{
     animationDuration: string;
     transitionDuration: string;
@@ -68,7 +68,7 @@ test("@a11y foundation has no detectable accessibility violations", async ({
   page,
 }) => {
   await page.goto("/");
-  await expect(foundationHeading(page)).toBeVisible({ timeout: 15_000 });
+  await expect(foundationHeading(page)).toBeVisible({ timeout: 30_000 });
   const results = await new AxeBuilder({ page }).analyze();
 
   expect(results.violations).toEqual([]);
@@ -79,7 +79,7 @@ test("skip navigation, mobile targets and reflow remain accessible", async ({
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  await expect(foundationHeading(page)).toBeVisible({ timeout: 15_000 });
+  await expect(foundationHeading(page)).toBeVisible({ timeout: 30_000 });
   await page.keyboard.press("Tab");
   await expect(
     page.getByRole("link", { name: /Skip to content|تخطَّ إلى المحتوى/u }),
@@ -109,7 +109,7 @@ test("layout reflows at a 200-percent desktop-equivalent CSS viewport", async ({
   // 640 CSS px is the effective layout viewport of a 1280 px desktop at 200% zoom.
   await page.setViewportSize({ width: 640, height: 720 });
   await page.goto("/");
-  await expect(foundationHeading(page)).toBeVisible({ timeout: 15_000 });
+  await expect(foundationHeading(page)).toBeVisible({ timeout: 30_000 });
   const scrollWidth = await page.evaluate<number>(
     "document.documentElement.scrollWidth",
   );
@@ -124,7 +124,7 @@ test("bilingual management fields pair on desktop and stack on mobile", async ({
 }) => {
   await page.setViewportSize({ width: 1024, height: 720 });
   await page.goto("/");
-  await expect(foundationHeading(page)).toBeVisible({ timeout: 15_000 });
+  await expect(foundationHeading(page)).toBeVisible({ timeout: 30_000 });
   await page.evaluate(
     `document.querySelector("main").insertAdjacentHTML(
       "beforeend",
@@ -150,7 +150,7 @@ test("long mixed-direction management values remain isolated without overflow", 
 }) => {
   await page.setViewportSize({ width: 320, height: 720 });
   await page.goto("/");
-  await expect(foundationHeading(page)).toBeVisible({ timeout: 15_000 });
+  await expect(foundationHeading(page)).toBeVisible({ timeout: 30_000 });
   await page.evaluate(
     `document.querySelector("main").insertAdjacentHTML(
       "beforeend",

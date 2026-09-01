@@ -182,12 +182,21 @@ describe("TopBarAlerts", () => {
     const confirmation = screen.getByRole("dialog", {
       name: "Resolve security alert",
     });
-    fireEvent.change(
-      within(confirmation).getByRole("textbox", { name: "Resolution reason" }),
-      {
-        target: { value: "Reviewed and contained" },
-      },
+    expect(confirmation).toHaveClass("confirmation-dialog");
+    expect(confirmation).toHaveAttribute("data-tone", "security");
+    const reasonInput = within(confirmation).getByRole("textbox", {
+      name: "Resolution reason",
+    });
+    expect(reasonInput).toHaveAttribute("maxlength", "500");
+    expect(reasonInput.getAttribute("placeholder")).toContain(
+      "Reviewed the attempts",
     );
+    expect(
+      within(confirmation).getByText(/Summarize the finding and mitigation/u),
+    ).toBeVisible();
+    fireEvent.change(reasonInput, {
+      target: { value: "Reviewed and contained" },
+    });
     fireEvent.click(screen.getByRole("button", { name: "Resolve alert" }));
 
     await waitFor(() => {

@@ -37,6 +37,19 @@ class DeliveryStateMachineTest {
     }
 
     @Test
+    void reassignsActiveDeliveryWithoutResettingItsLifecycleStatus() {
+        Delivery delivery = new Delivery(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), null, null);
+        UUID originalCourierId = UUID.randomUUID();
+        UUID replacementCourierId = UUID.randomUUID();
+        delivery.assign(originalCourierId);
+        delivery.markPickedUp(Instant.parse("2026-08-20T10:00:00Z"));
+
+        assertThat(delivery.assign(replacementCourierId)).isEqualTo(DeliveryStatus.PICKED_UP);
+        assertThat(delivery.getCourierId()).isEqualTo(replacementCourierId);
+        assertThat(delivery.getStatus()).isEqualTo(DeliveryStatus.PICKED_UP);
+    }
+
+    @Test
     void courierCannotBeAssignedUnlessActiveAndAvailable() {
         Courier courier = new Courier(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), null,
                 "COURIER-1", "Synthetic Courier", "+966500000001",
@@ -46,6 +59,11 @@ class DeliveryStateMachineTest {
         assertThat(courier.canAcceptAutomaticAssignment(1)).isFalse();
         assertThatThrownBy(() -> courier.recordAssignment(2, Instant.now()))
                 .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> courier.update(courier.getOutletId(), courier.getDisplayName(),
+                courier.getWhatsappNumber(), courier.getVehicleType(), null, null, true, 10, 1,
+                CourierStatus.ACTIVE, CourierAvailability.ASSIGNED, 2))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("capacity");
         courier.release(0);
         assertThat(courier.getAvailability()).isEqualTo(CourierAvailability.AVAILABLE);
     }

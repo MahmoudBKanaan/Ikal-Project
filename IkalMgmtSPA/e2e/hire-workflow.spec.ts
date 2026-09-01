@@ -16,7 +16,7 @@ test("disabled Hire Workflow fails closed on direct URL and refresh", async ({
     /This page is unavailable|هذه الصفحة غير متاحة/u,
   );
   await page.reload();
-  await expect(page).toHaveURL(/\/hr\/hire$/u);
+  await expect(page).toHaveURL(/\/hr\/onboarding$/u);
   expect(requests).toEqual([]);
   expect(
     await page.evaluate(() => ({

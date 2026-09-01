@@ -317,10 +317,13 @@ test.describe('W-007 intentional focus and announcements', () => {
       return;
     }
 
-    await page
-      .getByRole('navigation', { name: /التنقل الرئيسي|Main navigation/i })
-      .getByRole('link', { name: /العلامات|Brands/i })
-      .click();
+    const navigation = page.getByRole('navigation', {
+      name: /التنقل الرئيسي|Main navigation/i,
+    });
+    if (!(await navigation.isVisible())) {
+      await page.getByRole('button', { name: /فتح قائمة التنقل|Open navigation menu/i }).click();
+    }
+    await navigation.getByRole('link', { name: /العلامات|Brands/i }).click();
     const heading = page.getByRole('heading', { level: 1 }).first();
     await expect(heading).toBeVisible();
     await expect(heading).toBeFocused();
@@ -362,9 +365,13 @@ test.describe('W-008 landmarks, headings, links and buttons', () => {
     }
 
     await expect(page.locator('main#main-content, #main-content').first()).toBeVisible();
-    await expect(
-      page.getByRole('navigation', { name: /التنقل الرئيسي|Main navigation/i }),
-    ).toBeVisible();
+    const navigation = page.getByRole('navigation', {
+      name: /التنقل الرئيسي|Main navigation/i,
+    });
+    if (!(await navigation.isVisible())) {
+      await page.getByRole('button', { name: /فتح قائمة التنقل|Open navigation menu/i }).click();
+    }
+    await expect(navigation).toBeVisible();
     const pageHeading = page.locator('h1');
     await expect(pageHeading).toHaveCount(1);
     await expect(pageHeading).toBeVisible();

@@ -334,7 +334,7 @@ describe("Orders Board verified projection", () => {
       />,
     );
     expect(screen.getByRole("heading", { name: "Orders Board" })).toBeVisible();
-    expect(screen.getByText("SAR 42.5000")).toBeVisible();
+    expect(screen.getByText(/SAR\s*42\.50/u)).toBeVisible();
     expect(screen.getByText(/13:00/u)).toBeVisible();
     expect(screen.getByText("5 min elapsed")).toBeVisible();
     expect(screen.getByText("IKL-2026-000001")).toBeVisible();
@@ -358,7 +358,7 @@ describe("Orders Board verified projection", () => {
       />,
     );
     expect(screen.getByRole("heading", { name: "لوحة الطلبات" })).toBeVisible();
-    expect(screen.getByText(/٤٢٫٥٠٠٠.*ر\.س/u)).toBeVisible();
+    expect(screen.getByText(/٤٢٫٥٠.*ر\.س/u)).toBeVisible();
   });
 
   it("renders Operational orders in one group while preserving each card status", () => {
@@ -497,6 +497,43 @@ describe("Orders Board verified projection", () => {
       ...defaultOrdersBoardFilters,
       page: 0,
       status: "PLACED",
+    });
+  });
+
+  it("localizes operational values without changing server filter values", async () => {
+    const changes: OrdersBoardFilters[] = [];
+    const page = adaptOrdersBoardPage({
+      content: payload,
+      page: 0,
+      size: 20,
+      totalElements: 1,
+      totalPages: 1,
+    });
+
+    render(
+      <OrdersBoardPage
+        locale="ar"
+        onFiltersChange={(filters) => changes.push(filters)}
+        scope={scope}
+        state={{ kind: "success", page }}
+      />,
+    );
+
+    expect(screen.getByRole("option", { name: "قيد التحضير" })).toHaveValue(
+      "PREPARING",
+    );
+    expect(screen.getAllByText("تم تقديمه")).not.toHaveLength(0);
+    expect(screen.getAllByText("استلام من الفرع")).not.toHaveLength(0);
+    expect(screen.getByText(/الدفع: نقداً · مُحصّل/u)).toBeVisible();
+
+    await userEvent.selectOptions(
+      screen.getByRole("combobox", { name: "الحالة" }),
+      "PREPARING",
+    );
+    expect(changes).toContainEqual({
+      ...defaultOrdersBoardFilters,
+      page: 0,
+      status: "PREPARING",
     });
   });
 

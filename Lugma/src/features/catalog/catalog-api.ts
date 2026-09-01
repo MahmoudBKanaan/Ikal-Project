@@ -21,6 +21,7 @@ export interface CatalogData {
   categories: PublicMenuCategoryResponse[];
   items: CatalogItem[];
   outletIds: string[];
+  salesChannelId?: string;
 }
 
 export interface HeroImage {
@@ -152,7 +153,7 @@ export function heroImageUri(value: string): string {
 
 export async function loadCatalog(): Promise<CatalogData> {
   const catalog = await unwrap<PublicMenuCatalogResponse>(
-    '/api/v1/public/brands/LUQMA/menu',
+    `/api/v1/public/brands/${encodeURIComponent(runtime.brandCode)}/menu?salesChannelCode=${encodeURIComponent(runtime.salesChannelCode)}`,
   );
   const validItems = (catalog.items ?? []).filter(
     (item): item is PublicMenuItemResponse & { id: string } => Boolean(item.id),
@@ -169,7 +170,7 @@ export async function loadCatalog(): Promise<CatalogData> {
     async (item) => ({
       id: item.id,
       detail: await unwrap<PublicMenuItemDetailResponse>(
-        `/api/v1/public/menu-items/${encodeURIComponent(item.id)}`,
+        `/api/v1/public/menu-items/${encodeURIComponent(item.id)}?salesChannelCode=${encodeURIComponent(runtime.salesChannelCode)}`,
       ),
     }),
   );
@@ -187,7 +188,12 @@ export async function loadCatalog(): Promise<CatalogData> {
       ),
     ),
   ];
-  return { categories: catalog.categories ?? [], items, outletIds };
+  return {
+    categories: catalog.categories ?? [],
+    items,
+    outletIds,
+    salesChannelId: catalog.salesChannelId,
+  };
 }
 
 export function localizedItemName(
@@ -299,10 +305,40 @@ export function rewriteCatalogImagePath(
     : `/catalog/v1/${brand}/thumbs/${size}/${file}`;
 }
 
-export function activePrice(entry: CatalogItem, outletId?: string) {
+export function activePrice(
+  entry: CatalogItem,
+  outletId?: string,
+  salesChannelId?: string,
+) {
   const prices = (entry.detail.prices ?? []).filter(
     (price) => price.status === 'ACTIVE',
   );
+  if (salesChannelId) {
+    const compatible = prices.filter(
+      (price) =>
+        !price.salesChannelId || price.salesChannelId === salesChannelId,
+    );
+    if (!outletId) {
+      return (
+        compatible.find((price) => price.salesChannelId === salesChannelId) ??
+        compatible.find((price) => !price.salesChannelId)
+      );
+    }
+    return (
+      compatible.find(
+        (price) =>
+          price.outletId === outletId &&
+          price.salesChannelId === salesChannelId,
+      ) ??
+      compatible.find(
+        (price) => price.outletId === outletId && !price.salesChannelId,
+      ) ??
+      compatible.find(
+        (price) => !price.outletId && price.salesChannelId === salesChannelId,
+      ) ??
+      compatible.find((price) => !price.outletId && !price.salesChannelId)
+    );
+  }
   if (!outletId) return prices[0];
   return (
     prices.find((price) => price.outletId === outletId) ??

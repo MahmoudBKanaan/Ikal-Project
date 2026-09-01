@@ -21,7 +21,10 @@ import {
 } from "./model";
 
 export type ProvisionInternalUserRequest =
-  GeneratedSchema<"CreateInternalUserRequest">;
+  GeneratedSchema<"CreateInternalUserRequest"> & {
+    readonly roleIds?: readonly string[];
+    readonly accessScopeIds?: readonly string[];
+  };
 export type UpdateUserRequest = GeneratedSchema<"UpdateUserRequest">;
 
 export class UsersClient {
@@ -310,6 +313,7 @@ export const removeUserScope = (
 
 export interface EffectiveAccess {
   readonly userId: string;
+  readonly ikalCompanyId: string;
   readonly effectivePermissions: readonly PermissionCode[];
   readonly resolvedScopes: readonly {
     readonly type: ScopeType;
@@ -331,12 +335,14 @@ export async function loadEffectiveAccess(
         const v = value as Record<string, unknown>;
         if (
           typeof v["userId"] !== "string" ||
+          typeof v["ikalCompanyId"] !== "string" ||
           !Array.isArray(v["effectivePermissions"]) ||
           !Array.isArray(v["resolvedScopes"])
         )
           throw new Error("Invalid effective access");
         return {
           userId: v["userId"],
+          ikalCompanyId: v["ikalCompanyId"],
           effectivePermissions: knownPermissionCodes(
             v["effectivePermissions"].filter(
               (x): x is string => typeof x === "string",

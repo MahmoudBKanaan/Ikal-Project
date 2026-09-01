@@ -34,7 +34,9 @@ export function technicalRoleWouldImplyUnrelatedHrFinance(
   );
 }
 
-export function highPrivilegeAssignmentConsequence(locale: "ar" | "en"): string {
+export function highPrivilegeAssignmentConsequence(
+  locale: "ar" | "en",
+): string {
   return locale === "ar"
     ? "تعيين صلاحية عالية المخاطر يُراجع ويُسجل. أدوار النظام التقنية لا تمنح موارد بشرية أو رواتب أو مالية."
     : "This is a high-privilege change and is audited. Technical roles do not grant HR, payroll, or finance access.";

@@ -20,7 +20,10 @@ analytics, screenshots, or real-data fixtures.
 ## API coverage
 
 - `generatedOperationDescriptor("search_3")`: zero-based page/size plus brand, status,
-  category, and assignee filters. Complaint text is never placed in query URLs.
+  operational-only, category, and assignee filters. The default operational queue is
+  server-filtered to `OPEN`, `IN_REVIEW`, and `WAITING_CUSTOMER`, preserving correct
+  pagination while excluding terminal complaints. Complaint text is never placed in
+  query URLs.
 - `generatedOperationDescriptor("get_7")`: called only after explicit detail selection.
 - `generatedOperationDescriptor("createDownloadUrl")`: signed download for scanned files.
 - `generatedOperationDescriptor("reply")`, `assign`, `unassign`, `resolve`, `reject`,

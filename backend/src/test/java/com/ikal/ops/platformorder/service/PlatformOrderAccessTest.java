@@ -13,6 +13,8 @@ import com.ikal.ops.platformorder.repository.PlatformOrderPayloadRepository;
 import com.ikal.ops.security.CurrentUser;
 import com.ikal.ops.security.PermissionService;
 import com.ikal.ops.security.RequiredScope;
+import com.ikal.ops.security.ResolvedScope;
+import com.ikal.ops.security.ScopeType;
 import com.ikal.ops.security.UserPermissionQueryService;
 import java.lang.reflect.RecordComponent;
 import java.util.Arrays;
@@ -83,7 +85,9 @@ class PlatformOrderAccessTest {
     }
 
     private static CurrentUser user(Set<String> permissions) {
-        return new CurrentUser(UUID.randomUUID(), UUID.randomUUID(), "subject", permissions, Set.of());
+        UUID companyId = UUID.randomUUID();
+        return new CurrentUser(UUID.randomUUID(), companyId, "subject", permissions,
+                Set.of(ResolvedScope.of(ScopeType.IKAL_COMPANY, companyId)));
     }
 
     private static java.util.List<String> componentNames(Class<?> recordType) {

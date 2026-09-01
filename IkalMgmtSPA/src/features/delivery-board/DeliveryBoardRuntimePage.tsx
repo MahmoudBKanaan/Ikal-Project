@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useLocation } from "react-router-dom";
 import type { CurrentUserSession } from "@shared/auth/auth-contracts";
+import { useBackendRefresh } from "@shared/api/use-backend-refresh";
 import { useBackendResource } from "@shared/api/use-backend-resource";
 import { Permission } from "@shared/permissions/permission-catalogue";
 import { sessionHasPermission } from "@shared/permissions/permission-set";
@@ -9,12 +10,15 @@ import { deliveryIdFromPath, resolveRoute } from "@routes/route-config";
 import {
   loadDeliveryBoard,
   loadDeliveryDetail,
+  loadCarrierAssignmentPolicy,
   runDeliveryAction,
-  saveDeliveryCourier,
+  deleteDeliveryCarrier,
+  saveCarrierAssignmentPolicy,
+  saveDeliveryCarrier,
   saveDeliveryZone,
 } from "./api";
+import { CarrierManagementPage } from "./CarrierManagementPage";
 import { DeliveryBoardPage } from "./DeliveryBoardPage";
-import { DeliveryCouriersPage } from "./DeliveryCouriersPage";
 import { DeliveryDetailPage } from "./DeliveryDetailPage";
 import { DeliveryZonesPage } from "./DeliveryZonesPage";
 import type {
@@ -32,7 +36,14 @@ export function DeliveryBoardRuntimePage(props: {
   const route = resolveRoute(location.pathname);
   const deliveryId = deliveryIdFromPath(location.pathname);
   const [generation, setGeneration] = useState(0);
+  const liveGeneration = useBackendRefresh(
+    15_000,
+    2_880,
+    JSON.stringify(["delivery", props.scope.outlet?.id, route]),
+  );
   const [submitting, setSubmitting] = useState(false);
+  const [mutationFailed, setMutationFailed] = useState(false);
+  const [mutationError, setMutationError] = useState<unknown>(null);
   const mayRead =
     sessionHasPermission(props.session, Permission.DeliveryRead) ||
     sessionHasPermission(props.session, Permission.DeliveryManage);
@@ -45,6 +56,7 @@ export function DeliveryBoardRuntimePage(props: {
       props.locale,
       props.scope.outlet?.id,
       generation,
+      liveGeneration,
       mayRead,
       route,
     ]),
@@ -54,10 +66,34 @@ export function DeliveryBoardRuntimePage(props: {
         : Promise.reject(new Error("permission-limited")),
   );
   const detail = useBackendResource(
-    JSON.stringify([props.locale, deliveryId, generation, route]),
+    JSON.stringify([
+      props.locale,
+      deliveryId,
+      generation,
+      liveGeneration,
+      route,
+    ]),
     (signal) =>
       deliveryId !== null && route === "delivery-detail"
         ? loadDeliveryDetail(props.locale, deliveryId, signal)
+        : Promise.resolve(null),
+  );
+  const assignmentPolicy = useBackendResource(
+    JSON.stringify([
+      props.locale,
+      props.scope.outlet?.id,
+      generation,
+      liveGeneration,
+      route,
+      canManage,
+    ]),
+    (signal) =>
+      route === "carrier-management" && props.scope.outlet?.id !== undefined
+        ? loadCarrierAssignmentPolicy(
+            props.locale,
+            props.scope.outlet.id,
+            signal,
+          )
         : Promise.resolve(null),
   );
   const boardState: DeliveryBoardState = !mayRead
@@ -84,28 +120,38 @@ export function DeliveryBoardRuntimePage(props: {
             ? { kind: "not-found" }
             : { kind: "success", detail: detail.value }
           : { kind: detail.kind };
-  const mutate = async (operation: () => Promise<unknown>) => {
+  const mutate = async (
+    operation: () => Promise<unknown>,
+    rethrowFailure = false,
+  ) => {
     setSubmitting(true);
+    setMutationFailed(false);
+    setMutationError(null);
     try {
       await operation();
       setGeneration((value) => value + 1);
+    } catch (error) {
+      setMutationFailed(true);
+      setMutationError(error);
+      if (rethrowFailure) throw error;
     } finally {
       setSubmitting(false);
     }
   };
   const onAction = canManage
     ? (id: string, action: DeliveryAction, input?: string) =>
-        mutate(() => runDeliveryAction(props.locale, id, action, input))
+        mutate(() => runDeliveryAction(props.locale, id, action, input), true)
     : undefined;
   if (route === "delivery-zones") {
     return (
       <DeliveryZonesPage
         canManage={canManage}
         locale={props.locale}
+        mutationFailed={mutationFailed}
         {...(canManage
           ? {
-              onSave: (request: Record<string, unknown>) =>
-                mutate(() => saveDeliveryZone(props.locale, request)),
+              onSave: (request: Record<string, unknown>, id?: string) =>
+                mutate(() => saveDeliveryZone(props.locale, request, id)),
             }
           : {})}
         {...(props.scope.outlet?.id === undefined
@@ -118,15 +164,27 @@ export function DeliveryBoardRuntimePage(props: {
       />
     );
   }
-  if (route === "delivery-couriers") {
+  if (route === "carrier-management") {
     return (
-      <DeliveryCouriersPage
+      <CarrierManagementPage
         canManage={canManage}
         locale={props.locale}
+        mutationError={mutationError}
+        mutationFailed={mutationFailed}
+        policyState={assignmentPolicy}
         {...(canManage
           ? {
-              onSave: (request: Record<string, unknown>) =>
-                mutate(() => saveDeliveryCourier(props.locale, request)),
+              onSave: (request: Record<string, unknown>, id?: string) =>
+                mutate(() => saveDeliveryCarrier(props.locale, request, id)),
+              onDelete: (id: string, version: number) =>
+                mutate(
+                  () => deleteDeliveryCarrier(props.locale, id, version),
+                  true,
+                ),
+              onSavePolicy: (request: Record<string, unknown>) =>
+                mutate(() =>
+                  saveCarrierAssignmentPolicy(props.locale, request),
+                ),
             }
           : {})}
         {...(props.scope.outlet?.id === undefined

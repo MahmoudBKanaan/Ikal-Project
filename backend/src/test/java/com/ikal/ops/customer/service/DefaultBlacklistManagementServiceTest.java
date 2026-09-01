@@ -24,10 +24,13 @@ import com.ikal.ops.security.PermissionService;
 import com.ikal.ops.security.RequiredScope;
 import com.ikal.ops.security.ResolvedScope;
 import com.ikal.ops.security.ScopeType;
+import com.ikal.ops.security.domain.AppUser;
+import com.ikal.ops.security.repository.AppUserRepository;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -45,10 +48,12 @@ class DefaultBlacklistManagementServiceTest {
     private static final Instant NOW = Instant.parse("2026-08-23T12:00:00Z");
 
     @Mock private CustomerRepository customerRepository;
+    @Mock private AppUserRepository appUserRepository;
     @Mock private BlacklistRecordRepository blacklistRepository;
     @Mock private PermissionService permissionService;
     @Mock private AuditService auditService;
     @Mock private Customer customer;
+    @Mock private AppUser appUser;
 
     private DefaultBlacklistManagementService service;
     private CurrentUser manager;
@@ -69,6 +74,7 @@ class DefaultBlacklistManagementServiceTest {
                 Set.of(new ResolvedScope(ScopeType.BRAND, brandId)));
         service = new DefaultBlacklistManagementService(
                 customerRepository,
+                appUserRepository,
                 blacklistRepository,
                 permissionService,
                 auditService,
@@ -103,10 +109,42 @@ class DefaultBlacklistManagementServiceTest {
     }
 
     @Test
+    void resolvesActorEmailsOnlyWithinTheManagersCompany() {
+        UUID actorId = UUID.randomUUID();
+        UUID otherCompanyActorId = UUID.randomUUID();
+        AppUser otherCompanyUser = org.mockito.Mockito.mock(AppUser.class);
+        when(appUserRepository.findAllById(List.of(actorId, otherCompanyActorId)))
+                .thenReturn(List.of(appUser, otherCompanyUser));
+        when(appUser.getId()).thenReturn(actorId);
+        when(appUser.getIkalCompanyId()).thenReturn(companyId);
+        when(appUser.getEmail()).thenReturn("reviewer@ikal.test");
+        when(otherCompanyUser.getIkalCompanyId()).thenReturn(UUID.randomUUID());
+
+        Map<UUID, String> emails = service.userEmails(
+                List.of(actorId, otherCompanyActorId), manager);
+
+        assertThat(emails).containsOnlyKeys(actorId);
+        assertThat(emails.get(actorId)).isEqualTo("reviewer@ikal.test");
+    }
+
+    @Test
+    void resolvesCustomerIdentityForBlacklistCardsWithinTheAuthenticatedCompany() {
+        when(customer.getFullName()).thenReturn("Amina Saleh");
+        when(customer.getEmail()).thenReturn("amina@example.test");
+        when(customerRepository.findAllById(Set.of(customerId))).thenReturn(List.of(customer));
+
+        assertThat(service.customerIdentities(Set.of(customerId), manager))
+                .containsExactlyEntriesOf(java.util.Map.of(
+                        customerId,
+                        new BlacklistCustomerIdentity("Amina Saleh", "amina@example.test")));
+    }
+
+    @Test
     void activateExpireAndRestoreChangeOrderingEligibilityForExactScopeOnly() {
         UUID recordId = UUID.randomUUID();
         BlacklistRecord record = new BlacklistRecord(
                 customerId,
+                "Repeated abuse case",
                 ScopeType.BRAND,
                 brandId,
                 BlacklistReasonCode.FRAUD,
@@ -166,6 +204,7 @@ class DefaultBlacklistManagementServiceTest {
         UUID recordId = UUID.randomUUID();
         BlacklistRecord record = new BlacklistRecord(
                 customerId,
+                "Repeated abuse case",
                 ScopeType.BRAND,
                 brandId,
                 BlacklistReasonCode.FRAUD,
@@ -189,6 +228,7 @@ class DefaultBlacklistManagementServiceTest {
     private BlacklistWriteRequest writeRequest(ScopeType scopeType, UUID scopeId) {
         return new BlacklistWriteRequest(
                 customerId,
+                "Repeated order fraud case",
                 scopeType,
                 scopeId,
                 BlacklistReasonCode.FRAUD,

@@ -39,13 +39,11 @@ class OrderAcceptedStatusSupportTest {
     }
 
     @Test
-    void acceptedOrderWithoutKitchenCannotBeSentAndStateIsPreserved() {
+    void acceptedOrderWithoutAggregateKitchenCanUsePerItemRouting() {
         Order order = acceptedOrder(null);
 
-        assertThatThrownBy(order::sendToKitchen)
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessage("kitchenId is required");
-        assertThat(order.getStatus()).isEqualTo(OrderStatus.ACCEPTED);
+        order.sendToKitchen();
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.SENT_TO_KITCHEN);
         assertThat(order.getKitchenId()).isNull();
     }
 

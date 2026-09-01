@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import type { ReactElement } from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -68,6 +69,35 @@ describe("Roles foundation", () => {
       resource: "user",
       action: "read",
     });
+  });
+
+  it("accepts canonical PostgreSQL UUIDs used by deterministic role fixtures", () => {
+    const companyId = "00000000-0000-0000-0000-000000000001";
+    const versionEightRoleId = "eb1705ad-54b0-84d8-c876-2684d3ffd87b";
+
+    expect(
+      adaptRoleListItem({
+        id: versionEightRoleId,
+        ikalCompanyId: companyId,
+        code: "dev.full.access",
+        nameEn: "Dev Full Access",
+        nameAr: "وصول كامل للتطوير",
+        status: "ACTIVE",
+      }),
+    ).toMatchObject({ id: versionEightRoleId, companyId });
+  });
+
+  it("continues to reject malformed role identifiers", () => {
+    expect(() =>
+      adaptRoleListItem({
+        id: "not-a-uuid",
+        ikalCompanyId: "00000000-0000-0000-0000-000000000001",
+        code: "invalid.role",
+        nameEn: "Invalid role",
+        nameAr: null,
+        status: "ACTIVE",
+      }),
+    ).toThrow("Invalid id");
   });
 
   it("keeps role read/manage and permission-catalogue guards independent", () => {
@@ -269,6 +299,9 @@ describe("Roles foundation", () => {
     expect(screen.getByText("مدير العمليات")).toBeVisible();
     expect(screen.getByText("ops.manager/2026").tagName).toBe("BDI");
     expect(screen.getByText(id).tagName).toBe("BDI");
+    expect(
+      screen.queryByRole("heading", { name: "حالة التفعيل" }),
+    ).not.toBeInTheDocument();
     expect(container.querySelector(".roles-layout")).not.toBeNull();
     expect(container.querySelector("button")).toBeNull();
     expect(screen.getByRole("link", { name: "التفاصيل" })).toHaveAttribute(
@@ -345,7 +378,7 @@ describe("Roles foundation", () => {
         descriptionAr: null,
       }),
     ];
-    renderRoles(
+    const { container } = renderRoles(
       <RoleWorkspace
         companyId={id}
         locale="en"
@@ -360,7 +393,8 @@ describe("Roles foundation", () => {
         onUpdate={vi.fn()}
         permissions={permissions}
         role={role}
-        state="success"
+        state="submitting"
+        submitting
       />,
     );
     expect(
@@ -371,10 +405,145 @@ describe("Roles foundation", () => {
       "true",
     );
     expect(screen.getByText("High privilege")).toBeVisible();
-    expect(screen.getAllByRole("button", { name: "Assign" })).toHaveLength(2);
-    expect(screen.getByRole("link", { name: "Edit" })).toHaveAttribute(
+    const assignmentButtons = screen.getAllByRole("button", {
+      name: "Assign",
+    });
+    expect(assignmentButtons).toHaveLength(2);
+    assignmentButtons.forEach((button) => {
+      expect(button).toBeDisabled();
+    });
+    expect(
+      screen.queryByRole("heading", { name: "One moment" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Edit role" })).toHaveAttribute(
       "href",
       `/security/roles/${id}/edit`,
     );
+    expect(
+      container.querySelectorAll(".role-permission-domain-card"),
+    ).toHaveLength(1);
+    expect(
+      container.querySelectorAll(".role-permission-resource-card"),
+    ).toHaveLength(2);
+  });
+
+  it("keeps the exact permission identity when assigning from the Arabic catalogue", async () => {
+    const user = userEvent.setup();
+    const role = adaptRoleDetail({
+      id,
+      ikalCompanyId: id,
+      code: "ops.manager",
+      nameEn: "Operations Manager",
+      nameAr: "مدير العمليات",
+      status: "ACTIVE",
+      permissions: [],
+    });
+    const permission = adaptPermissionCatalogueItem({
+      id,
+      code: Permission.SecurityRoleManage,
+      domain: "security",
+      resource: "role",
+      action: "manage",
+      descriptionEn: "Manage roles",
+      descriptionAr: null,
+    });
+    const onAssign = vi.fn().mockResolvedValue(undefined);
+
+    renderRoles(
+      <RoleWorkspace
+        companyId={id}
+        locale="ar"
+        mayManage
+        mayReadCatalogue
+        mode="detail"
+        onActivate={vi.fn()}
+        onAssign={onAssign}
+        onCreate={vi.fn()}
+        onDeactivate={vi.fn()}
+        onRemove={vi.fn()}
+        onUpdate={vi.fn()}
+        permissions={[permission]}
+        role={role}
+        state="success"
+      />,
+    );
+
+    expect(
+      screen.getByRole("heading", { name: "الأمان والصلاحيات" }),
+    ).toBeVisible();
+    expect(screen.getByRole("heading", { name: "الأدوار" })).toBeVisible();
+    expect(screen.getByText("إدارة الأدوار")).toBeVisible();
+    expect(screen.getByText(Permission.SecurityRoleManage)).toBeVisible();
+
+    await user.click(screen.getByRole("button", { name: "تعيين" }));
+    await user.click(screen.getByRole("button", { name: "Confirm" }));
+
+    expect(onAssign).toHaveBeenCalledOnce();
+    expect(onAssign).toHaveBeenCalledWith(role.id, permission.id);
+  });
+
+  it("presents the edit workspace as elevated Material sections", () => {
+    const role = adaptRoleDetail({
+      id,
+      ikalCompanyId: id,
+      code: "ops.manager",
+      nameEn: "Operations Manager",
+      nameAr: "مدير العمليات",
+      status: "ACTIVE",
+      permissions: [],
+    });
+    const permissions = [
+      adaptPermissionCatalogueItem({
+        id,
+        code: Permission.SecurityRoleManage,
+        domain: "security",
+        resource: "role",
+        action: "manage",
+        descriptionEn: "Manage roles",
+        descriptionAr: "إدارة الأدوار",
+      }),
+    ];
+
+    const { container } = renderRoles(
+      <RoleWorkspace
+        companyId={id}
+        locale="en"
+        mayManage
+        mayReadCatalogue
+        mode="edit"
+        onActivate={vi.fn()}
+        onAssign={vi.fn()}
+        onCreate={vi.fn()}
+        onDeactivate={vi.fn()}
+        onRemove={vi.fn()}
+        onUpdate={vi.fn()}
+        permissions={permissions}
+        role={role}
+        state="success"
+      />,
+    );
+
+    expect(
+      screen.getByRole("heading", { name: "Edit role", level: 1 }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("heading", { name: "Update role identity" }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("heading", { name: "Permission catalogue" }),
+    ).toBeVisible();
+    expect(container.querySelector(".role-overview-card")).not.toBeNull();
+    expect(
+      container.querySelector(".role-workspace-form--compact"),
+    ).not.toBeNull();
+    expect(
+      container.querySelector(".role-permission-domain-card"),
+    ).not.toBeNull();
+    expect(
+      container.querySelector(".role-permission-resource-card"),
+    ).not.toBeNull();
+    expect(
+      container.querySelector(".role-permission-list > li"),
+    ).not.toBeNull();
   });
 });

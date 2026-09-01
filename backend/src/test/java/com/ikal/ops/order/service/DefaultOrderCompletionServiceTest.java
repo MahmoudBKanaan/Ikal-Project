@@ -44,6 +44,7 @@ class DefaultOrderCompletionServiceTest {
     @Mock private OrderStatusHistoryRepository histories;
     @Mock private PermissionService permissions;
     @Mock private OrderKitchenStatusTransitionHook kitchenStatusTransitionHook;
+    @Mock private OrderLoyaltyLifecycleService loyalty;
     @Mock private AuditService audits;
 
     @Test
@@ -78,6 +79,7 @@ class DefaultOrderCompletionServiceTest {
                 "READY", "COMPLETED", "MANAGEMENT");
         verify(kitchenStatusTransitionHook).onTransition(new OrderKitchenStatusTransition(
                 orderId, kitchen, OrderStatus.READY, OrderStatus.COMPLETED, actor, NOW));
+        verify(loyalty).awardForCompletedOrder(order, actor);
     }
 
     @Test
@@ -146,9 +148,12 @@ class DefaultOrderCompletionServiceTest {
     }
 
     private DefaultOrderCompletionService service() {
-        return new DefaultOrderCompletionService(orders, histories, permissions,
+        DefaultOrderCompletionService service = new DefaultOrderCompletionService(
+                orders, histories, permissions,
                 kitchenStatusTransitionHook, audits,
                 Clock.fixed(NOW, ZoneOffset.UTC));
+        service.setLoyalty(loyalty);
+        return service;
     }
 
     private static CurrentUser user(UUID actor, UUID company, Set<ResolvedScope> scopes) {

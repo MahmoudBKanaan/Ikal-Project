@@ -92,23 +92,54 @@ export function ContentPageWorkspace({
           ? "تفاصيل الصفحة"
           : "Page detail";
   return (
-    <section aria-labelledby="content-page-workspace-title">
+    <section
+      aria-labelledby="content-page-workspace-title"
+      className="content-workspace-page"
+    >
       <PageMeta
         breadcrumbs={
           ar
-            ? ["الرئيسية", "المحتوى العام", title]
-            : ["Home", "Public content", title]
+            ? ["الرئيسية", "محتوى إيكال", title]
+            : ["Home", "Ikal Content", title]
         }
         title={title}
       />
-      <p>
-        <SpaLink href="/content">{ar ? "كل الصفحات" : "All pages"}</SpaLink>
+      <p className="content-back-row">
+        <SpaLink className="content-back-link" href="/content/ikal">
+          <span aria-hidden="true">‹</span>
+          {ar ? "كل الصفحات" : "All pages"}
+        </SpaLink>
       </p>
-      <h1 id="content-page-workspace-title">{title}</h1>
+      <header className="content-page-hero content-page-hero--compact">
+        <div className="content-page-hero__copy">
+          <span className="content-page-eyebrow">
+            {mode === "create"
+              ? ar
+                ? "صفحة جديدة"
+                : "New entry"
+              : ar
+                ? "مساحة الصفحة"
+                : "Page workspace"}
+          </span>
+          <h1 id="content-page-workspace-title">{title}</h1>
+          <p>
+            {ar
+              ? "حرّر المحتوى باللغتين، راجع الأقسام، ثم انشر عندما يصبح جاهزاً."
+              : "Edit both languages, organize content blocks, then publish when everything is ready."}
+          </p>
+        </div>
+      </header>
       {state === "loading" || state === "submitting" ? (
-        <p role="status">{ar ? "جارٍ التحميل…" : "Loading…"}</p>
+        <p className="content-state-surface" role="status">
+          {ar ? "جارٍ التحميل…" : "Loading…"}
+        </p>
       ) : state === "not-found" && mode !== "create" ? (
-        <p role="alert">{ar ? "الصفحة غير متاحة" : "Page unavailable"}</p>
+        <p
+          className="content-state-surface content-state-surface--error"
+          role="alert"
+        >
+          {ar ? "الصفحة غير متاحة" : "Page unavailable"}
+        </p>
       ) : mode === "detail" && page !== null ? (
         <PageDetail
           ar={ar}
@@ -165,7 +196,9 @@ export function ContentPageWorkspace({
           submitting={submitting}
         />
       ) : (
-        <p role="status">{ar ? "الوصول غير متاح" : "Content access is unavailable"}</p>
+        <p className="content-state-surface" role="status">
+          {ar ? "الوصول غير متاح" : "Content access is unavailable"}
+        </p>
       )}
     </section>
   );
@@ -205,19 +238,33 @@ function PageDetail({
 }) {
   const blocks = detail?.blocks ?? [];
   return (
-    <article>
-      <h2>{ar ? page.titleAr : page.titleEn}</h2>
-      <p>
-        <bdi>{page.slug}</bdi> · {page.status} · v{page.version}
-      </p>
-      {page.publishedAt === null ? null : (
-        <time dateTime={page.publishedAt}>
-          {formatRiyadhInstant(page.publishedAt, locale)}
-        </time>
-      )}
-      <div className="content-page-actions">
+    <article className="content-page-detail">
+      <header className="content-detail-header">
+        <div>
+          <span className="content-page-eyebrow">
+            {page.pageType.replaceAll("_", " ")}
+          </span>
+          <h2>{ar ? page.titleAr : page.titleEn}</h2>
+          <p className="content-detail-meta">
+            <bdi>{page.slug}</bdi>
+            <span
+              className="content-status-pill"
+              data-status={page.status.toLowerCase()}
+            >
+              {page.status}
+            </span>
+            <span>v{page.version}</span>
+            {page.publishedAt === null ? null : (
+              <time dateTime={page.publishedAt}>
+                {formatRiyadhInstant(page.publishedAt, locale)}
+              </time>
+            )}
+          </p>
+        </div>
+      </header>
+      <div className="content-page-actions content-page-actions--toolbar">
         {canManage ? (
-          <SpaLink href={`/content/pages/${page.id}/edit`}>
+          <SpaLink href={`/content/ikal/pages/${page.id}/edit`}>
             {ar ? "تعديل" : "Edit"}
           </SpaLink>
         ) : null}
@@ -279,45 +326,72 @@ function PageDetail({
           submitting={submitting}
         />
       ) : null}
-      <ol>
-        {blocks.map((block, index) => (
-          <li key={block.id}>
-            <strong>{block.blockKey}</strong> — {block.type}
-            <button
-              disabled={index === 0 || !canManage || submitting}
-              onClick={() => {
-                const ids = blocks.map((item) => item.id);
-                const current = ids[index];
-                const previous = ids[index - 1];
-                if (current === undefined || previous === undefined) return;
-                ids[index] = previous;
-                ids[index - 1] = current;
-                void onReorderBlocks(page.id, ids);
-              }}
-              type="button"
-            >
-              {ar ? "لأعلى" : "Move up"}
-            </button>
-            <button
-              disabled={index === blocks.length - 1 || !canManage || submitting}
-              onClick={() => {
-                const ids = blocks.map((item) => item.id);
-                const current = ids[index];
-                const next = ids[index + 1];
-                if (current === undefined || next === undefined) return;
-                ids[index] = next;
-                ids[index + 1] = current;
-                void onReorderBlocks(page.id, ids);
-              }}
-              type="button"
-            >
-              {ar ? "لأسفل" : "Move down"}
-            </button>
-          </li>
-        ))}
-      </ol>
+      <section
+        className="content-block-panel"
+        aria-labelledby="content-block-list-title"
+      >
+        <div className="content-panel-heading">
+          <div>
+            <span className="content-page-eyebrow">
+              {blocks.length} {ar ? "أقسام" : "blocks"}
+            </span>
+            <h3 id="content-block-list-title">
+              {ar ? "ترتيب أقسام الصفحة" : "Page block order"}
+            </h3>
+          </div>
+        </div>
+        <ol className="content-block-list">
+          {blocks.map((block, index) => (
+            <li key={block.id}>
+              <span className="content-block-index">
+                {String(index + 1).padStart(2, "0")}
+              </span>
+              <div>
+                <strong>{block.blockKey}</strong>
+                <small>{block.type.replaceAll("_", " ")}</small>
+              </div>
+              <div className="content-block-actions">
+                <button
+                  aria-label={`${ar ? "نقل لأعلى" : "Move up"}: ${block.blockKey}`}
+                  disabled={index === 0 || !canManage || submitting}
+                  onClick={() => {
+                    const ids = blocks.map((item) => item.id);
+                    const current = ids[index];
+                    const previous = ids[index - 1];
+                    if (current === undefined || previous === undefined) return;
+                    ids[index] = previous;
+                    ids[index - 1] = current;
+                    void onReorderBlocks(page.id, ids);
+                  }}
+                  type="button"
+                >
+                  ↑
+                </button>
+                <button
+                  aria-label={`${ar ? "نقل لأسفل" : "Move down"}: ${block.blockKey}`}
+                  disabled={
+                    index === blocks.length - 1 || !canManage || submitting
+                  }
+                  onClick={() => {
+                    const ids = blocks.map((item) => item.id);
+                    const current = ids[index];
+                    const next = ids[index + 1];
+                    if (current === undefined || next === undefined) return;
+                    ids[index] = next;
+                    ids[index + 1] = current;
+                    void onReorderBlocks(page.id, ids);
+                  }}
+                  type="button"
+                >
+                  ↓
+                </button>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
       {preview === null ? null : (
-        <output>
+        <output className="content-preview-output">
           {ar ? "تم إنشاء المعاينة المحمية" : "Protected preview generated"} —{" "}
           {formatRiyadhInstant(preview.previewedAt, locale)}
         </output>
@@ -393,40 +467,63 @@ function PageEditor({
       contentAr: bodyAr.trim(),
       type: blockType,
       sortOrder: richTextBlock?.sortOrder ?? detail.blocks.length,
-      ...(richTextBlock === undefined ? {} : { version: richTextBlock.version }),
+      ...(richTextBlock === undefined
+        ? {}
+        : { version: richTextBlock.version }),
     };
-    if (richTextBlock !== undefined) await onUpdateBlock(richTextBlock.id, body);
+    if (richTextBlock !== undefined)
+      await onUpdateBlock(richTextBlock.id, body);
     else await onCreateBlock(detail.page.id, body);
   };
   return (
     <>
-      <form onSubmit={(event) => void submitPage(event)}>
-        <label>
-          {ar ? "المعرّف النصي" : "Slug"}
-          <input
-            dir="ltr"
-            onChange={(event) => {
-              setSlug(event.currentTarget.value);
-            }}
-            required
-            value={slug}
-          />
-        </label>
-        <label>
-          {ar ? "نوع الصفحة" : "Page type"}
-          <select
-            onChange={(event) => {
-              setPageType(event.currentTarget.value as PageType);
-            }}
-            value={pageType}
-          >
-            {pageTypes.map((type) => (
-              <option key={type} value={type}>
-                {type}
-              </option>
-            ))}
-          </select>
-        </label>
+      <form
+        className="content-page-editor"
+        onSubmit={(event) => void submitPage(event)}
+      >
+        <section
+          className="content-editor-settings"
+          aria-labelledby="page-settings-title"
+        >
+          <header className="content-panel-heading">
+            <div>
+              <span className="content-page-eyebrow">
+                {ar ? "الإعدادات" : "Settings"}
+              </span>
+              <h2 id="page-settings-title">
+                {ar ? "هوية الصفحة" : "Page identity"}
+              </h2>
+            </div>
+          </header>
+          <div className="content-form-grid">
+            <label>
+              {ar ? "المعرّف النصي" : "Slug"}
+              <input
+                dir="ltr"
+                onChange={(event) => {
+                  setSlug(event.currentTarget.value);
+                }}
+                required
+                value={slug}
+              />
+            </label>
+            <label>
+              {ar ? "نوع الصفحة" : "Page type"}
+              <select
+                onChange={(event) => {
+                  setPageType(event.currentTarget.value as PageType);
+                }}
+                value={pageType}
+              >
+                {pageTypes.map((type) => (
+                  <option key={type} value={type}>
+                    {type.replaceAll("_", " ")}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+        </section>
         <ContentEditorFoundation
           draft={{ titleEn, titleAr, bodyEn, bodyAr, versionNote: "" }}
           onAsset={(event) => {
@@ -460,48 +557,59 @@ function PageEditor({
               : "Content changed on the server. Review fields, then save again."}
           </p>
         )}
-        <button disabled={submitting || errors.length > 0} type="submit">
-          {submitting
-            ? ar
-              ? "جارٍ الحفظ…"
-              : "Saving…"
-            : ar
-              ? "حفظ الصفحة"
-              : "Save page"}
-        </button>
+        <div className="content-editor-submit-row">
+          <button disabled={submitting || errors.length > 0} type="submit">
+            {submitting
+              ? ar
+                ? "جارٍ الحفظ…"
+                : "Saving…"
+              : ar
+                ? "حفظ الصفحة"
+                : "Save page"}
+          </button>
+        </div>
       </form>
       {detail === null ? null : (
-        <section>
-          <h2>{ar ? "أقسام المحتوى" : "Content blocks"}</h2>
+        <section className="content-block-editor">
+          <header className="content-panel-heading">
+            <div>
+              <span className="content-page-eyebrow">
+                {ar ? "البنية" : "Structure"}
+              </span>
+              <h2>{ar ? "أقسام المحتوى" : "Content blocks"}</h2>
+            </div>
+          </header>
           <p role="note">
             {ar
               ? "يُنقّى النص المنسق في الخادم قبل النشر."
               : "Rich text is sanitized by the server before publication."}
           </p>
-          <label>
-            {ar ? "مفتاح القسم" : "Block key"}
-            <input
-              onChange={(event) => {
-                setBlockKey(event.currentTarget.value);
-              }}
-              value={blockKey}
-            />
-          </label>
-          <label>
-            {ar ? "نوع القسم" : "Block type"}
-            <select
-              onChange={(event) => {
-                setBlockType(event.currentTarget.value as ContentBlockType);
-              }}
-              value={blockType}
-            >
-              {contentBlockTypes.map((type) => (
-                <option key={type} value={type}>
-                  {type}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className="content-form-grid">
+            <label>
+              {ar ? "مفتاح القسم" : "Block key"}
+              <input
+                onChange={(event) => {
+                  setBlockKey(event.currentTarget.value);
+                }}
+                value={blockKey}
+              />
+            </label>
+            <label>
+              {ar ? "نوع القسم" : "Block type"}
+              <select
+                onChange={(event) => {
+                  setBlockType(event.currentTarget.value as ContentBlockType);
+                }}
+                value={blockType}
+              >
+                {contentBlockTypes.map((type) => (
+                  <option key={type} value={type}>
+                    {type.replaceAll("_", " ")}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
           <HomeHeroImageManager
             ar={ar}
             canManage
@@ -514,6 +622,7 @@ function PageEditor({
             submitting={submitting}
           />
           <button
+            className="content-save-block"
             disabled={submitting}
             onClick={() => {
               void saveBlock();
@@ -522,19 +631,34 @@ function PageEditor({
           >
             {ar ? "حفظ القسم" : "Save block"}
           </button>
-          <BlockList blocks={detail.blocks} />
+          <BlockList ar={ar} blocks={detail.blocks} />
         </section>
       )}
     </>
   );
 }
 
-function BlockList({ blocks }: { readonly blocks: readonly ContentBlockViewModel[] }) {
+function BlockList({
+  ar,
+  blocks,
+}: {
+  readonly ar: boolean;
+  readonly blocks: readonly ContentBlockViewModel[];
+}) {
   return (
-    <ol>
-      {blocks.map((block) => (
+    <ol className="content-block-list">
+      {blocks.map((block, index) => (
         <li key={block.id}>
-          {block.blockKey} — {block.type}
+          <span className="content-block-index">
+            {String(index + 1).padStart(2, "0")}
+          </span>
+          <div>
+            <strong>{block.blockKey}</strong>
+            <small>{block.type.replaceAll("_", " ")}</small>
+          </div>
+          <span className="content-status-pill" data-status="active">
+            {ar ? "نشط" : "Active"}
+          </span>
         </li>
       ))}
     </ol>

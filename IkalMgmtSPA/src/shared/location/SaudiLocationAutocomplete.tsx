@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from "react";
+import { useId, useState } from "react";
 import { useBackendResource } from "@shared/api/use-backend-resource";
 import {
   searchSaudiCities,
@@ -17,10 +17,6 @@ function CatalogueAutocomplete(p: {
     listId = useId(),
     [query, setQuery] = useState(p.value?.name ?? ""),
     [page, setPage] = useState(0);
-  useEffect(() => {
-    setQuery(p.value?.name ?? "");
-    setPage(0);
-  }, [p.value?.id, p.cityId]);
   const enabled = p.kind === "city" || Boolean(p.cityId),
     result = useBackendResource(
       JSON.stringify([
@@ -35,7 +31,13 @@ function CatalogueAutocomplete(p: {
         enabled
           ? p.kind === "city"
             ? searchSaudiCities(p.locale, query, page, signal)
-            : searchSaudiNeighborhoods(p.locale, p.cityId!, query, page, signal)
+            : searchSaudiNeighborhoods(
+                p.locale,
+                p.cityId ?? "",
+                query,
+                page,
+                signal,
+              )
           : Promise.resolve({
               content: [],
               page: 0,
@@ -62,6 +64,7 @@ function CatalogueAutocomplete(p: {
         <input
           aria-autocomplete="list"
           aria-controls={listId}
+          aria-expanded={data !== null && data.content.length > 0}
           autoComplete="off"
           disabled={!enabled}
           required={p.required}
@@ -100,7 +103,9 @@ function CatalogueAutocomplete(p: {
         <div>
           <button
             disabled={!data.hasPrevious}
-            onClick={() => setPage((v) => v - 1)}
+            onClick={() => {
+              setPage((v) => v - 1);
+            }}
             type="button"
           >
             {ar ? "السابق" : "Previous"}
@@ -112,7 +117,9 @@ function CatalogueAutocomplete(p: {
           </span>
           <button
             disabled={!data.hasNext}
-            onClick={() => setPage((v) => v + 1)}
+            onClick={() => {
+              setPage((v) => v + 1);
+            }}
             type="button"
           >
             {ar ? "التالي" : "Next"}
@@ -128,7 +135,9 @@ export function SaudiCityAutocomplete(p: {
   readonly onChange: (value: SaudiLocationOption | null) => void;
   readonly required?: boolean;
 }) {
-  return <CatalogueAutocomplete {...p} kind="city" />;
+  return (
+    <CatalogueAutocomplete key={p.value?.id ?? "empty"} {...p} kind="city" />
+  );
 }
 export function SaudiNeighborhoodAutocomplete(p: {
   readonly locale: "ar" | "en";
@@ -137,7 +146,13 @@ export function SaudiNeighborhoodAutocomplete(p: {
   readonly onChange: (value: SaudiLocationOption | null) => void;
   readonly required?: boolean;
 }) {
-  return <CatalogueAutocomplete {...p} kind="neighborhood" />;
+  return (
+    <CatalogueAutocomplete
+      key={`${p.cityId}:${p.value?.id ?? "empty"}`}
+      {...p}
+      kind="neighborhood"
+    />
+  );
 }
 export function SaudiLocationFields(p: {
   readonly locale: "ar" | "en";
@@ -174,7 +189,7 @@ export function SaudiLocationFields(p: {
           setNeighborhood(value);
           setNeighborhoodId(value?.id ?? "");
         }}
-        required={p.neighborhoodRequired && !neighborhoodId}
+        required={p.neighborhoodRequired === true && !neighborhoodId}
         value={neighborhood}
       />
       <input name="neighborhoodId" type="hidden" value={neighborhoodId} />

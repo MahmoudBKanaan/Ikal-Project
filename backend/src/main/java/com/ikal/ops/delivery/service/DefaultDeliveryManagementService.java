@@ -39,6 +39,7 @@ import com.ikal.ops.delivery.repository.DeliveryStatusHistoryRepository;
 import com.ikal.ops.delivery.repository.DeliveryZoneRepository;
 import com.ikal.ops.hr.repository.EmployeeRepository;
 import com.ikal.ops.order.domain.Order;
+import com.ikal.ops.order.domain.OrderStatus;
 import com.ikal.ops.order.repository.OrderRepository;
 import com.ikal.ops.outlet.domain.Outlet;
 import com.ikal.ops.outlet.repository.OutletRepository;
@@ -72,6 +73,7 @@ public class DefaultDeliveryManagementService implements DeliveryManagementServi
     private final CourierRepository couriers;
     private final CarrierAssignmentPolicyRepository carrierPolicies;
     private final CarrierZoneEligibilityRepository carrierZones;
+    private final CarrierZoneEligibilitySynchronizer carrierZoneSynchronizer;
     private final CarrierAssignmentService carrierAssignments;
     private final DeliveryRepository deliveries;
     private final DeliveryStatusHistoryRepository history;
@@ -88,13 +90,15 @@ public class DefaultDeliveryManagementService implements DeliveryManagementServi
     public DefaultDeliveryManagementService(DeliveryZoneRepository zones, CourierRepository couriers,
             CarrierAssignmentPolicyRepository carrierPolicies,
             CarrierZoneEligibilityRepository carrierZones,
+            CarrierZoneEligibilitySynchronizer carrierZoneSynchronizer,
             CarrierAssignmentService carrierAssignments,
             DeliveryRepository deliveries, DeliveryStatusHistoryRepository history,
             DeliveryLocationUpdateRepository locations, DeliveryCommandReceiptRepository receipts,
             OrderRepository orders, OutletRepository outlets, EmployeeRepository employees,
             AppUserRepository appUsers, PermissionService permissions, AuditService audits, Clock clock) {
         this.zones = zones; this.couriers = couriers; this.carrierPolicies = carrierPolicies;
-        this.carrierZones = carrierZones; this.carrierAssignments = carrierAssignments;
+        this.carrierZones = carrierZones; this.carrierZoneSynchronizer = carrierZoneSynchronizer;
+        this.carrierAssignments = carrierAssignments;
         this.deliveries = deliveries; this.history = history;
         this.locations = locations; this.receipts = receipts; this.orders = orders; this.outlets = outlets;
         this.employees = employees; this.appUsers = appUsers; this.permissions = permissions;
@@ -174,6 +178,10 @@ public class DefaultDeliveryManagementService implements DeliveryManagementServi
         if (replay != null) return carrierResponse(loadCourier(replay, user));
         requireVersion(courier, request.version());
         long active = carrierAssignments.activeLoad(courier.getId());
+        if (active > 0 && !courier.getOutletId().equals(request.outletId())) {
+            throw new IllegalStateException(
+                    "a carrier with active deliveries cannot be moved to another outlet");
+        }
         courier.update(request.outletId(), request.displayName(), request.whatsappNumber(),
                 request.vehicleType(), request.vehicleRegistration(), request.notes(),
                 request.autoAssignmentEnabled(), request.assignmentPriority(),
@@ -293,9 +301,29 @@ public class DefaultDeliveryManagementService implements DeliveryManagementServi
         Delivery delivery = mutable(id, user); String fp = fingerprint(operation + ":" + id, reason); UUID replay = replay(user, key, operation, fp); if (replay != null) { Delivery replayed = loadDelivery(replay, user); return detail(replayed, loadOrder(replayed, user)); }
         Instant now = clock.instant(); DeliveryStatus previous; Order order = loadOrder(delivery, user);
         switch (operation) {
-            case "picked-up" -> previous = delivery.markPickedUp(now);
-            case "out-for-delivery" -> { previous = delivery.markOutForDelivery(now); order.markOutForDelivery(); orders.save(order); }
-            case "delivered" -> { previous = delivery.markDelivered(now); order.complete(); orders.save(order); releaseCourier(delivery, user); }
+            case "picked-up" -> {
+                requireOrderStatus(order, operation, OrderStatus.READY);
+                previous = delivery.markPickedUp(now);
+            }
+            case "out-for-delivery" -> {
+                requireOrderStatus(order, operation, OrderStatus.READY,
+                        OrderStatus.OUT_FOR_DELIVERY, OrderStatus.COMPLETED);
+                previous = delivery.markOutForDelivery(now);
+                if (order.getStatus() == OrderStatus.READY) {
+                    order.markOutForDelivery();
+                    orders.save(order);
+                }
+            }
+            case "delivered" -> {
+                requireOrderStatus(order, operation,
+                        OrderStatus.OUT_FOR_DELIVERY, OrderStatus.COMPLETED);
+                previous = delivery.markDelivered(now);
+                if (order.getStatus() == OrderStatus.OUT_FOR_DELIVERY) {
+                    order.complete();
+                    orders.save(order);
+                }
+                releaseCourier(delivery, user);
+            }
             case "failed" -> { previous = delivery.markFailed(now, reason); releaseCourier(delivery, user); }
             default -> throw new IllegalArgumentException("unknown delivery transition");
         }
@@ -307,10 +335,17 @@ public class DefaultDeliveryManagementService implements DeliveryManagementServi
         history.save(new DeliveryStatusHistory(delivery.getId(), previous, delivery.getStatus(), user.userId(), reason, delivery.getLatestLatitude(), delivery.getLatestLongitude(), clock.instant()));
         audit("delivery.status.changed", "DELIVERY", delivery.getId(), previous + "->" + delivery.getStatus(), user);
     }
-    private void releaseCourier(Delivery delivery, CurrentUser user) { if (delivery.getCourierId() != null) { Courier courier = loadCourier(delivery.getCourierId(), user); long remaining = Math.max(0, carrierAssignments.activeLoad(courier.getId()) - 1); courier.release(Math.toIntExact(remaining)); courier.markUpdated(user.userId()); couriers.save(courier); } }
+    private static void requireOrderStatus(Order order, String operation, OrderStatus... allowed) {
+        for (OrderStatus status : allowed) {
+            if (order.getStatus() == status) return;
+        }
+        throw new IllegalStateException("cannot mark delivery " + operation
+                + " while order is " + order.getStatus());
+    }
+    private void releaseCourier(Delivery delivery, CurrentUser user) { if (delivery.getCourierId() != null) { Courier courier = loadCourier(delivery.getCourierId(), user); long remaining = carrierAssignments.activeLoadExcluding(courier.getId(), delivery.getId()); courier.release(Math.toIntExact(remaining)); courier.markUpdated(user.userId()); couriers.save(courier); } }
     private Delivery mutable(UUID id, CurrentUser user) { Delivery d = loadDelivery(id, user); authorizeOutlet(d.getOutletId(), user, MANAGE); return d; }
     private DeliveryDetail detail(Delivery delivery, Order order) { return new DeliveryDetail(summary(delivery, order), history.findAllByDeliveryIdOrderByChangedAtAscIdAsc(delivery.getId()).stream().map(DeliveryHistoryResponse::from).toList()); }
-    private DeliverySummary summary(Delivery delivery, Order order) { return DeliverySummary.from(delivery, order, actions(delivery)); }
+    private DeliverySummary summary(Delivery delivery, Order order) { return DeliverySummary.from(delivery, order, actions(delivery, order)); }
     private CourierResponse carrierResponse(Courier courier) {
         Set<UUID> zoneIds = carrierZones.findAllByCarrierId(courier.getId()).stream()
                 .map(CarrierZoneEligibility::getZoneId).collect(Collectors.toUnmodifiableSet());
@@ -328,17 +363,49 @@ public class DefaultDeliveryManagementService implements DeliveryManagementServi
                 throw new IllegalArgumentException("eligible zones must belong to the carrier outlet");
             }
         }
-        carrierZones.deleteAllByCarrierId(courier.getId());
-        Instant now = clock.instant();
-        carrierZones.saveAll(zoneIds.stream().map(zoneId -> new CarrierZoneEligibility(
-                user.ikalCompanyId(), courier.getId(), zoneId, user.userId(), now)).toList());
+        carrierZoneSynchronizer.synchronize(
+                user.ikalCompanyId(), courier, zoneIds, user.userId(), clock.instant());
     }
     private static void requireVersion(BaseEntity entity, Long expectedVersion) {
         if (expectedVersion == null || !Objects.equals(entity.getVersion(), expectedVersion)) {
             throw new IllegalStateException("carrier data changed; reload before saving");
         }
     }
-    private static List<DeliveryAction> actions(Delivery d) { List<DeliveryAction> a = new ArrayList<>(); switch (d.getStatus()) { case UNASSIGNED -> { a.add(DeliveryAction.ASSIGN); a.add(DeliveryAction.FAILED); } case ASSIGNED -> { a.add(DeliveryAction.ASSIGN); a.add(DeliveryAction.PICKED_UP); a.add(DeliveryAction.FAILED); } case PICKED_UP -> { a.add(DeliveryAction.OUT_FOR_DELIVERY); a.add(DeliveryAction.UPDATE_LOCATION); a.add(DeliveryAction.FAILED); } case OUT_FOR_DELIVERY -> { a.add(DeliveryAction.DELIVERED); a.add(DeliveryAction.UPDATE_LOCATION); a.add(DeliveryAction.FAILED); } default -> {} } return List.copyOf(a); }
+    static List<DeliveryAction> actions(Delivery delivery, Order order) {
+        List<DeliveryAction> actions = new ArrayList<>();
+        switch (delivery.getStatus()) {
+            case UNASSIGNED -> {
+                actions.add(DeliveryAction.ASSIGN);
+                actions.add(DeliveryAction.FAILED);
+            }
+            case ASSIGNED -> {
+                actions.add(DeliveryAction.ASSIGN);
+                if (order.getStatus() == OrderStatus.READY) actions.add(DeliveryAction.PICKED_UP);
+                actions.add(DeliveryAction.FAILED);
+            }
+            case PICKED_UP -> {
+                actions.add(DeliveryAction.ASSIGN);
+                if (order.getStatus() == OrderStatus.READY
+                        || order.getStatus() == OrderStatus.OUT_FOR_DELIVERY
+                        || order.getStatus() == OrderStatus.COMPLETED) {
+                    actions.add(DeliveryAction.OUT_FOR_DELIVERY);
+                }
+                actions.add(DeliveryAction.UPDATE_LOCATION);
+                actions.add(DeliveryAction.FAILED);
+            }
+            case OUT_FOR_DELIVERY -> {
+                actions.add(DeliveryAction.ASSIGN);
+                if (order.getStatus() == OrderStatus.OUT_FOR_DELIVERY
+                        || order.getStatus() == OrderStatus.COMPLETED) {
+                    actions.add(DeliveryAction.DELIVERED);
+                }
+                actions.add(DeliveryAction.UPDATE_LOCATION);
+                actions.add(DeliveryAction.FAILED);
+            }
+            default -> { }
+        }
+        return List.copyOf(actions);
+    }
     private void configure(DeliveryZone zone, DeliveryZoneRequest r) { zone.configure(r.geometryType(), r.centerLatitude(), r.centerLongitude(), r.radiusKm(), r.geoJson(), r.decimalDeliveryFee(), r.decimalMinimumOrder(), r.estimatedMinutes(), r.currency(), r.status()); }
     private DeliveryZone loadZone(UUID id, CurrentUser u) { return zones.findByIdAndIkalCompanyIdAndDeletedAtIsNull(id, u.ikalCompanyId()).orElseThrow(() -> unavailable("delivery zone")); }
     private Courier loadCourier(UUID id, CurrentUser u) { return couriers.findByIdAndIkalCompanyIdAndDeletedAtIsNull(id, u.ikalCompanyId()).orElseThrow(() -> unavailable("courier")); }

@@ -1,9 +1,12 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { formatRiyadhInstant } from "@shared/api/adapters/date-time";
 import type { CurrentScope } from "@shared/scope/current-scope";
 import { PageMeta } from "@shared/ui/PageMeta";
 import { useFocusLayer } from "@shared/ui/use-focus-layer";
+import { operationalValueLabel } from "@shared/localization/operational-value-label";
 import type { SecurityEventsState, SecurityEventViewModel } from "./model";
+
+const riskOptions = [null, "LOW", "MEDIUM", "HIGH", "CRITICAL"] as const;
 
 export function SecurityEventsPage({
   locale,
@@ -37,15 +40,26 @@ export function SecurityEventsPage({
   readonly onSelect?: (event: SecurityEventViewModel) => void;
 }) {
   const ar = locale === "ar";
+  const [filtersExpanded, setFiltersExpanded] = useState(true);
   const [pendingResolutionId, setPendingResolutionId] = useState<string | null>(
     null,
   );
-  const [resolutionReason, setResolutionReason] = useState("");
-  const resolutionDialogRef = useFocusLayer<HTMLDialogElement>(() => {
-    setPendingResolutionId(null);
-    setResolutionReason("");
-  });
-  void scope;
+  const activeFilterCount = [
+    selectedRisk,
+    selectedEventType,
+    selectedStatus,
+  ].filter((value) => value !== null && value.trim() !== "").length;
+  const eventCount = state.kind === "success" ? state.events.length : 0;
+  const activeScope = [
+    scope.company,
+    scope.legalEntity,
+    scope.brand,
+    scope.outlet,
+    scope.kitchen,
+  ]
+    .reverse()
+    .find((selection) => selection !== null)?.label;
+
   return (
     <section
       aria-labelledby="security-events-title"
@@ -59,274 +73,348 @@ export function SecurityEventsPage({
         }
         title={ar ? "أحداث الأمان" : "Security Events"}
       />
-      <h1 id="security-events-title">
-        {ar ? "أحداث الأمان" : "Security Events"}
-      </h1>
-      <p>
-        {ar
-          ? "سجل أمني منفصل للحوادث والمخاطر، وليس سجل التدقيق التشغيلي."
-          : "A separate security incident and risk ledger, not the operational audit log."}
-      </p>
-      <nav aria-label={ar ? "مستوى المخاطر" : "Risk level"}>
-        {[
-          [null, ar ? "الكل" : "All"],
-          ["LOW", ar ? "منخفض" : "Low"],
-          ["MEDIUM", ar ? "متوسط" : "Medium"],
-          ["HIGH", ar ? "مرتفع" : "High"],
-          ["CRITICAL", ar ? "حرج" : "Critical"],
-        ].map(([risk, label]) => (
-          <button
-            aria-pressed={selectedRisk === risk}
-            disabled={onRiskChange === undefined}
-            key={risk ?? "all"}
-            onClick={() => onRiskChange?.(risk ?? null)}
-            type="button"
-          >
-            {label}
-          </button>
-        ))}
-      </nav>
-      <div className="security-event-filters">
-        <label>
-          {ar ? "نوع الحدث" : "Event type"}
-          <input
-            value={selectedEventType ?? ""}
-            onChange={(event) =>
-              onEventTypeChange?.(event.target.value.trim() || null)
-            }
-            placeholder={
-              ar ? "مثال: API_RATE_LIMIT_ABUSE" : "e.g. API_RATE_LIMIT_ABUSE"
-            }
-          />
-        </label>
-        <label className="md-select-control">
-          <span className="visually-hidden">{ar ? "الحالة" : "Status"}</span>
-          <select
-            aria-label={ar ? "الحالة" : "Status"}
-            value={selectedStatus ?? ""}
-            onChange={(event) => onStatusChange?.(event.target.value || null)}
-          >
-            <option value="">{ar ? "الحالة: الكل" : "Status: All"}</option>
-            <option value="OPEN">OPEN</option>
-            <option value="RESOLVED">RESOLVED</option>
-          </select>
-        </label>
-      </div>
-      {state.kind === "success" ? (
-        <>
-          <div className="security-events-table-region">
-            <table>
-              <caption className="sr-only">
-                {ar ? "قائمة أحداث الأمان" : "Security event list"}
-              </caption>
-              <thead>
-                <tr>
-                  <th>{ar ? "الوقت" : "Time"}</th>
-                  <th>{ar ? "النوع" : "Event type"}</th>
-                  <th>{ar ? "المخاطر" : "Risk"}</th>
-                  <th>{ar ? "الحالة" : "Status"}</th>
-                  <th>{ar ? "المنفذ" : "Actor"}</th>
-                  <th>{ar ? "الإجراء" : "Action"}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {state.events.map((event) => (
-                  <SecurityEventRow
-                    event={event}
-                    key={event.id}
-                    locale={locale}
-                    mayResolve={mayResolve}
-                    onResolve={(id) => {
-                      setPendingResolutionId(id);
-                    }}
-                    {...(onSelect ? { onSelect } : {})}
-                  />
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <div className="security-events-cards">
-            {state.events.map((event) => (
-              <SecurityEventCard
-                event={event}
-                key={event.id}
-                locale={locale}
-                mayResolve={mayResolve}
-                onResolve={(id) => {
-                  setPendingResolutionId(id);
-                }}
-                {...(onSelect ? { onSelect } : {})}
-              />
-            ))}
-          </div>
-        </>
-      ) : (
-        <p
-          aria-busy={state.kind === "loading" || state.kind === "submitting"}
-          aria-live="polite"
-          role={
-            [
-              "not-found",
-              "validation",
-              "conflict",
-              "stale-version",
-              "rate-limited",
-              "integration-error",
-              "offline",
-            ].includes(state.kind)
-              ? "alert"
-              : "status"
-          }
-        >
-          {stateMessage(state.kind, ar)}
-        </p>
-      )}
-      {detail !== null ? (
-        <aside
-          aria-labelledby="security-event-detail-title"
-          className="security-event-detail-sheet"
-        >
-          <h2 id="security-event-detail-title">
-            {ar ? "تفاصيل حدث الأمان" : "Security event detail"}
-          </h2>
-          <dl>
-            <dt>{ar ? "النوع" : "Event type"}</dt>
-            <dd>{detail.eventType}</dd>
-            <dt>{ar ? "الخطورة" : "Severity"}</dt>
-            <dd>{detail.riskLevel}</dd>
-            <dt>{ar ? "الوقت" : "Time"}</dt>
-            <dd>{formatRiyadhInstant(detail.createdAt, locale)}</dd>
-            <dt>{ar ? "المنفذ" : "Actor"}</dt>
-            <dd>
-              <bdi>{detail.actorUserId ?? "—"}</bdi>
-            </dd>
-            <dt>{ar ? "عنوان IP" : "IP address"}</dt>
-            <dd>
-              {ar ? "مقيّد وفق سياسة الخصوصية" : "Restricted by privacy policy"}
-            </dd>
-            <dt>{ar ? "معرّف الطلب" : "Request ID"}</dt>
-            <dd>
-              <bdi>{detail.requestId ?? "—"}</bdi>
-            </dd>
-            <dt>{ar ? "حالة المعالجة" : "Resolution status"}</dt>
-            <dd>{detail.resolvedAt === null ? "OPEN" : "RESOLVED"}</dd>
-            {detail.resolvedAt !== null ? (
-              <>
-                <dt>{ar ? "وقت المعالجة" : "Resolved at"}</dt>
-                <dd>{formatRiyadhInstant(detail.resolvedAt, locale)}</dd>
-                <dt>{ar ? "تمت المعالجة بواسطة" : "Resolved by"}</dt>
-                <dd>
-                  <bdi>{detail.resolvedBy ?? "—"}</bdi>
-                </dd>
-                <dt>{ar ? "سبب المعالجة" : "Resolution reason"}</dt>
-                <dd>{detail.resolutionReason ?? "—"}</dd>
-              </>
-            ) : null}
-          </dl>
-          <button
-            disabled={!onCloseDetail}
-            onClick={onCloseDetail}
-            type="button"
-          >
-            {ar ? "إغلاق" : "Close"}
-          </button>
-        </aside>
-      ) : null}
-      {pendingResolutionId !== null ? (
-        <dialog
-          aria-labelledby="security-resolution-title"
-          aria-modal="true"
-          open
-          ref={resolutionDialogRef}
-        >
-          <h2 id="security-resolution-title">
-            {ar ? "تأكيد المعالجة" : "Confirm resolution"}
-          </h2>
+
+      <header className="security-events-hero">
+        <span aria-hidden="true" className="security-events-hero__icon">
+          <ShieldIcon />
+        </span>
+        <div className="security-events-hero__copy">
+          <span>{ar ? "المراقبة والاستجابة" : "Monitor and respond"}</span>
+          <h1 id="security-events-title">
+            {ar ? "أحداث الأمان" : "Security Events"}
+          </h1>
           <p>
             {ar
-              ? "سيُسجّل الخادم وقت المعالجة والمنفذ بشكل دائم."
-              : "The server will permanently record the resolution time and resolver."}
+              ? "راجع الحوادث والمخاطر ضمن نطاقك الحالي واستجب للأحداث المفتوحة بثقة."
+              : "Review incidents and risks in the current scope and respond to open events with confidence."}
           </p>
-          <label>
-            {ar ? "سبب المعالجة" : "Resolution reason"}
-            <textarea
-              required
-              minLength={3}
-              maxLength={500}
-              value={resolutionReason}
-              onChange={(event) => setResolutionReason(event.target.value)}
-            />
-          </label>
-          <button
-            disabled={
-              onResolve === undefined || resolutionReason.trim().length < 3
-            }
-            onClick={() => {
-              onResolve?.(pendingResolutionId, resolutionReason.trim());
-              setPendingResolutionId(null);
-              setResolutionReason("");
-            }}
-            type="button"
+        </div>
+        <div
+          aria-label={ar ? "ملخص الأحداث" : "Event summary"}
+          className="security-events-hero__summary"
+        >
+          <strong>{String(eventCount)}</strong>
+          <span>{ar ? "حدث ظاهر" : "visible events"}</span>
+        </div>
+      </header>
+
+      <section
+        aria-labelledby="security-event-filter-title"
+        className="security-event-filter-card"
+      >
+        <header className="security-event-filter-card__header">
+          <div className="security-event-filter-card__heading">
+            <span
+              aria-hidden="true"
+              className="security-event-filter-card__icon"
+            >
+              <FilterIcon />
+            </span>
+            <div>
+              <span>{ar ? "بحث مركز" : "Focused search"}</span>
+              <h2 id="security-event-filter-title">
+                {ar ? "تصفية أحداث الأمان" : "Filter security events"}
+              </h2>
+              <p>
+                {ar ? "النطاق الحالي" : "Current scope"}: {activeScope ?? "—"}
+              </p>
+            </div>
+          </div>
+          <div className="security-event-filter-card__controls">
+            {activeFilterCount > 0 ? (
+              <span className="security-event-filter-card__count">
+                {activeFilterCount} {ar ? "نشطة" : "active"}
+              </span>
+            ) : null}
+            <button
+              aria-controls="security-event-filter-fields"
+              aria-expanded={filtersExpanded}
+              className="security-event-filter-card__toggle"
+              onClick={() => {
+                setFiltersExpanded((expanded) => !expanded);
+              }}
+              type="button"
+            >
+              <span>
+                {filtersExpanded
+                  ? ar
+                    ? "إخفاء الفلاتر"
+                    : "Hide filters"
+                  : ar
+                    ? "إظهار الفلاتر"
+                    : "Show filters"}
+              </span>
+              <span
+                aria-hidden="true"
+                className="security-event-filter-card__chevron"
+                data-expanded={filtersExpanded}
+              >
+                <ChevronIcon />
+              </span>
+            </button>
+          </div>
+        </header>
+
+        {filtersExpanded ? (
+          <div
+            className="security-event-filters"
+            id="security-event-filter-fields"
           >
-            {ar ? "تأكيد" : "Confirm"}
-          </button>
-          <button
-            onClick={() => {
-              setPendingResolutionId(null);
-              setResolutionReason("");
-            }}
-            type="button"
-          >
-            {ar ? "إلغاء" : "Cancel"}
-          </button>
-        </dialog>
+            <section
+              aria-labelledby="security-event-risk-title"
+              className="security-event-risk-fieldset"
+            >
+              <h3
+                className="security-event-risk-title"
+                id="security-event-risk-title"
+              >
+                {ar ? "مستوى المخاطر" : "Risk level"}
+              </h3>
+              <div
+                aria-labelledby="security-event-risk-title"
+                className="security-event-risk-options"
+                role="group"
+              >
+                {riskOptions.map((risk) => (
+                  <button
+                    aria-pressed={selectedRisk === risk}
+                    disabled={onRiskChange === undefined}
+                    key={risk ?? "all"}
+                    onClick={() => onRiskChange?.(risk)}
+                    type="button"
+                  >
+                    {risk === null
+                      ? ar
+                        ? "الكل"
+                        : "All"
+                      : operationalValueLabel(risk, ar)}
+                  </button>
+                ))}
+              </div>
+            </section>
+            <div className="security-event-filter-fields">
+              <label>
+                <span className="visually-hidden">
+                  {ar ? "نوع الحدث" : "Event type"}
+                </span>
+                <input
+                  aria-label={ar ? "نوع الحدث" : "Event type"}
+                  disabled={onEventTypeChange === undefined}
+                  value={selectedEventType ?? ""}
+                  onChange={(event) =>
+                    onEventTypeChange?.(event.target.value.trim() || null)
+                  }
+                  placeholder={
+                    ar ? "ابحث حسب نوع الحدث" : "Search by event type"
+                  }
+                />
+              </label>
+              <label className="security-event-select-control">
+                <span className="visually-hidden">
+                  {ar ? "الحالة" : "Status"}
+                </span>
+                <select
+                  aria-label={ar ? "الحالة" : "Status"}
+                  disabled={onStatusChange === undefined}
+                  value={selectedStatus ?? ""}
+                  onChange={(event) =>
+                    onStatusChange?.(event.target.value || null)
+                  }
+                >
+                  <option value="">{ar ? "كل الحالات" : "All statuses"}</option>
+                  <option value="OPEN">
+                    {operationalValueLabel("OPEN", ar)}
+                  </option>
+                  <option value="RESOLVED">
+                    {operationalValueLabel("RESOLVED", ar)}
+                  </option>
+                </select>
+              </label>
+            </div>
+            <footer className="security-event-filters__actions">
+              <button
+                className="security-event-filter-clear"
+                disabled={
+                  activeFilterCount === 0 ||
+                  (onRiskChange === undefined &&
+                    onEventTypeChange === undefined &&
+                    onStatusChange === undefined)
+                }
+                onClick={() => {
+                  onRiskChange?.(null);
+                  onEventTypeChange?.(null);
+                  onStatusChange?.(null);
+                }}
+                type="button"
+              >
+                {ar ? "مسح الفلاتر" : "Clear filters"}
+              </button>
+            </footer>
+          </div>
+        ) : null}
+      </section>
+
+      {state.kind === "success" ? (
+        <section
+          aria-labelledby="security-event-list-title"
+          className="security-event-list-card"
+        >
+          <header className="security-event-list-card__header">
+            <div className="security-event-list-card__heading">
+              <span
+                aria-hidden="true"
+                className="security-event-list-card__icon"
+              >
+                <SecurityListIcon />
+              </span>
+              <div>
+                <span>{ar ? "سجل أمني" : "Security ledger"}</span>
+                <h2 id="security-event-list-title">
+                  {ar ? "قائمة أحداث الأمان" : "Security event list"}
+                </h2>
+                <p>
+                  {ar
+                    ? "الأحداث مرتبة زمنياً مع مستوى المخاطر وحالة الاستجابة."
+                    : "Chronological events with risk level and response status."}
+                </p>
+              </div>
+            </div>
+            <span className="security-event-list-card__count">
+              {String(state.events.length)} {ar ? "حدث" : "events"}
+            </span>
+          </header>
+          <ul className="security-event-list">
+            {state.events.map((event) => (
+              <li key={event.id}>
+                <SecurityEventCard
+                  event={event}
+                  locale={locale}
+                  mayResolve={mayResolve}
+                  onResolve={setPendingResolutionId}
+                  {...(onSelect ? { onSelect } : {})}
+                />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : (
+        <div
+          aria-busy={state.kind === "loading" || state.kind === "submitting"}
+          aria-live="polite"
+          className="security-events-state-card"
+          role={isError(state.kind) ? "alert" : "status"}
+        >
+          <span aria-hidden="true">
+            <ShieldIcon />
+          </span>
+          <p>{stateMessage(state.kind, ar)}</p>
+        </div>
+      )}
+
+      {detail !== null ? (
+        <SecurityEventDetailDialog
+          detail={detail}
+          locale={locale}
+          {...(onCloseDetail ? { onClose: onCloseDetail } : {})}
+        />
+      ) : null}
+      {pendingResolutionId !== null ? (
+        <SecurityResolutionDialog
+          eventId={pendingResolutionId}
+          locale={locale}
+          onCancel={() => {
+            setPendingResolutionId(null);
+          }}
+          {...(onResolve ? { onResolve } : {})}
+        />
       ) : null}
     </section>
-  );
-}
-
-function SecurityEventRow(props: EventPresentationProps) {
-  const { event, locale } = props;
-  return (
-    <tr>
-      <td>{formatRiyadhInstant(event.createdAt, locale)}</td>
-      <td>{event.eventType}</td>
-      <td>{event.riskLevel}</td>
-      <td>{event.resolvedAt === null ? "OPEN" : "RESOLVED"}</td>
-      <td>
-        <bdi>{event.actorUserId ?? "—"}</bdi>
-      </td>
-      <td>
-        <button type="button" onClick={() => props.onSelect?.(event)}>
-          {locale === "ar" ? "التفاصيل" : "Details"}
-        </button>
-        <ResolveButton {...props} />
-      </td>
-    </tr>
   );
 }
 
 function SecurityEventCard(props: EventPresentationProps) {
   const { event, locale } = props;
   const ar = locale === "ar";
+  const status = event.resolvedAt === null ? "OPEN" : "RESOLVED";
   return (
-    <article>
-      <h2>{event.eventType}</h2>
-      <p>{formatRiyadhInstant(event.createdAt, locale)}</p>
-      <dl>
-        <dt>{ar ? "المخاطر" : "Risk"}</dt>
-        <dd>{event.riskLevel}</dd>
-        <dt>{ar ? "الحالة" : "Status"}</dt>
-        <dd>{event.resolvedAt === null ? "OPEN" : "RESOLVED"}</dd>
-        <dt>{ar ? "المنفذ" : "Actor"}</dt>
-        <dd>
-          <bdi>{event.actorUserId ?? "—"}</bdi>
-        </dd>
+    <article
+      className="security-event-card"
+      data-risk={event.riskLevel.toLowerCase()}
+    >
+      <header className="security-event-card__header">
+        <span aria-hidden="true" className="security-event-card__symbol">
+          <ShieldIcon />
+        </span>
+        <div>
+          <span className="security-event-card__eyebrow">
+            {ar ? "حدث أمني" : "Security event"}
+          </span>
+          <h3>{operationalValueLabel(event.eventType, ar)}</h3>
+          <time dateTime={event.createdAt}>
+            {formatRiyadhInstant(event.createdAt, locale)}
+          </time>
+        </div>
+        <span
+          className="security-event-card__risk"
+          data-risk={event.riskLevel.toLowerCase()}
+        >
+          {operationalValueLabel(event.riskLevel, ar)}
+        </span>
+      </header>
+      <dl className="security-event-card__facts">
+        <div>
+          <dt>{ar ? "الحالة" : "Status"}</dt>
+          <dd>
+            <span
+              className="security-event-status"
+              data-status={status.toLowerCase()}
+            >
+              {operationalValueLabel(status, ar)}
+            </span>
+          </dd>
+        </div>
+        <div>
+          <dt>{ar ? "المنفذ" : "Actor"}</dt>
+          <dd>
+            <SecurityEventIdentity
+              displayName={event.actorDisplayName}
+              email={event.actorEmail}
+              locale={locale}
+              userId={event.actorUserId}
+            />
+          </dd>
+        </div>
+        {event.resolvedAt !== null ? (
+          <div>
+            <dt>{ar ? "تمت المعالجة بواسطة" : "Resolved by"}</dt>
+            <dd>
+              <SecurityEventIdentity
+                displayName={event.resolverDisplayName}
+                email={event.resolverEmail}
+                locale={locale}
+                userId={event.resolvedBy}
+              />
+            </dd>
+          </div>
+        ) : null}
+        <div>
+          <dt>{ar ? "مرجع الطلب" : "Request reference"}</dt>
+          <dd>
+            <bdi>{event.requestId ?? "—"}</bdi>
+          </dd>
+        </div>
       </dl>
-      <ResolveButton {...props} />
-      <button type="button" onClick={() => props.onSelect?.(event)}>
-        {ar ? "التفاصيل" : "Details"}
-      </button>
+      <footer className="security-event-card__actions">
+        <button
+          className="security-event-card__details"
+          disabled={props.onSelect === undefined}
+          onClick={() => props.onSelect?.(event)}
+          type="button"
+        >
+          {ar ? "عرض التفاصيل" : "View details"}
+        </button>
+        <ResolveButton {...props} />
+      </footer>
     </article>
   );
 }
@@ -348,6 +436,7 @@ function ResolveButton({
   if (event.resolvedAt !== null || !mayResolve) return null;
   return (
     <button
+      className="security-event-card__resolve"
       disabled={onResolve === undefined}
       onClick={() => onResolve?.(event.id)}
       type="button"
@@ -355,6 +444,337 @@ function ResolveButton({
       {locale === "ar" ? "وضع علامة كمحلول" : "Mark resolved"}
     </button>
   );
+}
+
+function SecurityEventDetailDialog({
+  detail,
+  locale,
+  onClose,
+}: {
+  readonly detail: SecurityEventViewModel;
+  readonly locale: "ar" | "en";
+  readonly onClose?: () => void;
+}) {
+  const ar = locale === "ar";
+  const close = onClose ?? (() => undefined);
+  const dialogRef = useFocusLayer<HTMLDivElement>(close);
+  const status = detail.resolvedAt === null ? "OPEN" : "RESOLVED";
+  return (
+    <div className="security-event-dialog-layer">
+      <div
+        aria-labelledby="security-event-detail-title"
+        aria-modal="true"
+        className="security-event-detail-dialog"
+        ref={dialogRef}
+        role="dialog"
+        tabIndex={-1}
+      >
+        <header className="security-event-dialog__header">
+          <span aria-hidden="true" className="security-event-dialog__icon">
+            <ShieldIcon />
+          </span>
+          <div>
+            <span>
+              {ar ? "سجل أمني للقراءة فقط" : "Read-only security record"}
+            </span>
+            <h2 id="security-event-detail-title">
+              {ar ? "تفاصيل حدث الأمان" : "Security event details"}
+            </h2>
+            <p>{operationalValueLabel(detail.eventType, ar)}</p>
+          </div>
+          <button
+            aria-label={ar ? "إغلاق نافذة التفاصيل" : "Close details window"}
+            className="security-event-dialog__close"
+            disabled={!onClose}
+            onClick={onClose}
+            type="button"
+          >
+            <CloseIcon />
+          </button>
+        </header>
+        <div className="security-event-detail-dialog__body">
+          <div className="security-event-detail-dialog__summary">
+            <span
+              className="security-event-card__risk"
+              data-risk={detail.riskLevel.toLowerCase()}
+            >
+              {operationalValueLabel(detail.riskLevel, ar)}
+            </span>
+            <span
+              className="security-event-status"
+              data-status={status.toLowerCase()}
+            >
+              {operationalValueLabel(status, ar)}
+            </span>
+          </div>
+          <dl className="security-event-detail-dialog__facts">
+            <Fact label={ar ? "الوقت" : "Time"}>
+              {formatRiyadhInstant(detail.createdAt, locale)}
+            </Fact>
+            <Fact label={ar ? "المنفذ" : "Actor"}>
+              <SecurityEventIdentity
+                displayName={detail.actorDisplayName}
+                email={detail.actorEmail}
+                locale={locale}
+                showIdentifier
+                userId={detail.actorUserId}
+              />
+            </Fact>
+            <Fact label={ar ? "عنوان IP" : "IP address"}>
+              {ar ? "مقيّد وفق سياسة الخصوصية" : "Restricted by privacy policy"}
+            </Fact>
+            <Fact label={ar ? "معرّف الطلب" : "Request ID"}>
+              <bdi>{detail.requestId ?? "—"}</bdi>
+            </Fact>
+            {detail.resolvedAt !== null ? (
+              <>
+                <Fact label={ar ? "وقت المعالجة" : "Resolved at"}>
+                  {formatRiyadhInstant(detail.resolvedAt, locale)}
+                </Fact>
+                <Fact label={ar ? "تمت المعالجة بواسطة" : "Resolved by"}>
+                  <SecurityEventIdentity
+                    displayName={detail.resolverDisplayName}
+                    email={detail.resolverEmail}
+                    locale={locale}
+                    showIdentifier
+                    userId={detail.resolvedBy}
+                  />
+                </Fact>
+                <Fact
+                  className="security-event-detail-dialog__fact--wide"
+                  label={ar ? "سبب المعالجة" : "Resolution reason"}
+                >
+                  {detail.resolutionReason ?? "—"}
+                </Fact>
+              </>
+            ) : null}
+          </dl>
+        </div>
+        <footer className="security-event-dialog__actions">
+          <button
+            className="security-event-dialog__done"
+            disabled={!onClose}
+            onClick={onClose}
+            type="button"
+          >
+            {ar ? "تم" : "Done"}
+          </button>
+        </footer>
+      </div>
+    </div>
+  );
+}
+
+function SecurityEventIdentity({
+  displayName,
+  email,
+  locale,
+  showIdentifier = false,
+  userId,
+}: {
+  readonly displayName: string | null;
+  readonly email: string | null;
+  readonly locale: "ar" | "en";
+  readonly showIdentifier?: boolean;
+  readonly userId: string | null;
+}) {
+  const ar = locale === "ar";
+  if (userId === null) {
+    return <span>{ar ? "النظام" : "System"}</span>;
+  }
+  const primary =
+    displayName ?? email ?? (ar ? "مستخدم غير متاح" : "Unavailable user");
+  return (
+    <span className="security-event-identity">
+      <strong>
+        <bdi>{primary}</bdi>
+      </strong>
+      {email !== null && email !== primary ? (
+        <small>
+          <bdi>{email}</bdi>
+        </small>
+      ) : null}
+      {showIdentifier ? (
+        <small>
+          {ar ? "معرّف المستخدم" : "User ID"}: <bdi>{userId}</bdi>
+        </small>
+      ) : null}
+    </span>
+  );
+}
+
+function Fact({
+  children,
+  className = "",
+  label,
+}: {
+  readonly children: ReactNode;
+  readonly className?: string;
+  readonly label: string;
+}) {
+  return (
+    <div className={className}>
+      <dt>{label}</dt>
+      <dd>{children}</dd>
+    </div>
+  );
+}
+
+function SecurityResolutionDialog({
+  eventId,
+  locale,
+  onCancel,
+  onResolve,
+}: {
+  readonly eventId: string;
+  readonly locale: "ar" | "en";
+  readonly onCancel: () => void;
+  readonly onResolve?: (eventId: string, reason: string) => void;
+}) {
+  const ar = locale === "ar";
+  const [reason, setReason] = useState("");
+  const dialogRef = useFocusLayer<HTMLDivElement>(onCancel);
+  const submit = () => {
+    const normalized = reason.trim();
+    if (normalized.length < 3 || onResolve === undefined) return;
+    onResolve(eventId, normalized);
+    onCancel();
+  };
+  return (
+    <div className="security-event-dialog-layer security-event-dialog-layer--resolution">
+      <div
+        aria-labelledby="security-resolution-title"
+        aria-modal="true"
+        className="security-resolution-dialog"
+        ref={dialogRef}
+        role="dialog"
+        tabIndex={-1}
+      >
+        <header className="security-event-dialog__header">
+          <span aria-hidden="true" className="security-event-dialog__icon">
+            <ResolveIcon />
+          </span>
+          <div>
+            <span>{ar ? "إجراء أمني مسجل" : "Recorded security action"}</span>
+            <h2 id="security-resolution-title">
+              {ar ? "تأكيد المعالجة" : "Confirm resolution"}
+            </h2>
+            <p>
+              {ar
+                ? "سيُسجّل الخادم وقت المعالجة والمنفذ بشكل دائم."
+                : "The server will permanently record the resolution time and resolver."}
+            </p>
+          </div>
+          <button
+            aria-label={ar ? "إغلاق نافذة المعالجة" : "Close resolution window"}
+            className="security-event-dialog__close"
+            onClick={onCancel}
+            type="button"
+          >
+            <CloseIcon />
+          </button>
+        </header>
+        <form
+          className="security-resolution-dialog__form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            submit();
+          }}
+        >
+          <label>
+            <span>{ar ? "سبب المعالجة" : "Resolution reason"}</span>
+            <textarea
+              required
+              minLength={3}
+              maxLength={500}
+              placeholder={
+                ar
+                  ? "وضّح الإجراء الذي تم اتخاذه والنتيجة"
+                  : "Describe the action taken and the outcome"
+              }
+              value={reason}
+              onChange={(event) => {
+                setReason(event.target.value);
+              }}
+            />
+          </label>
+          <div className="security-resolution-dialog__counter">
+            <span>{ar ? "3 أحرف على الأقل" : "At least 3 characters"}</span>
+            <span>{reason.length}/500</span>
+          </div>
+          <footer className="security-event-dialog__actions">
+            <button
+              className="security-event-dialog__cancel"
+              onClick={onCancel}
+              type="button"
+            >
+              {ar ? "إلغاء" : "Cancel"}
+            </button>
+            <button
+              className="security-event-dialog__confirm"
+              disabled={onResolve === undefined || reason.trim().length < 3}
+              type="submit"
+            >
+              {ar ? "تأكيد المعالجة" : "Confirm resolution"}
+            </button>
+          </footer>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+function ShieldIcon() {
+  return (
+    <Icon
+      paths={[
+        "M12 3 5.5 5.7v5.8c0 4.1 2.7 7.8 6.5 9.5 3.8-1.7 6.5-5.4 6.5-9.5V5.7L12 3Z",
+        "m9.2 12 1.8 1.8 3.9-4",
+      ]}
+    />
+  );
+}
+
+function FilterIcon() {
+  return <Icon paths={["M4 6h16M7 12h10M10 18h4"]} />;
+}
+
+function SecurityListIcon() {
+  return <Icon paths={["M5 5h14v14H5zM8 9h8M8 12h8M8 15h5"]} />;
+}
+
+function ChevronIcon() {
+  return <Icon paths={["m7 9.5 5 5 5-5"]} />;
+}
+
+function CloseIcon() {
+  return <Icon paths={["m7 7 10 10M17 7 7 17"]} />;
+}
+
+function ResolveIcon() {
+  return <Icon paths={["M12 3a9 9 0 1 0 9 9", "m9 12 2 2 5-5"]} />;
+}
+
+function Icon({ paths }: { readonly paths: readonly string[] }) {
+  return (
+    <svg focusable="false" viewBox="0 0 24 24">
+      {paths.map((path) => (
+        <path d={path} key={path} />
+      ))}
+    </svg>
+  );
+}
+
+function isError(kind: Exclude<SecurityEventsState["kind"], "success">) {
+  return [
+    "not-found",
+    "validation",
+    "conflict",
+    "stale-version",
+    "rate-limited",
+    "integration-error",
+    "offline",
+  ].includes(kind);
 }
 
 function stateMessage(

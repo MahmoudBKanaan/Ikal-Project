@@ -16,6 +16,7 @@ import {
   loadContentPages,
   loadFaqs,
   loadLegalDocuments,
+  loadLuqmaBrandId,
   previewContentPage,
   publishContentPage,
   publishFaq,
@@ -73,6 +74,24 @@ export function ContentRuntimePage(props: {
   const access = contentAccess(
     normalizePermissionSet(props.session?.effectivePermissions ?? []),
   );
+  const mayResolveLuqmaBrand = sessionHasPermission(
+    props.session,
+    Permission.BrandRead,
+  );
+  const luqmaBrand = useBackendResource(
+    JSON.stringify([
+      props.locale,
+      props.scope.company?.id,
+      route,
+      mayResolveLuqmaBrand,
+    ]),
+    (signal) =>
+      route === "luqma-content" &&
+      mayResolveLuqmaBrand &&
+      props.scope.company !== null
+        ? loadLuqmaBrandId(props.locale, props.scope.company.id, signal)
+        : Promise.resolve(null),
+  );
   const pagesResult = useBackendResource(
     JSON.stringify([
       props.locale,
@@ -82,7 +101,7 @@ export function ContentRuntimePage(props: {
       access.mayRead,
     ]),
     (signal) =>
-      route === "public-content" && access.mayRead
+      route === "ikal-content" && access.mayRead
         ? loadContentPages(props.locale, signal)
         : Promise.resolve([]),
   );
@@ -195,7 +214,7 @@ export function ContentRuntimePage(props: {
         onCreate={async (body: ContentPageWriteRequest) => {
           const created = await createContentPage(props.locale, body);
           setGeneration((value) => value + 1);
-          void navigate(`/content/pages/${created.id}/edit`);
+          void navigate(`/content/ikal/pages/${created.id}/edit`);
         }}
         onCreateBlock={(id, body: ContentBlockWriteRequest) =>
           mutate(() => createContentBlock(props.locale, id, body))
@@ -300,12 +319,21 @@ export function ContentRuntimePage(props: {
       />
     );
   }
-  if (route === "content-hero") {
+  if (route === "luqma-content") {
     return (
       <HeroCarouselManager
-        brandId={props.scope.brand?.id ?? null}
+        brandId={luqmaBrand.kind === "success" ? luqmaBrand.value : null}
+        brandLookupState={
+          luqmaBrand.kind === "loading"
+            ? "loading"
+            : luqmaBrand.kind === "success" && luqmaBrand.value !== null
+              ? "ready"
+              : "unavailable"
+        }
         canManage={access.mayManage}
         canManageFiles={access.mayManageFiles}
+        canPublishLegal={access.mayPublishLegal}
+        canRead={access.mayRead}
         locale={props.locale}
       />
     );

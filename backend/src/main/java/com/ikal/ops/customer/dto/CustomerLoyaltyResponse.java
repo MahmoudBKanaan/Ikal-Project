@@ -8,6 +8,8 @@ public record CustomerLoyaltyResponse(
         UUID accountId,
         long pointsBalance,
         long availablePoints,
+        String walletCurrency,
+        String walletBalance,
         long lifetimePointsEarned,
         long lifetimePointsRedeemed,
         String tierCode,

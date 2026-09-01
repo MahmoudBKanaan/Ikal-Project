@@ -3,6 +3,7 @@ package com.ikal.ops.hr.api;
 import static com.ikal.ops.hr.dto.HRWorkflowDtos.*;
 
 import com.ikal.ops.common.api.ApiResponse;
+import com.ikal.ops.common.api.UnpagedManagementList;
 import com.ikal.ops.hr.domain.OnboardingAction;
 import com.ikal.ops.hr.dto.EmployeeDocumentResponse;
 import com.ikal.ops.hr.dto.EmployeeCreationOrchestrationRequest;
@@ -66,6 +67,7 @@ public class HRWorkflowController {
     public ApiResponse<HRRequestDetailResponse> createHRRequestMessage(@PathVariable UUID id, @RequestHeader("Idempotency-Key") String key, @Valid @RequestBody HRMessageRequest request, CurrentUser user) { return ApiResponse.success(workflows.addMessage(id,request,key,user)); }
 
     @GetMapping("/onboarding")
+    @UnpagedManagementList
     @PreAuthorize("hasAuthority('hr.employee.manage')")
     @Operation(operationId="listOnboardingCases")
     public ApiResponse<List<OnboardingResponse>> listOnboardingCases(CurrentUser user) { return ApiResponse.success(workflows.listOnboarding(user)); }

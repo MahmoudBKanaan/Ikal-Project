@@ -2,6 +2,7 @@ package com.ikal.ops.recruitment.api;
 
 import com.ikal.ops.common.api.ApiMeta;
 import com.ikal.ops.common.api.ApiResponse;
+import com.ikal.ops.common.api.UnpagedManagementList;
 import com.ikal.ops.common.context.RequestContextHolder;
 import com.ikal.ops.recruitment.dto.CreateJobPostRequest;
 import com.ikal.ops.recruitment.dto.JobLifecycleRequest;
@@ -36,6 +37,7 @@ public class RecruitmentJobManagementController {
   }
 
   @GetMapping
+  @UnpagedManagementList
   @Operation(operationId = "listRecruitmentJobs")
   @PreAuthorize("hasAuthority('recruitment.job.manage')")
   public ApiResponse<List<JobPostManagementResponse>> listRecruitmentJobs(CurrentUser actor) {

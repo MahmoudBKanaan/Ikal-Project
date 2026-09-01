@@ -1,4 +1,6 @@
 import type { SyntheticEvent } from "react";
+import { formatCurrencyAmount } from "@shared/api/adapters/money";
+import { operationalValueLabel } from "@shared/localization/operational-value-label";
 import type {
   Advance,
   EosCalculation,
@@ -40,12 +42,13 @@ const value = (form: FormData, name: string) => {
   const entry = form.get(name);
   return typeof entry === "string" ? entry.trim() : "";
 };
-const money = (v: string, currency: string) => `${currency} ${v}`;
+const money = (value: string, currency: string, ar: boolean) =>
+  formatCurrencyAmount(value, currency, ar ? "ar" : "en");
 
 export function PayrollPage(p: PayrollPageProps) {
   const ar = p.locale === "ar";
   return (
-    <main className="management-workspace">
+    <section className="management-workspace">
       <header>
         <p>{ar ? "IFM-33 · رواتب" : "IFM-33 · Payroll"}</p>
         <h1>{title(p.view, ar)}</h1>
@@ -113,7 +116,7 @@ export function PayrollPage(p: PayrollPageProps) {
           disabled={p.submitting}
         />
       ) : null}
-    </main>
+    </section>
   );
 }
 
@@ -202,10 +205,10 @@ function Salary({
               <td>
                 {x.effectiveFrom} — {x.effectiveTo ?? "∞"}
               </td>
-              <td>{money(x.baseSalary, x.currency)}</td>
-              <td>{money(x.allowances, x.currency)}</td>
-              <td>{money(x.deductions, x.currency)}</td>
-              <td>{x.status}</td>
+              <td>{money(x.baseSalary, x.currency, ar)}</td>
+              <td>{money(x.allowances, x.currency, ar)}</td>
+              <td>{money(x.deductions, x.currency, ar)}</td>
+              <td>{operationalValueLabel(x.status, ar)}</td>
             </tr>
           ))}
         </tbody>
@@ -278,9 +281,9 @@ function Runs({
                   {x.periodStart} — {x.periodEnd}
                 </a>
               </td>
-              <td>{x.status}</td>
-              <td>{money(x.grossTotal, x.currency)}</td>
-              <td>{money(x.netTotal, x.currency)}</td>
+              <td>{operationalValueLabel(x.status, ar)}</td>
+              <td>{money(x.grossTotal, x.currency, ar)}</td>
+              <td>{money(x.netTotal, x.currency, ar)}</td>
             </tr>
           ))}
         </tbody>
@@ -317,9 +320,10 @@ function RunDetail({
         {run.periodStart} — {run.periodEnd}
       </h2>
       <p>
-        <b>{run.status}</b> · {money(run.grossTotal, run.currency)} −{" "}
-        {money(run.deductionTotal, run.currency)} ={" "}
-        {money(run.netTotal, run.currency)}
+        <b>{operationalValueLabel(run.status, ar)}</b> ·{" "}
+        {money(run.grossTotal, run.currency, ar)} −{" "}
+        {money(run.deductionTotal, run.currency, ar)} ={" "}
+        {money(run.netTotal, run.currency, ar)}
       </p>
       <div>
         {canManage &&
@@ -379,10 +383,10 @@ function RunDetail({
           {run.lines.map((x) => (
             <tr key={x.id}>
               <td>{x.employeeId}</td>
-              <td>{money(x.earnings, run.currency)}</td>
-              <td>{money(x.salaryDeductions, run.currency)}</td>
-              <td>{money(x.advanceDeductions, run.currency)}</td>
-              <td>{money(x.netAmount, run.currency)}</td>
+              <td>{money(x.earnings, run.currency, ar)}</td>
+              <td>{money(x.salaryDeductions, run.currency, ar)}</td>
+              <td>{money(x.advanceDeductions, run.currency, ar)}</td>
+              <td>{money(x.netAmount, run.currency, ar)}</td>
             </tr>
           ))}
         </tbody>
@@ -396,8 +400,8 @@ function RunDetail({
             >
               {run.accountingPosting.entryNumber}
             </a>{" "}
-            · {run.accountingPosting.status} ·{" "}
-            {run.accountingPosting.totalDebit}
+            · {operationalValueLabel(run.accountingPosting.status, ar)} ·{" "}
+            {money(run.accountingPosting.totalDebit, run.currency, ar)}
           </p>
           <p>{run.accountingPosting.correctionGuidance}</p>
           <p>{run.accountingPosting.reversalGuidance}</p>
@@ -491,10 +495,10 @@ function Advances({
           {advances.map((x) => (
             <tr key={x.id}>
               <td>{x.employeeId}</td>
-              <td>{money(x.amount, x.currency)}</td>
-              <td>{money(x.scheduledInstallment, x.currency)}</td>
-              <td>{money(x.remainingAmount, x.currency)}</td>
-              <td>{x.status}</td>
+              <td>{money(x.amount, x.currency, ar)}</td>
+              <td>{money(x.scheduledInstallment, x.currency, ar)}</td>
+              <td>{money(x.remainingAmount, x.currency, ar)}</td>
+              <td>{operationalValueLabel(x.status, ar)}</td>
               <td>
                 {canApprove && x.status === "PENDING" ? (
                   <button
@@ -583,8 +587,8 @@ function Eos({
               <td>
                 {x.serviceStart} — {x.serviceEnd} ({x.serviceDays})
               </td>
-              <td>{money(x.resultAmount, x.currency)}</td>
-              <td>{x.status}</td>
+              <td>{money(x.resultAmount, x.currency, ar)}</td>
+              <td>{operationalValueLabel(x.status, ar)}</td>
             </tr>
           ))}
         </tbody>

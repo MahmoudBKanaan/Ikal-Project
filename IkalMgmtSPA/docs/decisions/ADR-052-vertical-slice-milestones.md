@@ -62,12 +62,12 @@ the delivery plan.
 A slice **exit** requires all of the following for the outcome named in the plan.
 Partial layers leave the slice **open**.
 
-| Layer | Required evidence |
-| --- | --- |
+| Layer            | Required evidence                                                                                                                                                                         |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Backend contract | KB §63 for the operations the outcome uses: domain aggregate (not `IfmCompletenessController` / `management_documents` as final), permission, exact scope, audit, seed, OpenAPI operation |
-| Generated client | Those operations present in the OpenAPI index; IFM adapters consume **generated** types; no new handwritten duplicate path/DTO for that outcome (KB D-007, §16, §64) |
-| SPA workflow | Dedicated runtime for the outcome (ADR-050). `OpsModuleRuntimePage` over completeness documents is not the workflow |
-| Real-backend E2E | `pnpm test:e2e:real` (or successor) in Arabic and English for the named outcome. `pnpm test` and `pnpm test:e2e:synthetic` do not close the slice |
+| Generated client | Those operations present in the OpenAPI index; IFM adapters consume **generated** types; no new handwritten duplicate path/DTO for that outcome (KB D-007, §16, §64)                      |
+| SPA workflow     | Dedicated runtime for the outcome (ADR-050). `OpsModuleRuntimePage` over completeness documents is not the workflow                                                                       |
+| Real-backend E2E | `pnpm test:e2e:real` (or successor) in Arabic and English for the named outcome. `pnpm test` and `pnpm test:e2e:synthetic` do not close the slice                                         |
 
 Owners: IFM technical lead and backend technical lead both record evidence
 (ADR-050). QA lead records the real-backend E2E. Security/privacy owner records

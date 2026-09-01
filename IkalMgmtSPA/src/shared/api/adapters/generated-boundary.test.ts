@@ -1,5 +1,3 @@
-/* eslint-disable security/detect-non-literal-fs-filename -- scans the feature tree */
-/* eslint-disable security/detect-unsafe-regex, security/detect-non-literal-regexp -- bounded source scanners */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 

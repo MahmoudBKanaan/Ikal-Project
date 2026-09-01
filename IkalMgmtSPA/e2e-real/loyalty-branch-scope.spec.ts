@@ -33,7 +33,7 @@ function loyaltyResponse(page: Page, suffix: string): Promise<Response> {
 
 test("loads Loyalty in a selected branch scope", async ({ page }) => {
   await signIn(page);
-  await page.locator('a[href="/scope/outlets"]').first().click();
+  await page.goto(`${browserOrigin}/scope/outlets`);
   await page.waitForURL(/\/scope\/outlets(?:\?|$)/u);
   const branch = page
     .getByRole("button", { name: /Select branch|استخدام نطاق الفرع/u })
@@ -45,7 +45,7 @@ test("loads Loyalty in a selected branch scope", async ({ page }) => {
   const rules = loyaltyResponse(page, "/api/v1/loyalty/rules");
   const tiers = loyaltyResponse(page, "/api/v1/loyalty/tiers");
   const customers = loyaltyResponse(page, "/api/v1/loyalty/customers");
-  await page.locator('a[href="/marketing/loyalty"]').first().click();
+  await page.goto(`${browserOrigin}/marketing/loyalty`);
   await page.waitForURL(/\/marketing\/loyalty(?:\?|$)/u);
   const responses = await Promise.all([rules, tiers, customers]);
   expect(

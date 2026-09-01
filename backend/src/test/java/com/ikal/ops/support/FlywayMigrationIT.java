@@ -1028,15 +1028,16 @@ class FlywayMigrationIT extends BaseIntegrationTest {
                 Statement statement = connection.createStatement()) {
             UUID companyId = insertCompany(statement);
             UUID brandId = insertBrand(statement, companyId);
-            UUID legalEntityId = insertLegalEntity(statement, companyId, brandId);
+            UUID legalEntityId = insertLegalEntity(statement, companyId);
             UUID outletId = insertOutlet(statement, companyId, legalEntityId, brandId);
             UUID kitchenId = insertKitchen(statement, companyId, outletId);
 
-            statement.execute(
-                    """
-                    INSERT INTO brand_kitchens (brand_id, kitchen_id, status)
-                    VALUES ('%s', '%s', 'ACTIVE')
-                    """.formatted(brandId, kitchenId));
+            assertThatThrownBy(() -> statement.execute(
+                            """
+                            INSERT INTO brand_kitchens (brand_id, kitchen_id, status)
+                            VALUES ('%s', '%s', 'ACTIVE')
+                            """.formatted(brandId, kitchenId)))
+                    .hasMessageContaining("ck_brand_kitchens_direct_links_forbidden");
 
             assertThatThrownBy(() -> statement.execute(
                             """
@@ -1095,6 +1096,7 @@ class FlywayMigrationIT extends BaseIntegrationTest {
                                 outlet_id,
                                 name_en,
                                 name_ar,
+                                routing_key,
                                 kitchen_type,
                                 capacity_level,
                                 status
@@ -1104,6 +1106,7 @@ class FlywayMigrationIT extends BaseIntegrationTest {
                                 '%s',
                                 'Invalid Kitchen',
                                 'Invalid Kitchen AR',
+                                'INVALID',
                                 'MAIN',
                                 -1,
                                 'ACTIVE'
@@ -1111,12 +1114,6 @@ class FlywayMigrationIT extends BaseIntegrationTest {
                             """.formatted(companyId, outletId)))
                     .hasMessageContaining("ck_kitchens_capacity_level_non_negative");
 
-            assertThatThrownBy(() -> statement.execute(
-                            """
-                            INSERT INTO brand_kitchens (brand_id, kitchen_id, status)
-                            VALUES ('%s', '%s', 'ACTIVE')
-                            """.formatted(brandId, kitchenId)))
-                    .hasMessageContaining("uq_brand_kitchens_brand_kitchen");
         }
     }
 
@@ -1128,13 +1125,10 @@ class FlywayMigrationIT extends BaseIntegrationTest {
                         POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
                 Statement statement = connection.createStatement()) {
             UUID companyId = insertCompany(statement);
-            UUID brandId = insertBrand(statement, companyId);
-
             assertThatThrownBy(() -> statement.execute(
                             """
                             INSERT INTO legal_entities (
                                 ikal_company_id,
-                                brand_id,
                                 legal_name_en,
                                 legal_name_ar,
                                 commercial_registration_number,
@@ -1143,21 +1137,19 @@ class FlywayMigrationIT extends BaseIntegrationTest {
                             )
                             VALUES (
                                 '%s',
-                                '%s',
                                 'Invalid Legal Entity',
                                 '   ',
                                 'CR-LEGAL-INVALID-AR',
                                 'SA',
                                 'ACTIVE'
                             )
-                            """.formatted(companyId, brandId)))
+                            """.formatted(companyId)))
                     .hasMessageContaining("ck_legal_entities_legal_name_ar_not_blank");
 
             statement.execute(
                     """
                     INSERT INTO legal_entities (
                         ikal_company_id,
-                        brand_id,
                         legal_name_en,
                         legal_name_ar,
                         commercial_registration_number,
@@ -1166,20 +1158,18 @@ class FlywayMigrationIT extends BaseIntegrationTest {
                     )
                     VALUES (
                         '%s',
-                        '%s',
                         'Valid Legal Entity',
                         'Valid Legal Entity AR',
                         'CR-LEGAL-UNIQUE',
                         'SA',
                         'ACTIVE'
                     )
-                    """.formatted(companyId, brandId));
+                    """.formatted(companyId));
 
             assertThatThrownBy(() -> statement.execute(
                             """
                             INSERT INTO legal_entities (
                                 ikal_company_id,
-                                brand_id,
                                 legal_name_en,
                                 legal_name_ar,
                                 commercial_registration_number,
@@ -1188,14 +1178,13 @@ class FlywayMigrationIT extends BaseIntegrationTest {
                             )
                             VALUES (
                                 '%s',
-                                '%s',
                                 'Duplicate Legal Entity',
                                 'Duplicate Legal Entity AR',
                                 'CR-LEGAL-UNIQUE',
                                 'SA',
                                 'ACTIVE'
                             )
-                            """.formatted(companyId, brandId)))
+                            """.formatted(companyId)))
                     .hasMessageContaining("uq_legal_entities_commercial_registration_number");
         }
     }
@@ -1250,7 +1239,7 @@ class FlywayMigrationIT extends BaseIntegrationTest {
                 Statement statement = connection.createStatement()) {
             UUID companyId = insertCompany(statement);
             UUID brandId = insertBrand(statement, companyId);
-            UUID legalEntityId = insertLegalEntity(statement, companyId, brandId);
+            UUID legalEntityId = insertLegalEntity(statement, companyId);
 
             assertThatThrownBy(() -> statement.execute(
                             """
@@ -1378,12 +1367,11 @@ class FlywayMigrationIT extends BaseIntegrationTest {
         }
     }
 
-    private static UUID insertLegalEntity(Statement statement, UUID companyId, UUID brandId) throws Exception {
+    private static UUID insertLegalEntity(Statement statement, UUID companyId) throws Exception {
         try (ResultSet resultSet = statement.executeQuery(
                 """
                 INSERT INTO legal_entities (
                     ikal_company_id,
-                    brand_id,
                     legal_name_en,
                     legal_name_ar,
                     commercial_registration_number,
@@ -1392,7 +1380,6 @@ class FlywayMigrationIT extends BaseIntegrationTest {
                 )
                 VALUES (
                     '%s',
-                    '%s',
                     'Organization Migration Legal Entity',
                     'Organization Migration Legal Entity AR',
                     'CR-%s',
@@ -1400,7 +1387,7 @@ class FlywayMigrationIT extends BaseIntegrationTest {
                     'ACTIVE'
                 )
                 RETURNING id
-                """.formatted(companyId, brandId, UUID.randomUUID()))) {
+                """.formatted(companyId, UUID.randomUUID()))) {
             assertThat(resultSet.next()).isTrue();
             return resultSet.getObject("id", UUID.class);
         }
@@ -1450,6 +1437,7 @@ class FlywayMigrationIT extends BaseIntegrationTest {
                     outlet_id,
                     name_en,
                     name_ar,
+                    routing_key,
                     kitchen_type,
                     capacity_level,
                     status
@@ -1459,6 +1447,7 @@ class FlywayMigrationIT extends BaseIntegrationTest {
                     '%s',
                     'Organization Migration Kitchen',
                     'Organization Migration Kitchen AR',
+                    'GENERAL',
                     'MAIN',
                     1,
                     'ACTIVE'

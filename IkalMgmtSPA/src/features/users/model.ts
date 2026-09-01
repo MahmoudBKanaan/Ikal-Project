@@ -21,14 +21,16 @@ export function usersAccess(permissions: ReadonlySet<string>) {
   });
 }
 
-const userTypes = [
+export const userDirectoryTypes = [
   "INTERNAL",
   "CUSTOMER",
   "EMPLOYEE",
   "APPLICANT",
   "SYSTEM",
 ] as const;
-const userStatuses = ["ACTIVE", "DISABLED"] as const;
+const userTypes = userDirectoryTypes;
+export const userDirectoryStatuses = ["ACTIVE", "DISABLED"] as const;
+const userStatuses = userDirectoryStatuses;
 
 export interface UserAssignedScopeViewModel {
   readonly id: string;
@@ -51,6 +53,90 @@ export interface UserDirectoryRow {
   readonly roleCodes: readonly string[];
   readonly assignedScopes: readonly UserAssignedScopeViewModel[];
   readonly technicalRole: boolean;
+}
+
+export interface UserDirectoryFilters {
+  readonly query: string;
+  readonly userType: "ALL" | UserDirectoryRow["userType"];
+  readonly status: "ALL" | UserDirectoryRow["status"];
+  readonly roleCode: string;
+  readonly mfa: "ALL" | "ENABLED" | "DISABLED" | "UNKNOWN";
+  readonly account: "ALL" | "LOCKED" | "UNLOCKED";
+  readonly sessions: "ALL" | "ACTIVE" | "NONE";
+}
+
+export const defaultUserDirectoryFilters: UserDirectoryFilters = Object.freeze({
+  query: "",
+  userType: "ALL",
+  status: "ALL",
+  roleCode: "",
+  mfa: "ALL",
+  account: "ALL",
+  sessions: "ALL",
+});
+
+export function activeUserDirectoryFilterCount(
+  filters: UserDirectoryFilters,
+): number {
+  return [
+    filters.query.trim() !== "",
+    filters.userType !== "ALL",
+    filters.status !== "ALL",
+    filters.roleCode !== "",
+    filters.mfa !== "ALL",
+    filters.account !== "ALL",
+    filters.sessions !== "ALL",
+  ].filter(Boolean).length;
+}
+
+export function filterUserDirectory(
+  users: readonly UserDirectoryRow[],
+  filters: UserDirectoryFilters,
+  locale: "ar" | "en",
+): readonly UserDirectoryRow[] {
+  const query = filters.query.trim().toLocaleLowerCase(locale);
+  return users.filter((user) => {
+    if (query !== "") {
+      const searchable = [
+        user.displayName,
+        user.maskedEmail ?? "",
+        user.maskedPhone ?? "",
+        user.id,
+        ...user.roleCodes,
+      ]
+        .join(" ")
+        .toLocaleLowerCase(locale);
+      if (!searchable.includes(query)) return false;
+    }
+    if (filters.userType !== "ALL" && user.userType !== filters.userType)
+      return false;
+    if (filters.status !== "ALL" && user.status !== filters.status)
+      return false;
+    if (filters.roleCode !== "" && !user.roleCodes.includes(filters.roleCode))
+      return false;
+    if (
+      filters.mfa !== "ALL" &&
+      (filters.mfa === "ENABLED"
+        ? user.mfaEnabled !== true
+        : filters.mfa === "DISABLED"
+          ? user.mfaEnabled !== false
+          : user.mfaEnabled !== null)
+    )
+      return false;
+    if (
+      filters.account !== "ALL" &&
+      (filters.account === "LOCKED" ? !user.accountLocked : user.accountLocked)
+    )
+      return false;
+    if (
+      filters.sessions !== "ALL" &&
+      (filters.sessions === "ACTIVE"
+        ? user.activeSessionCount === 0
+        : user.activeSessionCount > 0)
+    )
+      return false;
+    return true;
+  });
 }
 
 export interface InternalUserProvisioningResult {
@@ -206,6 +292,7 @@ export const usersDirectoryContract = Object.freeze({
   lastLogin: true,
   accountLocked: true,
   activeSessionCount: true,
+  clientFilters: true,
   serverSearch: false,
   serverFilters: false,
 });
@@ -237,8 +324,11 @@ function text(value: unknown, field: string): string {
 
 function uuid(value: unknown, field: string): string {
   const result = text(value, field);
+  // Backend IDs are Java/PostgreSQL UUIDs. Some seeded tenant and scope IDs are
+  // deterministic (including version-zero forms), so validating an RFC
+  // version/variant would reject otherwise valid API UUID values.
   if (
-    !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu.test(
       result,
     )
   )
@@ -289,7 +379,9 @@ function optionalStringList(value: unknown): readonly string[] {
   return Object.freeze(value as string[]);
 }
 
-function optionalAssignedScopes(value: unknown): readonly UserAssignedScopeViewModel[] {
+function optionalAssignedScopes(
+  value: unknown,
+): readonly UserAssignedScopeViewModel[] {
   if (value == null) return Object.freeze([]);
   if (!Array.isArray(value)) throw new Error("Invalid assignedScopes");
   return Object.freeze(

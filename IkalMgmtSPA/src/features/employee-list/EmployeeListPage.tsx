@@ -1,7 +1,9 @@
+import { useState } from "react";
 import { formatDateOnly } from "@shared/api/adapters/date-time";
 import type { CurrentScope } from "@shared/scope/current-scope";
 import { PageMeta } from "@shared/ui/PageMeta";
 import { SpaLink } from "@shared/ui/SpaLink";
+import { operationalValueLabel } from "@shared/localization/operational-value-label";
 import type {
   DocumentExpiryIndicator,
   EmployeeListFilters,
@@ -9,6 +11,10 @@ import type {
   EmployeeListState,
   EmployeeStatus,
 } from "./model";
+import type {
+  EmployeeRelationshipOption,
+  EmployeeRelationshipOptions,
+} from "@features/employee-form/relationship-options";
 
 const emptyFilters: EmployeeListFilters = Object.freeze({
   legalEntityId: null,
@@ -22,6 +28,14 @@ const emptyFilters: EmployeeListFilters = Object.freeze({
   size: 20,
 });
 
+const emptyFilterOptions: EmployeeRelationshipOptions = Object.freeze({
+  legalEntities: Object.freeze([]),
+  brands: Object.freeze([]),
+  outlets: Object.freeze([]),
+  departments: Object.freeze([]),
+  costCentres: Object.freeze([]),
+});
+
 export function EmployeeListPage({
   locale,
   scope,
@@ -29,6 +43,7 @@ export function EmployeeListPage({
   canCreate = false,
   canViewDetail = false,
   filters = emptyFilters,
+  filterOptions = emptyFilterOptions,
   lockedFilters = {},
   onFiltersChange,
   onPageChange,
@@ -39,6 +54,7 @@ export function EmployeeListPage({
   readonly canCreate?: boolean;
   readonly canViewDetail?: boolean;
   readonly filters?: EmployeeListFilters;
+  readonly filterOptions?: EmployeeRelationshipOptions;
   readonly lockedFilters?: Readonly<{
     legalEntity?: boolean;
     department?: boolean;
@@ -49,6 +65,16 @@ export function EmployeeListPage({
   readonly onPageChange?: (page: number) => void;
 }) {
   const ar = locale === "ar";
+  const [filtersExpanded, setFiltersExpanded] = useState(false);
+  const activeFilterCount = [
+    lockedFilters.legalEntity ? null : filters.legalEntityId,
+    lockedFilters.department ? null : filters.departmentId,
+    lockedFilters.brand ? null : filters.brandId,
+    lockedFilters.outlet ? null : filters.outletId,
+    filters.status,
+    filters.documentExpiry,
+    filters.query,
+  ].filter((value) => value !== null).length;
   return (
     <section className="employee-list-page" aria-labelledby="employees-title">
       <PageMeta
@@ -59,24 +85,66 @@ export function EmployeeListPage({
         }
         title={ar ? "الموظفون" : "Employees"}
       />
-      <h1 id="employees-title">{ar ? "الموظفون" : "Employees"}</h1>
-      {canCreate ? (
-        <SpaLink href="/hr/employees/new/edit">
-          {ar ? "إنشاء موظف" : "Create employee"}
-        </SpaLink>
-      ) : null}
+      <div className="employee-list-header">
+        <h1 id="employees-title">{ar ? "الموظفون" : "Employees"}</h1>
+        <div className="employee-list-header__actions">
+          {canCreate ? (
+            <SpaLink href="/hr/employees/new/edit">
+              {ar ? "إنشاء موظف" : "Create employee"}
+            </SpaLink>
+          ) : null}
+          <button
+            aria-controls="employee-filter-card"
+            aria-expanded={filtersExpanded}
+            className="employee-filter-toggle"
+            type="button"
+            onClick={() => {
+              setFiltersExpanded((current) => !current);
+            }}
+          >
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M4 6h16M7 12h10M10 18h4" />
+            </svg>
+            <span>{ar ? "المرشحات" : "Filters"}</span>
+            {activeFilterCount > 0 ? (
+              <span className="employee-filter-toggle__count">
+                {activeFilterCount}
+              </span>
+            ) : null}
+          </button>
+        </div>
+      </div>
       <p className="privacy-warning" role="note">
         {ar
           ? "هذه قائمة محدودة. بيانات الاتصال والهوية والرواتب ومحتوى الوثائق مقيدة؛ تظهر تنبيهات انتهاء مجمعة فقط."
           : "This is a minimal directory. Contact, identity, salary, and document contents are restricted; only aggregate expiry alerts are shown."}
       </p>
-      <EmployeeFilters
-        filters={filters}
-        locale={locale}
-        locked={lockedFilters}
-        scope={scope}
-        onApply={onFiltersChange}
-      />
+      {filtersExpanded ? (
+        <EmployeeFilters
+          key={JSON.stringify(filters)}
+          filters={filters}
+          locale={locale}
+          locked={lockedFilters}
+          options={filterOptions}
+          scope={scope}
+          {...(onFiltersChange === undefined
+            ? {}
+            : { onApply: onFiltersChange })}
+          onReset={() =>
+            onFiltersChange?.({
+              ...emptyFilters,
+              legalEntityId: lockedFilters.legalEntity
+                ? filters.legalEntityId
+                : null,
+              departmentId: lockedFilters.department
+                ? filters.departmentId
+                : null,
+              brandId: lockedFilters.brand ? filters.brandId : null,
+              outletId: lockedFilters.outlet ? filters.outletId : null,
+            })
+          }
+        />
+      ) : null}
       <section
         className="employee-list-state"
         aria-busy={state.kind === "loading" || state.kind === "submitting"}
@@ -142,8 +210,10 @@ function EmployeeFilters({
   filters,
   locale,
   locked,
+  options,
   scope,
   onApply,
+  onReset,
 }: {
   readonly filters: EmployeeListFilters;
   readonly locale: "ar" | "en";
@@ -153,12 +223,15 @@ function EmployeeFilters({
     brand?: boolean;
     outlet?: boolean;
   }>;
+  readonly options: EmployeeRelationshipOptions;
   readonly scope: CurrentScope;
   readonly onApply?: (filters: EmployeeListFilters) => void;
+  readonly onReset?: () => void;
 }) {
   const ar = locale === "ar";
   return (
     <form
+      id="employee-filter-card"
       className="employee-list-filters"
       role="search"
       onSubmit={(event) => {
@@ -192,31 +265,39 @@ function EmployeeFilters({
           type="search"
         />
       </label>
-      <ScopeFilter
+      <ScopeSelect
         label={ar ? "الكيان القانوني" : "Legal entity"}
         locked={locked.legalEntity === true}
         name="legalEntityId"
+        options={options.legalEntities}
+        locale={locale}
         scopeLabel={scope.legalEntity?.label}
         value={filters.legalEntityId}
       />
-      <ScopeFilter
+      <ScopeSelect
         label={ar ? "القسم" : "Department"}
         locked={locked.department === true}
         name="departmentId"
+        options={options.departments}
+        locale={locale}
         scopeLabel={scope.department?.label}
         value={filters.departmentId}
       />
-      <ScopeFilter
+      <ScopeSelect
         label={ar ? "العلامة التجارية" : "Brand"}
         locked={locked.brand === true}
         name="brandId"
+        options={options.brands}
+        locale={locale}
         scopeLabel={scope.brand?.label}
         value={filters.brandId}
       />
-      <ScopeFilter
+      <ScopeSelect
         label={ar ? "المنفذ" : "Outlet"}
         locked={locked.outlet === true}
         name="outletId"
+        options={options.outlets}
+        locale={locale}
         scopeLabel={scope.outlet?.label}
         value={filters.outletId}
       />
@@ -235,7 +316,7 @@ function EmployeeFilters({
           {(["ACTIVE", "ON_LEAVE", "SUSPENDED", "TERMINATED"] as const).map(
             (status) => (
               <option key={status} value={status}>
-                {status}
+                {operationalValueLabel(status, ar)}
               </option>
             ),
           )}
@@ -256,7 +337,7 @@ function EmployeeFilters({
           {(["EXPIRED", "EXPIRING_SOON", "CURRENT", "NONE"] as const).map(
             (indicator) => (
               <option key={indicator} value={indicator}>
-                {indicator}
+                {operationalValueLabel(indicator, ar)}
               </option>
             ),
           )}
@@ -278,7 +359,12 @@ function EmployeeFilters({
           ))}
         </select>
       </label>
-      <button type="submit">{ar ? "تطبيق المرشحات" : "Apply filters"}</button>
+      <div className="employee-list-filters__actions">
+        <button type="button" onClick={onReset}>
+          {ar ? "مسح المرشحات" : "Clear filters"}
+        </button>
+        <button type="submit">{ar ? "تطبيق المرشحات" : "Apply filters"}</button>
+      </div>
       <p>
         {ar
           ? "تُطبّق المرشحات والبحث والترقيم على الخادم ضمن النطاقات المطابقة فقط."
@@ -288,30 +374,47 @@ function EmployeeFilters({
   );
 }
 
-function ScopeFilter({
+function ScopeSelect({
   label,
   locked,
   name,
+  options,
+  locale,
   scopeLabel,
   value,
 }: {
   readonly label: string;
   readonly locked: boolean;
   readonly name: string;
+  readonly options: readonly EmployeeRelationshipOption[];
+  readonly locale: "ar" | "en";
   readonly scopeLabel?: string | undefined;
   readonly value: string | null;
 }) {
+  const hasCurrentOption = options.some((option) => option.id === value);
   return (
-    <label>
-      {label}
-      <input
+    <label className="md-select-control">
+      <span className="visually-hidden">{label}</span>
+      <select
+        aria-label={label}
         defaultValue={value ?? ""}
-        name={name}
-        pattern="[0-9a-fA-F-]{36}"
-        readOnly={locked}
+        disabled={locked}
+        name={locked ? undefined : name}
         title={locked ? scopeLabel : undefined}
-      />
-      {locked && scopeLabel ? <small>{scopeLabel}</small> : null}
+      >
+        <option value="">{label}</option>
+        {value && !hasCurrentOption ? (
+          <option value={value}>{scopeLabel ?? value}</option>
+        ) : null}
+        {options.map((option) => (
+          <option key={option.id} value={option.id}>
+            {locale === "ar" ? option.labelAr : option.labelEn}
+          </option>
+        ))}
+      </select>
+      {locked && value ? (
+        <input name={name} type="hidden" value={value} />
+      ) : null}
     </label>
   );
 }
@@ -340,7 +443,10 @@ function EmployeeCard({
             label={ar ? "الرقم الوظيفي" : "Employee number"}
             value={employee.employeeNumber}
           />
-          <Field label={ar ? "الحالة" : "Status"} value={employee.status} />
+          <Field
+            label={ar ? "الحالة" : "Status"}
+            value={operationalValueLabel(employee.status, ar)}
+          />
           <div>
             <dt>{ar ? "تاريخ التعيين" : "Hire date"}</dt>
             <dd>

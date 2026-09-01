@@ -52,6 +52,7 @@ class CurrentUserSessionControllerTest {
 
     @Test
     void returnsServerAuthoritativeCurrentSession() throws Exception {
+        UUID outletId = actor.scopes().iterator().next().resourceId();
         CurrentUserSessionResponse session = new CurrentUserSessionResponse(
                 actor.userId(),
                 actor.ikalCompanyId(),
@@ -62,7 +63,8 @@ class CurrentUserSessionControllerTest {
                 true,
                 false,
                 actor.permissions(),
-                actor.scopes());
+                Set.of(new ResolvedScope(
+                        ScopeType.OUTLET, outletId, "Luqma Branch", "فرع لقمة")));
         when(sessionService.load(actor)).thenReturn(session);
 
         mvc.perform(get("/api/v1/auth/session"))
@@ -77,7 +79,10 @@ class CurrentUserSessionControllerTest {
                 .andExpect(jsonPath("$.data.mfaEnabled").value(true))
                 .andExpect(jsonPath("$.data.devControlsAvailable").value(false))
                 .andExpect(jsonPath("$.data.effectivePermissions[0]").value("inventory.read"))
-                .andExpect(jsonPath("$.data.resolvedScopes[0].type").value("OUTLET"));
+                .andExpect(jsonPath("$.data.resolvedScopes[0].type").value("OUTLET"))
+                .andExpect(jsonPath("$.data.resolvedScopes[0].resourceId").value(outletId.toString()))
+                .andExpect(jsonPath("$.data.resolvedScopes[0].nameEn").value("Luqma Branch"))
+                .andExpect(jsonPath("$.data.resolvedScopes[0].nameAr").value("فرع لقمة"));
 
         verify(sessionService).load(actor);
     }

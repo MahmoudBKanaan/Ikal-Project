@@ -6,7 +6,11 @@ import {
   namedScopeSelection,
   type CurrentScope,
 } from "@shared/scope/current-scope";
-import { currentScopeFromSession } from "@shared/scope/session-scope";
+import { Scope } from "@shared/scope/scope-catalogue";
+import {
+  currentScopeFromSession,
+  sessionHasCompanyGrant,
+} from "@shared/scope/session-scope";
 import type { SelectedScopeIds } from "./scope-preference";
 
 export async function rehydrateCurrentScope(
@@ -15,9 +19,22 @@ export async function rehydrateCurrentScope(
   ids: SelectedScopeIds,
   signal?: AbortSignal,
 ): Promise<CurrentScope> {
-  const companyScope = currentScopeFromSession(session);
+  const authorizedFallback = currentScopeFromSession(session);
+  const companyScope: CurrentScope = Object.freeze({
+    ...authorizedFallback,
+    legalEntity: null,
+    brand: null,
+    outlet: null,
+    kitchen: null,
+    department: null,
+    salesChannel: null,
+    self: null,
+  });
   if (ids.companyId !== null && ids.companyId !== session.ikalCompanyId)
-    return companyScope;
+    return authorizedFallback;
+  if (!selectedCoreScopeIsAuthorized(session, ids)) return authorizedFallback;
+  if (!sessionHasCompanyGrant(session))
+    return directGrantedScope(session, ids) ?? authorizedFallback;
 
   let legalEntity: CurrentScope["legalEntity"] = null;
   let brand: CurrentScope["brand"] = null;
@@ -34,7 +51,7 @@ export async function rehydrateCurrentScope(
       (candidate) =>
         candidate.id === ids.legalEntityId && candidate.status === "ACTIVE",
     );
-    if (entity === undefined) return companyScope;
+    if (entity === undefined) return authorizedFallback;
     legalEntity = namedScopeSelection(entity.id, entity.name);
   }
 
@@ -49,9 +66,9 @@ export async function rehydrateCurrentScope(
       (candidate) =>
         candidate.id === ids.brandId && candidate.status === "ACTIVE",
     );
-    if (selectedBrand === undefined) return { ...companyScope, legalEntity };
+    if (selectedBrand === undefined) return authorizedFallback;
     if (legalEntity !== null && selectedBrand.legalEntityId !== legalEntity.id)
-      return companyScope;
+      return authorizedFallback;
     legalEntity = namedScopeSelection(
       selectedBrand.legalEntityId,
       selectedBrand.legalEntityName,
@@ -77,10 +94,9 @@ export async function rehydrateCurrentScope(
     const selectedOutlet = choices.outlets.find(
       (candidate) => candidate.id === outletId && candidate.status === "ACTIVE",
     );
-    if (selectedOutlet === undefined)
-      return { ...companyScope, legalEntity, brand };
+    if (selectedOutlet === undefined) return authorizedFallback;
     if (brand !== null && selectedOutlet.brandId !== brand.id)
-      return { ...companyScope, legalEntity, brand };
+      return authorizedFallback;
     legalEntity = namedScopeSelection(
       selectedOutlet.legalEntityId,
       selectedOutlet.legalEntityName,
@@ -105,4 +121,53 @@ export async function rehydrateCurrentScope(
     outlet,
     kitchen,
   });
+}
+
+function directGrantedScope(
+  session: CurrentUserSession,
+  ids: SelectedScopeIds,
+): CurrentScope | null {
+  const selected = [
+    { type: Scope.Kitchen, kind: "kitchen", id: ids.kitchenId },
+    { type: Scope.Outlet, kind: "outlet", id: ids.outletId },
+    { type: Scope.Brand, kind: "brand", id: ids.brandId },
+    {
+      type: Scope.LegalEntity,
+      kind: "legalEntity",
+      id: ids.legalEntityId,
+    },
+  ] as const;
+  for (const candidate of selected) {
+    if (candidate.id === null) continue;
+    const grant = session.resolvedScopes.find(
+      (scope) =>
+        scope.type === candidate.type && scope.resourceId === candidate.id,
+    );
+    if (grant === undefined) continue;
+    return Object.freeze({
+      ...currentScopeFromSession({ ...session, resolvedScopes: [] }),
+      [candidate.kind]: namedScopeSelection(grant.resourceId, {
+        en: grant.nameEn ?? "",
+        ar: grant.nameAr ?? "",
+      }),
+    });
+  }
+  return null;
+}
+
+function selectedCoreScopeIsAuthorized(
+  session: CurrentUserSession,
+  ids: SelectedScopeIds,
+): boolean {
+  if (sessionHasCompanyGrant(session)) return true;
+  const selected = [
+    { type: Scope.Kitchen, id: ids.kitchenId },
+    { type: Scope.Outlet, id: ids.outletId },
+    { type: Scope.Brand, id: ids.brandId },
+    { type: Scope.LegalEntity, id: ids.legalEntityId },
+  ].find(({ id }) => id !== null);
+  if (selected === undefined) return false;
+  return session.resolvedScopes.some(
+    (scope) => scope.type === selected.type && scope.resourceId === selected.id,
+  );
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type SyntheticEvent } from "react";
 import { Link } from "react-router-dom";
 import type { BrandOptionViewModel } from "@features/brand-selector/model";
 import type { LegalEntityOptionViewModel } from "@features/legal-entity-selector/model";
@@ -51,7 +51,7 @@ export function IntegrationsPage(p: {
   const ar = p.locale === "ar",
     title = ar ? "التكاملات" : "Integrations";
   return (
-    <main aria-labelledby="integrations-title">
+    <section aria-labelledby="integrations-title">
       <PageMeta
         title={title}
         breadcrumbs={ar ? ["الرئيسية", "التكاملات"] : ["Home", "Integrations"]}
@@ -85,7 +85,7 @@ export function IntegrationsPage(p: {
       ) : p.view === "accounts" ? (
         <Accounts {...p} />
       ) : p.view === "account-editor" ? (
-        <AccountEditor {...p} />
+        <AccountEditor key={p.selectedAccount?.id ?? "new"} {...p} />
       ) : p.view === "health" ? (
         <HealthPanel {...p} />
       ) : p.view === "outbox" ? (
@@ -99,7 +99,7 @@ export function IntegrationsPage(p: {
       ) : (
         <Faults {...p} />
       )}
-    </main>
+    </section>
   );
 }
 type Props = Parameters<typeof IntegrationsPage>[0];
@@ -222,20 +222,7 @@ function AccountEditor(p: Props) {
     credentialSecretRef: null,
     status: x?.status ?? "INACTIVE",
   }));
-  useEffect(
-    () =>
-      setDraft({
-        providerId: x?.providerId ?? "",
-        legalEntityId: x?.legalEntityId ?? null,
-        brandId: x?.brandId ?? null,
-        externalAccountId: x?.externalAccountId ?? "",
-        displayName: x?.displayName ?? "",
-        credentialSecretRef: null,
-        status: x?.status ?? "INACTIVE",
-      }),
-    [x],
-  );
-  const submit = (e: FormEvent) => {
+  const submit = (e: SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
     p.onSave(draft);
   };
@@ -262,9 +249,9 @@ function AccountEditor(p: Props) {
             <select
               required
               value={draft.providerId}
-              onChange={(e) =>
-                setDraft({ ...draft, providerId: e.target.value })
-              }
+              onChange={(e) => {
+                setDraft({ ...draft, providerId: e.target.value });
+              }}
             >
               <option value="">—</option>
               {p.providers
@@ -281,9 +268,9 @@ function AccountEditor(p: Props) {
             <input
               required
               value={draft.externalAccountId}
-              onChange={(e) =>
-                setDraft({ ...draft, externalAccountId: e.target.value })
-              }
+              onChange={(e) => {
+                setDraft({ ...draft, externalAccountId: e.target.value });
+              }}
             />
           </label>
         </>
@@ -293,20 +280,22 @@ function AccountEditor(p: Props) {
         <input
           required
           value={draft.displayName}
-          onChange={(e) => setDraft({ ...draft, displayName: e.target.value })}
+          onChange={(e) => {
+            setDraft({ ...draft, displayName: e.target.value });
+          }}
         />
       </label>
       <label>
         {ar ? "الكيان القانوني" : "Legal entity"}
         <select
           value={draft.legalEntityId ?? ""}
-          onChange={(e) =>
+          onChange={(e) => {
             setDraft({
               ...draft,
               legalEntityId: e.target.value || null,
               brandId: null,
-            })
-          }
+            });
+          }}
         >
           <option value="">{ar ? "نطاق الشركة" : "Company scope"}</option>
           {p.legalEntities.map((v) => (
@@ -320,9 +309,9 @@ function AccountEditor(p: Props) {
         {ar ? "العلامة" : "Brand"}
         <select
           value={draft.brandId ?? ""}
-          onChange={(e) =>
-            setDraft({ ...draft, brandId: e.target.value || null })
-          }
+          onChange={(e) => {
+            setDraft({ ...draft, brandId: e.target.value || null });
+          }}
         >
           <option value="">—</option>
           {p.brands
@@ -352,21 +341,21 @@ function AccountEditor(p: Props) {
           required={!x}
           placeholder="secret://provider/account"
           value={draft.credentialSecretRef ?? ""}
-          onChange={(e) =>
-            setDraft({ ...draft, credentialSecretRef: e.target.value || null })
-          }
+          onChange={(e) => {
+            setDraft({ ...draft, credentialSecretRef: e.target.value || null });
+          }}
         />
       </label>
       <label>
         {ar ? "الحالة" : "Status"}
         <select
           value={draft.status}
-          onChange={(e) =>
+          onChange={(e) => {
             setDraft({
               ...draft,
               status: e.target.value as AccountDraft["status"],
-            })
-          }
+            });
+          }}
         >
           {["ACTIVE", "INACTIVE", "ERROR"].map((v) => (
             <option key={v}>{v}</option>
@@ -504,12 +493,22 @@ function OutboxDetails(p: Props) {
         </p>
       )}
       {p.mayManage && x.allowedActions.includes("RETRY") ? (
-        <button disabled={p.busy} onClick={() => p.onRetry(x)}>
+        <button
+          disabled={p.busy}
+          onClick={() => {
+            p.onRetry(x);
+          }}
+        >
           {ar ? "إعادة المحاولة" : "Retry"}
         </button>
       ) : null}
       {p.mayManage && x.allowedActions.includes("DEAD_LETTER") ? (
-        <button disabled={p.busy} onClick={() => p.onDeadLetter(x)}>
+        <button
+          disabled={p.busy}
+          onClick={() => {
+            p.onDeadLetter(x);
+          }}
+        >
           {ar ? "نقل إلى الرسائل الميتة" : "Dead-letter"}
         </button>
       ) : null}
@@ -620,7 +619,7 @@ function Faults(p: Props) {
           e.preventDefault();
           p.onFault({
             provider,
-            operation: operation || undefined,
+            ...(operation === "" ? {} : { operation }),
             mode,
             remainingCalls: Number(remaining),
             reason,
@@ -632,21 +631,27 @@ function Faults(p: Props) {
           <input
             required
             value={provider}
-            onChange={(e) => setProvider(e.target.value)}
+            onChange={(e) => {
+              setProvider(e.target.value);
+            }}
           />
         </label>
         <label>
           {ar ? "العملية (اختياري)" : "Operation (optional)"}
           <input
             value={operation}
-            onChange={(e) => setOperation(e.target.value)}
+            onChange={(e) => {
+              setOperation(e.target.value);
+            }}
           />
         </label>
         <label>
           {ar ? "النمط" : "Mode"}
           <select
             value={mode}
-            onChange={(e) => setMode(e.target.value as FaultDraft["mode"])}
+            onChange={(e) => {
+              setMode(e.target.value as FaultDraft["mode"]);
+            }}
           >
             {["FAIL", "TIMEOUT", "DEAD_LETTER"].map((v) => (
               <option key={v}>{v}</option>
@@ -659,7 +664,9 @@ function Faults(p: Props) {
             type="number"
             min="1"
             value={remaining}
-            onChange={(e) => setRemaining(e.target.value)}
+            onChange={(e) => {
+              setRemaining(e.target.value);
+            }}
           />
         </label>
         <label>
@@ -668,21 +675,28 @@ function Faults(p: Props) {
             required
             maxLength={200}
             value={reason}
-            onChange={(e) => setReason(e.target.value)}
+            onChange={(e) => {
+              setReason(e.target.value);
+            }}
           />
         </label>
         <button disabled={p.busy}>
           {ar ? "تفعيل العطل" : "Activate fault"}
         </button>
       </form>
-      <button disabled={p.busy} onClick={() => p.onRunOutbox()}>
+      <button
+        disabled={p.busy}
+        onClick={() => {
+          p.onRunOutbox();
+        }}
+      >
         {ar ? "تشغيل Outbox" : "Run outbox"}
       </button>
       <button
         disabled={p.busy}
-        onClick={() =>
-          p.onClearFaults(provider === "all" ? undefined : provider)
-        }
+        onClick={() => {
+          p.onClearFaults(provider === "all" ? undefined : provider);
+        }}
       >
         {ar ? "مسح الأعطال" : "Clear faults"}
       </button>

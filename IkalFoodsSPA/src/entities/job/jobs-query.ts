@@ -1,9 +1,9 @@
-import type { ListData } from '@shared/api/generated/types.gen';
+import type { List1Data } from '@shared/api/generated/types.gen';
 import type { PublicJobResponse } from '@shared/api/generated/types.gen';
 
 /**
  * Careers query serialization (Q-002).
- * OpenAPI `ListData` currently defines only optional `query`.
+ * OpenAPI `List1Data` currently defines only optional `query`.
  * filter / sort / page / size are not sent until the contract adds them (CONTRACT-NOTE M-010).
  */
 
@@ -22,7 +22,7 @@ export type CareersListSearch = Readonly<{
   page?: number;
 }>;
 
-export type OpenApiJobsListQuery = NonNullable<ListData['query']>;
+export type OpenApiJobsListQuery = NonNullable<List1Data['query']>;
 
 const JOB_TYPES = new Set<string>([
   'FULL_TIME',
@@ -50,7 +50,7 @@ export function sanitizeJobsQuery(value: string | undefined): string | undefined
 
 /**
  * Maps UI search state to the exact OpenAPI list query object.
- * Only includes fields that exist on `ListData.query`.
+ * Only includes fields that exist on `List1Data.query`.
  */
 export function serializeJobsListQuery(search: CareersListSearch): OpenApiJobsListQuery {
   const query = sanitizeJobsQuery(search.query);
@@ -72,14 +72,14 @@ export function parseCareersSearch(search: Record<string, unknown>): CareersList
   return {
     query: sanitizeJobsQuery(queryRaw),
     jobType:
-      typeRaw && JOB_TYPES.has(typeRaw)
-        ? (typeRaw as PublicJobResponse['jobType'])
-        : undefined,
+      typeRaw && JOB_TYPES.has(typeRaw) ? (typeRaw as PublicJobResponse['jobType']) : undefined,
     page,
   };
 }
 
-export function careersSearchToRouter(search: CareersListSearch): Record<string, string | undefined> {
+export function careersSearchToRouter(
+  search: CareersListSearch,
+): Record<string, string | undefined> {
   return {
     ...(search.query ? { query: search.query } : {}),
     ...(search.jobType ? { jobType: search.jobType } : {}),

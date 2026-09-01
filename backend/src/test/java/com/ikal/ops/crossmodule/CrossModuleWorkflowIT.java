@@ -84,10 +84,10 @@ class CrossModuleWorkflowIT extends BaseIntegrationTest {
                 INSERT INTO job_posts
                     (id, ikal_company_id, title_en, title_ar, description_en, description_ar,
                      requirements_en, requirements_ar, normalized_search_text, job_type,
-                     status, published_at)
+                     status, published_at, applications_open_at, applications_close_at)
                 VALUES (?, ?, 'Engineer', 'مهندس', 'Description', 'الوصف',
                         'Requirements', 'المتطلبات', 'engineer مهندس', 'FULL_TIME',
-                        'PUBLISHED', now())
+                        'PUBLISHED', now(), now() - INTERVAL '1 day', now() + INTERVAL '30 days')
                 """, jobPostId, companyId);
         jdbc.update("""
                 INSERT INTO job_applications

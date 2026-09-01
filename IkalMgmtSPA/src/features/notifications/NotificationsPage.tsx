@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useMemo, useState, type SyntheticEvent } from "react";
 import { Link } from "react-router-dom";
 import type { UserDirectoryRow } from "@features/users/model";
 import { PageMeta } from "@shared/ui/PageMeta";
@@ -35,7 +35,7 @@ export function NotificationsPage(p: {
   const ar = p.locale === "ar";
   const title = ar ? "الإشعارات" : "Notifications";
   return (
-    <main aria-labelledby="notifications-title">
+    <section aria-labelledby="notifications-title">
       <PageMeta
         title={title}
         breadcrumbs={ar ? ["الرئيسية", "الإشعارات"] : ["Home", "Notifications"]}
@@ -54,7 +54,7 @@ export function NotificationsPage(p: {
       {p.view === "templates" ? (
         <TemplateList {...p} />
       ) : p.view === "editor" ? (
-        <TemplateForm {...p} />
+        <TemplateForm key={p.selected?.id ?? "new"} {...p} />
       ) : p.view === "preview" ? (
         <PreviewPanel {...p} />
       ) : p.view === "send" ? (
@@ -64,7 +64,7 @@ export function NotificationsPage(p: {
       ) : (
         <TemplateDetail {...p} />
       )}
-    </main>
+    </section>
   );
 }
 
@@ -171,18 +171,7 @@ function TemplateForm(p: Parameters<typeof NotificationsPage>[0]) {
     channel: x?.channel ?? "EMAIL",
     status: x?.status ?? "ACTIVE",
   }));
-  useEffect(() => {
-    setDraft({
-      code: x?.code ?? "",
-      titleEn: x?.titleEn ?? "",
-      titleAr: x?.titleAr ?? "",
-      bodyEn: x?.bodyEn ?? "",
-      bodyAr: x?.bodyAr ?? "",
-      channel: x?.channel ?? "EMAIL",
-      status: x?.status ?? "ACTIVE",
-    });
-  }, [x]);
-  const submit = (event: FormEvent) => {
+  const submit = (event: SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault();
     p.onSave(draft);
   };
@@ -204,7 +193,9 @@ function TemplateForm(p: Parameters<typeof NotificationsPage>[0]) {
             required
             pattern="[A-Za-z][A-Za-z0-9_]*"
             value={draft.code}
-            onChange={(e) => setDraft({ ...draft, code: e.target.value })}
+            onChange={(e) => {
+              setDraft({ ...draft, code: e.target.value });
+            }}
           />
         </label>
       ) : null}
@@ -214,7 +205,9 @@ function TemplateForm(p: Parameters<typeof NotificationsPage>[0]) {
           required
           maxLength={255}
           value={draft.titleEn}
-          onChange={(e) => setDraft({ ...draft, titleEn: e.target.value })}
+          onChange={(e) => {
+            setDraft({ ...draft, titleEn: e.target.value });
+          }}
         />
       </label>
       <label>
@@ -224,7 +217,9 @@ function TemplateForm(p: Parameters<typeof NotificationsPage>[0]) {
           required
           maxLength={255}
           value={draft.titleAr}
-          onChange={(e) => setDraft({ ...draft, titleAr: e.target.value })}
+          onChange={(e) => {
+            setDraft({ ...draft, titleAr: e.target.value });
+          }}
         />
       </label>
       <label>
@@ -233,7 +228,9 @@ function TemplateForm(p: Parameters<typeof NotificationsPage>[0]) {
           required
           maxLength={10000}
           value={draft.bodyEn}
-          onChange={(e) => setDraft({ ...draft, bodyEn: e.target.value })}
+          onChange={(e) => {
+            setDraft({ ...draft, bodyEn: e.target.value });
+          }}
         />
       </label>
       <label>
@@ -243,19 +240,21 @@ function TemplateForm(p: Parameters<typeof NotificationsPage>[0]) {
           required
           maxLength={10000}
           value={draft.bodyAr}
-          onChange={(e) => setDraft({ ...draft, bodyAr: e.target.value })}
+          onChange={(e) => {
+            setDraft({ ...draft, bodyAr: e.target.value });
+          }}
         />
       </label>
       <label>
         {ar ? "القناة" : "Channel"}
         <select
           value={draft.channel}
-          onChange={(e) =>
+          onChange={(e) => {
             setDraft({
               ...draft,
               channel: e.target.value as TemplateDraft["channel"],
-            })
-          }
+            });
+          }}
         >
           {["IN_APP", "EMAIL", "SMS", "WHATSAPP", "PUSH"].map((v) => (
             <option key={v}>{v}</option>
@@ -267,12 +266,12 @@ function TemplateForm(p: Parameters<typeof NotificationsPage>[0]) {
           {ar ? "الحالة" : "Status"}
           <select
             value={draft.status}
-            onChange={(e) =>
+            onChange={(e) => {
               setDraft({
                 ...draft,
-                status: e.target.value as TemplateDraft["status"],
-              })
-            }
+                status: e.target.value as NonNullable<TemplateDraft["status"]>,
+              });
+            }}
           >
             {["ACTIVE", "INACTIVE"].map((v) => (
               <option key={v}>{v}</option>
@@ -315,7 +314,9 @@ function PreviewPanel(p: Parameters<typeof NotificationsPage>[0]) {
         {ar ? "لغة العرض" : "Preview locale"}
         <select
           value={locale}
-          onChange={(e) => setLocale(e.target.value as "ar" | "en")}
+          onChange={(e) => {
+            setLocale(e.target.value as "ar" | "en");
+          }}
         >
           <option value="en">English</option>
           <option value="ar">العربية</option>
@@ -325,12 +326,16 @@ function PreviewPanel(p: Parameters<typeof NotificationsPage>[0]) {
         {ar ? "المتغيرات (مفتاح=قيمة)" : "Variables (key=value)"}
         <textarea
           value={variables}
-          onChange={(e) => setVariables(e.target.value)}
+          onChange={(e) => {
+            setVariables(e.target.value);
+          }}
         />
       </label>
       <button
         disabled={p.busy}
-        onClick={() => p.onPreview(locale, parseVariables(variables))}
+        onClick={() => {
+          p.onPreview(locale, parseVariables(variables));
+        }}
       >
         {ar ? "إنشاء المعاينة" : "Render preview"}
       </button>
@@ -377,7 +382,9 @@ function SendForm(p: Parameters<typeof NotificationsPage>[0]) {
         <select
           required
           value={templateId}
-          onChange={(e) => setTemplateId(e.target.value)}
+          onChange={(e) => {
+            setTemplateId(e.target.value);
+          }}
         >
           <option value="">—</option>
           {active.map((x) => (
@@ -392,7 +399,9 @@ function SendForm(p: Parameters<typeof NotificationsPage>[0]) {
         <select
           required
           value={recipientUserId}
-          onChange={(e) => setRecipient(e.target.value)}
+          onChange={(e) => {
+            setRecipient(e.target.value);
+          }}
         >
           <option value="">—</option>
           {p.users
@@ -413,7 +422,12 @@ function SendForm(p: Parameters<typeof NotificationsPage>[0]) {
       ) : null}
       <label>
         {ar ? "النوع" : "Type"}
-        <select value={type} onChange={(e) => setType(e.target.value)}>
+        <select
+          value={type}
+          onChange={(e) => {
+            setType(e.target.value);
+          }}
+        >
           {[
             "SYSTEM",
             "ORDER",
@@ -430,7 +444,9 @@ function SendForm(p: Parameters<typeof NotificationsPage>[0]) {
         {ar ? "اللغة" : "Locale"}
         <select
           value={locale}
-          onChange={(e) => setLocale(e.target.value as "ar" | "en")}
+          onChange={(e) => {
+            setLocale(e.target.value as "ar" | "en");
+          }}
         >
           <option value="en">English</option>
           <option value="ar">العربية</option>
@@ -440,7 +456,9 @@ function SendForm(p: Parameters<typeof NotificationsPage>[0]) {
         {ar ? "المتغيرات (مفتاح=قيمة)" : "Variables (key=value)"}
         <textarea
           value={variables}
-          onChange={(e) => setVariables(e.target.value)}
+          onChange={(e) => {
+            setVariables(e.target.value);
+          }}
         />
       </label>
       <button disabled={p.busy || !valid} type="submit">
@@ -505,7 +523,12 @@ function History(p: Parameters<typeof NotificationsPage>[0]) {
                     {ar ? "المحاولات" : "Attempts"}
                   </button>
                   {x.allowedActions.includes("RETRY") ? (
-                    <button disabled={p.busy} onClick={() => p.onRetry(x)}>
+                    <button
+                      disabled={p.busy}
+                      onClick={() => {
+                        p.onRetry(x);
+                      }}
+                    >
                       {ar ? "إعادة المحاولة" : "Retry"}
                     </button>
                   ) : null}

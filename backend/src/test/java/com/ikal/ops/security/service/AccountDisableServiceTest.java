@@ -16,8 +16,10 @@ import com.ikal.ops.security.api.DisableUserResponse;
 import com.ikal.ops.security.domain.AppUser;
 import com.ikal.ops.security.domain.RefreshToken;
 import com.ikal.ops.security.domain.UserStatus;
+import com.ikal.ops.security.domain.UserAccessScope;
 import com.ikal.ops.security.repository.AppUserRepository;
 import com.ikal.ops.security.repository.RefreshTokenRepository;
+import com.ikal.ops.security.repository.UserAccessScopeRepository;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -46,6 +48,7 @@ class AccountDisableServiceTest {
     @Mock private PermissionService permissionService;
     @Mock private AuditService auditService;
     @Mock private CustomerBiometricDeviceService biometricDeviceService;
+    @Mock private UserAccessScopeRepository userAccessScopeRepository;
 
     private AccountDisableService service;
 
@@ -58,6 +61,7 @@ class AccountDisableServiceTest {
                 permissionService,
                 auditService,
                 biometricDeviceService,
+                userAccessScopeRepository,
                 Clock.fixed(NOW, ZoneOffset.UTC));
         when(currentUserResolver.currentUser())
                 .thenReturn(new CurrentUser(ACTOR_ID, COMPANY_ID, "admin", Set.of(), Set.of()));
@@ -71,6 +75,9 @@ class AccountDisableServiceTest {
         when(appUserRepository.findAccessibleById(TARGET_ID, COMPANY_ID)).thenReturn(Optional.of(target));
         when(refreshTokenRepository.findByUserIdAndRevokedAtIsNull(TARGET_ID))
                 .thenReturn(List.of(first, second));
+        UserAccessScope assignment = new UserAccessScope(TARGET_ID, UUID.randomUUID());
+        when(userAccessScopeRepository.findByUserIdAndDeletedAtIsNull(TARGET_ID))
+                .thenReturn(List.of(assignment));
 
         DisableUserResponse response = service.disableUser(TARGET_ID, "Employment ended");
 
@@ -81,6 +88,10 @@ class AccountDisableServiceTest {
         assertThat(second.getRevokedAt()).isEqualTo(NOW);
         verify(appUserRepository).save(target);
         verify(refreshTokenRepository).saveAll(List.of(first, second));
+        assertThat(assignment.isDeleted()).isTrue();
+        verify(userAccessScopeRepository).save(assignment);
+        verify(auditService).recordScopeRemoved(
+                COMPANY_ID, ACTOR_ID, TARGET_ID, assignment.getAccessScopeId());
         verify(auditService).recordUserDisabled(
                 COMPANY_ID, ACTOR_ID, TARGET_ID, "Employment ended");
     }

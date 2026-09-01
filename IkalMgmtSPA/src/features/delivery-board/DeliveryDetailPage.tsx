@@ -1,5 +1,6 @@
 import { PageMeta } from "@shared/ui/PageMeta";
 import { SpaLink } from "@shared/ui/SpaLink";
+import { operationalValueLabel } from "@shared/localization/operational-value-label";
 import {
   formatRiyadhInstant,
   parseUtcInstant,
@@ -68,7 +69,7 @@ export function DeliveryDetailPage({
       <dl>
         <div>
           <dt>{ar ? "الحالة" : "Status"}</dt>
-          <dd>{delivery.status}</dd>
+          <dd>{operationalValueLabel(delivery.status, ar)}</dd>
         </div>
         <div>
           <dt>{ar ? "المندوب" : "Courier"}</dt>

@@ -1,7 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
-import { vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { SettingsPage } from "./SettingsPage";
 import { Permission } from "@shared/permissions/permission-catalogue";
 import {
@@ -65,7 +64,7 @@ describe("Settings foundation", () => {
     ).toEqual(["profile", "company"]);
   });
 
-  it("configures the automatic kitchen printer for the selected outlet", async () => {
+  it("configures the automatic default thermal printer for the selected outlet", async () => {
     const save = vi.fn();
     render(
       <SettingsPage
@@ -82,7 +81,7 @@ describe("Settings foundation", () => {
       screen.getByRole("button", { name: "Save printer setting" }),
     );
     expect(save).toHaveBeenCalledWith({
-      displayName: "Kitchen printer",
+      displayName: "Default thermal printer",
       host: "192.168.1.50",
       port: 9100,
       enabled: true,

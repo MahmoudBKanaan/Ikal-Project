@@ -1,4 +1,5 @@
 import { requestTextInput } from "@shared/ui/confirmation-flow";
+import { formatCurrencyAmount } from "@shared/api/adapters/money";
 import { PageMeta } from "@shared/ui/PageMeta";
 import {
   ManagementFormDialog,
@@ -69,7 +70,7 @@ export function OpsModulePage({
       />
       {canManage && onCreate !== undefined ? (
         <button
-          onClick={async () => {
+          onClick={() => {
             setCreatePath(undefined);
             setEditor(true);
           }}
@@ -82,7 +83,9 @@ export function OpsModulePage({
         <span className="visually-hidden">{ar ? "الحالة" : "Status"}</span>
         <select
           aria-label={ar ? "الحالة" : "Status"}
-          onChange={(event) => setStatusFilter(event.currentTarget.value)}
+          onChange={(event) => {
+            setStatusFilter(event.currentTarget.value);
+          }}
           value={statusFilter}
         >
           <option value="">{ar ? "الحالة: الكل" : "Status: All"}</option>
@@ -107,7 +110,7 @@ export function OpsModulePage({
               onCreate !== undefined &&
               module.extraLists?.[index] ? (
                 <button
-                  onClick={async () => {
+                  onClick={() => {
                     setCreatePath(module.extraLists?.[index]?.path);
                     setEditor(true);
                   }}
@@ -148,7 +151,13 @@ export function OpsModulePage({
                       <dt>{ar ? "المبلغ" : "Amount"}</dt>
                       <dd>
                         <bdi>
-                          {record.amount} {record.currency ?? ""}
+                          {record.currency === null
+                            ? record.amount
+                            : formatCurrencyAmount(
+                                record.amount,
+                                record.currency,
+                                locale,
+                              )}
                         </bdi>
                       </dd>
                     </div>
@@ -164,25 +173,31 @@ export function OpsModulePage({
                   .map((action) => (
                     <button
                       key={action}
-                      onClick={async () => {
-                        const needsReason = [
-                          "reject",
-                          "cancel",
-                          "failed",
-                          "restore",
-                        ].includes(action);
-                        const reason = needsReason
-                          ? await requestTextInput(
-                              ar ? "السبب" : "Reason",
-                              "IFM action",
-                            )
-                          : undefined;
-                        if (
-                          needsReason &&
-                          (reason == null || reason.trim() === "")
-                        )
-                          return;
-                        void onAction?.(record.id, action, reason ?? undefined);
+                      onClick={() => {
+                        void (async () => {
+                          const needsReason = [
+                            "reject",
+                            "cancel",
+                            "failed",
+                            "restore",
+                          ].includes(action);
+                          const reason = needsReason
+                            ? await requestTextInput(
+                                ar ? "السبب" : "Reason",
+                                "IFM action",
+                              )
+                            : undefined;
+                          if (
+                            needsReason &&
+                            (reason == null || reason.trim() === "")
+                          )
+                            return;
+                          await onAction?.(
+                            record.id,
+                            action,
+                            reason ?? undefined,
+                          );
+                        })();
                       }}
                       type="button"
                     >
@@ -197,7 +212,9 @@ export function OpsModulePage({
       {editor ? (
         <ManagementFormDialog
           locale={locale}
-          onCancel={() => setEditor(false)}
+          onCancel={() => {
+            setEditor(false);
+          }}
           onSubmit={(data) => {
             void onCreate?.(
               module.id === "payroll"

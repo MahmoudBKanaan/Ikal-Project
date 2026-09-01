@@ -212,7 +212,13 @@ export function createServiceArea(
     generatedOperationPath("createServiceArea", { path: { id } }),
     "POST",
     adaptServiceArea,
-    { ...request, city: null, pickupEnabled: true, deliveryEnabled: true, status: "ACTIVE" },
+    {
+      ...request,
+      city: null,
+      pickupEnabled: true,
+      deliveryEnabled: true,
+      status: "ACTIVE",
+    },
   );
 }
 

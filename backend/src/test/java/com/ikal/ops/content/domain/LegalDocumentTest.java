@@ -167,7 +167,7 @@ class LegalDocumentTest {
     void definesExactSkbLegalDocumentTypes() {
         assertThat(LegalDocumentType.values()).extracting(Enum::name).containsExactly(
                 "PRIVACY_POLICY", "TERMS_AND_CONDITIONS", "COOKIE_POLICY",
-                "APPLICANT_PRIVACY_NOTICE", "CUSTOMER_PRIVACY_NOTICE",
+                "LOYALTY_PROGRAM", "APPLICANT_PRIVACY_NOTICE", "CUSTOMER_PRIVACY_NOTICE",
                 "EMPLOYEE_PRIVACY_NOTICE", "REFUND_POLICY", "DELIVERY_POLICY");
     }
 

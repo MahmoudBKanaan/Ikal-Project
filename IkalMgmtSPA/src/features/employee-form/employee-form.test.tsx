@@ -326,6 +326,10 @@ describe("Employee Form foundation", () => {
     expect(screen.getByLabelText("Brand")).toHaveValue(brandId);
     expect(
       screen.getByRole("list", { name: "Employee creation steps" }),
+    ).toHaveClass("employee-creation-steps");
+    expect(screen.getByRole("group", { name: "Identity" })).toBeVisible();
+    expect(
+      screen.getByRole("heading", { name: "Identity", level: 2 }),
     ).toBeVisible();
   });
 

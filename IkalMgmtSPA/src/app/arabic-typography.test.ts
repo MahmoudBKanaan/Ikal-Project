@@ -14,7 +14,10 @@ describe("Arabic typography", () => {
     );
   });
 
-  it("increases the complete Arabic type scale by ten percent", () => {
-    expect(tokens).toMatch(/html:lang\(ar\)\s*{[^}]*font-size:\s*110%[^}]*}/s);
+  it("increases the complete Arabic type scale by twenty percent", () => {
+    expect(tokens).toMatch(/html:lang\(ar\)\s*{[^}]*font-size:\s*120%[^}]*}/s);
+    expect(tokens).not.toMatch(
+      /html:lang\(en\)\s*{[^}]*font-size:\s*120%[^}]*}/s,
+    );
   });
 });

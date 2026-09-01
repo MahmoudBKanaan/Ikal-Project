@@ -204,7 +204,9 @@ export function adaptItemEditor(data: unknown): ItemEditorViewModel {
   if (
     calories !== null &&
     calories !== undefined &&
-    (typeof calories !== "number" || !Number.isInteger(calories) || calories < 0)
+    (typeof calories !== "number" ||
+      !Number.isInteger(calories) ||
+      calories < 0)
   ) {
     throw new TypeError(
       "Menu item field caloriesKcal must be a non-negative integer or null",

@@ -2,6 +2,7 @@ package com.ikal.ops.recruitment.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.ikal.ops.common.api.UnpagedManagementList;
 import io.swagger.v3.oas.annotations.Operation;
 import java.lang.annotation.Annotation;
 import java.lang.reflect.Method;
@@ -23,6 +24,14 @@ class RecruitmentWorkflowApiContractTest {
         route("createApplicationInterview", PostMapping.class, "/applications/{id}/interviews", "recruitment.application.manage");
         route("updateApplicationInterview", PatchMapping.class, "/interviews/{id}", "recruitment.application.manage");
         route("sendApplicantCommunication", PostMapping.class, "/applications/{id}/messages", "recruitment.application.manage");
+        assertUnpagedList("listJobQuestions");
+        assertUnpagedList("reorderJobQuestions");
+    }
+
+    private static void assertUnpagedList(String name) {
+        Method method = Arrays.stream(RecruitmentWorkflowController.class.getDeclaredMethods())
+                .filter(value -> value.getName().equals(name)).findFirst().orElseThrow();
+        assertThat(method.getAnnotation(UnpagedManagementList.class)).isNotNull();
     }
 
     private static void route(String name,Class<? extends Annotation> mapping,String path,String permission){

@@ -1,0 +1,3 @@
+-- Reserved migration slot.
+-- Synthetic delivery couriers are intentionally provisioned only by
+-- scripts/dev/seed-dev-delivery-couriers.sql and never by production Flyway.

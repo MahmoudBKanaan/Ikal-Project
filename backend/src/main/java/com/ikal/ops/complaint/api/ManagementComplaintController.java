@@ -27,6 +27,7 @@ import com.ikal.ops.complaint.service.ComplaintReopenService;
 import jakarta.validation.Valid;
 import com.ikal.ops.security.CurrentUser;
 import java.util.Objects;
+import java.time.LocalDate;
 import java.util.UUID;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -39,6 +40,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.format.annotation.DateTimeFormat;
 
 @RestController
 @RequestMapping("/api/v1/complaints")
@@ -96,12 +98,19 @@ public class ManagementComplaintController {
             @RequestParam(required = false) UUID assignedTo,
             @RequestParam(required = false) ComplaintCategory category,
             @RequestParam(required = false) ComplaintStatus status,
+            @RequestParam(defaultValue = "false") boolean operationalOnly,
             @RequestParam(required = false) String query,
+            @RequestParam(required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate createdFrom,
+            @RequestParam(required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate createdTo,
             @RequestParam(required = false) Integer page,
             @RequestParam(required = false) Integer size) {
         return ApiResponse.success(searchService.search(
                 new ManagementComplaintSearchCriteria(
-                        brandId, customerId, assignedTo, category, status, query),
+                        brandId, customerId, assignedTo, category, status,
+                        operationalOnly, query,
+                        createdFrom, createdTo),
                 PaginationRequest.of(page, size), currentUser));
     }
 

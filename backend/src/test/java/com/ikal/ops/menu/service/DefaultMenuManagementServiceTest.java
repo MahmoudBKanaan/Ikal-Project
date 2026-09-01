@@ -62,6 +62,9 @@ class DefaultMenuManagementServiceTest {
                 UUID.randomUUID(), companyId, "menu-manager",
                 Set.of("menu.read", "menu.manage"),
                 Set.of(new ResolvedScope(ScopeType.BRAND, brandId)));
+        org.mockito.Mockito.lenient()
+                .when(permissionService.hasPermission(any(), any(), any()))
+                .thenReturn(true);
         service = new DefaultMenuManagementService(
                 menuRepository, brandRepository, permissionService, auditService, menuMapper);
     }

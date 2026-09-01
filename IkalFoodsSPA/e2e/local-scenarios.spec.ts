@@ -1,6 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import { backendReady, getPublicJson, minimalPdfBytes, publicEnvelopeSchema } from './helpers/backend';
+import {
+  backendReady,
+  getPublicJson,
+  minimalPdfBytes,
+  publicEnvelopeSchema,
+} from './helpers/backend';
 
 /**
  * X-016: Local E2E scenarios for content publication, dynamic brands, job lifecycle,
@@ -13,13 +18,28 @@ async function switchToEnglish(page: Page): Promise<void> {
   if (lang === 'en' && (await page.locator('html').getAttribute('dir')) === 'ltr') return;
 
   // Accessible name is often "Switch to English" / "التبديل إلى English".
-  const switchButton = page
+  let switchButton = page
     .getByRole('button', { name: /English|Switch to English|التبديل إلى English/iu })
     .first();
+  const menuButton = page.getByRole('button', {
+    name: /فتح قائمة التنقل|Open navigation menu/iu,
+  });
+  await expect(switchButton.or(menuButton).first()).toBeVisible({ timeout: 15_000 });
+  if (await menuButton.isVisible()) {
+    await menuButton.click();
+    switchButton = page
+      .getByRole('button', { name: /English|Switch to English|التبديل إلى English/iu })
+      .first();
+  }
   await expect(switchButton).toBeVisible({ timeout: 15_000 });
   await switchButton.click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en', { timeout: 15_000 });
   await expect(page.locator('html')).toHaveAttribute('dir', 'ltr', { timeout: 10_000 });
+  const openDialog = page.locator('dialog[open]');
+  if (await openDialog.isVisible()) {
+    await page.getByRole('button', { name: /إغلاق قائمة التنقل|Close navigation/iu }).click();
+    await expect(openDialog).not.toBeVisible();
+  }
 }
 
 test.describe('X-016 local E2E scenarios (publication + writes)', () => {
@@ -85,10 +105,11 @@ test.describe('X-016 local E2E scenarios (publication + writes)', () => {
     await expect(page.locator('[data-shell="public"]').first()).toBeVisible();
     await expect(page.locator('h1').first()).toBeVisible({ timeout: 25_000 });
     // Brand code appears in detail chrome when projection loads.
-    await expect(page.locator('main#main-content, main.brand-detail-route, [data-route="brand-detail"]').first()).toContainText(
-      brandCode,
-      { timeout: 15_000 },
-    );
+    await expect(
+      page
+        .locator('main#main-content, main.brand-detail-route, [data-route="brand-detail"]')
+        .first(),
+    ).toContainText(brandCode, { timeout: 15_000 });
   });
 
   test('job lifecycle: careers list, open job, enter apply shell', async ({ page, request }) => {
@@ -100,9 +121,7 @@ test.describe('X-016 local E2E scenarios (publication + writes)', () => {
     expect(parsed.success).toBe(true);
 
     // OpenAPI: ApiResponseListPublicJobResponse → data is PublicJobResponse[]
-    const items = Array.isArray(parsed.data?.data)
-      ? (parsed.data.data as { id?: string }[])
-      : [];
+    const items = Array.isArray(parsed.data?.data) ? (parsed.data.data as { id?: string }[]) : [];
     test.skip(items.length === 0, 'No published jobs in local seed — publish via IFM U-006');
 
     const jobId = String(items[0]?.id ?? '').trim();
@@ -114,9 +133,9 @@ test.describe('X-016 local E2E scenarios (publication + writes)', () => {
 
     await page.goto('/careers');
     await switchToEnglish(page);
-    await expect(
-      page.getByRole('heading', { level: 1, name: /Careers|الوظائف/iu }),
-    ).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole('heading', { level: 1, name: /Careers|الوظائف/iu })).toBeVisible({
+      timeout: 20_000,
+    });
 
     await page.goto(`/careers/${jobId}`);
     await expect(page.locator('h1').first()).toBeVisible({ timeout: 25_000 });
@@ -171,7 +190,9 @@ test.describe('X-016 local E2E scenarios (publication + writes)', () => {
 
     await page.getByLabel(/^Name/u).fill('X016 Contact User');
     await page.getByLabel(/^Email/u).fill('x016.contact@example.test');
-    await page.getByLabel(/^Message|الرسالة/u).fill('Automated local contact submission for X-016.');
+    await page
+      .getByLabel(/^Message|الرسالة/u)
+      .fill('Automated local contact submission for X-016.');
 
     const privacy = page.getByRole('checkbox', { name: /privacy notice|إشعار الخصوصية/iu });
     if (await privacy.isVisible().catch(() => false)) {
@@ -192,7 +213,13 @@ test.describe('X-016 local E2E scenarios (publication + writes)', () => {
     }
 
     // Success copy may render before testid settles after submit.
-    if (await page.getByText(/Message received|تم استلام/iu).first().isVisible().catch(() => false)) {
+    if (
+      await page
+        .getByText(/Message received|تم استلام/iu)
+        .first()
+        .isVisible()
+        .catch(() => false)
+    ) {
       expect(page.url()).not.toMatch(/x016\.contact@|501110016/iu);
       return;
     }
@@ -217,9 +244,10 @@ test.describe('X-016 local E2E scenarios (publication + writes)', () => {
 
     const jobs = await getPublicJson(request, '/api/v1/public/jobs', 'en');
     const parsed = publicEnvelopeSchema.safeParse(jobs.body);
-    const items = parsed.success && Array.isArray(parsed.data.data)
-      ? (parsed.data.data as { id?: string }[])
-      : [];
+    const items =
+      parsed.success && Array.isArray(parsed.data.data)
+        ? (parsed.data.data as { id?: string }[])
+        : [];
     test.skip(items.length === 0, 'No published jobs for application flow');
 
     const jobId = String(items[0]?.id ?? '').trim();
@@ -280,6 +308,18 @@ test.describe('X-016 local E2E scenarios (publication + writes)', () => {
       }
     }
 
+    const requiredQuestions = page.getByRole('group').filter({ hasText: /Required|مطلوب/u });
+    for (let index = 0; index < (await requiredQuestions.count()); index += 1) {
+      const question = requiredQuestions.nth(index);
+      const choice = question.getByRole('checkbox').or(question.getByRole('radio')).first();
+      if (await choice.isVisible()) {
+        await choice.check();
+      } else {
+        const answer = question.getByRole('textbox').first();
+        if (await answer.isVisible()) await answer.fill('Automated application answer');
+      }
+    }
+
     await page.getByRole('button', { name: /Continue|متابعة|استمر/iu }).click();
 
     // Step 3 — review + consent + submit
@@ -301,7 +341,8 @@ test.describe('X-016 local E2E scenarios (publication + writes)', () => {
     } else {
       test.info().annotations.push({
         type: 'note',
-        description: 'Submit disabled (consent/captcha/legal gate) after clean CV — partial X-016 pass',
+        description:
+          'Submit disabled (consent/captcha/legal gate) after clean CV — partial X-016 pass',
       });
     }
   });

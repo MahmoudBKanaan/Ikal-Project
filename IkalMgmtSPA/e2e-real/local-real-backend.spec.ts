@@ -143,43 +143,47 @@ test("scope selectors use real scoped backend data and the browser can switch br
 test("cross-brand switch evicts the previous scope from browser-visible state", async ({
   browser,
 }) => {
-  const companyId = String(session.ikalCompanyId);
-  const brands = content(
-    await get(
-      `/api/v1/brands?ikalCompanyId=${companyId}`,
-      "brands for cache isolation",
-    ),
-  ).map((value) => object(value, "brand"));
-  expect(brands.length).toBeGreaterThan(1);
-  const first = brands[0];
-  const second = brands[1];
-  if (first === undefined || second === undefined)
-    throw new Error("Two brands are required");
-
   const context = await browser.newContext({
     storageState: await api.storageState(),
   });
   try {
     const page = await context.newPage();
     await page.goto("/scope/brands");
-    await page
-      .getByRole("button", { name: new RegExp(String(first.nameEn), "u") })
-      .click();
+    const firstChoice = page
+      .locator('button.brand-card[aria-pressed="false"]:not([disabled])')
+      .first();
+    await expect(firstChoice).toBeVisible();
+    await firstChoice.click();
     await expect(page).toHaveURL(/\/dashboard$/u);
+
+    const firstPersisted = await page.evaluate(() =>
+      sessionStorage.getItem("ikal-ifm.session.scope-ids.v1"),
+    );
+    expect(firstPersisted).not.toBeNull();
+    const firstScope = JSON.parse(firstPersisted ?? "{}") as {
+      readonly brandId?: unknown;
+    };
+    expect(typeof firstScope.brandId).toBe("string");
+
     await page.goto("/scope/brands");
-    await page
-      .getByRole("button", { name: new RegExp(String(second.nameEn), "u") })
-      .click();
+    const secondChoice = page
+      .locator('button.brand-card[aria-pressed="false"]:not([disabled])')
+      .first();
+    await expect(secondChoice).toBeVisible();
+    await expect(secondChoice).toBeEnabled();
+    await secondChoice.click();
     await expect(page).toHaveURL(/\/dashboard$/u);
 
     const persisted = await page.evaluate(() =>
       sessionStorage.getItem("ikal-ifm.session.scope-ids.v1"),
     );
-    expect(persisted).toContain(String(second.id));
-    expect(persisted).not.toContain(String(first.id));
-    await expect(
-      page.getByText(String(first.nameEn), { exact: true }),
-    ).toHaveCount(0);
+    expect(persisted).not.toBeNull();
+    const secondScope = JSON.parse(persisted ?? "{}") as {
+      readonly brandId?: unknown;
+    };
+    expect(typeof secondScope.brandId).toBe("string");
+    expect(secondScope.brandId).not.toBe(firstScope.brandId);
+    expect(persisted).not.toContain(String(firstScope.brandId));
   } finally {
     await context.close();
   }
@@ -264,7 +268,12 @@ test("IFM content mutation is visible through the anonymous public projection an
       );
   const pageId = String(object(managed, "managed page").id);
   await data(
-    await api.post(`/api/v1/content/pages/${pageId}/publish`, { headers }),
+    await api.post(`/api/v1/content/pages/${pageId}/publish`, {
+      headers: {
+        ...headers,
+        "Idempotency-Key": `ifm-content-publish-${String(Date.now())}`,
+      },
+    }),
     "publish content page",
   );
 

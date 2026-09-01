@@ -8,6 +8,7 @@ import com.ikal.ops.audit.dto.SecurityEventResponse;
 import com.ikal.ops.audit.dto.SecurityEventSearchRequest;
 import com.ikal.ops.audit.dto.SecurityAlertPreviewResponse;
 import com.ikal.ops.common.api.PageResponse;
+import com.ikal.ops.common.api.UnpagedManagementList;
 import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -35,14 +36,22 @@ class AuditLogIfmApiContractTest {
                 "listUnresolvedSecurityAlerts", new Route(GetMapping.class, "/security-events/alerts",
                         "audit.security.read"),
                 "resolveSecurityEvent", new Route(PostMapping.class, "/security-events/{id}/resolve",
-                        "audit.security.resolve"));
+                        "audit.security_event.resolve"));
         routes.forEach(AuditLogIfmApiContractTest::assertRoute);
+        Method searchAuditEvents = Arrays.stream(AuditController.class.getDeclaredMethods())
+                .filter(candidate -> candidate.getName().equals("searchAuditEvents"))
+                .findFirst().orElseThrow();
+        assertThat(searchAuditEvents.getAnnotation(UnpagedManagementList.class)).isNotNull();
+        Method listSecurityEvents = Arrays.stream(AuditController.class.getDeclaredMethods())
+                .filter(candidate -> candidate.getName().equals("listSecurityEvents"))
+                .findFirst().orElseThrow();
+        assertThat(listSecurityEvents.getAnnotation(UnpagedManagementList.class)).isNotNull();
         Method export = Arrays.stream(AuditController.class.getDeclaredMethods())
                 .filter(candidate -> candidate.getName().equals("exportAuditEvents"))
                 .findFirst().orElseThrow();
         assertThat(export.getAnnotation(PostMapping.class).value()).containsExactly("/events/exports");
         assertThat(export.getAnnotation(PreAuthorize.class).value())
-                .isEqualTo("hasAllAuthorities('audit.read','audit.export')");
+                .isEqualTo("hasAuthority('audit.read') and hasAuthority('audit.export')");
     }
 
     @Test
@@ -53,13 +62,17 @@ class AuditLogIfmApiContractTest {
         assertThat(componentNames(AuditEventResponse.class)).contains("id", "ikalCompanyId",
                 "legalEntityId", "brandId", "actorUserId", "action", "resourceType",
                 "resourceId", "ipAddress", "userAgent", "requestId", "correlationId",
-                "detailsJson", "createdAt");
+                "detailsJson", "createdAt", "actorDisplayNameEn", "actorDisplayNameAr",
+                "companyDisplayNameEn", "companyDisplayNameAr", "legalEntityDisplayNameEn",
+                "legalEntityDisplayNameAr", "brandDisplayNameEn", "brandDisplayNameAr",
+                "resourceDisplayNameEn", "resourceDisplayNameAr");
         assertThat(componentNames(SecurityEventSearchRequest.class)).contains("ikalCompanyId",
                 "actorUserId", "eventType", "riskLevel", "status", "requestId",
                 "unresolvedOnly", "createdFrom", "createdTo", "limit", "offset");
         assertThat(componentNames(SecurityEventResponse.class)).contains("id", "ikalCompanyId",
                 "actorUserId", "eventType", "riskLevel", "requestId", "detailsJson",
-                "createdAt", "resolvedAt", "resolvedBy");
+                "createdAt", "resolvedAt", "resolvedBy", "actorDisplayName", "actorEmail",
+                "resolverDisplayName", "resolverEmail");
         assertThat(componentNames(SecurityAlertPreviewResponse.class))
                 .containsExactly("id", "eventType", "riskLevel", "createdAt");
         assertThat(componentNames(PageResponse.class)).contains("content", "page", "size",
@@ -78,8 +91,8 @@ class AuditLogIfmApiContractTest {
         assertThat(query).contains("RequiredScope.ikalCompany(requestedCompanyId)",
                 "RequiredScope.legalEntity(request.legalEntityId())",
                 "RequiredScope.brand(request.brandId())", "user.ikalCompanyId()",
-                "WHERE id = ? AND ikal_company_id = ?");
-        assertThat(resolution).contains("audit.security.resolve",
+                "WHERE se.id = ? AND se.ikal_company_id = ?");
+        assertThat(resolution).contains("audit.security_event.resolve",
                 "RequiredScope.ikalCompany(currentUser.ikalCompanyId())",
                 "markResolved(currentUser.userId(), reason)");
         assertThat(masker).contains("REDACTED");

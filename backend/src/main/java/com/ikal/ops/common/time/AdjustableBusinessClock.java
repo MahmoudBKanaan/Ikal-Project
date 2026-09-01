@@ -4,24 +4,25 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
-import java.time.ZoneOffset;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicLong;
 
 /** UTC business clock whose offset can only be changed through the dev control plane. */
 public final class AdjustableBusinessClock extends Clock {
     private final Clock base;
-    private final AtomicLong offsetSeconds = new AtomicLong();
+    private final AtomicLong offsetSeconds;
 
-    public AdjustableBusinessClock() { this(Clock.systemUTC()); }
-    private AdjustableBusinessClock(Clock base) { this.base = base; }
+    public AdjustableBusinessClock() { this(Clock.systemUTC(), new AtomicLong()); }
+    private AdjustableBusinessClock(Clock base, AtomicLong offsetSeconds) {
+        this.base = Objects.requireNonNull(base, "base clock is required");
+        this.offsetSeconds = Objects.requireNonNull(offsetSeconds, "offset is required");
+    }
 
-    @Override public ZoneId getZone() { return ZoneOffset.UTC; }
+    @Override public ZoneId getZone() { return base.getZone(); }
     @Override public Clock withZone(ZoneId zone) {
-        if (!ZoneOffset.UTC.equals(Objects.requireNonNull(zone))) {
-            throw new IllegalArgumentException("business clock is UTC-only");
-        }
-        return this;
+        ZoneId requiredZone = Objects.requireNonNull(zone, "zone is required");
+        if (requiredZone.equals(getZone())) return this;
+        return new AdjustableBusinessClock(base.withZone(requiredZone), offsetSeconds);
     }
     @Override public Instant instant() { return base.instant().plusSeconds(offsetSeconds.get()); }
 

@@ -154,6 +154,9 @@ class AllSeedMigrationsReviewTest {
                 "V207__seed_public_brand_menus.sql",
                 Set.of("seed_public_menu_categories", "seed_public_menu_items", "menus",
                         "menu_categories", "menu_items"));
+        seeds.put(
+                "V260__seed_missing_knowledge_base_permission_aliases.sql",
+                Set.of("permissions", "role_permissions"));
         return Collections.unmodifiableMap(seeds);
     }
 

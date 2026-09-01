@@ -9,6 +9,7 @@ import com.ikal.ops.security.CurrentUser;
 import com.ikal.ops.security.CurrentUserResolver;
 import com.ikal.ops.security.PermissionService;
 import com.ikal.ops.security.RequiredScope;
+import com.ikal.ops.security.ScopeType;
 import com.ikal.ops.security.api.DisableUserResponse;
 import com.ikal.ops.security.domain.AccessScope;
 import com.ikal.ops.security.domain.AppUser;
@@ -396,12 +397,14 @@ public class UserAdminService {
     }
 
     private boolean assignActiveRole(AppUser user, UUID roleId, CurrentUser actor) {
+        requireActiveAssignmentTarget(user);
         Role role = roleRepository.findAccessibleById(
                         Objects.requireNonNull(roleId, "roleId is required"), actor.ikalCompanyId())
                 .orElseThrow(() -> NotFoundOrAccessDeniedException.forResource("role"));
         if (role.getStatus() != RoleStatus.ACTIVE) {
             throw BusinessRuleException.invalidTransition();
         }
+        AccessAssignmentPolicy.requireRoleCompatible(user.getUserType(), role.getCode());
         if (userRoleRepository.existsByUserIdAndRoleIdAndDeletedAtIsNull(user.getId(), role.getId())) return false;
         userRoleRepository.findByUserIdAndRoleId(user.getId(), role.getId())
                 .ifPresentOrElse(assignment -> {
@@ -415,6 +418,15 @@ public class UserAdminService {
         Role role = roleRepository.findAccessibleById(Objects.requireNonNull(roleId, "roleId is required"),
                         actor.ikalCompanyId())
                 .orElseThrow(() -> NotFoundOrAccessDeniedException.forResource("role"));
+        if (userAccessScopeRepository.hasActiveScopeType(user.getId(), ScopeType.IKAL_COMPANY)) {
+            LinkedHashSet<String> remainingRoleCodes = new LinkedHashSet<>(
+                    roleRepository.findActiveCodesByUserId(user.getId()));
+            remainingRoleCodes.remove(role.getCode());
+            if (!AccessAssignmentPolicy.qualifiesForCompanyScope(user.getUserType(), remainingRoleCodes)) {
+                throw new org.springframework.security.access.AccessDeniedException(
+                        "Remove the explicit company scope before removing its last qualifying role");
+            }
+        }
         userRoleRepository.findByUserIdAndRoleIdAndDeletedAtIsNull(user.getId(), role.getId())
                 .ifPresent(assignment -> {
                     assignment.markDeleted(actor.userId());
@@ -434,9 +446,13 @@ public class UserAdminService {
     }
 
     private boolean assignScopedAccess(AppUser user, UUID accessScopeId, CurrentUser actor) {
+        requireActiveAssignmentTarget(user);
         AccessScope scope = accessScopeRepository.findAccessibleById(
                         Objects.requireNonNull(accessScopeId, "accessScopeId is required"), actor.ikalCompanyId())
                 .orElseThrow(() -> NotFoundOrAccessDeniedException.forResource("access_scope"));
+        AccessAssignmentPolicy.requireScopeCompatible(
+                user.getUserType(), scope.getScopeType(),
+                new LinkedHashSet<>(roleRepository.findActiveCodesByUserId(user.getId())), actor);
         if (userAccessScopeRepository.existsByUserIdAndAccessScopeIdAndDeletedAtIsNull(user.getId(), scope.getId())) {
             return false;
         }
@@ -446,6 +462,13 @@ public class UserAdminService {
                     userAccessScopeRepository.save(assignment);
                 }, () -> userAccessScopeRepository.save(new UserAccessScope(user.getId(), scope.getId())));
         return true;
+    }
+
+    private static void requireActiveAssignmentTarget(AppUser user) {
+        if (user.getStatus() != UserStatus.ACTIVE) {
+            throw new org.springframework.security.access.AccessDeniedException(
+                    "Roles and scopes can be assigned only to active accounts");
+        }
     }
 
     private static LinkedHashSet<UUID> validatedScopeIds(Collection<UUID> accessScopeIds) {

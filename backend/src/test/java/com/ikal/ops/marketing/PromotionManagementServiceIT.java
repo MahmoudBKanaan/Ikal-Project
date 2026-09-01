@@ -7,6 +7,8 @@ import com.ikal.ops.marketing.dto.PromotionDtos.CampaignResponse;
 import com.ikal.ops.marketing.dto.PromotionDtos.CampaignWriteRequest;
 import com.ikal.ops.marketing.service.PromotionManagementService;
 import com.ikal.ops.security.CurrentUser;
+import com.ikal.ops.security.ResolvedScope;
+import com.ikal.ops.security.ScopeType;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -60,7 +62,8 @@ class PromotionManagementServiceIT {
         });
         CurrentUser actor = new CurrentUser(
                 scope.userId(), scope.companyId(), "promotion-it",
-                Set.of("promotion.manage"), Set.of());
+                Set.of("promotion.manage"),
+                Set.of(new ResolvedScope(ScopeType.IKAL_COMPANY, scope.companyId())));
         String code = "IT_" + UUID.randomUUID().toString().replace("-", "").substring(0, 12).toUpperCase();
         CampaignWriteRequest request = new CampaignWriteRequest(
                 scope.brandId(), null, code,

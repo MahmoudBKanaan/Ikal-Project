@@ -1,6 +1,8 @@
 import type { UtcInstant } from "@shared/api/adapters/date-time";
 import { parseUtcInstant } from "@shared/api/adapters/date-time";
+import { collectionContent } from "@shared/api/adapters/collection";
 import { generatedOperationDescriptor } from "@shared/api/adapters/generated-operations";
+import { isCanonicalPostgresUuid } from "@shared/api/adapters/postgres-uuid";
 import { Permission } from "@shared/permissions/permission-catalogue";
 import {
   extendedScopeQueryDimensions,
@@ -9,7 +11,7 @@ import {
 
 export const securityEventPermissions = Object.freeze({
   read: Permission.AuditSecurityRead,
-  resolve: Permission.AuditSecurityResolve,
+  resolve: Permission.AuditSecurityEventResolve,
 });
 
 export const securityEventOperations = Object.freeze({
@@ -22,12 +24,16 @@ export interface SecurityEventViewModel {
   readonly id: string;
   readonly companyId: string;
   readonly actorUserId: string | null;
+  readonly actorDisplayName: string | null;
+  readonly actorEmail: string | null;
   readonly eventType: string;
   readonly riskLevel: string;
   readonly requestId: string | null;
   readonly createdAt: UtcInstant;
   readonly resolvedAt: UtcInstant | null;
   readonly resolvedBy: string | null;
+  readonly resolverDisplayName: string | null;
+  readonly resolverEmail: string | null;
   readonly resolutionReason: string | null;
 }
 
@@ -37,6 +43,8 @@ export function adaptSecurityEvent(value: unknown): SecurityEventViewModel {
     id: requiredUuid(value["id"], "id"),
     companyId: requiredUuid(value["ikalCompanyId"], "ikalCompanyId"),
     actorUserId: optionalUuid(value["actorUserId"], "actorUserId"),
+    actorDisplayName: optionalText(value["actorDisplayName"]),
+    actorEmail: optionalText(value["actorEmail"]),
     eventType: requiredText(value["eventType"], "eventType"),
     riskLevel: requiredText(value["riskLevel"], "riskLevel"),
     requestId: optionalUuid(value["requestId"], "requestId"),
@@ -44,6 +52,8 @@ export function adaptSecurityEvent(value: unknown): SecurityEventViewModel {
     resolvedAt:
       value["resolvedAt"] == null ? null : parseUtcInstant(value["resolvedAt"]),
     resolvedBy: optionalUuid(value["resolvedBy"], "resolvedBy"),
+    resolverDisplayName: optionalText(value["resolverDisplayName"]),
+    resolverEmail: optionalText(value["resolverEmail"]),
     resolutionReason: optionalText(value["resolutionReason"]),
   });
 }
@@ -51,8 +61,9 @@ export function adaptSecurityEvent(value: unknown): SecurityEventViewModel {
 export function adaptSecurityEventList(
   value: unknown,
 ): readonly SecurityEventViewModel[] {
-  if (!Array.isArray(value)) throw new Error("Invalid security event list");
-  return Object.freeze(value.map(adaptSecurityEvent));
+  const content = collectionContent(value);
+  if (!Array.isArray(content)) throw new Error("Invalid security event list");
+  return Object.freeze(content.map(adaptSecurityEvent));
 }
 
 export function securityEventAccess(permissions: ReadonlySet<string>) {
@@ -205,12 +216,7 @@ function requiredText(value: unknown, field: string): string {
 
 function requiredUuid(value: unknown, field: string): string {
   const text = requiredText(value, field);
-  if (
-    !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(
-      text,
-    )
-  )
-    throw new Error(`Invalid ${field}`);
+  if (!isCanonicalPostgresUuid(text)) throw new Error(`Invalid ${field}`);
   return text;
 }
 

@@ -54,20 +54,74 @@ export function TaxSimulatorRuntimePage(p: {
           )
         : Promise.reject(new Error("legal-entity-scope-required")),
   );
-  if (!legal)
+  if (!legal) {
+    const ar = p.locale === "ar";
     return (
-      <p role="alert">
-        Select a legal-entity scope to use VAT and ZATCA simulation.
-      </p>
+      <section className="compliance-page compliance-runtime-page">
+        <section className="compliance-runtime-state" role="alert">
+          <span aria-hidden="true" className="compliance-runtime-state__icon">
+            ◇
+          </span>
+          <div>
+            <span className="compliance-eyebrow">
+              {ar ? "النطاق مطلوب" : "Scope required"}
+            </span>
+            <h1>{ar ? "اختر كياناً قانونياً" : "Select a legal entity"}</h1>
+            <p>
+              {ar
+                ? "اختر كياناً قانونياً من محدد النطاق لفتح مساحة محاكاة الضريبة وهيئة الزكاة والضريبة والجمارك."
+                : "Choose a legal entity from the scope selector to open the VAT and ZATCA simulation workspace."}
+            </p>
+          </div>
+        </section>
+      </section>
     );
-  if (result.kind !== "success")
+  }
+  if (result.kind !== "success") {
+    const ar = p.locale === "ar";
+    const loading = result.kind === "loading";
     return (
-      <p role={result.kind === "loading" ? "status" : "alert"}>
-        {result.kind === "loading"
-          ? "Loading tax simulator…"
-          : "Tax simulator could not be loaded."}
-      </p>
+      <section className="compliance-page compliance-runtime-page">
+        <section
+          className={`compliance-runtime-state ${loading ? "is-loading" : "is-error"}`}
+          role={loading ? "status" : "alert"}
+        >
+          <span aria-hidden="true" className="compliance-runtime-state__icon">
+            {loading ? "◌" : "!"}
+          </span>
+          <div>
+            <span className="compliance-eyebrow">
+              {loading
+                ? ar
+                  ? "جارٍ التحميل"
+                  : "Loading"
+                : ar
+                  ? "تعذر الاتصال"
+                  : "Connection issue"}
+            </span>
+            <h1>
+              {loading
+                ? ar
+                  ? "نجهّز مساحة الامتثال"
+                  : "Preparing your compliance workspace"
+                : ar
+                  ? "تعذر تحميل مساحة الامتثال"
+                  : "Compliance workspace could not be loaded"}
+            </h1>
+            <p>
+              {loading
+                ? ar
+                  ? "يتم الآن تحميل الفواتير والرموز والتقارير."
+                  : "Invoices, tax codes, and reports are loading now."
+                : ar
+                  ? "تحقق من اتصال خدمة الضريبة ثم أعد المحاولة."
+                  : "Check the tax service connection, then try again."}
+            </p>
+          </div>
+        </section>
+      </section>
     );
+  }
   const run = async <T,>(action: () => Promise<T>, after?: (v: T) => void) => {
     if (busy) return;
     setBusy(true);
@@ -130,7 +184,9 @@ export function TaxSimulatorRuntimePage(p: {
               () => submitInvoice(p.locale, id),
               (value) => {
                 setLastSubmission(value);
-                if (value.id) navigate(`/finance/tax/submissions/${value.id}`);
+                if (value.id) {
+                  void navigate(`/finance/tax/submissions/${value.id}`);
+                }
               },
             ),
         })

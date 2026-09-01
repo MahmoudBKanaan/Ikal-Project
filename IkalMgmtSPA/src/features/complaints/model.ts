@@ -84,6 +84,7 @@ export const complaintFileStatuses = Object.freeze([
 
 export type ComplaintCategory = (typeof complaintCategories)[number];
 export type ComplaintStatus = (typeof complaintStatuses)[number];
+export type ComplaintQueueStatus = ComplaintStatus | "OPERATIONAL";
 export type ComplaintPriority = (typeof complaintPriorities)[number];
 export type ComplaintAction = (typeof complaintActions)[number];
 export type ComplaintScanStatus = (typeof complaintScanStatuses)[number];
@@ -120,10 +121,7 @@ export interface ComplaintAttachment {
   readonly fileAssetId: string;
   readonly filename: string;
   readonly contentType:
-    | "image/jpeg"
-    | "image/png"
-    | "image/webp"
-    | "application/pdf";
+    "image/jpeg" | "image/png" | "image/webp" | "application/pdf";
   readonly sizeBytes: number;
   readonly createdAt: UtcInstant;
   readonly scanStatus: ComplaintScanStatus;
@@ -149,6 +147,9 @@ export interface ComplaintStatusHistoryEntry {
 }
 
 export interface ComplaintDetail extends ComplaintSummary {
+  readonly customerName: string | null;
+  readonly customerEmail: string | null;
+  readonly customerPhone: string | null;
   readonly description: string;
   readonly messages: readonly ComplaintMessage[];
   readonly statusHistory: readonly ComplaintStatusHistoryEntry[];
@@ -175,9 +176,12 @@ export type ComplaintsState =
 
 export interface ComplaintQueueFilters {
   readonly brandId: string | null;
-  readonly status: ComplaintStatus | null;
+  readonly customerId: string | null;
+  readonly status: ComplaintQueueStatus | null;
   readonly category: ComplaintCategory | null;
   readonly assignedTo: string | null;
+  readonly createdFrom: string | null;
+  readonly createdTo: string | null;
   readonly page: number;
   readonly size: number;
 }
@@ -185,9 +189,12 @@ export interface ComplaintQueueFilters {
 export const defaultComplaintQueueFilters: ComplaintQueueFilters =
   Object.freeze({
     brandId: null,
-    status: null,
+    customerId: null,
+    status: "OPERATIONAL",
     category: null,
     assignedTo: null,
+    createdFrom: null,
+    createdTo: null,
     page: 0,
     size: 25,
   });
@@ -266,6 +273,9 @@ export function adaptComplaintDetail(value: unknown): ComplaintDetail {
   }
   return Object.freeze({
     ...summary,
+    customerName: optionalText(value["customerName"], "customerName"),
+    customerEmail: optionalText(value["customerEmail"], "customerEmail"),
+    customerPhone: optionalText(value["customerPhone"], "customerPhone"),
     description: requiredText(value["description"], "description"),
     messages: Object.freeze(value["messages"].map(adaptComplaintMessage)),
     statusHistory: Object.freeze(
@@ -379,6 +389,9 @@ function requiredText(value: unknown, field: string): string {
   if (typeof value !== "string" || value.trim() === "")
     throw new Error(`Invalid ${field}`);
   return value;
+}
+function optionalText(value: unknown, field: string): string | null {
+  return value == null ? null : requiredText(value, field);
 }
 function requiredUuid(value: unknown, field: string): string {
   const text = requiredText(value, field);

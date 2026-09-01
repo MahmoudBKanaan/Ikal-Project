@@ -1,7 +1,10 @@
+import { useState } from "react";
+
 import type { CurrentScope } from "@shared/scope/current-scope";
 import { formatRiyadhInstant } from "@shared/api/adapters/date-time";
 import { PageMeta } from "@shared/ui/PageMeta";
 import { SpaLink } from "@shared/ui/SpaLink";
+import { operationalValueLabel } from "@shared/localization/operational-value-label";
 import {
   applicationCvScanStates,
   applicationInterviewStatuses,
@@ -31,6 +34,10 @@ export function ApplicationsListPage({
   const ar = locale === "ar";
   void scope;
   const page = state.kind === "success" ? state.page : null;
+  const activeFilterCount = activeApplicationFilterCount(filters);
+  const [filtersExpanded, setFiltersExpanded] = useState(
+    () => activeFilterCount > 0,
+  );
   return (
     <section aria-labelledby="applications-title" className="applications-page">
       <PageMeta
@@ -41,7 +48,69 @@ export function ApplicationsListPage({
         }
         title={ar ? "طلبات التوظيف" : "Applications"}
       />
-      <h1 id="applications-title">{ar ? "طلبات التوظيف" : "Applications"}</h1>
+      <header className="applications-page-header">
+        <div className="applications-page-header__copy">
+          <span>{ar ? "مساحة التوظيف" : "Recruitment workspace"}</span>
+          <h1 id="applications-title">
+            {ar ? "طلبات التوظيف" : "Applications"}
+          </h1>
+        </div>
+        {onFiltersChange ? (
+          <button
+            aria-controls="applications-filter-panel"
+            aria-expanded={filtersExpanded}
+            aria-label={
+              filtersExpanded
+                ? ar
+                  ? "إخفاء المرشحات"
+                  : "Hide filters"
+                : ar
+                  ? "إظهار المرشحات"
+                  : "Show filters"
+            }
+            className="applications-filter-toggle"
+            onClick={() => {
+              setFiltersExpanded((expanded) => !expanded);
+            }}
+            type="button"
+          >
+            <span
+              aria-hidden="true"
+              className="applications-filter-toggle__icon"
+            >
+              <svg viewBox="0 0 24 24">
+                <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5c0 .36-.13.7-.36.97L14 12.92V18a1 1 0 0 1-.45.83l-3 2A1 1 0 0 1 9 20v-7.08L4.36 6.47A1.5 1.5 0 0 1 4 5.5Z" />
+              </svg>
+            </span>
+            <span>
+              {filtersExpanded
+                ? ar
+                  ? "إخفاء المرشحات"
+                  : "Hide filters"
+                : ar
+                  ? "إظهار المرشحات"
+                  : "Show filters"}
+            </span>
+            {activeFilterCount > 0 ? (
+              <span
+                aria-hidden="true"
+                className="applications-filter-toggle__badge"
+              >
+                {activeFilterCount}
+              </span>
+            ) : null}
+            <span
+              aria-hidden="true"
+              className="applications-filter-toggle__chevron"
+              data-expanded={filtersExpanded}
+            >
+              <svg focusable="false" viewBox="0 0 24 24">
+                <path d="m7 10 5 5 5-5" />
+              </svg>
+            </span>
+          </button>
+        ) : null}
+      </header>
       <div className="applications-layout">
         <section
           aria-busy={state.kind === "loading" || state.kind === "submitting"}
@@ -49,10 +118,36 @@ export function ApplicationsListPage({
           role={isErrorState(state.kind) ? "alert" : "status"}
         >
           <h2>{message(state.kind, ar)}</h2>
-          {onFiltersChange ? (
-            <div className="applications-filters">
-              <label>
-                {ar ? "معرّف الوظيفة" : "Job identifier"}
+          {onFiltersChange && filtersExpanded ? (
+            <div
+              aria-label={ar ? "مرشحات طلبات التوظيف" : "Application filters"}
+              className="applications-filters"
+              id="applications-filter-panel"
+              role="group"
+            >
+              <header className="applications-filters__header">
+                <span aria-hidden="true" className="applications-filters__icon">
+                  <svg viewBox="0 0 24 24">
+                    <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5c0 .36-.13.7-.36.97L14 12.92V18a1 1 0 0 1-.45.83l-3 2A1 1 0 0 1 9 20v-7.08L4.36 6.47A1.5 1.5 0 0 1 4 5.5Z" />
+                  </svg>
+                </span>
+                <div>
+                  <h3>{ar ? "تصفية قائمة المتقدمين" : "Filter applicants"}</h3>
+                  <p>
+                    {ar
+                      ? "ضيّق النتائج حسب الوظيفة والحالة والسيرة والمقابلة."
+                      : "Refine the queue by job, status, CV, and interview."}
+                  </p>
+                </div>
+                <span className="applications-filters__count">
+                  <strong>{activeFilterCount}</strong>
+                  <small>{ar ? "نشط" : "active"}</small>
+                </span>
+              </header>
+              <label className="applications-filter-field">
+                <span className="applications-filter-field__label">
+                  {ar ? "معرّف الوظيفة" : "Job identifier"}
+                </span>
                 <input
                   onChange={(event) => {
                     onFiltersChange({
@@ -61,11 +156,14 @@ export function ApplicationsListPage({
                       jobPostId: event.currentTarget.value.trim() || null,
                     });
                   }}
+                  placeholder={
+                    ar ? "أدخل معرّف الوظيفة" : "Enter job identifier"
+                  }
                   value={filters.jobPostId ?? ""}
                 />
               </label>
-              <label className="md-select-control">
-                <span className="visually-hidden">
+              <label className="applications-filter-field md-select-control">
+                <span className="applications-filter-field__label">
                   {ar ? "الحالة" : "Status"}
                 </span>
                 <select
@@ -80,18 +178,18 @@ export function ApplicationsListPage({
                   }}
                   value={filters.status ?? ""}
                 >
-                  <option value="">
-                    {ar ? "الحالة: الكل" : "Status: All"}
-                  </option>
+                  <option value="">{ar ? "كل الحالات" : "All statuses"}</option>
                   {applicationStatuses.map((status) => (
                     <option key={status} value={status}>
-                      {status}
+                      {operationalValueLabel(status, ar)}
                     </option>
                   ))}
                 </select>
               </label>
-              <label className="md-select-control">
-                <span className="visually-hidden">{ar ? "السيرة" : "CV"}</span>
+              <label className="applications-filter-field md-select-control">
+                <span className="applications-filter-field__label">
+                  {ar ? "السيرة الذاتية" : "CV availability"}
+                </span>
                 <select
                   aria-label={ar ? "السيرة" : "CV"}
                   onChange={(event) => {
@@ -103,13 +201,15 @@ export function ApplicationsListPage({
                   }}
                   value={triStateValue(filters.hasCv)}
                 >
-                  <option value="">{ar ? "السيرة: الكل" : "CV: All"}</option>
+                  <option value="">
+                    {ar ? "أي حالة" : "Any availability"}
+                  </option>
                   <option value="true">{ar ? "موجودة" : "Present"}</option>
                   <option value="false">{ar ? "غير موجودة" : "Absent"}</option>
                 </select>
               </label>
-              <label className="md-select-control">
-                <span className="visually-hidden">
+              <label className="applications-filter-field md-select-control">
+                <span className="applications-filter-field__label">
                   {ar ? "فحص السيرة" : "CV scan"}
                 </span>
                 <select
@@ -125,18 +225,18 @@ export function ApplicationsListPage({
                   value={filters.cvScanStatus ?? ""}
                 >
                   <option value="">
-                    {ar ? "فحص السيرة: الكل" : "CV scan: All"}
+                    {ar ? "كل نتائج الفحص" : "Any scan result"}
                   </option>
                   {applicationCvScanStates.map((scan) => (
                     <option key={scan} value={scan}>
-                      {scan}
+                      {operationalValueLabel(scan, ar)}
                     </option>
                   ))}
                 </select>
               </label>
-              <label className="md-select-control">
-                <span className="visually-hidden">
-                  {ar ? "المقابلة" : "Interview"}
+              <label className="applications-filter-field md-select-control">
+                <span className="applications-filter-field__label">
+                  {ar ? "توفر المقابلة" : "Interview availability"}
                 </span>
                 <select
                   aria-label={ar ? "المقابلة" : "Interview"}
@@ -150,14 +250,14 @@ export function ApplicationsListPage({
                   value={triStateValue(filters.hasInterview)}
                 >
                   <option value="">
-                    {ar ? "المقابلة: الكل" : "Interview: All"}
+                    {ar ? "أي حالة" : "Any availability"}
                   </option>
                   <option value="true">{ar ? "مجدولة" : "Present"}</option>
                   <option value="false">{ar ? "غير مجدولة" : "Absent"}</option>
                 </select>
               </label>
-              <label className="md-select-control">
-                <span className="visually-hidden">
+              <label className="applications-filter-field md-select-control">
+                <span className="applications-filter-field__label">
                   {ar ? "حالة المقابلة" : "Interview status"}
                 </span>
                 <select
@@ -172,16 +272,34 @@ export function ApplicationsListPage({
                   }}
                   value={filters.interviewStatus ?? ""}
                 >
-                  <option value="">
-                    {ar ? "حالة المقابلة: الكل" : "Interview status: All"}
-                  </option>
+                  <option value="">{ar ? "كل الحالات" : "Any status"}</option>
                   {applicationInterviewStatuses.map((status) => (
                     <option key={status} value={status}>
-                      {status}
+                      {operationalValueLabel(status, ar)}
                     </option>
                   ))}
                 </select>
               </label>
+              <footer className="applications-filters__actions">
+                <span>
+                  {activeFilterCount === 0
+                    ? ar
+                      ? "يتم عرض جميع الطلبات"
+                      : "Showing all applications"
+                    : ar
+                      ? "تم تطبيق المرشحات على القائمة"
+                      : "Filters are applied to the queue"}
+                </span>
+                <button
+                  disabled={activeFilterCount === 0}
+                  onClick={() => {
+                    onFiltersChange(defaultApplicationFilters);
+                  }}
+                  type="button"
+                >
+                  {ar ? "مسح المرشحات" : "Clear filters"}
+                </button>
+              </footer>
             </div>
           ) : null}
           {page !== null ? (
@@ -236,25 +354,6 @@ export function ApplicationsListPage({
             </p>
           ) : null}
         </section>
-        <aside
-          className="applications-contract"
-          aria-label={
-            ar
-              ? "حالة عقد خصوصية التوظيف"
-              : "Recruitment privacy contract status"
-          }
-        >
-          <h2>{ar ? "حالة التفعيل" : "Activation status"}</h2>
-          <p>
-            {state.kind === "disabled"
-              ? ar
-                ? "موقوفة بأمان"
-                : "Safely disabled"
-              : ar
-                ? "متصلة بالخادم"
-                : "Backend connected"}
-          </p>
-        </aside>
       </div>
     </section>
   );
@@ -282,7 +381,7 @@ function renderRow(
         <div>
           <dt>{ar ? "الحالة" : "Status"}</dt>
           <dd>
-            <bdi>{application.status}</bdi>
+            <bdi>{operationalValueLabel(application.status, ar)}</bdi>
           </dd>
         </div>
         <div>
@@ -346,6 +445,17 @@ function triStateValue(value: boolean | null) {
   if (value === true) return "true";
   if (value === false) return "false";
   return "";
+}
+
+function activeApplicationFilterCount(filters: ApplicationFilters): number {
+  return [
+    filters.jobPostId,
+    filters.status,
+    filters.hasCv,
+    filters.cvScanStatus,
+    filters.hasInterview,
+    filters.interviewStatus,
+  ].filter((value) => value !== null).length;
 }
 
 function message(kind: ApplicationsListState["kind"], ar: boolean) {

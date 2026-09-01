@@ -19,6 +19,8 @@ export function HiringPostListRuntimePage({
       locale={locale}
       jobs={result.kind === "success" ? result.value : []}
       loading={result.kind === "loading"}
+      loadFailed={result.kind !== "loading" && result.kind !== "success"}
+      scope={scope}
     />
   );
 }

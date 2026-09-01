@@ -1,5 +1,6 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { describe, expect, it, vi } from "vitest";
 import { ReportsPage } from "./ReportsPage";
 import {
   reportsAccess,
@@ -10,6 +11,7 @@ import {
   reportsQueryKey,
   reportsScopePolicy,
   adaptReportDefinitions,
+  adaptReportResult,
 } from "./model";
 
 const scope = {
@@ -22,8 +24,16 @@ const scope = {
 
 describe("Reports foundation", () => {
   it("uses generated operations and canonical permissions", () => {
-    expect(Object.keys(reportsOperations)).toEqual(["definitions", "run", "export", "exportStatus"]);
-    expect(reportsPermissions).toEqual({ read: "analytics.read", export: "analytics.export" });
+    expect(Object.keys(reportsOperations)).toEqual([
+      "definitions",
+      "run",
+      "export",
+      "exportStatus",
+    ]);
+    expect(reportsPermissions).toEqual({
+      read: "analytics.read",
+      export: "analytics.export",
+    });
     expect(reportsAccess(new Set(["invented.report.read"]))).toEqual({
       mayRead: false,
       mayExport: false,
@@ -120,5 +130,187 @@ describe("Reports foundation", () => {
       fixturesContainRealReportData: false,
       signedUrlsPersisted: false,
     });
+  });
+
+  it("adapts and renders complete cards, charts, tables, and safe drill-downs", () => {
+    const definitions = adaptReportDefinitions([
+      {
+        code: "ORDERS",
+        nameEn: "Orders report",
+        nameAr: "تقرير الطلبات",
+        category: "OPERATIONS",
+        requiredPermission: "analytics.read",
+        acceptedScopeTypes: ["BRAND", "OUTLET"],
+        parameters: [
+          {
+            key: "dateFrom",
+            type: "DATE",
+            required: true,
+            labelEn: "From",
+            labelAr: "من",
+          },
+          {
+            key: "dateTo",
+            type: "DATE",
+            required: true,
+            labelEn: "To",
+            labelAr: "إلى",
+          },
+          {
+            key: "outletId",
+            type: "SCOPE_SELECTOR",
+            required: false,
+            labelEn: "Outlet",
+            labelAr: "الفرع",
+          },
+        ],
+        presentations: ["CARDS", "CHART", "TABLE"],
+        drillDownPath: "/orders",
+        maximumExportRows: 500,
+      },
+    ]);
+    const result = adaptReportResult({
+      code: "ORDERS",
+      category: "OPERATIONS",
+      generatedAt: "2026-09-01T00:00:00Z",
+      cards: [
+        {
+          key: "sales",
+          labelEn: "Sales",
+          labelAr: "المبيعات",
+          value: "125.50",
+          valueType: "MONEY",
+          currency: "SAR",
+        },
+        {
+          key: "orders",
+          labelEn: "Orders",
+          labelAr: "الطلبات",
+          value: "3",
+          valueType: "INTEGER",
+          currency: null,
+        },
+      ],
+      series: [
+        {
+          key: "daily",
+          labelEn: "Daily sales",
+          labelAr: "المبيعات اليومية",
+          points: [{ label: "2026-09-01", value: "125.50" }],
+        },
+      ],
+      table: {
+        columns: ["day", "orders"],
+        rows: [{ day: "2026-09-01", orders: "3" }],
+        totalRows: 1,
+        truncated: true,
+      },
+      drillDowns: [
+        {
+          labelEn: "Open orders",
+          labelAr: "فتح الطلبات",
+          path: "/orders?source=report",
+        },
+      ],
+    });
+    const onRun = vi.fn();
+    const onExport = vi.fn();
+    const { rerender } = render(
+      <MemoryRouter>
+        <ReportsPage
+          locale="en"
+          scope={scope}
+          state={{ kind: "success", definitions, result }}
+          onRun={onRun}
+          onExport={onExport}
+        />
+      </MemoryRouter>,
+    );
+    fireEvent.change(screen.getByLabelText("From"), {
+      target: { value: "2026-08-01" },
+    });
+    fireEvent.change(screen.getByLabelText("To"), {
+      target: { value: "2026-08-31" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Run" }));
+    fireEvent.click(screen.getByRole("button", { name: "Export aggregates" }));
+    expect(onRun).toHaveBeenCalledWith("ORDERS", {
+      dateFrom: "2026-08-01",
+      dateTo: "2026-08-31",
+    });
+    expect(onExport).toHaveBeenCalledWith("ORDERS", {
+      dateFrom: "2026-08-01",
+      dateTo: "2026-08-31",
+    });
+    expect(screen.getByRole("meter")).toHaveValue(125.5);
+    expect(screen.getByRole("status")).toHaveTextContent("Result was bounded");
+    expect(screen.getByRole("link", { name: "Open orders" })).toHaveAttribute(
+      "href",
+      "/orders?source=report",
+    );
+
+    rerender(
+      <MemoryRouter>
+        <ReportsPage
+          locale="ar"
+          scope={scope}
+          state={{ kind: "success", definitions, result }}
+          onRun={onRun}
+          onExport={onExport}
+        />
+      </MemoryRouter>,
+    );
+    expect(
+      screen.getByRole("heading", { name: "نتيجة التقرير" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "فتح الطلبات" }),
+    ).toBeInTheDocument();
+  });
+
+  it("fails closed for malformed report contracts", () => {
+    expect(() => adaptReportDefinitions({})).toThrow(
+      "Invalid report definitions",
+    );
+    expect(() =>
+      adaptReportDefinitions([
+        {
+          code: "X",
+          nameEn: "X",
+          nameAr: "س",
+          category: "X",
+          requiredPermission: "x",
+          acceptedScopeTypes: [],
+          parameters: [],
+          presentations: ["MAP"],
+          drillDownPath: "/x",
+          maximumExportRows: 1,
+        },
+      ]),
+    ).toThrow("Invalid presentation");
+    expect(() =>
+      adaptReportResult({
+        code: "X",
+        category: "X",
+        generatedAt: "now",
+        cards: [],
+        series: [],
+        table: { columns: [], rows: [], totalRows: -1, truncated: false },
+        drillDowns: [],
+      }),
+    ).toThrow("Invalid integer");
+    expect(() =>
+      adaptReportResult({
+        code: "X",
+        category: "X",
+        generatedAt: "now",
+        cards: [],
+        series: [],
+        table: { columns: [], rows: [], totalRows: 0, truncated: false },
+        drillDowns: [
+          { labelEn: "Unsafe", labelAr: "غير آمن", path: "//evil.test" },
+        ],
+      }),
+    ).toThrow("Unsafe drill-down path");
   });
 });

@@ -14,7 +14,11 @@ public class PlatformOrderWebhookController {
     public PlatformOrderWebhookController(PlatformOrderWebhookService webhooks) { this.webhooks=webhooks; }
 
     @PostMapping("/{provider}")
-    @Operation(operationId = "receivePlatformOrderWebhook")
+    @Operation(
+            operationId = "receivePlatformOrderWebhook",
+            responses = @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "409",
+                    description = "Standard failure envelope (stable codes: resource.conflict)"))
     public ApiResponse<WebhookResult> receivePlatformOrderWebhook(@PathVariable String provider,
             @RequestHeader("Idempotency-Key") String eventId,
             @RequestHeader("X-Platform-Account") String externalAccountId,

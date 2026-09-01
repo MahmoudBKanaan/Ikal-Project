@@ -1178,47 +1178,74 @@ export function ProfileScreen() {
             />
             <View
               accessibilityViewIsModal
-              style={[styles.photoSourceCard, styles.canvaslessConfirmation]}
+              style={[
+                styles.photoSourceCard,
+                styles.addressDeleteConfirmationCard,
+                rtl && styles.photoSourceCardRtl,
+              ]}
               testID="address-delete-card"
             >
-              <Text style={[styles.photoSourceTitle, styles.confirmationTitle]}>
+              <View style={styles.addressDeleteIconBubble}>
+                <Image
+                  source={catalogAssets.recycleBin}
+                  style={styles.addressDeleteConfirmationIcon}
+                />
+              </View>
+              <View style={styles.addressDeleteAccent} />
+              <Text style={styles.photoSourceTitle}>
                 {rtl ? 'حذف العنوان' : 'Delete address'}
               </Text>
-              <Text
-                style={[
-                  styles.photoSourceSubtitle,
-                  styles.confirmationSubtitle,
-                ]}
-              >
+              <Text style={styles.photoSourceSubtitle}>
                 {rtl
                   ? `هل تريد حذف عنوان ${addressPendingDelete?.label ?? ''}؟`
                   : `Delete the ${addressPendingDelete?.label ?? ''} address?`}
               </Text>
-              <Pressable
-                accessibilityRole="button"
-                disabled={!isOnline || removeAddress.isPending}
-                onPress={() => {
-                  if (addressPendingDelete) {
-                    removeAddress.mutate(addressPendingDelete.id);
-                  }
-                }}
-                style={[styles.addressAction, styles.addressDeleteAction]}
-                testID="address-delete-confirm"
+              <Text style={styles.addressDeleteHint}>
+                {rtl
+                  ? 'لن تتمكن من استخدام هذا العنوان للطلبات الجديدة.'
+                  : 'This address will no longer be available for new orders.'}
+              </Text>
+              <View
+                style={[
+                  styles.addressDeleteConfirmationActions,
+                  rtl && styles.rowRtl,
+                ]}
+                testID="address-delete-actions"
               >
-                <Text style={styles.addressDeleteText}>
-                  {rtl ? 'تأكيد الحذف' : 'Confirm delete'}
-                </Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => setAddressPendingDelete(null)}
-                style={styles.photoSourceCancel}
-                testID="address-delete-cancel"
-              >
-                <Text style={styles.photoSourceCancelText}>
-                  {rtl ? 'إلغاء' : 'Cancel'}
-                </Text>
-              </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => setAddressPendingDelete(null)}
+                  style={styles.addressDeleteCancelButton}
+                  testID="address-delete-cancel"
+                >
+                  <Text style={styles.addressDeleteCancelText}>
+                    {rtl ? 'إلغاء' : 'Cancel'}
+                  </Text>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={!isOnline || removeAddress.isPending}
+                  onPress={() => {
+                    if (addressPendingDelete) {
+                      removeAddress.mutate(addressPendingDelete.id);
+                    }
+                  }}
+                  style={({ pressed }) => [
+                    styles.addressDeleteConfirmButton,
+                    pressed && styles.addressDeleteButtonPressed,
+                    (!isOnline || removeAddress.isPending) && styles.disabled,
+                  ]}
+                  testID="address-delete-confirm"
+                >
+                  {removeAddress.isPending ? (
+                    <ActivityIndicator color="#FFFFFF" size="small" />
+                  ) : (
+                    <Text style={styles.addressDeleteConfirmText}>
+                      {rtl ? 'تأكيد الحذف' : 'Confirm delete'}
+                    </Text>
+                  )}
+                </Pressable>
+              </View>
             </View>
           </View>
         </Modal>
@@ -1696,13 +1723,85 @@ const styles = StyleSheet.create({
     elevation: 18,
   },
   photoSourceCardRtl: { direction: 'rtl' },
-  canvaslessConfirmation: {
-    backgroundColor: 'transparent',
-    shadowOpacity: 0,
-    elevation: 0,
+  addressDeleteConfirmationCard: {
+    maxWidth: 390,
+    paddingHorizontal: 24,
+    paddingTop: 26,
+    paddingBottom: 22,
+    borderWidth: 1,
+    borderColor: 'rgba(8,118,79,0.10)',
+    backgroundColor: '#EAF2ED',
+    elevation: 12,
   },
-  confirmationTitle: { color: '#FFFFFF' },
-  confirmationSubtitle: { color: '#EAF2ED' },
+  addressDeleteIconBubble: {
+    width: 76,
+    height: 76,
+    borderRadius: 38,
+    backgroundColor: '#FDE5E1',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  addressDeleteConfirmationIcon: {
+    width: 43,
+    height: 43,
+    resizeMode: 'contain',
+  },
+  addressDeleteAccent: {
+    width: 54,
+    height: 5,
+    marginTop: 16,
+    marginBottom: 12,
+    borderRadius: 3,
+    backgroundColor: '#FF6554',
+  },
+  addressDeleteHint: {
+    width: '100%',
+    marginTop: 14,
+    paddingHorizontal: 16,
+    paddingVertical: 13,
+    borderRadius: 20,
+    backgroundColor: '#DCEAE2',
+    color: '#547267',
+    fontSize: 14,
+    lineHeight: 20,
+    textAlign: 'center',
+  },
+  addressDeleteConfirmationActions: {
+    width: '100%',
+    marginTop: 20,
+    flexDirection: 'row',
+    direction: 'ltr',
+    gap: 12,
+  },
+  addressDeleteCancelButton: {
+    flex: 1,
+    minHeight: 54,
+    borderRadius: 27,
+    backgroundColor: '#F7FAF8',
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...shadow,
+  },
+  addressDeleteCancelText: {
+    color: '#08764F',
+    fontSize: 17,
+    textAlign: 'center',
+  },
+  addressDeleteConfirmButton: {
+    flex: 1.25,
+    minHeight: 54,
+    borderRadius: 27,
+    backgroundColor: '#FF6554',
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...shadow,
+  },
+  addressDeleteConfirmText: {
+    color: '#FFFFFF',
+    fontSize: 17,
+    textAlign: 'center',
+  },
+  addressDeleteButtonPressed: { transform: [{ scale: 0.98 }] },
   photoSourceAccent: {
     width: 68,
     height: 6,

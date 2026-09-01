@@ -39,7 +39,7 @@ class PermissionServiceTest {
     }
 
     @Test
-    void grantsCompanyScopeFromCurrentUserCompanyId() {
+    void deniesTenantOnlyUserWithManagementPermissionWithoutExplicitCompanyScope() {
         UUID companyId = UUID.randomUUID();
         CurrentUser user = new CurrentUser(
                 UUID.randomUUID(),
@@ -49,7 +49,11 @@ class PermissionServiceTest {
                 Set.of());
         PermissionService service = new PermissionService(queryService, auditService);
 
-        assertThat(service.hasPermission(user, "security.user.manage", RequiredScope.ikalCompany(companyId))).isTrue();
+        RequiredScope required = RequiredScope.ikalCompany(companyId);
+        assertThat(service.hasPermission(user, "security.user.manage", required)).isFalse();
+        assertThatThrownBy(() -> service.require(user, "security.user.manage", required))
+                .isInstanceOf(AccessDeniedException.class);
+        verify(auditService).recordPermissionDenied(user, "security.user.manage", required);
     }
 
     @Test

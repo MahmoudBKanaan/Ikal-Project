@@ -1,4 +1,5 @@
 import {
+  formatCurrencyAmount,
   formatMoney,
   formatSar,
   moneyForRequest,
@@ -31,11 +32,18 @@ describe("money adapter", () => {
     );
   });
 
-  it("uses the backend currency code and never rounds the exact value", () => {
+  it("rounds display output to exactly two decimals without changing the exact value", () => {
     const money = parseMoney({ amount: "1234.56700", currency: "USD" });
-    expect(formatMoney(money, "en")).toContain("1,234.56700");
-    expect(formatMoney(money, "ar")).toContain("١٬٢٣٤٫٥٦٧٠٠");
+    expect(formatMoney(money, "en")).toContain("1,234.57");
+    expect(formatMoney(money, "ar")).toContain("١٬٢٣٤٫٥٧");
     expect(money).toEqual({ amount: "1234.56700", currency: "USD" });
+  });
+
+  it("formats signed display-only accounting values to two decimals", () => {
+    const signed = formatCurrencyAmount("-12.3450", "SAR", "en");
+    expect(signed).toContain("-");
+    expect(signed).toContain("12.35");
+    expect(formatCurrencyAmount("1", "SAR", "en")).toContain("1.00");
   });
 
   it("formats SAR by locale while preserving one locale-independent request", () => {
@@ -47,5 +55,12 @@ describe("money adapter", () => {
       amount: "1234.50",
       currency: "SAR",
     });
+  });
+
+  it("places two visible non-breaking spaces between Arabic amounts and currency", () => {
+    const formatted = formatCurrencyAmount("1234.50", "SAR", "ar");
+
+    expect(formatted).toContain("١٬٢٣٤٫٥٠\u00A0\u00A0ر.س.");
+    expect(formatted).not.toContain("١٬٢٣٤٫٥٠\u00A0ر.س.");
   });
 });

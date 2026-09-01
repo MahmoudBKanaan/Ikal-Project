@@ -130,7 +130,7 @@ describe("Price Editor contract", () => {
     });
   });
 
-  it("renders exact backend money and date-only values in English and Arabic", () => {
+  it("renders backend money with two display decimals in English and Arabic", () => {
     const price = adaptPrice(dto);
     const { rerender } = render(
       <PriceEditorPage
@@ -145,7 +145,7 @@ describe("Price Editor contract", () => {
       />,
     );
     expect(
-      screen.getByRole("heading", { name: /SAR\s12\.3400/ }),
+      screen.getByRole("heading", { name: /SAR\s12\.34/ }),
     ).toHaveAttribute("dir", "ltr");
     expect(screen.getByText("29/07/2026")).toBeInTheDocument();
     expect(

@@ -6,5 +6,5 @@ import java.util.UUID;
 
 public interface CashierMenuService {
     CashierMenuResponse getMenu(
-            UUID brandId, UUID outletId, String locale, CurrentUser user);
+            UUID outletId, String locale, CurrentUser user);
 }

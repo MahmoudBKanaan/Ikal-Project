@@ -1,5 +1,7 @@
-import { useState, type SyntheticEvent } from "react";
+import { Fragment, useId, useState, type SyntheticEvent } from "react";
 import { PageMeta } from "@shared/ui/PageMeta";
+import { operationalValueLabel } from "@shared/localization/operational-value-label";
+import { formatCurrencyAmount } from "@shared/api/adapters/money";
 import type {
   CustomerChoice,
   LoyaltyAccount,
@@ -7,6 +9,7 @@ import type {
   LoyaltyTier,
   WalletAccount,
 } from "./model";
+import { tierBenefitLabels } from "./tier-benefits";
 
 export interface LoyaltySettingsData {
   readonly rules: readonly LoyaltyRule[];
@@ -47,13 +50,14 @@ interface Props {
 export function LoyaltySettingsPage(p: Props) {
   const ar = p.locale === "ar",
     busy = p.state === "loading" || p.state === "submitting";
+  const [expandedRuleId, setExpandedRuleId] = useState<string | null>(null);
   if (
     p.state !== "success" &&
     p.state !== "loading" &&
     p.state !== "submitting"
   )
     return (
-      <main className="loyalty-settings-page">
+      <section className="loyalty-settings-page">
         <section className="loyalty-state-card" role="status">
           <span aria-hidden="true" className="loyalty-state-card__icon">
             !
@@ -71,10 +75,10 @@ export function LoyaltySettingsPage(p: Props) {
             </button>
           ) : null}
         </section>
-      </main>
+      </section>
     );
   return (
-    <main aria-busy={busy} className="loyalty-settings-page">
+    <section aria-busy={busy} className="loyalty-settings-page">
       <PageMeta
         breadcrumbs={
           ar
@@ -162,40 +166,72 @@ export function LoyaltySettingsPage(p: Props) {
                     </td>
                   </tr>
                 ) : null}
-                {p.data?.rules.map((r) => (
-                  <tr key={r.id}>
-                    <td>
-                      <bdi className="loyalty-code">{r.code}</bdi>
-                    </td>
-                    <td>{r.ruleType}</td>
-                    <td>{r.ruleVersion}</td>
-                    <td className="loyalty-validity">
-                      <time>{r.validFrom}</time>
-                      {r.validTo ? <time>{r.validTo}</time> : null}
-                    </td>
-                    <td>
-                      <StatusBadge status={r.status} />
-                    </td>
-                    <td>
-                      {p.canManage && (
-                        <button
-                          className="loyalty-button loyalty-button--tonal"
-                          disabled={busy}
-                          onClick={() => void p.onTransitionRule(r)}
-                          type="button"
-                        >
-                          {r.status === "ACTIVE"
-                            ? ar
-                              ? "إلغاء التنشيط"
-                              : "Deactivate"
-                            : ar
-                              ? "تنشيط"
-                              : "Activate"}
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
+                {p.data?.rules.map((r) => {
+                  const expanded = expandedRuleId === r.id;
+                  const detailsId = `loyalty-rule-details-${r.id}`;
+                  return (
+                    <Fragment key={r.id}>
+                      <tr>
+                        <td>
+                          <bdi className="loyalty-code">{r.code}</bdi>
+                        </td>
+                        <td>{r.ruleType}</td>
+                        <td>{r.ruleVersion}</td>
+                        <td className="loyalty-validity">
+                          <time>{r.validFrom}</time>
+                          {r.validTo ? <time>{r.validTo}</time> : null}
+                        </td>
+                        <td>
+                          <StatusBadge ar={ar} status={r.status} />
+                        </td>
+                        <td>
+                          <div className="loyalty-rule-actions">
+                            <button
+                              aria-controls={detailsId}
+                              aria-expanded={expanded}
+                              className="loyalty-button loyalty-button--details"
+                              onClick={() => {
+                                setExpandedRuleId(expanded ? null : r.id);
+                              }}
+                              type="button"
+                            >
+                              {expanded
+                                ? ar
+                                  ? "إخفاء التفاصيل"
+                                  : "Hide details"
+                                : ar
+                                  ? "عرض التفاصيل"
+                                  : "Show details"}
+                            </button>
+                            {p.canManage && (
+                              <button
+                                className="loyalty-button loyalty-button--tonal"
+                                disabled={busy}
+                                onClick={() => void p.onTransitionRule(r)}
+                                type="button"
+                              >
+                                {r.status === "ACTIVE"
+                                  ? ar
+                                    ? "إلغاء التنشيط"
+                                    : "Deactivate"
+                                  : ar
+                                    ? "تنشيط"
+                                    : "Activate"}
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                      {expanded ? (
+                        <tr className="loyalty-rule-details-row">
+                          <td colSpan={6}>
+                            <RuleDetails ar={ar} id={detailsId} rule={r} />
+                          </td>
+                        </tr>
+                      ) : null}
+                    </Fragment>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -228,19 +264,36 @@ export function LoyaltySettingsPage(p: Props) {
             </div>
           ) : (
             <ul className="loyalty-tier-grid">
-              {p.data?.tiers.map((t) => (
-                <li key={t.id}>
-                  <div className="loyalty-tier-card__header">
-                    <bdi className="loyalty-code">{t.code}</bdi>
-                    <StatusBadge status={t.status} />
-                  </div>
-                  <h3>{ar ? t.nameAr : t.nameEn}</h3>
-                  <p>
-                    <strong>{t.thresholdPoints}</strong>
-                    {ar ? " نقطة مطلوبة" : " points required"}
-                  </p>
-                </li>
-              ))}
+              {p.data?.tiers.map((t) => {
+                const benefits = tierBenefitLabels(t.benefits, ar);
+                return (
+                  <li key={t.id}>
+                    <div className="loyalty-tier-card__header">
+                      <bdi className="loyalty-code">{t.code}</bdi>
+                      <StatusBadge ar={ar} status={t.status} />
+                    </div>
+                    <h3>{ar ? t.nameAr : t.nameEn}</h3>
+                    <p>
+                      <strong>{t.thresholdPoints}</strong>
+                      {ar ? " نقطة مطلوبة" : " points required"}
+                    </p>
+                    {benefits.length > 0 ? (
+                      <ul
+                        aria-label={ar ? "مزايا المستوى" : "Tier benefits"}
+                        className="loyalty-tier-benefit-list"
+                      >
+                        {benefits.map((benefit) => (
+                          <li key={benefit}>{benefit}</li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p>
+                        {ar ? "لا توجد مزايا إضافية" : "No additional benefits"}
+                      </p>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           )}
         </section>
@@ -315,8 +368,11 @@ export function LoyaltySettingsPage(p: Props) {
                   <article className="loyalty-balance-card loyalty-balance-card--wallet">
                     <p>{ar ? "رصيد المحفظة" : "Wallet balance"}</p>
                     <strong>
-                      {p.data.wallet.balance}{" "}
-                      <small>{p.data.wallet.currency}</small>
+                      {formatCurrencyAmount(
+                        p.data.wallet.balance,
+                        p.data.wallet.currency,
+                        p.locale,
+                      )}
                     </strong>
                     <Reconciled value={p.data.wallet.reconciled} ar={ar} />
                   </article>
@@ -346,9 +402,9 @@ export function LoyaltySettingsPage(p: Props) {
                     title={ar ? "سجل النقاط" : "Points ledger"}
                     rows={p.data.loyalty.ledger.map((e) => [
                       e.occurredAt,
-                      e.transactionType,
+                      operationalValueLabel(e.transactionType, ar),
                       String(e.points),
-                      e.sourceType,
+                      operationalValueLabel(e.sourceType, ar),
                       e.sourceId,
                       e.auditReference,
                     ])}
@@ -359,9 +415,9 @@ export function LoyaltySettingsPage(p: Props) {
                     title={ar ? "سجل المحفظة" : "Wallet ledger"}
                     rows={p.data.wallet.ledger.map((e) => [
                       e.occurredAt,
-                      e.transactionType,
+                      operationalValueLabel(e.transactionType, ar),
                       e.amount,
-                      e.sourceType,
+                      operationalValueLabel(e.sourceType, ar),
                       e.sourceId,
                       e.auditReference,
                     ])}
@@ -396,7 +452,7 @@ export function LoyaltySettingsPage(p: Props) {
           </section>
         )}
       </div>
-    </main>
+    </section>
   );
 }
 
@@ -423,13 +479,110 @@ function SectionHeading({
   );
 }
 
-function StatusBadge({ status }: { status: string }) {
+function StatusBadge({ ar, status }: { ar: boolean; status: string }) {
   return (
     <span
       className={`loyalty-status-badge loyalty-status-badge--${status.toLowerCase()}`}
     >
-      {status}
+      {operationalValueLabel(status, ar)}
     </span>
+  );
+}
+
+function RuleDetails({
+  ar,
+  id,
+  rule,
+}: {
+  ar: boolean;
+  id: string;
+  rule: LoyaltyRule;
+}) {
+  const titleId = `${id}-title`;
+  const unavailable = ar ? "غير منطبق" : "Not applicable";
+  const noEndDate = ar ? "بدون تاريخ انتهاء" : "No end date";
+  return (
+    <section aria-labelledby={titleId} className="loyalty-rule-details" id={id}>
+      <header>
+        <div>
+          <span>{ar ? "تفاصيل قاعدة الولاء" : "Loyalty rule details"}</span>
+          <h3 id={titleId}>{ar ? rule.nameAr : rule.nameEn}</h3>
+        </div>
+        <StatusBadge ar={ar} status={rule.status} />
+      </header>
+      <dl>
+        <div>
+          <dt>{ar ? "الرمز" : "Code"}</dt>
+          <dd>
+            <bdi className="loyalty-code">{rule.code}</bdi>
+          </dd>
+        </div>
+        <div>
+          <dt>{ar ? "النوع" : "Type"}</dt>
+          <dd>{rule.ruleType}</dd>
+        </div>
+        <div>
+          <dt>{ar ? "الاسم بالإنجليزية" : "English name"}</dt>
+          <dd lang="en">{rule.nameEn}</dd>
+        </div>
+        <div>
+          <dt>{ar ? "الاسم بالعربية" : "Arabic name"}</dt>
+          <dd dir="rtl" lang="ar">
+            {rule.nameAr}
+          </dd>
+        </div>
+        <div>
+          <dt>{ar ? "النقاط لكل ريال" : "Points per SAR"}</dt>
+          <dd>{rule.pointsPerSar ?? unavailable}</dd>
+        </div>
+        <div>
+          <dt>{ar ? "الريال لكل نقطة" : "SAR per point"}</dt>
+          <dd>{rule.sarPerPoint ?? unavailable}</dd>
+        </div>
+        <div>
+          <dt>{ar ? "الحد الأدنى للنقاط" : "Minimum points"}</dt>
+          <dd>{rule.minimumPoints}</dd>
+        </div>
+        <div>
+          <dt>{ar ? "أيام الانتهاء" : "Expiry days"}</dt>
+          <dd>{rule.expiryDays ?? unavailable}</dd>
+        </div>
+        <div>
+          <dt>{ar ? "نوع النطاق" : "Scope type"}</dt>
+          <dd>{operationalValueLabel(rule.scopeType, ar)}</dd>
+        </div>
+        <div>
+          <dt>{ar ? "معرّف النطاق" : "Scope ID"}</dt>
+          <dd>
+            <bdi>{rule.scopeId ?? unavailable}</bdi>
+          </dd>
+        </div>
+        <div>
+          <dt>{ar ? "صالح من" : "Valid from"}</dt>
+          <dd>
+            <time dateTime={rule.validFrom}>{rule.validFrom}</time>
+          </dd>
+        </div>
+        <div>
+          <dt>{ar ? "صالح حتى" : "Valid to"}</dt>
+          <dd>
+            {rule.validTo ? (
+              <time dateTime={rule.validTo}>{rule.validTo}</time>
+            ) : (
+              noEndDate
+            )}
+          </dd>
+        </div>
+        <div>
+          <dt>{ar ? "إصدار القاعدة" : "Rule version"}</dt>
+          <dd>{rule.ruleVersion}</dd>
+        </div>
+        <div>
+          <dt>{ar ? "إصدار السجل" : "Record version"}</dt>
+          <dd>{rule.version}</dd>
+        </div>
+      </dl>
+    </section>
   );
 }
 
@@ -503,8 +656,14 @@ function RuleForm({
   };
   return (
     <form className="loyalty-form" onSubmit={handleSubmit}>
-      <fieldset className="loyalty-form-grid" disabled={busy}>
-        <legend>{ar ? "قاعدة جديدة" : "New rule"}</legend>
+      <fieldset
+        aria-labelledby="loyalty-new-rule-title"
+        className="loyalty-form-grid"
+        disabled={busy}
+      >
+        <h3 className="loyalty-form-title" id="loyalty-new-rule-title">
+          {ar ? "قاعدة جديدة" : "New rule"}
+        </h3>
         <input
           aria-label={ar ? "رمز القاعدة" : "Rule code"}
           name="code"
@@ -534,9 +693,9 @@ function RuleForm({
           }}
           required
         >
-          <option value="EARN">EARN</option>
-          <option value="REDEEM">REDEEM</option>
-          <option value="EXPIRY">EXPIRY</option>
+          <option value="EARN">{operationalValueLabel("EARN", ar)}</option>
+          <option value="REDEEM">{operationalValueLabel("REDEEM", ar)}</option>
+          <option value="EXPIRY">{operationalValueLabel("EXPIRY", ar)}</option>
         </select>
         {ruleType === "EARN" ? (
           <input
@@ -620,10 +779,13 @@ function TierForm({
   return (
     <form className="loyalty-form" onSubmit={fire(submit)}>
       <fieldset
+        aria-labelledby="loyalty-new-tier-title"
         className="loyalty-form-grid loyalty-tier-form-grid"
         disabled={busy}
       >
-        <legend>{ar ? "مستوى جديد" : "New tier"}</legend>
+        <h3 className="loyalty-form-title" id="loyalty-new-tier-title">
+          {ar ? "مستوى جديد" : "New tier"}
+        </h3>
         <input
           aria-label={ar ? "رمز المستوى" : "Tier code"}
           name="code"
@@ -651,17 +813,83 @@ function TierForm({
           min="0"
           required
         />
-        <textarea
-          aria-label={ar ? "المزايا بصيغة JSON" : "Benefits (JSON)"}
-          className="loyalty-field--wide"
-          name="benefits"
-          placeholder={
-            ar
-              ? "المزايا بصيغة JSON، مثال: {}"
-              : "Benefits (JSON), for example: {}"
-          }
-          required
-        />
+        <section
+          aria-label={ar ? "مزايا المستوى" : "Tier benefits"}
+          className="loyalty-tier-benefits-card"
+        >
+          <select
+            aria-label={ar ? "مضاعف النقاط" : "Points multiplier"}
+            defaultValue=""
+            name="pointsMultiplier"
+          >
+            <option value="" disabled>
+              {ar ? "مضاعف النقاط" : "Points multiplier"}
+            </option>
+            <option value="1">1×</option>
+            <option value="1.25">1.25×</option>
+            <option value="1.5">1.5×</option>
+            <option value="2">2×</option>
+            <option value="3">3×</option>
+          </select>
+          <input
+            aria-label={ar ? "نسبة خصم الطلب" : "Order discount percentage"}
+            inputMode="decimal"
+            max="100"
+            min="0"
+            name="orderDiscountPercent"
+            placeholder={ar ? "نسبة خصم الطلب" : "Order discount percentage"}
+            step="0.1"
+            type="number"
+          />
+          <input
+            aria-label={ar ? "نقاط مكافأة الميلاد" : "Birthday bonus points"}
+            max="1000000"
+            min="0"
+            name="birthdayBonusPoints"
+            placeholder={ar ? "نقاط مكافأة الميلاد" : "Birthday bonus points"}
+            step="1"
+            type="number"
+          />
+          <BenefitSelector
+            ar={ar}
+            name="freeDelivery"
+            titleAr="التوصيل المجاني"
+            titleEn="Free delivery"
+          />
+          <BenefitSelector
+            ar={ar}
+            name="exclusiveOffers"
+            titleAr="العروض الحصرية"
+            titleEn="Exclusive offers"
+          />
+          <BenefitSelector
+            ar={ar}
+            name="prioritySupport"
+            titleAr="الدعم بأولوية"
+            titleEn="Priority support"
+          />
+          <textarea
+            aria-label={
+              ar ? "وصف الميزة بالإنجليزية" : "English benefit description"
+            }
+            maxLength={255}
+            name="benefitDescriptionEn"
+            placeholder={
+              ar ? "وصف الميزة بالإنجليزية" : "English benefit description"
+            }
+          />
+          <textarea
+            aria-label={
+              ar ? "وصف الميزة بالعربية" : "Arabic benefit description"
+            }
+            dir="rtl"
+            maxLength={255}
+            name="benefitDescriptionAr"
+            placeholder={
+              ar ? "وصف الميزة بالعربية" : "Arabic benefit description"
+            }
+          />
+        </section>
         <button
           className="loyalty-button loyalty-button--filled loyalty-form-submit"
           type="submit"
@@ -670,6 +898,29 @@ function TierForm({
         </button>
       </fieldset>
     </form>
+  );
+}
+
+function BenefitSelector({
+  ar,
+  name,
+  titleAr,
+  titleEn,
+}: {
+  ar: boolean;
+  name: string;
+  titleAr: string;
+  titleEn: string;
+}) {
+  const title = ar ? titleAr : titleEn;
+  return (
+    <select aria-label={title} defaultValue="" name={name}>
+      <option value="" disabled>
+        {title}
+      </option>
+      <option value="true">{ar ? "مضمّن" : "Included"}</option>
+      <option value="false">{ar ? "غير مضمّن" : "Not included"}</option>
+    </select>
   );
 }
 export function LoyaltyWalletAdjustmentForm({
@@ -683,18 +934,26 @@ export function LoyaltyWalletAdjustmentForm({
   busy: boolean;
   submit: (d: FormData) => Promise<void>;
 }) {
+  const titleId = useId();
+  const title =
+    kind === "points"
+      ? ar
+        ? "تعديل النقاط"
+        : "Points adjustment"
+      : ar
+        ? "تعديل المحفظة"
+        : "Wallet adjustment";
+
   return (
     <form className="loyalty-adjustment-form" onSubmit={fire(submit)}>
-      <fieldset className="loyalty-adjustment-fieldset" disabled={busy}>
-        <legend>
-          {kind === "points"
-            ? ar
-              ? "تعديل النقاط"
-              : "Points adjustment"
-            : ar
-              ? "تعديل المحفظة"
-              : "Wallet adjustment"}
-        </legend>
+      <fieldset
+        aria-labelledby={titleId}
+        className="loyalty-adjustment-fieldset"
+        disabled={busy}
+      >
+        <h3 className="loyalty-adjustment-title" id={titleId}>
+          {title}
+        </h3>
         <input
           aria-label={ar ? "المبلغ" : "Amount"}
           name="amount"

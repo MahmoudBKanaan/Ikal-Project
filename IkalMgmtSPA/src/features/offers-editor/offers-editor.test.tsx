@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
@@ -19,6 +19,42 @@ const scope = {
 } as const;
 
 describe("Offers Editor", () => {
+  it("shows Arabic option labels while preserving campaign API values", () => {
+    render(
+      <MemoryRouter>
+        <OffersEditorPage
+          locale="ar"
+          scope={scope}
+          mode="create"
+          state={{
+            kind: "success",
+            campaigns: [],
+            campaign: null,
+            coupons: [],
+            redemptions: [],
+            canManage: true,
+            simulation: null,
+            options: {
+              salesChannels: [],
+              menuItems: [],
+              audienceSegments: [],
+            },
+          }}
+        />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole("option", { name: "خصم على الطلب" })).toHaveValue(
+      "ORDER_DISCOUNT",
+    );
+    expect(screen.getByRole("option", { name: "نسبة مئوية" })).toHaveValue(
+      "PERCENTAGE",
+    );
+    expect(screen.getByRole("option", { name: "جميع العملاء" })).toHaveValue(
+      "ALL_CUSTOMERS",
+    );
+  });
+
   it("keys reads by scope and resource", () => {
     expect(offersEditorQueryKey(scope, "campaign")).toEqual([
       "offers",
@@ -284,6 +320,51 @@ describe("Offers Editor", () => {
     expect(
       document.querySelector('input[name="audienceSegmentCode"]'),
     ).toBeNull();
+  });
+
+  it("submits every selected menu item from the multi-choice control", async () => {
+    const onSave = vi.fn<(data: FormData) => void>();
+    render(
+      <MemoryRouter>
+        <OffersEditorPage
+          locale="en"
+          scope={scope}
+          mode="create"
+          onSave={onSave}
+          state={{
+            kind: "success",
+            campaigns: [],
+            campaign: null,
+            coupons: [],
+            redemptions: [],
+            canManage: true,
+            simulation: null,
+            options: {
+              salesChannels: [],
+              menuItems: [
+                { value: "burger", label: { en: "Burger", ar: "برجر" } },
+                { value: "drink", label: { en: "Drink", ar: "مشروب" } },
+              ],
+              audienceSegments: [],
+            },
+          }}
+        />
+      </MemoryRouter>,
+    );
+    const selector = screen.getByRole("listbox", {
+      name: "Menu items (optional)",
+    });
+    await userEvent.selectOptions(selector, ["burger", "drink"]);
+
+    const form = selector.closest("form");
+    if (form === null) throw new Error("Expected campaign form");
+    fireEvent.submit(form);
+
+    expect(onSave).toHaveBeenCalledOnce();
+    expect(onSave.mock.calls[0]?.[0].getAll("menuItemIds")).toEqual([
+      "burger",
+      "drink",
+    ]);
   });
 
   it("adapts the backend campaign contract without browser-side pricing", () => {

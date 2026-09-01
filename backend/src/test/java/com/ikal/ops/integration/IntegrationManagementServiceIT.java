@@ -8,6 +8,8 @@ import com.ikal.ops.integration.dto.IntegrationManagementDtos.*;
 import com.ikal.ops.integration.repository.*;
 import com.ikal.ops.integration.service.IntegrationManagementService;
 import com.ikal.ops.security.CurrentUser;
+import com.ikal.ops.security.ResolvedScope;
+import com.ikal.ops.security.ScopeType;
 import java.util.*;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -49,7 +51,7 @@ class IntegrationManagementServiceIT {
             return new UserScope(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class));
         });
         CurrentUser actor = new CurrentUser(scope.userId(), scope.companyId(), "integration-it",
-                Set.of("integration.manage"), Set.of());
+                Set.of("integration.manage"), companyScope(scope.companyId()));
         IntegrationProvider provider = providers.findAllByDeletedAtIsNullOrderByCodeAsc().stream()
                 .filter(IntegrationProvider::isActive).findFirst()
                 .orElseThrow(() -> new IllegalStateException("dev seed requires an active provider"));
@@ -75,7 +77,7 @@ class IntegrationManagementServiceIT {
         assertThat(restricted.payloadJson()).isNull();
 
         CurrentUser rawActor = new CurrentUser(scope.userId(), scope.companyId(), "integration-it-raw",
-                Set.of("integration.manage", "integration.payload.raw.read"), Set.of());
+                Set.of("integration.manage", "integration.payload.raw.read"), companyScope(scope.companyId()));
         assertThat(integrations.outboxDetail(event.getId(), rawActor).payloadJson())
                 .isEqualTo("{\"private\":\"payload\"}");
         integrations.deadLetterOutbox(event.getId(), new DeadLetterRequest("manual reconciliation"),
@@ -95,7 +97,7 @@ class IntegrationManagementServiceIT {
             return new UserScope(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class));
         });
         CurrentUser reader = new CurrentUser(scope.userId(), scope.companyId(), "settings-health-it",
-                Set.of("integration.read"), Set.of());
+                Set.of("integration.read"), companyScope(scope.companyId()));
         jdbc.update("DELETE FROM dev_provider_faults WHERE ikal_company_id = ?", scope.companyId());
         List<ProviderHealthResponse> healthyBaseline = integrations.health(reader).providers();
 
@@ -118,4 +120,8 @@ class IntegrationManagementServiceIT {
     }
 
     private record UserScope(UUID userId, UUID companyId) { }
+
+    private static Set<ResolvedScope> companyScope(UUID companyId) {
+        return Set.of(new ResolvedScope(ScopeType.IKAL_COMPANY, companyId));
+    }
 }

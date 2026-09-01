@@ -6,6 +6,7 @@ import type {
   EmployeeCreationOrchestrationResult,
 } from "./orchestration";
 import type { UploadLifecycleState } from "@shared/files/upload-flow";
+import { operationalValueLabel } from "@shared/localization/operational-value-label";
 
 const documentTypes = [
   "NATIONAL_ID",
@@ -74,12 +75,13 @@ export function EmployeeCreationStepper({
   const labels = ar
     ? ["الهوية", "التعيين", "الحساب", "الأدوار والنطاقات", "المستندات"]
     : ["Identity", "Assignment", "Account", "Roles and scopes", "Documents"];
-  const patchIdentity = (field: string, value: string | null) =>
+  const patchIdentity = (field: string, value: string | null) => {
     setCommand((current) => ({
       ...current,
       identity: { ...current.identity, [field]: value },
     }));
-  const patchAssignment = (field: string, value: string | null) =>
+  };
+  const patchAssignment = (field: string, value: string | null) => {
     setCommand((current) => ({
       ...current,
       assignment: {
@@ -96,6 +98,7 @@ export function EmployeeCreationStepper({
         [field]: value,
       },
     }));
+  };
 
   return (
     <form
@@ -106,12 +109,17 @@ export function EmployeeCreationStepper({
         else void onSubmit?.(command);
       }}
     >
-      <ol aria-label={ar ? "خطوات إنشاء الموظف" : "Employee creation steps"}>
+      <ol
+        aria-label={ar ? "خطوات إنشاء الموظف" : "Employee creation steps"}
+        className="employee-creation-steps"
+      >
         {labels.map((label, index) => (
           <li aria-current={index === step ? "step" : undefined} key={label}>
             <button
               disabled={submitting}
-              onClick={() => setStep(index)}
+              onClick={() => {
+                setStep(index);
+              }}
               type="button"
             >
               {index + 1}. {label}
@@ -122,138 +130,179 @@ export function EmployeeCreationStepper({
 
       {step === 0 ? (
         <fieldset>
-          <legend>{labels[0]}</legend>
+          <legend className="employee-creation-card__semantic-title">
+            {labels[0]}
+          </legend>
+          <h2 className="employee-creation-card__title">{labels[0]}</h2>
           <Text
             label={ar ? "الرقم الوظيفي" : "Employee number"}
             required
             value={command.identity.employeeNumber}
-            onChange={(value) => patchIdentity("employeeNumber", value)}
+            onChange={(value) => {
+              patchIdentity("employeeNumber", value);
+            }}
           />
           <Text
             label="English name"
             required
             value={command.identity.fullNameEn}
-            onChange={(value) => patchIdentity("fullNameEn", value)}
+            onChange={(value) => {
+              patchIdentity("fullNameEn", value);
+            }}
           />
           <Text
             label="الاسم بالعربية"
             direction="rtl"
             required
             value={command.identity.fullNameAr}
-            onChange={(value) => patchIdentity("fullNameAr", value)}
+            onChange={(value) => {
+              patchIdentity("fullNameAr", value);
+            }}
           />
           <Text
             label={ar ? "الهاتف" : "Phone"}
             direction="ltr"
             required
             value={command.identity.phone}
-            onChange={(value) => patchIdentity("phone", value)}
+            onChange={(value) => {
+              patchIdentity("phone", value);
+            }}
           />
           <Text
             label={ar ? "البريد الإلكتروني للموظف" : "Employee email"}
             direction="ltr"
             type="email"
             value={command.identity.email ?? ""}
-            onChange={(value) => patchIdentity("email", value || null)}
+            onChange={(value) => {
+              patchIdentity("email", value || null);
+            }}
           />
           <Text
             label={ar ? "تاريخ التعيين" : "Hire date"}
             required
             type="date"
             value={command.identity.hireDate}
-            onChange={(value) => patchIdentity("hireDate", value)}
+            onChange={(value) => {
+              patchIdentity("hireDate", value);
+            }}
           />
           <Select
             label={ar ? "الكيان القانوني" : "Legal entity"}
             locale={locale}
             options={options.legalEntities}
             value={command.identity.legalEntityId}
-            onChange={(value) => patchIdentity("legalEntityId", value)}
+            onChange={(value) => {
+              patchIdentity("legalEntityId", value);
+            }}
           />
           <Select
             label={ar ? "العلامة التجارية" : "Brand"}
             locale={locale}
             options={options.brands}
             value={command.identity.brandId}
-            onChange={(value) => patchIdentity("brandId", value)}
+            onChange={(value) => {
+              patchIdentity("brandId", value);
+            }}
           />
         </fieldset>
       ) : null}
 
       {step === 1 && command.assignment !== null ? (
         <fieldset>
-          <legend>{labels[1]}</legend>
+          <legend className="employee-creation-card__semantic-title">
+            {labels[1]}
+          </legend>
+          <h2 className="employee-creation-card__title">{labels[1]}</h2>
           <Text
             label="English position title"
             required
             value={command.assignment.positionTitleEn}
-            onChange={(value) => patchAssignment("positionTitleEn", value)}
+            onChange={(value) => {
+              patchAssignment("positionTitleEn", value);
+            }}
           />
           <Text
             label="المسمى الوظيفي بالعربية"
             direction="rtl"
             required
             value={command.assignment.positionTitleAr}
-            onChange={(value) => patchAssignment("positionTitleAr", value)}
+            onChange={(value) => {
+              patchAssignment("positionTitleAr", value);
+            }}
           />
           <Select
             label={ar ? "الكيان القانوني للتعيين" : "Assignment legal entity"}
             locale={locale}
             options={options.legalEntities}
             value={command.assignment.legalEntityId}
-            onChange={(value) => patchAssignment("legalEntityId", value)}
+            onChange={(value) => {
+              patchAssignment("legalEntityId", value);
+            }}
           />
           <Select
             label={ar ? "العلامة التجارية للتعيين" : "Assignment brand"}
             locale={locale}
             options={options.brands}
             value={command.assignment.brandId}
-            onChange={(value) => patchAssignment("brandId", value)}
+            onChange={(value) => {
+              patchAssignment("brandId", value);
+            }}
           />
           <Select
             label={ar ? "الفرع" : "Outlet"}
             locale={locale}
             options={options.outlets}
             value={command.assignment.outletId}
-            onChange={(value) => patchAssignment("outletId", value)}
+            onChange={(value) => {
+              patchAssignment("outletId", value);
+            }}
           />
           <Select
             label={ar ? "القسم" : "Department"}
             locale={locale}
             options={options.departments}
             value={command.assignment.departmentId}
-            onChange={(value) => patchAssignment("departmentId", value)}
+            onChange={(value) => {
+              patchAssignment("departmentId", value);
+            }}
           />
           <Text
             label={ar ? "بداية التعيين" : "Assignment start"}
             required
             type="date"
             value={command.assignment.startDate}
-            onChange={(value) => patchAssignment("startDate", value)}
+            onChange={(value) => {
+              patchAssignment("startDate", value);
+            }}
           />
           <Text
             label={ar ? "نهاية التعيين" : "Assignment end"}
             type="date"
             value={command.assignment.endDate ?? ""}
-            onChange={(value) => patchAssignment("endDate", value || null)}
+            onChange={(value) => {
+              patchAssignment("endDate", value || null);
+            }}
           />
         </fieldset>
       ) : null}
 
       {step === 2 ? (
         <fieldset>
-          <legend>{labels[2]}</legend>
+          <legend className="employee-creation-card__semantic-title">
+            {labels[2]}
+          </legend>
+          <h2 className="employee-creation-card__title">{labels[2]}</h2>
           <label>
             <input
               checked={command.account !== null}
-              onChange={(event) =>
+              onChange={(event) => {
                 setCommand((current) => ({
                   ...current,
                   account: event.target.checked
                     ? { email: current.identity.email ?? "" }
                     : null,
-                }))
-              }
+                }));
+              }}
               type="checkbox"
             />
             {ar ? "إنشاء حساب موظف" : "Create employee account"}
@@ -265,12 +314,12 @@ export function EmployeeCreationStepper({
               required
               type="email"
               value={command.account.email}
-              onChange={(value) =>
+              onChange={(value) => {
                 setCommand((current) => ({
                   ...current,
                   account: { email: value },
-                }))
-              }
+                }));
+              }}
             />
           )}
           <p role="note">
@@ -283,31 +332,37 @@ export function EmployeeCreationStepper({
 
       {step === 3 ? (
         <fieldset>
-          <legend>{labels[3]}</legend>
+          <legend className="employee-creation-card__semantic-title">
+            {labels[3]}
+          </legend>
+          <h2 className="employee-creation-card__title">{labels[3]}</h2>
           <Checks
             label={ar ? "الأدوار" : "Roles"}
             locale={locale}
             options={options.roles ?? []}
             selected={command.roleIds}
-            onChange={(roleIds) =>
-              setCommand((current) => ({ ...current, roleIds }))
-            }
+            onChange={(roleIds) => {
+              setCommand((current) => ({ ...current, roleIds }));
+            }}
           />
           <Checks
             label={ar ? "نطاقات الوصول" : "Access scopes"}
             locale={locale}
             options={options.accessScopes ?? []}
             selected={command.accessScopeIds}
-            onChange={(accessScopeIds) =>
-              setCommand((current) => ({ ...current, accessScopeIds }))
-            }
+            onChange={(accessScopeIds) => {
+              setCommand((current) => ({ ...current, accessScopeIds }));
+            }}
           />
         </fieldset>
       ) : null}
 
       {step === 4 ? (
         <fieldset>
-          <legend>{labels[4]}</legend>
+          <legend className="employee-creation-card__semantic-title">
+            {labels[4]}
+          </legend>
+          <h2 className="employee-creation-card__title">{labels[4]}</h2>
           <label>
             {ar ? "نوع المستند" : "Document type"}
             <select
@@ -316,7 +371,9 @@ export function EmployeeCreationStepper({
             >
               {documentTypes.map((type) => (
                 <option key={type} value={type}>
-                  {type.replaceAll("_", " ")}
+                  {ar
+                    ? operationalValueLabel(type, ar)
+                    : type.replaceAll("_", " ")}
                 </option>
               ))}
             </select>
@@ -350,7 +407,7 @@ export function EmployeeCreationStepper({
                 return;
               setUploading(true);
               void onUploadDocument(file, setUploadState)
-                .then((fileId) =>
+                .then((fileId) => {
                   setCommand((current) => ({
                     ...current,
                     documents: [
@@ -358,13 +415,18 @@ export function EmployeeCreationStepper({
                       {
                         type: typeInput.value,
                         fileId,
-                        expiresAt: expiryInput?.value || null,
+                        expiresAt:
+                          expiryInput?.value === ""
+                            ? null
+                            : (expiryInput?.value ?? null),
                         filename: file.name,
                       },
                     ],
-                  })),
-                )
-                .finally(() => setUploading(false));
+                  }));
+                })
+                .finally(() => {
+                  setUploading(false);
+                });
             }}
             type="button"
           >
@@ -378,7 +440,8 @@ export function EmployeeCreationStepper({
           <ul>
             {command.documents.map((item) => (
               <li key={item.fileId}>
-                <bdi>{item.filename ?? item.fileId}</bdi> — {item.type}
+                <bdi>{item.filename ?? item.fileId}</bdi> —{" "}
+                {operationalValueLabel(item.type, ar)}
               </li>
             ))}
           </ul>
@@ -389,7 +452,9 @@ export function EmployeeCreationStepper({
       <div>
         <button
           disabled={step === 0 || submitting}
-          onClick={() => setStep((value) => value - 1)}
+          onClick={() => {
+            setStep((value) => value - 1);
+          }}
           type="button"
         >
           {ar ? "السابق" : "Back"}
@@ -427,7 +492,8 @@ function CreationResult({
       className={`employee-orchestration ${result.status.toLowerCase()}`}
     >
       <h3>
-        {ar ? "حالة إنشاء الموظف" : "Employee creation state"}: {result.status}
+        {ar ? "حالة إنشاء الموظف" : "Employee creation state"}:{" "}
+        {operationalValueLabel(result.status, ar)}
       </h3>
       {result.employeeId === null ? null : (
         <p>
@@ -437,7 +503,7 @@ function CreationResult({
       <ol>
         {result.steps.map((item) => (
           <li key={item.id}>
-            <strong>{item.id}</strong>: {item.status}
+            <strong>{item.id}</strong>: {operationalValueLabel(item.status, ar)}
             {item.errorCode === null ? null : (
               <>
                 {" "}
@@ -478,7 +544,9 @@ function Text({
       {label}
       <input
         dir={direction}
-        onChange={(event) => onChange(event.target.value)}
+        onChange={(event) => {
+          onChange(event.target.value);
+        }}
         required={required}
         type={type}
         value={value}
@@ -504,7 +572,9 @@ function Select({
     <label>
       {label}
       <select
-        onChange={(event) => onChange(event.target.value || null)}
+        onChange={(event) => {
+          onChange(event.target.value || null);
+        }}
         value={value ?? ""}
       >
         <option value="">—</option>
@@ -533,7 +603,12 @@ function Checks({
 }) {
   return (
     <fieldset>
-      <legend>{label}</legend>
+      <legend className="employee-creation-card__semantic-title">
+        {label}
+      </legend>
+      <h3 className="employee-creation-card__title employee-creation-card__title--nested">
+        {label}
+      </h3>
       {options.length === 0 ? (
         <p>
           {locale === "ar" ? "لا توجد خيارات متاحة." : "No available options."}
@@ -544,13 +619,13 @@ function Checks({
             <input
               checked={selected.includes(option.id)}
               disabled={!option.active}
-              onChange={(event) =>
+              onChange={(event) => {
                 onChange(
                   event.target.checked
                     ? [...selected, option.id]
                     : selected.filter((id) => id !== option.id),
-                )
-              }
+                );
+              }}
               type="checkbox"
             />
             {locale === "ar" ? option.labelAr : option.labelEn}

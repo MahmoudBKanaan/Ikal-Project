@@ -13,6 +13,8 @@ export type UserStatus = "ACTIVE" | "DISABLED";
 export interface SessionScope {
   readonly type: ScopeType;
   readonly resourceId: string;
+  readonly nameEn?: string;
+  readonly nameAr?: string;
 }
 
 export interface CurrentUserSession {
@@ -91,10 +93,7 @@ export function parseCurrentUserSession(value: unknown): CurrentUserSession {
     devControlsAvailable:
       data["devControlsAvailable"] === undefined
         ? false
-        : boolean(
-            data["devControlsAvailable"],
-            "session.devControlsAvailable",
-          ),
+        : boolean(data["devControlsAvailable"], "session.devControlsAvailable"),
     effectivePermissions: knownPermissionCodes(permissions as string[]),
     resolvedScopes: Object.freeze(
       scopes.map((item) => {

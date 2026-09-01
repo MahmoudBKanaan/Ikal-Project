@@ -20,6 +20,7 @@ import com.ikal.ops.menu.domain.Menu;
 import com.ikal.ops.menu.domain.MenuCategory;
 import com.ikal.ops.menu.domain.MenuCategoryStatus;
 import com.ikal.ops.menu.domain.MenuItem;
+import com.ikal.ops.menu.domain.MenuItemPrice;
 import com.ikal.ops.menu.domain.MenuItemStatus;
 import com.ikal.ops.menu.domain.MenuItemSpecificationGroup;
 import com.ikal.ops.menu.domain.MenuStatus;
@@ -53,8 +54,12 @@ import com.ikal.ops.outlet.domain.Outlet;
 import com.ikal.ops.outlet.domain.OutletType;
 import com.ikal.ops.outlet.domain.OutletStatus;
 import com.ikal.ops.outlet.repository.OutletRepository;
+import com.ikal.ops.platformorder.repository.SalesChannelRepository;
+import com.ikal.ops.platformorder.domain.SalesChannel;
+import com.ikal.ops.platformorder.domain.SalesChannelType;
 import java.lang.reflect.Field;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -64,6 +69,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
+import org.mockito.ArgumentCaptor;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
@@ -85,6 +91,7 @@ class DefaultMenuPublicQueryServiceTest {
     @Mock private BranchAvailabilityRepository availability;
     @Mock private OutletRepository outlets;
     @Mock private FileAssetRepository fileAssets;
+    @Mock private SalesChannelRepository salesChannels;
     @Mock private MenuMapper menuMapper;
     @Mock private MenuCategoryMapper categoryMapper;
     @Mock private MenuItemPriceMapper priceMapper;
@@ -101,7 +108,8 @@ class DefaultMenuPublicQueryServiceTest {
         service = new DefaultMenuPublicQueryService(
                 brands, brandContacts, menus, categories, items, prices, itemGroups, groups, modifiers,
                 specifications, options, specificationGroupAssignments, specificationGroups,
-                specificationGroupOptions, availability, outlets, fileAssets, menuMapper, categoryMapper,
+                specificationGroupOptions, availability, outlets, fileAssets, salesChannels,
+                menuMapper, categoryMapper,
                 priceMapper, groupMapper, modifierMapper, specificationMapper,
                 optionMapper, availabilityMapper);
         org.mockito.Mockito.lenient()
@@ -337,6 +345,54 @@ class DefaultMenuPublicQueryServiceTest {
         assertThat(service.getBrandMenu("LUQMA", "en").items())
                 .extracting(PublicMenuItemResponse::displayNameEn)
                 .containsExactly("Visible");
+    }
+
+    @Test
+    void filtersCatalogPricesByResolvedChannelInsteadOfRepositoryOrdering() throws Exception {
+        Brand brand = brand("LUQMA", "Luqma", "لقمة");
+        Menu menu = new Menu(brand.getId(), "Main menu", "القائمة");
+        setId(menu, UUID.randomUUID());
+        MenuItem item = new MenuItem(
+                brand.getIkalCompanyId(), brand.getId(), menu.getId(), UUID.randomUUID(), null,
+                "Meal", "وجبة", "Meal", "وجبة", null, 1, null);
+        setId(item, UUID.randomUUID());
+        UUID outletId = UUID.randomUUID();
+        SalesChannel mobileChannel = new SalesChannel(
+                "IKAL_APP", "Ikal App", "تطبيق إكال", SalesChannelType.PUBLIC);
+        setId(mobileChannel, UUID.randomUUID());
+        UUID otherChannelId = UUID.randomUUID();
+        MenuItemPrice otherPrice = new MenuItemPrice(
+                item.getId(), outletId, otherChannelId, new BigDecimal("18.0000"),
+                "SAR", true, LocalDate.now(), null);
+        MenuItemPrice mobilePrice = new MenuItemPrice(
+                item.getId(), outletId, mobileChannel.getId(), new BigDecimal("20.0000"),
+                "SAR", true, LocalDate.now(), null);
+        MenuItemPrice globalPrice = new MenuItemPrice(
+                item.getId(), outletId, null, new BigDecimal("22.0000"),
+                "SAR", true, LocalDate.now(), null);
+
+        when(salesChannels.findByCodeAndDeletedAtIsNull("IKAL_APP"))
+                .thenReturn(Optional.of(mobileChannel));
+        when(brands.findPublicActiveByBrandCode("LUQMA")).thenReturn(Optional.of(brand));
+        when(menus.searchAccessible(brand.getId(), MenuStatus.ACTIVE, null)).thenReturn(List.of(menu));
+        when(categories.searchAccessible(menu.getId(), null, MenuCategoryStatus.ACTIVE, null))
+                .thenReturn(List.of());
+        when(items.searchAccessible(
+                brand.getIkalCompanyId(), brand.getId(), menu.getId(), null,
+                MenuItemStatus.ACTIVE, null)).thenReturn(List.of(item));
+        when(prices.findAccessibleByMenuItemIds(any()))
+                .thenReturn(List.of(otherPrice, mobilePrice, globalPrice));
+        when(itemGroups.findAccessibleByMenuItemIds(any())).thenReturn(List.of());
+        when(specifications.findAccessibleByMenuItemIds(any())).thenReturn(List.of());
+        when(availability.findAccessibleByMenuItemIds(any())).thenReturn(List.of());
+        when(priceMapper.toResponses(any())).thenReturn(List.of());
+
+        PublicMenuCatalogResponse response = service.getBrandMenu("LUQMA", "IKAL_APP", "en");
+
+        assertThat(response.salesChannelId()).isEqualTo(mobileChannel.getId());
+        ArgumentCaptor<List<MenuItemPrice>> capturedPrices = ArgumentCaptor.forClass(List.class);
+        verify(priceMapper).toResponses(capturedPrices.capture());
+        assertThat(capturedPrices.getValue()).containsExactly(mobilePrice, globalPrice);
     }
 
     @Test

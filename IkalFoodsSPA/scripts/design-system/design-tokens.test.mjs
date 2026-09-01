@@ -231,6 +231,15 @@ describe('Ikal Material 3 color roles', () => {
     );
   });
 
+  it('keeps selectable application-question legends inside their cards', () => {
+    expect(globalsCss).toMatch(
+      /\.job-application-route__question-card legend\s*\{[^}]*float:\s*inline-start;[^}]*inline-size:\s*100%;[^}]*max-inline-size:\s*100%;/s,
+    );
+    expect(globalsCss).toMatch(
+      /\.job-application-route__question-prompt\s*\{[^}]*max-inline-size:\s*100%;[^}]*overflow-wrap:\s*anywhere;/s,
+    );
+  });
+
   it('aligns each service icon with its card title in a shared header row', () => {
     expect(globalsCss).toMatch(
       /\.service-card__header\s*{[^}]*display:\s*flex;[^}]*align-items:\s*center;/s,
@@ -249,7 +258,7 @@ describe('Ikal Material 3 color roles', () => {
 
   it('gives the homepage hero a thirty-percent larger radius and high elevation', () => {
     expect(globalsCss).toMatch(
-      /\.public-shell \.home-route__hero\s*{[^}]*border-radius:\s*2\.6rem;[^}]*box-shadow:\s*var\(--md-sys-elevation-level-5\);/s,
+      /\.home-route__hero\s*{[^}]*border-radius:\s*2\.6rem;[^}]*box-shadow:\s*var\(--ikal-elevation-hero-high\);/s,
     );
   });
 

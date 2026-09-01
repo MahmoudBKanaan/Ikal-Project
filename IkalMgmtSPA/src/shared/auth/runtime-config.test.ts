@@ -6,14 +6,14 @@ import { featureFlagsFromAvailableModules } from "@shared/config/feature-flags";
 describe("OIDC runtime configuration", () => {
   it("accepts the canonical dev issuer and exposes no secret", () => {
     const config = parseOidcRuntimeConfig({
-      issuer: "http://localhost:8081/realms/ikal-dev",
+      issuer: "http://localhost:18080/realms/ikal-dev",
       managementClientId: "ikal-management-spa",
       authorizationEndpoint:
-        "http://localhost:8081/realms/ikal-dev/protocol/openid-connect/auth",
+        "http://localhost:18080/realms/ikal-dev/protocol/openid-connect/auth",
       tokenEndpoint:
-        "http://localhost:8081/realms/ikal-dev/protocol/openid-connect/token",
+        "http://localhost:18080/realms/ikal-dev/protocol/openid-connect/token",
       endSessionEndpoint:
-        "http://localhost:8081/realms/ikal-dev/protocol/openid-connect/logout",
+        "http://localhost:18080/realms/ikal-dev/protocol/openid-connect/logout",
       pkceMethod: "S256",
       availableModules: ["menuList", "ordersBoard"],
     });

@@ -10,8 +10,12 @@ export type BackendResourceState<T> =
 export function useBackendResource<T>(
   key: string,
   load: (signal: AbortSignal) => Promise<T>,
+  onSuccess?: (value: T) => void,
 ): BackendResourceState<T> {
   const loadResource = useEffectEvent(load);
+  const publishSuccess = useEffectEvent((value: T) => {
+    onSuccess?.(value);
+  });
   const refreshGeneration = useBackendRefresh(undefined, undefined, key);
   const [result, setResult] = useState<{
     readonly key: string;
@@ -23,6 +27,7 @@ export function useBackendResource<T>(
     void loadResource(controller.signal)
       .then((value) => {
         if (!controller.signal.aborted) {
+          publishSuccess(value);
           setResult({ key, state: { kind: "success", value } });
         }
       })

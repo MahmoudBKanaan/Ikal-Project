@@ -1,5 +1,6 @@
-import { useState, type ChangeEvent, type FormEvent } from "react";
+import { useState, type ChangeEvent, type SyntheticEvent } from "react";
 import { SpaLink } from "@shared/ui/SpaLink";
+import { formatCurrencyAmount } from "@shared/api/adapters/money";
 import type { AccountingWorkspace, Journal, Period } from "./model";
 import type { AccountDraft, JournalDraft, PeriodDraft } from "./api";
 export type AccountingView =
@@ -12,8 +13,7 @@ export type AccountingView =
   | "journal-detail"
   | "ledger"
   | "reconciliation";
-const money = (value: string, currency: string, locale: "ar" | "en") =>
-  `${new Intl.NumberFormat(locale === "ar" ? "ar-SA" : "en-SA", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(value))} ${currency}`;
+const money = formatCurrencyAmount;
 const nav = [
   [
     /finance\/accounting\/accounts/,
@@ -49,7 +49,7 @@ export function AccountingPage(p: {
   readonly onReverse: (v: Journal) => void;
 }) {
   return (
-    <main>
+    <section>
       <header className="page-heading">
         <div>
           <p className="eyebrow">IFM-44</p>
@@ -63,7 +63,7 @@ export function AccountingPage(p: {
       </header>
       <nav aria-label="Accounting sections" className="segmented-control">
         {nav.map(([, to, label]) => (
-          <SpaLink key={to} to={to}>
+          <SpaLink key={to} href={to}>
             {label}
           </SpaLink>
         ))}
@@ -88,7 +88,7 @@ export function AccountingPage(p: {
       ) : (
         <Reconciliation {...p} />
       )}
-    </main>
+    </section>
   );
 }
 type Props = Parameters<typeof AccountingPage>[0];
@@ -100,7 +100,9 @@ function Accounts(p: Props) {
     <section aria-labelledby="accounts-title">
       <div className="section-heading">
         <h2 id="accounts-title">Chart of accounts</h2>
-        <SpaLink to="/finance/accounting/accounts/new">Create account</SpaLink>
+        <SpaLink href="/finance/accounting/accounts/new">
+          Create account
+        </SpaLink>
       </div>
       {p.workspace.accounts.length === 0 ? (
         <Empty>No accounts in this scope.</Empty>
@@ -141,7 +143,7 @@ function AccountEditor(p: Props) {
     accountType: "ASSET",
     status: "ACTIVE",
   });
-  const submit = (e: FormEvent) => {
+  const submit = (e: SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
     p.onCreateAccount(value);
   };
@@ -158,7 +160,9 @@ function AccountEditor(p: Props) {
             required
             maxLength={100}
             value={value.code}
-            onChange={(e) => setValue({ ...value, code: e.target.value })}
+            onChange={(e) => {
+              setValue({ ...value, code: e.target.value });
+            }}
           />
         </label>
         <label>
@@ -166,7 +170,9 @@ function AccountEditor(p: Props) {
           <input
             required
             value={value.nameEn}
-            onChange={(e) => setValue({ ...value, nameEn: e.target.value })}
+            onChange={(e) => {
+              setValue({ ...value, nameEn: e.target.value });
+            }}
           />
         </label>
         <label>
@@ -175,16 +181,18 @@ function AccountEditor(p: Props) {
             required
             dir="rtl"
             value={value.nameAr}
-            onChange={(e) => setValue({ ...value, nameAr: e.target.value })}
+            onChange={(e) => {
+              setValue({ ...value, nameAr: e.target.value });
+            }}
           />
         </label>
         <label>
           Parent account
           <select
             value={value.parentAccountId ?? ""}
-            onChange={(e) =>
-              setValue({ ...value, parentAccountId: e.target.value || null })
-            }
+            onChange={(e) => {
+              setValue({ ...value, parentAccountId: e.target.value || null });
+            }}
           >
             <option value="">Root</option>
             {p.workspace.accounts.map((a) => (
@@ -198,9 +206,9 @@ function AccountEditor(p: Props) {
           Type
           <select
             value={value.accountType}
-            onChange={(e) =>
-              setValue({ ...value, accountType: e.target.value })
-            }
+            onChange={(e) => {
+              setValue({ ...value, accountType: e.target.value });
+            }}
           >
             {["ASSET", "LIABILITY", "EQUITY", "REVENUE", "EXPENSE"].map((x) => (
               <option key={x}>{x}</option>
@@ -217,7 +225,7 @@ function Periods(p: Props) {
     <section>
       <div className="section-heading">
         <h2>Accounting periods</h2>
-        <SpaLink to="/finance/accounting/periods/new">Create period</SpaLink>
+        <SpaLink href="/finance/accounting/periods/new">Create period</SpaLink>
       </div>
       {p.workspace.periods.length === 0 ? (
         <Empty>No periods in this scope.</Empty>
@@ -243,11 +251,21 @@ function Periods(p: Props) {
                 <td>{v.status}</td>
                 <td>
                   {v.status === "OPEN" ? (
-                    <button disabled={p.busy} onClick={() => p.onClose(v)}>
+                    <button
+                      disabled={p.busy}
+                      onClick={() => {
+                        p.onClose(v);
+                      }}
+                    >
                       Close
                     </button>
                   ) : (
-                    <button disabled={p.busy} onClick={() => p.onReopen(v)}>
+                    <button
+                      disabled={p.busy}
+                      onClick={() => {
+                        p.onReopen(v);
+                      }}
+                    >
                       Reopen
                     </button>
                   )}
@@ -281,7 +299,9 @@ function PeriodEditor(p: Props) {
           <input
             required
             value={v.code}
-            onChange={(e) => setV({ ...v, code: e.target.value })}
+            onChange={(e) => {
+              setV({ ...v, code: e.target.value });
+            }}
           />
         </label>
         <label>
@@ -290,7 +310,9 @@ function PeriodEditor(p: Props) {
             required
             type="date"
             value={v.startDate}
-            onChange={(e) => setV({ ...v, startDate: e.target.value })}
+            onChange={(e) => {
+              setV({ ...v, startDate: e.target.value });
+            }}
           />
         </label>
         <label>
@@ -299,7 +321,9 @@ function PeriodEditor(p: Props) {
             required
             type="date"
             value={v.endDate}
-            onChange={(e) => setV({ ...v, endDate: e.target.value })}
+            onChange={(e) => {
+              setV({ ...v, endDate: e.target.value });
+            }}
           />
         </label>
         <button disabled={p.busy || !p.legalEntityId}>Create period</button>
@@ -312,7 +336,9 @@ function Journals(p: Props) {
     <section>
       <div className="section-heading">
         <h2>Journal entries</h2>
-        <SpaLink to="/finance/accounting/journals/new">Create journal</SpaLink>
+        <SpaLink href="/finance/accounting/journals/new">
+          Create journal
+        </SpaLink>
       </div>
       {p.workspace.journals.length === 0 ? (
         <Empty>No journals in this scope.</Empty>
@@ -331,7 +357,7 @@ function Journals(p: Props) {
             {p.workspace.journals.map((v) => (
               <tr key={v.id}>
                 <td>
-                  <SpaLink to={`/finance/accounting/journals/${v.id}`}>
+                  <SpaLink href={`/finance/accounting/journals/${v.id}`}>
                     <bdi>{v.entryNumber}</bdi>
                   </SpaLink>
                 </td>
@@ -361,7 +387,7 @@ function JournalEditor(p: Props) {
     creditAccount: "",
     amount: "",
   });
-  const submit = (e: FormEvent) => {
+  const submit = (e: SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
     const body: JournalDraft = {
       legalEntityId: p.legalEntityId,
@@ -394,8 +420,9 @@ function JournalEditor(p: Props) {
   };
   const field =
     (name: keyof typeof v) =>
-    (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
+    (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
       setV({ ...v, [name]: e.target.value });
+    };
   return (
     <section>
       <h2>Create balanced journal</h2>
@@ -542,12 +569,22 @@ function JournalDetail(p: Props) {
         </tbody>
       </table>
       {v.status === "DRAFT" && (
-        <button disabled={p.busy} onClick={() => p.onPost(v)}>
+        <button
+          disabled={p.busy}
+          onClick={() => {
+            p.onPost(v);
+          }}
+        >
           Post balanced journal
         </button>
       )}
       {v.status === "POSTED" && (
-        <button disabled={p.busy} onClick={() => p.onReverse(v)}>
+        <button
+          disabled={p.busy}
+          onClick={() => {
+            p.onReverse(v);
+          }}
+        >
           Create reversal
         </button>
       )}
@@ -588,7 +625,7 @@ function Ledger(p: Props) {
                 <td>{v.entryDate}</td>
                 <td>
                   <SpaLink
-                    to={`/finance/accounting/journals/${v.journalEntryId}`}
+                    href={`/finance/accounting/journals/${v.journalEntryId}`}
                   >
                     {v.entryNumber}
                   </SpaLink>
@@ -647,7 +684,9 @@ function Reconciliation(p: Props) {
                 <td>{money(v.sourceAmount, v.currency, p.locale)}</td>
                 <td>
                   {v.journalId ? (
-                    <SpaLink to={`/finance/accounting/journals/${v.journalId}`}>
+                    <SpaLink
+                      href={`/finance/accounting/journals/${v.journalId}`}
+                    >
                       <bdi>{v.journalId}</bdi>
                     </SpaLink>
                   ) : (

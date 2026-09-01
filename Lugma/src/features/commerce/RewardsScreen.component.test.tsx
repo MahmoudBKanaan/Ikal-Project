@@ -22,6 +22,8 @@ const mockRewardsQueryResult: {
           accountId: string;
           availablePoints: number;
           pointsBalance: number;
+          walletCurrency: string;
+          walletBalance: string;
           lifetimePointsEarned: number;
           lifetimePointsRedeemed: number;
           tierCode: string;
@@ -49,7 +51,11 @@ jest.mock('@/features/catalog/use-catalog', () => ({
     data: {
       items: [
         {
-          item: { id: 'item', displayNameEn: 'Offer item' },
+          item: {
+            id: 'item',
+            displayNameEn: 'Offer item',
+            imageUrl: 'https://storage.example.test/item.webp',
+          },
           detail: {
             prices: [
               {
@@ -142,6 +148,8 @@ describe('RewardsScreen', () => {
         accountId: 'loyalty',
         availablePoints: 0,
         pointsBalance: 0,
+        walletCurrency: 'SAR',
+        walletBalance: '125.5000',
         lifetimePointsEarned: 0,
         lifetimePointsRedeemed: 0,
         tierCode: 'MEMBER',
@@ -170,6 +178,18 @@ describe('RewardsScreen', () => {
     const screen = render(<RewardsScreen />);
 
     expect(screen.getByText('Current points')).toBeTruthy();
+    expect(screen.getByText('Wallet balance')).toBeTruthy();
+    expect(
+      screen.getByTestId('loyalty-wallet-value').props.accessibilityLabel,
+    ).toBe('125.50 SAR');
+    expect(
+      StyleSheet.flatten(screen.getByTestId('loyalty-wallet-card').props.style),
+    ).toMatchObject({
+      backgroundColor: '#EAF2ED',
+      borderRadius: 28,
+      flexDirection: 'row-reverse',
+    });
+    expect(screen.getByTestId('loyalty-wallet-icon')).toBeTruthy();
     expect(screen.queryByText('Your current points')).toBeNull();
     expect(
       StyleSheet.flatten(screen.getByTestId('rewards-header').props.style),
@@ -210,12 +230,45 @@ describe('RewardsScreen', () => {
       screen.getByTestId('offer-currency-english-offer').props.source,
     ).toBe(catalogAssets.sar);
     expect(
+      screen.getByTestId('offer-discount-tag-value-english-offer').props
+        .children,
+    ).toBe('20');
+    expect(screen.getByText('WAS')).toBeTruthy();
+    expect(
       StyleSheet.flatten(
         screen.getByTestId('offer-discount-tag-english-offer').props.style,
       ),
     ).toMatchObject({
-      width: 34.4,
-      transform: [{ translateX: 3.44 }, { translateY: 6.88 }],
+      width: 50.4,
+      height: 36,
+      borderWidth: 0,
+      backgroundColor: '#EAC478',
+      borderRadius: 11.7,
+      shadowOffset: { width: 0, height: 8 },
+      shadowRadius: 12,
+      elevation: 12,
+      transform: [
+        { translateX: 18 },
+        { translateY: -3.6 },
+        { rotate: '-4deg' },
+      ],
+    });
+    expect(
+      StyleSheet.flatten(
+        screen.getByTestId('offer-discount-tag-value-english-offer').props
+          .style,
+      ),
+    ).toMatchObject({
+      fontSize: 15.4,
+      lineHeight: 18.7,
+      textDecorationLine: 'line-through',
+      textDecorationColor: '#FFF4EA',
+    });
+    expect(
+      StyleSheet.flatten(screen.getByText('WAS').props.style),
+    ).toMatchObject({
+      fontSize: 8.25,
+      lineHeight: 9.9,
     });
     expect(
       StyleSheet.flatten(
@@ -261,6 +314,8 @@ describe('RewardsScreen', () => {
         accountId: 'loyalty',
         availablePoints: 1500,
         pointsBalance: 1500,
+        walletCurrency: 'SAR',
+        walletBalance: '125.5000',
         lifetimePointsEarned: 2000,
         lifetimePointsRedeemed: 500,
         tierCode: 'GOLD',
@@ -354,6 +409,22 @@ describe('RewardsScreen', () => {
     expect(
       StyleSheet.flatten(screen.getByTestId('loyalty-points-card').props.style),
     ).toMatchObject({ direction: 'ltr', flexDirection: 'row' });
+    expect(screen.getByText('رصيد المحفظة')).toBeTruthy();
+    expect(
+      screen.getByTestId('loyalty-wallet-value').props.accessibilityLabel,
+    ).toBe('١٢٥٫٥٠ ر.س.');
+    expect(
+      StyleSheet.flatten(
+        screen.getByTestId('loyalty-wallet-value').props.style,
+      ),
+    ).toMatchObject({ justifyContent: 'flex-end' });
+    expect(
+      StyleSheet.flatten(screen.getByTestId('loyalty-wallet-card').props.style),
+    ).toMatchObject({
+      backgroundColor: '#EAF2ED',
+      borderRadius: 28,
+      flexDirection: 'row',
+    });
     fireEvent.press(screen.getByTestId('loyalty-policy-link'));
     expect(router.push).toHaveBeenCalledWith('/legal?type=LOYALTY_PROGRAM');
     expect(
@@ -366,12 +437,11 @@ describe('RewardsScreen', () => {
       alignSelf: 'flex-end',
     });
     expect(screen.getByTestId('offer-image-offer').props).toMatchObject({
-      recyclingKey: 'offer:offer',
+      recyclingKey: 'item:640:https://storage.example.test/item.webp',
       cachePolicy: 'memory-disk',
       source: {
-        uri: 'http://127.0.0.1:8080/catalog/v1/luqma/images/01.webp',
-        cacheKey:
-          'offer:offer:http://127.0.0.1:8080/catalog/v1/luqma/images/01.webp',
+        uri: 'https://storage.example.test/item.webp',
+        cacheKey: 'item:640:https://storage.example.test/item.webp',
       },
     });
     expect(
@@ -391,6 +461,12 @@ describe('RewardsScreen', () => {
       screen.getByTestId('apply-offer-offer').props.accessibilityLabel,
     ).toBe('إضافة صنف العرض');
     expect(screen.getByTestId('offer-price-offer').props.children).toBe('10٪');
+    expect(
+      screen.getByTestId('offer-discount-tag-value-offer').props.children,
+    ).toBe('10٪');
+    expect(
+      screen.getByTestId('offer-discount-tag-offer').props.accessibilityLabel,
+    ).toBe('خصم 10٪');
     expect(screen.queryByText('خصم 10٪')).toBeNull();
     expect(screen.queryByText('العرض')).toBeNull();
     expect(screen.getByTestId('offer-quantity-offer').props.children).toBe(0);
@@ -443,18 +519,22 @@ describe('RewardsScreen', () => {
       catalogAssets.sar,
     );
     expect(
-      screen.getByTestId('offer-discount-tag-fixed-offer').props.source,
-    ).toBe(catalogAssets.rewards.discount);
+      screen.getByTestId('offer-discount-tag-value-fixed-offer').props.children,
+    ).toBe('20');
     expect(
       StyleSheet.flatten(
         screen.getByTestId('offer-discount-tag-fixed-offer').props.style,
       ),
     ).toMatchObject({
-      top: -33.7,
-      right: -7,
-      width: 40.8,
-      height: 40.8,
-      transform: [{ translateX: 12.24 }, { translateY: 8.16 }],
+      top: -22,
+      right: -8,
+      width: 50.4,
+      height: 36,
+      transform: [
+        { translateX: 18 },
+        { translateY: -3.6 },
+        { rotate: '-4deg' },
+      ],
     });
     expect(
       StyleSheet.flatten(
@@ -526,6 +606,7 @@ describe('RewardsScreen', () => {
             id: 'offer',
             code: 'ITEM_OFFER',
             menuItemId: 'item',
+            menuItemIds: ['item'],
             titleEn: 'Special offer',
             descriptionEn: 'Offer description',
             discountType: 'PERCENTAGE',
@@ -536,8 +617,46 @@ describe('RewardsScreen', () => {
     };
 
     const screen = render(<RewardsScreen />);
+    expect(
+      screen.getByTestId('offer-discount-tag-value-offer').props.children,
+    ).toBe('10%');
+    expect(screen.getByTestId('offer-image-offer').props.source).toEqual(
+      expect.objectContaining({
+        uri: 'https://storage.example.test/item.webp',
+      }),
+    );
     fireEvent.press(screen.getByTestId('offer-image-button-offer'));
     expect(router.push).toHaveBeenCalledWith('/menu/items/item');
+  });
+
+  it('always uses the default image for multi-item offers', () => {
+    mockRewardsQueryResult.data = {
+      signedIn: false,
+      offersFailed: false,
+      offers: {
+        content: [
+          {
+            id: 'multi-item',
+            code: 'MEAL_DEAL',
+            menuItemId: 'item',
+            menuItemIds: ['item', 'drink'],
+            titleEn: 'Meal deal',
+            descriptionEn: 'Discount on selected items',
+            imageUrl: 'https://storage.example.test/irrelevant-offer.webp',
+            discountType: 'PERCENTAGE',
+            discountValue: '10',
+          },
+        ],
+      },
+    };
+
+    const screen = render(<RewardsScreen />);
+
+    expect(screen.getByTestId('offer-image-multi-item').props.source).toBe(
+      catalogAssets.rewards.defaultOffer,
+    );
+    fireEvent.press(screen.getByTestId('offer-image-button-multi-item'));
+    expect(router.push).not.toHaveBeenCalled();
   });
 
   it('does not navigate from an offer image that is not tied to a menu item', () => {
@@ -551,12 +670,16 @@ describe('RewardsScreen', () => {
             code: 'STOREWIDE',
             titleEn: 'Storewide offer',
             descriptionEn: 'All items',
+            imageUrl: 'https://storage.example.test/irrelevant-offer.webp',
           },
         ],
       },
     };
 
     const screen = render(<RewardsScreen />);
+    expect(screen.getByTestId('offer-image-storewide').props.source).toBe(
+      catalogAssets.rewards.defaultOffer,
+    );
     fireEvent.press(screen.getByTestId('offer-image-button-storewide'));
     expect(router.push).not.toHaveBeenCalled();
   });

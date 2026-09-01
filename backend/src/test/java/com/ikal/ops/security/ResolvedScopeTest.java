@@ -38,6 +38,17 @@ class ResolvedScopeTest {
     }
 
     @Test
+    void carriesLocalizedDisplayNamesWithoutChangingAuthorizationIdentity() {
+        UUID brandId = UUID.randomUUID();
+        ResolvedScope named = new ResolvedScope(ScopeType.BRAND, brandId, " Luqma ", " لقمة ");
+
+        assertThat(named.nameEn()).isEqualTo("Luqma");
+        assertThat(named.nameAr()).isEqualTo("لقمة");
+        assertThat(named).isEqualTo(new ResolvedScope(ScopeType.BRAND, brandId));
+        assertThat(named.hashCode()).isEqualTo(new ResolvedScope(ScopeType.BRAND, brandId).hashCode());
+    }
+
+    @Test
     void requiresTypeAndResourceId() {
         UUID resourceId = UUID.randomUUID();
 

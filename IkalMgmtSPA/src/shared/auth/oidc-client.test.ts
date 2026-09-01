@@ -4,14 +4,14 @@ import { OidcPkceClient } from "./oidc-client";
 import type { OidcRuntimeConfig } from "./runtime-config";
 
 const config: OidcRuntimeConfig = {
-  issuer: "http://localhost:8081/realms/ikal-dev",
+  issuer: "http://localhost:18080/realms/ikal-dev",
   managementClientId: "ikal-management-spa",
   authorizationEndpoint:
-    "http://localhost:8081/realms/ikal-dev/protocol/openid-connect/auth",
+    "http://localhost:18080/realms/ikal-dev/protocol/openid-connect/auth",
   tokenEndpoint:
-    "http://localhost:8081/realms/ikal-dev/protocol/openid-connect/token",
+    "http://localhost:18080/realms/ikal-dev/protocol/openid-connect/token",
   endSessionEndpoint:
-    "http://localhost:8081/realms/ikal-dev/protocol/openid-connect/logout",
+    "http://localhost:18080/realms/ikal-dev/protocol/openid-connect/logout",
   pkceMethod: "S256",
   availableModules: [],
 };
@@ -30,14 +30,14 @@ function tokenWithClaims(overrides: Record<string, unknown> = {}): string {
 
 const idToken = tokenWithClaims();
 
-function seedTransaction() {
+function seedTransaction(returnPath = "/orders") {
   sessionStorage.setItem(
     "ikal.ifm.oidc.transaction",
     JSON.stringify({
       state: "expected-state",
       nonce: "nonce",
       verifier: "verifier",
-      returnPath: "/orders",
+      returnPath,
       createdAt: Date.now(),
     }),
   );
@@ -45,7 +45,8 @@ function seedTransaction() {
 
 describe("OIDC PKCE client", () => {
   it("exchanges only public-client PKCE callback values", async () => {
-    seedTransaction();
+    const returnPath = "/orders?view=timeline#payment";
+    seedTransaction(returnPath);
     const request = vi.fn().mockResolvedValue(
       new Response(
         JSON.stringify({
@@ -64,7 +65,7 @@ describe("OIDC PKCE client", () => {
           "http://localhost/auth/callback?code=code&state=expected-state",
         ),
       ),
-    ).resolves.toEqual({ kind: "authenticated", returnPath: "/orders" });
+    ).resolves.toEqual({ kind: "authenticated", returnPath });
     const init = request.mock.calls[0]?.[1] as RequestInit | undefined;
     const body = init?.body as URLSearchParams;
     expect(body.get("code_verifier")).toBe("verifier");
@@ -148,5 +149,22 @@ describe("OIDC PKCE client", () => {
       expect(assigned).toHaveLength(1);
     });
     expect(assigned[0]?.searchParams.get("prompt")).toBe("none");
+  });
+
+  it("never restores a successful login to an authentication control route", async () => {
+    const assigned: URL[] = [];
+    const client = new OidcPkceClient(config, undefined, (url) => {
+      assigned.push(url);
+    });
+
+    void client.beginAuthorization("/auth/login");
+    await vi.waitFor(() => {
+      expect(assigned).toHaveLength(1);
+    });
+
+    const transaction = JSON.parse(
+      sessionStorage.getItem("ikal.ifm.oidc.transaction") ?? "null",
+    ) as { returnPath?: string } | null;
+    expect(transaction?.returnPath).toBe("/");
   });
 });

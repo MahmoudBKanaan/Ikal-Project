@@ -235,7 +235,7 @@ public class DefaultLegalEntityService implements LegalEntityService {
     private LegalEntity loadLegalEntity(UUID id) {
         Objects.requireNonNull(id, "id is required");
         return legalEntityRepository.findAccessibleById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Legal entity not found"));
+                .orElseThrow(() -> NotFoundOrAccessDeniedException.forResource("legalEntity"));
     }
 
     private static void applyLocation(
@@ -274,7 +274,7 @@ public class DefaultLegalEntityService implements LegalEntityService {
 
     private static void requireCompanyMembership(LegalEntity legalEntity, CurrentUser user) {
         if (!legalEntity.belongsToIkalCompany(user.ikalCompanyId()) && !user.isCeo()) {
-            throw new IllegalArgumentException("Legal entity not found");
+            throw NotFoundOrAccessDeniedException.forResource("legalEntity");
         }
     }
 

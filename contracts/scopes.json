@@ -5,15 +5,12 @@
   "openapi": {
     "artifact": "contracts/openapi/ikal-api.yaml",
     "group": "ikal-api-v1",
-    "sha256": "51ba859fa881c26b3b813b579d22a3919b88a194153c14ae2f2b9d5b44ad00b7",
-    "backendTree": "426760bff6c9215efaa6815230ce72f8df64303b",
-    "backendCommit": "8d8414c2b503a21df0ab39f5f31ca7cd75334e79"
+    "sha256": "ea55776b3aa4674ed05f52c49a3164f43b2dbce6fed6a87eb180b2d0066a992f",
+    "backendTree": "31a43a548a3e01d0333b6de910cd8e7b5b413d0e",
+    "backendCommit": "ece1bd53195db2f794ef1efe4b0e10b1982d6b73"
   },
   "record": {
-    "required": [
-      "type",
-      "resourceId"
-    ],
+    "required": ["type", "resourceId"],
     "resourceIdFormat": "uuid",
     "schema": "ResolvedScope"
   },
@@ -79,9 +76,7 @@
       "companyId": "00000000-0000-0000-0000-000000000001",
       "nameEn": "Ikal Company",
       "nameAr": "شركة إكال",
-      "sources": [
-        "V41__seed_security_default_company_scope.sql"
-      ]
+      "sources": ["V41__seed_security_default_company_scope.sql"]
     }
   ]
 }

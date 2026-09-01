@@ -20,6 +20,8 @@ describe("IFM authentication contracts", () => {
           {
             type: "BRAND",
             resourceId: "00000000-0000-4000-8000-000000000002",
+            nameEn: "Luqma",
+            nameAr: "لقمة",
           },
         ],
       }),
@@ -28,6 +30,13 @@ describe("IFM authentication contracts", () => {
       status: "ACTIVE",
       ikalCompanyNameEn: "Ikal",
       ikalCompanyNameAr: "إيكال",
+      resolvedScopes: [
+        expect.objectContaining({
+          type: "BRAND",
+          nameEn: "Luqma",
+          nameAr: "لقمة",
+        }),
+      ],
     });
   });
 

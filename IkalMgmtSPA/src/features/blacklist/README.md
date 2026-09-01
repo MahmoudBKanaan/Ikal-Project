@@ -14,8 +14,8 @@ Reads are keyed by company, legal entity, brand, outlet, kitchen, and the
 selected exact scope. Case payloads stay in memory and clear on logout or
 scope change.
 
-| Surface | Permission | Backend |
-| --- | --- | --- |
-| Queue | `blacklist.manage` | `GET /api/v1/blacklist-cases` |
-| Create/update draft | `blacklist.manage` | `POST /api/v1/blacklist-cases`, `PATCH /api/v1/blacklist-cases/{id}` |
-| Activate / expire / restore | `blacklist.manage` | `/activate`, `/expire`, `/restore` |
+| Surface                     | Permission         | Backend                                                              |
+| --------------------------- | ------------------ | -------------------------------------------------------------------- |
+| Queue                       | `blacklist.manage` | `GET /api/v1/blacklist-cases`                                        |
+| Create/update draft         | `blacklist.manage` | `POST /api/v1/blacklist-cases`, `PATCH /api/v1/blacklist-cases/{id}` |
+| Activate / expire / restore | `blacklist.manage` | `/activate`, `/expire`, `/restore`                                   |

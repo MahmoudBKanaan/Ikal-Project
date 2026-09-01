@@ -76,6 +76,8 @@ class UserAdminServiceTest {
                 Clock.fixed(Instant.parse("2026-01-01T00:00:00Z"), ZoneOffset.UTC));
         org.mockito.Mockito.lenient().when(currentUserResolver.currentUser()).thenReturn(
                 new CurrentUser(UUID.randomUUID(), companyId, "admin", Set.of("security.user.manage"), Set.of()));
+        org.mockito.Mockito.lenient().when(user.getStatus()).thenReturn(UserStatus.ACTIVE);
+        org.mockito.Mockito.lenient().when(user.getUserType()).thenReturn(UserType.INTERNAL);
     }
 
     @Test
@@ -486,6 +488,25 @@ class UserAdminServiceTest {
         verify(auditService, never()).recordScopeAssigned(
                 org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(),
                 org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
+    void rejectsRoleAndScopeAssignmentsToDisabledAccounts() {
+        UUID assignmentId = UUID.randomUUID();
+        when(userRepository.findAccessibleById(userId, companyId)).thenReturn(Optional.of(user));
+        when(user.getStatus()).thenReturn(UserStatus.DISABLED);
+
+        assertThatThrownBy(() -> service.assignRole(userId, new AssignRoleRequest(assignmentId)))
+                .isInstanceOf(org.springframework.security.access.AccessDeniedException.class)
+                .hasMessageContaining("active accounts");
+        assertThatThrownBy(() -> service.assignScope(userId, new AssignScopeRequest(assignmentId)))
+                .isInstanceOf(org.springframework.security.access.AccessDeniedException.class)
+                .hasMessageContaining("active accounts");
+
+        verify(roleRepository, never()).findAccessibleById(assignmentId, companyId);
+        verify(accessScopeRepository, never()).findAccessibleById(assignmentId, companyId);
+        verify(userRoleRepository, never()).save(org.mockito.ArgumentMatchers.any());
+        verify(userAccessScopeRepository, never()).save(org.mockito.ArgumentMatchers.any());
     }
 
     @Test

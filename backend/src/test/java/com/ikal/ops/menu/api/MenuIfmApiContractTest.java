@@ -72,7 +72,7 @@ class MenuIfmApiContractTest {
         String itemService = source("menu/service/DefaultMenuItemManagementService.java");
         String listBoundary = source("common/api/ManagementListPaginationAdvice.java");
 
-        assertThat(menuService).contains("ScopeType.BRAND", "requireVersion");
+        assertThat(menuService).contains("RequiredScope.brand", "requireVersion");
         assertThat(itemService).contains("ScopeType.BRAND", "validateImage", "requireVersion");
         assertThat(listBoundary).contains("PaginationRequest.of", "SAFE_SORTS", "SAFE_FILTERS");
     }

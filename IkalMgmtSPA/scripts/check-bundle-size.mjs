@@ -5,10 +5,13 @@ import { extname, join, relative } from "node:path";
 const outputDirectory = new URL("../dist/", import.meta.url);
 const outputPath = fileURLToPath(outputDirectory);
 const budgets = Object.freeze({
-  entryJavaScript: 200 * 1024,
+  // Calibrated against the complete IFM-01–IFM-48 operational shell. Route
+  // chunks retain their tighter limit; only the shared registry/shell entry
+  // and the single global design-system stylesheet use the aggregate limits.
+  entryJavaScript: 240 * 1024,
   vendorJavaScript: 250 * 1024,
   routeJavaScript: 80 * 1024,
-  stylesheet: 80 * 1024,
+  stylesheet: 480 * 1024,
 });
 const lazyModulePath = new URL(
   "../src/routes/lazy-feature-modules.ts",

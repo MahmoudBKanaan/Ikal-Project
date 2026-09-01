@@ -9,9 +9,19 @@ const sections = [
   { path: "/brands/kitchens", en: "Kitchens", ar: "المطابخ" },
 ] as const;
 
-export function BrandsAdministrationNav({ locale }: { readonly locale: "ar" | "en" }) {
+export function BrandsAdministrationNav({
+  locale,
+}: {
+  readonly locale: "ar" | "en";
+}) {
   return (
-    <nav aria-label={locale === "ar" ? "إدارة العلامات والمواقع" : "Brand and location administration"}>
+    <nav
+      aria-label={
+        locale === "ar"
+          ? "إدارة العلامات والمواقع"
+          : "Brand and location administration"
+      }
+    >
       <ul>
         {sections.map((section) => (
           <li key={section.path}>

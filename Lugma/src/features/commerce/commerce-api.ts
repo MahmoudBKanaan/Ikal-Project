@@ -329,6 +329,8 @@ export interface LoyaltyAccount {
   accountId: string;
   pointsBalance: number;
   availablePoints: number;
+  walletCurrency: string;
+  walletBalance: string;
   lifetimePointsEarned: number;
   lifetimePointsRedeemed: number;
   tierCode: string;
@@ -352,6 +354,7 @@ export interface PublicOffer {
   price?: string | number | null;
   currency?: string | null;
   menuItemId?: string | null;
+  menuItemIds?: string[];
   discountType?: 'PERCENTAGE' | 'FIXED_AMOUNT' | 'FIXED_ITEM_PRICE' | null;
   discountValue?: string | number | null;
   minimumSubtotal?: string | number | null;
@@ -711,10 +714,25 @@ export const loadPublicOffers = (menuItemIds: readonly string[] = []) =>
       .join('')}`,
   ).then((page) => ({
     ...page,
-    content: (page.content ?? []).map((offer) => ({
-      ...offer,
-      imageUrl: publicOfferImageUri(offer.imageUrl),
-    })),
+    content: (page.content ?? []).map((offer) => {
+      const menuItemIds = [
+        ...new Set(
+          (Array.isArray(offer.menuItemIds)
+            ? offer.menuItemIds
+            : offer.menuItemId
+              ? [offer.menuItemId]
+              : []
+          )
+            .map((id) => id.trim())
+            .filter(Boolean),
+        ),
+      ];
+      return {
+        ...offer,
+        menuItemIds,
+        imageUrl: publicOfferImageUri(offer.imageUrl),
+      };
+    }),
   }));
 
 export async function logoutCustomer(): Promise<void> {

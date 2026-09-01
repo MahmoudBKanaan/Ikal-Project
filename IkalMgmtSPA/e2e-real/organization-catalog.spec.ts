@@ -35,7 +35,9 @@ async function data(response: APIResponse, label: string): Promise<unknown> {
 
 async function xsrfHeader(): Promise<Record<string, string>> {
   const state = await api.storageState();
-  const token = state.cookies.find((cookie) => cookie.name === "XSRF-TOKEN")?.value;
+  const token = state.cookies.find(
+    (cookie) => cookie.name === "XSRF-TOKEN",
+  )?.value;
   expect(token, "XSRF-TOKEN cookie").toBeTruthy();
   return { "X-XSRF-TOKEN": decodeURIComponent(token ?? "") };
 }
@@ -155,13 +157,18 @@ test("authorized operator can manage legal entities, brands, outlets, kitchens, 
     ],
     exceptions: [],
   });
-  await mutate("post", `/api/v1/outlets/${outletId}/service-areas`, "create service area", {
-    nameEn: "Abha city",
-    nameAr: "مدينة أبها",
-    city: "Abha",
-    pickupEnabled: true,
-    deliveryEnabled: true,
-  });
+  await mutate(
+    "post",
+    `/api/v1/outlets/${outletId}/service-areas`,
+    "create service area",
+    {
+      nameEn: "Abha city",
+      nameAr: "مدينة أبها",
+      city: "Abha",
+      pickupEnabled: true,
+      deliveryEnabled: true,
+    },
+  );
 
   const kitchen = object(
     await mutate("post", "/api/v1/kitchens", "create kitchen", {
@@ -176,11 +183,16 @@ test("authorized operator can manage legal entities, brands, outlets, kitchens, 
     "created kitchen",
   );
   const kitchenId = String(kitchen.id);
-  await mutate("post", `/api/v1/kitchens/${kitchenId}/stations`, "create station", {
-    nameEn: "Grill",
-    nameAr: "الشواية",
-    sortOrder: 0,
-  });
+  await mutate(
+    "post",
+    `/api/v1/kitchens/${kitchenId}/stations`,
+    "create station",
+    {
+      nameEn: "Grill",
+      nameAr: "الشواية",
+      sortOrder: 0,
+    },
+  );
 
   const menu = object(
     await mutate("post", "/api/v1/menus", "create menu", {
@@ -192,12 +204,17 @@ test("authorized operator can manage legal entities, brands, outlets, kitchens, 
   );
   const menuId = String(menu.id);
   const category = object(
-    await mutate("post", `/api/v1/menus/${menuId}/categories`, "create category", {
-      menuId,
-      nameEn: "Mains",
-      nameAr: "الرئيسية",
-      sortOrder: 0,
-    }),
+    await mutate(
+      "post",
+      `/api/v1/menus/${menuId}/categories`,
+      "create category",
+      {
+        menuId,
+        nameEn: "Mains",
+        nameAr: "الرئيسية",
+        sortOrder: 0,
+      },
+    ),
     "created category",
   );
   const item = object(
@@ -214,12 +231,17 @@ test("authorized operator can manage legal entities, brands, outlets, kitchens, 
     }),
     "created item",
   );
-  await mutate("post", `/api/v1/menu/items/${String(item.id)}/prices`, "create price", {
-    price: "25.0000",
-    currency: "SAR",
-    taxIncluded: false,
-    validFrom: "2026-01-01",
-  });
+  await mutate(
+    "post",
+    `/api/v1/menu/items/${String(item.id)}/prices`,
+    "create price",
+    {
+      price: "25.0000",
+      currency: "SAR",
+      taxIncluded: false,
+      validFrom: "2026-01-01",
+    },
+  );
 
   const detail = object(
     await get(`/api/v1/legal-entities/${legalEntityId}`, "legal entity detail"),
@@ -243,23 +265,25 @@ test("management pages render for an authenticated operator", async ({
   });
   try {
     const page = await context.newPage();
-    await page.goto("/legal-entities");
+    await page.goto("/brands/legal-entities");
     await expect(
       page.getByRole("heading", {
         name: /Legal Entity Management|إدارة الكيانات القانونية/u,
       }),
     ).toBeVisible();
-    await page.goto("/outlets");
+    await page.goto("/brands/outlets");
     await expect(
       page.getByRole("heading", { name: /Outlet Management|إدارة الفروع/u }),
     ).toBeVisible();
-    await page.goto("/kitchens");
+    await page.goto("/brands/kitchens");
     await expect(
       page.getByRole("heading", { name: /Kitchen Management|إدارة المطابخ/u }),
     ).toBeVisible();
     await page.goto("/brands");
     await expect(
-      page.getByRole("heading", { name: /Brands Management|إدارة العلامات التجارية/u }),
+      page.getByRole("heading", {
+        name: /Brands Management|إدارة العلامات التجارية/u,
+      }),
     ).toBeVisible();
   } finally {
     await context.close();

@@ -3,6 +3,7 @@ package com.ikal.ops.payment.dto;
 import com.ikal.ops.common.api.PaginationRequest;
 import com.ikal.ops.payment.domain.PaymentStatus;
 import java.time.Instant;
+import java.util.Locale;
 import java.util.UUID;
 
 public record PaymentSearchQuery(
@@ -18,7 +19,8 @@ public record PaymentSearchQuery(
         PaginationRequest pagination) {
     public PaymentSearchQuery {
         pagination = pagination == null ? PaginationRequest.defaults() : pagination;
-        provider = provider == null || provider.isBlank() ? null : provider.trim();
+        provider = provider == null || provider.isBlank()
+                ? null : provider.trim().toUpperCase(Locale.ROOT);
         if (provider != null && (!provider.matches("[A-Za-z0-9_-]{1,100}"))) {
             throw new IllegalArgumentException("provider is invalid");
         }

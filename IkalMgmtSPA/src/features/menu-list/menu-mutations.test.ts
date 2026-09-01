@@ -1,4 +1,3 @@
-/* eslint-disable no-restricted-syntax -- Expected literals pin emitted mutation requests. */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { apiRequest } from "@shared/api/client/request";
 import {

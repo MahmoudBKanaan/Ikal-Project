@@ -254,7 +254,7 @@ if ($LaunchApp) {
 
   # A first Android bundle on this Windows workspace can take more than 100
   # seconds even after Metro's status endpoint is ready.
-  $launchDeadline = [DateTime]::UtcNow.AddMinutes(3)
+  $launchDeadline = [DateTime]::UtcNow.AddMinutes(5)
   $launchLogs = ''
   while ([DateTime]::UtcNow -lt $launchDeadline) {
     $launchLogs = @(& $adbCommand.Source -s $deviceSerial logcat -d -t 500 2>$null) -join [Environment]::NewLine
@@ -265,7 +265,7 @@ if ($LaunchApp) {
     Start-Sleep -Seconds 2
   }
   if ($launchLogs -notmatch 'ReactNativeJS: Running "main"') {
-    throw 'Luqma launched but did not initialize React Native within 90 seconds. Check .expo/metro-usb.stdout.log and adb logcat.'
+    throw 'Luqma launched but did not initialize React Native within five minutes. Check .expo/metro-usb.stdout.log and adb logcat.'
   }
   Write-Host 'Luqma was restarted and its Metro bundle connection was verified on the phone.'
 }

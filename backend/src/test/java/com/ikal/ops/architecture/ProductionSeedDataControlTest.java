@@ -54,7 +54,8 @@ class ProductionSeedDataControlTest {
             "V138__seed_contact_message_read_permission.sql",
             "V144__seed_security_ceo_new_business_permissions.sql",
             "V206__seed_canonical_customer_management_permissions.sql",
-            "V207__seed_public_brand_menus.sql");
+            "V207__seed_public_brand_menus.sql",
+            "V260__seed_missing_knowledge_base_permission_aliases.sql");
 
     @Test
     void productionLoadsOnlyTheReviewedSharedMigrationLocation() {

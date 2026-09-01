@@ -24,9 +24,15 @@ class NotificationEndpointPermissionTest {
     @Test
     void everyTemplateManagementHandlerDeclaresExactReadOrManageAuthority() {
         Map<String, String> expected = Map.of(
-                "list", "hasAuthority('notification.read')",
-                "create", "hasAuthority('notification.manage')",
-                "update", "hasAuthority('notification.manage')");
+                "searchNotificationTemplates", "hasAuthority('notification.template.manage')",
+                "createNotificationTemplate", "hasAuthority('notification.template.manage')",
+                "getNotificationTemplate", "hasAuthority('notification.template.manage')",
+                "updateNotificationTemplate", "hasAuthority('notification.template.manage')",
+                "previewNotificationTemplate", "hasAuthority('notification.template.manage')",
+                "sendNotification", "hasAuthority('notification.send')",
+                "searchNotifications", "hasAnyAuthority('notification.template.manage','notification.send')",
+                "getNotificationDeliveries", "hasAnyAuthority('notification.template.manage','notification.send')",
+                "retryNotificationDelivery", "hasAuthority('notification.send')");
 
         assertThat(NotificationTemplateManagementController.class.getDeclaredMethods())
                 .filteredOn(NotificationEndpointPermissionTest::isRequestHandler)

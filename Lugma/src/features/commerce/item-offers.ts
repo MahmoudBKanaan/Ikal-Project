@@ -1,4 +1,5 @@
 import type { PublicOffer } from './commerce-api';
+import { offerExplicitlyTargetsMenuItem } from './offer-targets';
 
 export interface ItemOfferPricing {
   offer: PublicOffer;
@@ -11,7 +12,11 @@ export function calculateItemOfferPrice(
   regularPrice: number,
 ): number | null {
   const value = Number(offer.discountValue);
-  if (!Number.isFinite(regularPrice) || regularPrice < 0 || !Number.isFinite(value))
+  if (
+    !Number.isFinite(regularPrice) ||
+    regularPrice < 0 ||
+    !Number.isFinite(value)
+  )
     return null;
   if (offer.discountType === 'FIXED_ITEM_PRICE') return Math.max(0, value);
   if (offer.discountType === 'PERCENTAGE')
@@ -27,7 +32,7 @@ export function selectItemOffer(
   regularPrice: number,
 ): ItemOfferPricing | undefined {
   return offers
-    .filter((offer) => offer.menuItemId === menuItemId)
+    .filter((offer) => offerExplicitlyTargetsMenuItem(offer, menuItemId))
     .map((offer) => ({
       offer,
       regularPrice,

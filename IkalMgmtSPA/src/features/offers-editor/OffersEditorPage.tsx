@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import type { CurrentScope } from "@shared/scope/current-scope";
 import { PageMeta } from "@shared/ui/PageMeta";
+import { operationalValueLabel } from "@shared/localization/operational-value-label";
 import type {
   CampaignViewModel,
   CampaignOptionsViewModel,
@@ -116,7 +117,7 @@ export function OffersEditorPage({
           <span
             className={`offers-campaign-status offers-campaign-status--${campaign.status.toLowerCase()}`}
           >
-            {campaign.status}
+            {operationalValueLabel(campaign.status, ar)}
           </span>
         )}
       </header>
@@ -173,7 +174,7 @@ export function OffersEditorPage({
                       <span
                         className={`offers-campaign-status offers-campaign-status--${item.status.toLowerCase()}`}
                       >
-                        {item.status}
+                        {operationalValueLabel(item.status, ar)}
                       </span>
                     </header>
                     <p className="offers-campaign-card__description">
@@ -184,7 +185,8 @@ export function OffersEditorPage({
                         <dt>{ar ? "الخصم" : "Discount"}</dt>
                         <dd>
                           <bdi>
-                            {item.discountValue} {item.discountType}
+                            {item.discountValue}{" "}
+                            {operationalValueLabel(item.discountType, ar)}
                           </bdi>
                         </dd>
                       </div>
@@ -197,7 +199,9 @@ export function OffersEditorPage({
                       <div>
                         <dt>{ar ? "الجمهور" : "Audience"}</dt>
                         <dd>
-                          <bdi>{item.audienceType}</bdi>
+                          <bdi>
+                            {operationalValueLabel(item.audienceType, ar)}
+                          </bdi>
                         </dd>
                       </div>
                       <div>
@@ -461,10 +465,18 @@ function CampaignForm({
                 name="promotionType"
                 defaultValue={campaign?.promotionType ?? "ORDER_DISCOUNT"}
               >
-                <option>ORDER_DISCOUNT</option>
-                <option>ITEM_DISCOUNT</option>
-                <option>FIXED_ITEM_PRICE</option>
-                <option>FREE_DELIVERY</option>
+                <option value="ORDER_DISCOUNT">
+                  {operationalValueLabel("ORDER_DISCOUNT", ar)}
+                </option>
+                <option value="ITEM_DISCOUNT">
+                  {operationalValueLabel("ITEM_DISCOUNT", ar)}
+                </option>
+                <option value="FIXED_ITEM_PRICE">
+                  {operationalValueLabel("FIXED_ITEM_PRICE", ar)}
+                </option>
+                <option value="FREE_DELIVERY">
+                  {operationalValueLabel("FREE_DELIVERY", ar)}
+                </option>
               </select>
             </label>
             <label>
@@ -473,9 +485,15 @@ function CampaignForm({
                 name="discountType"
                 defaultValue={campaign?.discountType ?? "PERCENTAGE"}
               >
-                <option>PERCENTAGE</option>
-                <option>FIXED_AMOUNT</option>
-                <option>FIXED_ITEM_PRICE</option>
+                <option value="PERCENTAGE">
+                  {operationalValueLabel("PERCENTAGE", ar)}
+                </option>
+                <option value="FIXED_AMOUNT">
+                  {operationalValueLabel("FIXED_AMOUNT", ar)}
+                </option>
+                <option value="FIXED_ITEM_PRICE">
+                  {operationalValueLabel("FIXED_ITEM_PRICE", ar)}
+                </option>
               </select>
             </label>
             <label>
@@ -632,10 +650,18 @@ function CampaignForm({
                 name="audienceType"
                 defaultValue={campaign?.audienceType ?? "ALL_CUSTOMERS"}
               >
-                <option>ALL_CUSTOMERS</option>
-                <option>AUTHENTICATED</option>
-                <option>NEW_CUSTOMERS</option>
-                <option>SEGMENT</option>
+                <option value="ALL_CUSTOMERS">
+                  {operationalValueLabel("ALL_CUSTOMERS", ar)}
+                </option>
+                <option value="AUTHENTICATED">
+                  {operationalValueLabel("AUTHENTICATED", ar)}
+                </option>
+                <option value="NEW_CUSTOMERS">
+                  {operationalValueLabel("NEW_CUSTOMERS", ar)}
+                </option>
+                <option value="SEGMENT">
+                  {operationalValueLabel("SEGMENT", ar)}
+                </option>
               </select>
             </label>
             <label>
@@ -901,7 +927,8 @@ function CouponSection(props: {
           <ul className="offers-coupon-list">
             {props.coupons.map((coupon) => (
               <li className="offers-coupon-row" key={coupon.id}>
-                <bdi>{coupon.code}</bdi> · {coupon.status} ·{" "}
+                <bdi>{coupon.code}</bdi> ·{" "}
+                {operationalValueLabel(coupon.status, ar)} ·{" "}
                 {coupon.redeemedCount}/{coupon.totalRedemptionLimit}{" "}
                 {coupon.status === "ACTIVE" ? (
                   <button
@@ -949,7 +976,7 @@ function CouponSection(props: {
                       <bdi>{row.orderId}</bdi>
                     </td>
                     <td>{row.discountAmount}</td>
-                    <td>{row.status}</td>
+                    <td>{operationalValueLabel(row.status, ar)}</td>
                   </tr>
                 ))}
               </tbody>

@@ -218,7 +218,3 @@ export function loyaltySettingsQueryKey(
     customerId ?? "",
   ] as const);
 }
-
-export function parseTierBenefitsJson(value: string): Readonly<Json> {
-  return Object.freeze(object(JSON.parse(value)));
-}

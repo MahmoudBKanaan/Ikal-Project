@@ -3,6 +3,7 @@ import { requestConfirmation } from "@shared/ui/confirmation-flow";
 import type { CurrentScope } from "@shared/scope/current-scope";
 import { PageMeta } from "@shared/ui/PageMeta";
 import { SpaLink } from "@shared/ui/SpaLink";
+import { operationalValueLabel } from "@shared/localization/operational-value-label";
 import type { RoleListItem, RolesState } from "./model";
 
 export function RolesPage({
@@ -34,25 +35,55 @@ export function RolesPage({
         breadcrumbs={ar ? ["الرئيسية", "الأدوار"] : ["Home", "Roles"]}
         title={ar ? "الأدوار" : "Roles"}
       />
-      <h1 id="roles-title">{ar ? "الأدوار" : "Roles"}</h1>
-      {mayManage ? (
-        <p>
-          <SpaLink href="/security/roles/new">
+      <header className="roles-hero">
+        <div className="roles-hero__copy">
+          <span className="roles-eyebrow">
+            {ar ? "الأمان والوصول" : "Security & access"}
+          </span>
+          <h1 id="roles-title">{ar ? "الأدوار" : "Roles"}</h1>
+          <p>
+            {ar
+              ? "نظّم صلاحيات الفريق وراجع حالة كل دور من مكان واحد."
+              : "Organize team permissions and review every role from one focused workspace."}
+          </p>
+        </div>
+        {mayManage ? (
+          <SpaLink className="roles-create-action" href="/security/roles/new">
+            <span aria-hidden="true">+</span>
             {ar ? "إنشاء دور" : "Create role"}
           </SpaLink>
-        </p>
-      ) : null}
+        ) : null}
+      </header>
       <div className="roles-layout">
         <section
           aria-busy={state.kind === "loading" || state.kind === "submitting"}
           className="roles-state"
           role={isErrorState(listKind) ? "alert" : "status"}
         >
-          <h2>{message(listKind, ar)}</h2>
+          <header className="roles-state__header">
+            <div>
+              <span className="roles-eyebrow">
+                {ar ? "دليل الوصول" : "Access directory"}
+              </span>
+              <h2>{message(listKind, ar)}</h2>
+            </div>
+            {state.kind === "success" ? (
+              <span
+                className="roles-count"
+                aria-label={ar ? "عدد الأدوار" : "Role count"}
+              >
+                {roles.length}
+              </span>
+            ) : null}
+          </header>
           {state.kind === "success" ? (
             <>
               <label className="md-search-control">
                 <span className="visually-hidden">{ar ? "بحث" : "Search"}</span>
+                <svg aria-hidden="true" viewBox="0 0 24 24">
+                  <circle cx="11" cy="11" r="6.5" />
+                  <path d="m16 16 4 4" />
+                </svg>
                 <input
                   aria-label={ar ? "بحث" : "Search"}
                   placeholder={ar ? "بحث" : "Search"}
@@ -67,10 +98,31 @@ export function RolesPage({
                 <ul className="roles-list">
                   {roles.map((role) => (
                     <li key={role.id}>
-                      <strong>
-                        {ar ? (role.name.ar ?? role.name.en) : role.name.en}
-                      </strong>
-                      <dl>
+                      <header className="roles-list__header">
+                        <span
+                          aria-hidden="true"
+                          className="roles-list__monogram"
+                        >
+                          {(ar ? (role.name.ar ?? role.name.en) : role.name.en)
+                            .trim()
+                            .charAt(0)
+                            .toLocaleUpperCase(locale)}
+                        </span>
+                        <div>
+                          <strong>
+                            {ar ? (role.name.ar ?? role.name.en) : role.name.en}
+                          </strong>
+                          <span>{ar ? "دور وصول" : "Access role"}</span>
+                        </div>
+                        <span
+                          className="roles-status"
+                          data-status={role.status.toLowerCase()}
+                        >
+                          <span aria-hidden="true" />
+                          {operationalValueLabel(role.status, ar)}
+                        </span>
+                      </header>
+                      <dl className="roles-list__metadata">
                         <div>
                           <dt>{ar ? "الرمز" : "Code"}</dt>
                           <dd>
@@ -79,7 +131,7 @@ export function RolesPage({
                         </div>
                         <div>
                           <dt>{ar ? "الحالة" : "Status"}</dt>
-                          <dd>{role.status}</dd>
+                          <dd>{operationalValueLabel(role.status, ar)}</dd>
                         </div>
                         <div>
                           <dt>{ar ? "المعرّف" : "Identifier"}</dt>
@@ -88,53 +140,57 @@ export function RolesPage({
                           </dd>
                         </div>
                       </dl>
-                      <SpaLink href={`/security/roles/${role.id}`}>
-                        {ar ? "التفاصيل" : "Details"}
-                      </SpaLink>
-                      {mayManage && role.status === "INACTIVE" ? (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            void (async () => {
-                              if (
-                                await requestConfirmation({
-                                  title: ar ? "تفعيل الدور" : "Activate role",
-                                  consequence: ar
-                                    ? "سيصبح الدور قابلاً للتعيين ويتحدث الوصول الفعلي للجلسات الحالية."
-                                    : "The role becomes assignable and current sessions refresh effective access.",
-                                })
-                              )
-                                onActivate?.(role.id);
-                            })();
-                          }}
-                        >
-                          {ar ? "تفعيل" : "Activate"}
-                        </button>
-                      ) : null}
-                      {mayManage && role.status === "ACTIVE" ? (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            void requestConfirmation({
-                              title: ar ? "إيقاف الدور" : "Deactivate role",
-                              consequence: ar
-                                ? "سيتوقف تعيين الدور. يتحدث الوصول الفعلي والجلسة والتنقل فوراً."
-                                : "The role can no longer be assigned. Effective access, session, and navigation refresh immediately.",
-                              reason: {
-                                label: ar ? "السبب" : "Reason",
-                                required: true,
-                                minimumLength: 3,
-                              },
-                              execute: (reason) =>
-                                Promise.resolve(
-                                  onDeactivate?.(role.id, reason),
-                                ),
-                            });
-                          }}
-                        >
-                          {ar ? "إيقاف" : "Deactivate"}
-                        </button>
-                      ) : null}
+                      <footer className="roles-list__actions">
+                        <SpaLink href={`/security/roles/${role.id}`}>
+                          {ar ? "التفاصيل" : "Details"}
+                          <span aria-hidden="true">→</span>
+                        </SpaLink>
+                        {mayManage && role.status === "INACTIVE" ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              void (async () => {
+                                if (
+                                  await requestConfirmation({
+                                    title: ar ? "تفعيل الدور" : "Activate role",
+                                    consequence: ar
+                                      ? "سيصبح الدور قابلاً للتعيين ويتحدث الوصول الفعلي للجلسات الحالية."
+                                      : "The role becomes assignable and current sessions refresh effective access.",
+                                  })
+                                )
+                                  onActivate?.(role.id);
+                              })();
+                            }}
+                          >
+                            {ar ? "تفعيل" : "Activate"}
+                          </button>
+                        ) : null}
+                        {mayManage && role.status === "ACTIVE" ? (
+                          <button
+                            className="roles-list__deactivate"
+                            type="button"
+                            onClick={() => {
+                              void requestConfirmation({
+                                title: ar ? "إيقاف الدور" : "Deactivate role",
+                                consequence: ar
+                                  ? "سيتوقف تعيين الدور. يتحدث الوصول الفعلي والجلسة والتنقل فوراً."
+                                  : "The role can no longer be assigned. Effective access, session, and navigation refresh immediately.",
+                                reason: {
+                                  label: ar ? "السبب" : "Reason",
+                                  required: true,
+                                  minimumLength: 3,
+                                },
+                                execute: (reason) =>
+                                  Promise.resolve(
+                                    onDeactivate?.(role.id, reason),
+                                  ),
+                              });
+                            }}
+                          >
+                            {ar ? "إيقاف" : "Deactivate"}
+                          </button>
+                        ) : null}
+                      </footer>
                     </li>
                   ))}
                 </ul>
@@ -148,21 +204,6 @@ export function RolesPage({
             </p>
           ) : null}
         </section>
-        <aside
-          aria-label={ar ? "حالة عقد الصلاحيات" : "Permission contract status"}
-          className="roles-contract"
-        >
-          <h2>{ar ? "حالة التفعيل" : "Activation status"}</h2>
-          <p>
-            {state.kind === "disabled"
-              ? ar
-                ? "موقوفة بأمان"
-                : "Safely disabled"
-              : ar
-                ? "متصلة بالخادم"
-                : "Backend connected"}
-          </p>
-        </aside>
       </div>
     </section>
   );

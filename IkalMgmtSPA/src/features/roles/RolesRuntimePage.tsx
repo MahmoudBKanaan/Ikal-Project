@@ -24,7 +24,12 @@ import {
   type CreateRoleRequest,
   type UpdateRoleRequest,
 } from "./api";
-import { rolesAccess, type RolesState } from "./model";
+import {
+  rolesAccess,
+  type PermissionCatalogueItem,
+  type RoleDetail,
+  type RolesState,
+} from "./model";
 import { RolesPage } from "./RolesPage";
 import { RoleWorkspace } from "./RoleWorkspace";
 import { reconcileAfterRoleChange } from "./session-refresh";
@@ -51,7 +56,27 @@ export function RolesRuntimePage(props: {
   const access = rolesAccess(
     normalizePermissionSet(props.session?.effectivePermissions ?? []),
   );
-  const companyId = props.session?.ikalCompanyId ?? props.scope.company?.id ?? null;
+  const companyId =
+    props.session?.ikalCompanyId ?? props.scope.company?.id ?? null;
+  const retainedRoleKey = JSON.stringify([
+    props.locale,
+    props.scope,
+    roleId,
+    mode,
+  ]);
+  const retainedCatalogueKey = JSON.stringify([
+    props.locale,
+    props.scope,
+    mode,
+  ]);
+  const [retainedRole, setRetainedRole] = useState<{
+    readonly key: string;
+    readonly value: RoleDetail | null;
+  } | null>(null);
+  const [retainedCatalogue, setRetainedCatalogue] = useState<{
+    readonly key: string;
+    readonly value: readonly PermissionCatalogueItem[];
+  } | null>(null);
   const list = useBackendResource(
     JSON.stringify([
       props.locale,
@@ -66,17 +91,16 @@ export function RolesRuntimePage(props: {
         : Promise.resolve([]),
   );
   const detail = useBackendResource(
-    JSON.stringify([
-      props.locale,
-      roleId,
-      generation,
-      mode,
-      access.mayRead,
-    ]),
+    JSON.stringify([props.locale, roleId, generation, mode, access.mayRead]),
     (signal) =>
-      roleId !== null && (mode === "detail" || mode === "edit") && access.mayRead
+      roleId !== null &&
+      (mode === "detail" || mode === "edit") &&
+      access.mayRead
         ? loadRoleDetail(props.locale, roleId, signal)
         : Promise.resolve(null),
+    (value) => {
+      setRetainedRole({ key: retainedRoleKey, value });
+    },
   );
   const catalogue = useBackendResource(
     JSON.stringify([
@@ -89,7 +113,22 @@ export function RolesRuntimePage(props: {
       mode !== "list" && access.mayReadPermissionCatalogue
         ? loadPermissions(props.locale, signal)
         : Promise.resolve([]),
+    (value) => {
+      setRetainedCatalogue({ key: retainedCatalogueKey, value });
+    },
   );
+  const displayedRole =
+    detail.kind === "success"
+      ? detail.value
+      : retainedRole?.key === retainedRoleKey
+        ? retainedRole.value
+        : null;
+  const displayedCatalogue =
+    catalogue.kind === "success"
+      ? catalogue.value
+      : retainedCatalogue?.key === retainedCatalogueKey
+        ? retainedCatalogue.value
+        : [];
   const listState: RolesState = !access.mayRead
     ? { kind: "permission-limited" }
     : submitting
@@ -101,7 +140,7 @@ export function RolesRuntimePage(props: {
         : list;
   const workspaceState: RolesState["kind"] = !access.mayRead
     ? "permission-limited"
-    : submitting
+    : submitting && displayedRole === null
       ? "submitting"
       : mode === "create"
         ? companyId === null
@@ -111,7 +150,9 @@ export function RolesRuntimePage(props: {
           ? detail.value === null
             ? "not-found"
             : "success"
-          : detail.kind;
+          : displayedRole !== null
+            ? "success"
+            : detail.kind;
   const mutate = async (action: () => Promise<unknown>) => {
     if (submitting) return;
     setSubmitting(true);
@@ -155,8 +196,8 @@ export function RolesRuntimePage(props: {
         onUpdate={(id, body: UpdateRoleRequest) =>
           mutate(() => updateRole(props.locale, id, body))
         }
-        permissions={catalogue.kind === "success" ? catalogue.value : []}
-        role={detail.kind === "success" ? detail.value : null}
+        permissions={displayedCatalogue}
+        role={displayedRole}
         state={workspaceState}
         submitting={submitting}
       />

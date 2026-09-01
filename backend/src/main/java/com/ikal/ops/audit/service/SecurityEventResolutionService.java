@@ -8,6 +8,8 @@ import com.ikal.ops.audit.repository.SecurityEventRepository;
 import com.ikal.ops.security.CurrentUser;
 import com.ikal.ops.security.PermissionService;
 import com.ikal.ops.security.RequiredScope;
+import com.ikal.ops.security.domain.AppUser;
+import com.ikal.ops.security.repository.AppUserRepository;
 import java.util.Objects;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -21,14 +23,17 @@ public class SecurityEventResolutionService {
     private final SecurityEventRepository repository;
     private final PermissionService permissionService;
     private final AuditService auditService;
+    private final AppUserRepository userRepository;
 
     public SecurityEventResolutionService(
             SecurityEventRepository repository,
             PermissionService permissionService,
-            AuditService auditService) {
+            AuditService auditService,
+            AppUserRepository userRepository) {
         this.repository = Objects.requireNonNull(repository, "repository is required");
         this.permissionService = Objects.requireNonNull(permissionService, "permissionService is required");
         this.auditService = Objects.requireNonNull(auditService, "auditService is required");
+        this.userRepository = Objects.requireNonNull(userRepository, "userRepository is required");
     }
 
     @Transactional
@@ -59,7 +64,9 @@ public class SecurityEventResolutionService {
         return toResponse(saved);
     }
 
-    private static SecurityEventResponse toResponse(SecurityEvent event) {
+    private SecurityEventResponse toResponse(SecurityEvent event) {
+        UserIdentity actor = userIdentity(event.getActorUserId(), event.getIkalCompanyId());
+        UserIdentity resolver = userIdentity(event.getResolvedBy(), event.getIkalCompanyId());
         return new SecurityEventResponse(
                 event.getId(),
                 event.getIkalCompanyId(),
@@ -73,7 +80,28 @@ public class SecurityEventResolutionService {
                 event.getCreatedAt(),
                 event.getResolvedAt(),
                 event.getResolvedBy(),
-                event.getResolutionReason());
+                event.getResolutionReason(),
+                actor.displayName(),
+                actor.email(),
+                resolver.displayName(),
+                resolver.email());
+    }
+
+    private UserIdentity userIdentity(UUID userId, UUID companyId) {
+        if (userId == null) {
+            return UserIdentity.EMPTY;
+        }
+        return userRepository.findAccessibleById(userId, companyId)
+                .map(UserIdentity::from)
+                .orElse(UserIdentity.EMPTY);
+    }
+
+    private record UserIdentity(String displayName, String email) {
+        private static final UserIdentity EMPTY = new UserIdentity(null, null);
+
+        private static UserIdentity from(AppUser user) {
+            return new UserIdentity(user.getDisplayName(), user.getEmail());
+        }
     }
 
     private static String jsonEscape(String value) {

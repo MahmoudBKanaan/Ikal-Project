@@ -98,6 +98,21 @@ class PublicMenuControllerTest {
     }
 
     @Test
+    void forwardsRequestedSalesChannelAndReturnsItsResolvedIdentity() throws Exception {
+        UUID channelId = UUID.randomUUID();
+        when(queries.getBrandMenu("LUQMA", "IKAL_APP", "en"))
+                .thenReturn(new PublicMenuCatalogResponse(
+                        brand(), List.of(), List.of(), List.of(), List.of(), channelId));
+
+        mockMvc.perform(get("/api/v1/public/brands/{brandCode}/menu", "LUQMA")
+                        .queryParam("salesChannelCode", "IKAL_APP"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.salesChannelId").value(channelId.toString()));
+
+        verify(queries).getBrandMenu("LUQMA", "IKAL_APP", "en");
+    }
+
+    @Test
     void returnsNotModifiedForMatchingCatalogEtag() throws Exception {
         PublicMenuCatalogResponse catalog =
                 new PublicMenuCatalogResponse(brand(), List.of(), List.of(), List.of());

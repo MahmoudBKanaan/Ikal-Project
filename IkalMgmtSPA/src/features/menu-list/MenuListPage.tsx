@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { CurrentScope } from "@shared/scope/current-scope";
 import { PageMeta } from "@shared/ui/PageMeta";
 import { SpaLink } from "@shared/ui/SpaLink";
+import { operationalValueLabel } from "@shared/localization/operational-value-label";
 import { menuListQueryKey, stableSortMenus, type MenuListState } from "./model";
 
 export function MenuListPage({
@@ -81,8 +82,12 @@ export function MenuListPage({
                 <option value="ALL">
                   {ar ? "الحالة: الكل" : "Status: All"}
                 </option>
-                <option value="ACTIVE">ACTIVE</option>
-                <option value="INACTIVE">INACTIVE</option>
+                <option value="ACTIVE">
+                  {operationalValueLabel("ACTIVE", ar)}
+                </option>
+                <option value="INACTIVE">
+                  {operationalValueLabel("INACTIVE", ar)}
+                </option>
               </select>
             </label>
           </div>
@@ -98,7 +103,7 @@ export function MenuListPage({
                     <div className="menu-card__heading">
                       <h2>{menu.name[locale]}</h2>
                       <span className="menu-card__status status-badge">
-                        {menu.status}
+                        {operationalValueLabel(menu.status, ar)}
                       </span>
                     </div>
                     <div className="menu-card__metadata">

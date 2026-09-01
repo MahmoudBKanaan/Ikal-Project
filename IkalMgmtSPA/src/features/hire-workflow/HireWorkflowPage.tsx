@@ -2,6 +2,8 @@ import type { SyntheticEvent } from "react";
 import type { CurrentScope } from "@shared/scope/current-scope";
 import { PageMeta } from "@shared/ui/PageMeta";
 import { SpaLink } from "@shared/ui/SpaLink";
+import { UnderDevelopmentCard } from "@shared/ui/UnderDevelopmentCard";
+import { operationalValueLabel } from "@shared/localization/operational-value-label";
 import type {
   EmployeeCreationCommand,
   HireCase,
@@ -21,6 +23,7 @@ export function HireWorkflowPage({
   locale,
   state,
   access,
+  underDevelopment = false,
   onCreateCase,
   onRunAction,
   onEmployeeOrchestration,
@@ -29,6 +32,7 @@ export function HireWorkflowPage({
   readonly scope: CurrentScope;
   readonly state: HireWorkflowState;
   readonly access: Access;
+  readonly underDevelopment?: boolean;
   readonly onCreateCase?:
     | ((input: {
         readonly applicationId: string | null;
@@ -65,51 +69,60 @@ export function HireWorkflowPage({
           {ar ? "حالة جديدة" : "Create case"}
         </SpaLink>
       </nav>
-      <section
-        className="hire-workflow-state"
-        aria-busy={state.kind === "loading" || state.kind === "submitting"}
-        role={
-          state.kind === "not-found" || state.kind === "integration-error"
-            ? "alert"
-            : "status"
-        }
-      >
-        {state.kind === "loading" ? (
-          <h2>{ar ? "جارٍ التحميل" : "Loading onboarding"}</h2>
-        ) : null}
-        {state.kind === "submitting" ? (
-          <h2>{ar ? "جارٍ التنفيذ" : "Running server action"}</h2>
-        ) : null}
-        {state.kind === "permission-limited" ? (
-          <h2>{ar ? "الوصول غير متاح" : "Access unavailable"}</h2>
-        ) : null}
-        {state.kind === "not-found" ? (
-          <h2>{ar ? "الصفحة غير متاحة" : "Page unavailable"}</h2>
-        ) : null}
-        {[
-          "validation",
-          "conflict",
-          "rate-limited",
-          "integration-error",
-          "offline",
-        ].includes(state.kind) ? (
-          <h2>{hireFailureMessage(state.kind, ar)}</h2>
-        ) : null}
-        {state.kind === "queue" ? <Queue cases={state.cases} ar={ar} /> : null}
-        {state.kind === "create" ? (
-          <CreateCaseForm ar={ar} onSubmit={onCreateCase} />
-        ) : null}
-        {state.kind === "detail" ? (
-          <CaseDetail
-            access={access}
-            ar={ar}
-            item={state.item}
-            orchestration={state.orchestration}
-            onEmployeeOrchestration={onEmployeeOrchestration}
-            onRunAction={onRunAction}
-          />
-        ) : null}
-      </section>
+      {underDevelopment ? (
+        <UnderDevelopmentCard
+          locale={locale}
+          testId="hire-workflow-development-card"
+        />
+      ) : (
+        <section
+          className="hire-workflow-state"
+          aria-busy={state.kind === "loading" || state.kind === "submitting"}
+          role={
+            state.kind === "not-found" || state.kind === "integration-error"
+              ? "alert"
+              : "status"
+          }
+        >
+          {state.kind === "loading" ? (
+            <h2>{ar ? "جارٍ التحميل" : "Loading onboarding"}</h2>
+          ) : null}
+          {state.kind === "submitting" ? (
+            <h2>{ar ? "جارٍ التنفيذ" : "Running server action"}</h2>
+          ) : null}
+          {state.kind === "permission-limited" ? (
+            <h2>{ar ? "الوصول غير متاح" : "Access unavailable"}</h2>
+          ) : null}
+          {state.kind === "not-found" ? (
+            <h2>{ar ? "الصفحة غير متاحة" : "Page unavailable"}</h2>
+          ) : null}
+          {[
+            "validation",
+            "conflict",
+            "rate-limited",
+            "integration-error",
+            "offline",
+          ].includes(state.kind) ? (
+            <h2>{hireFailureMessage(state.kind, ar)}</h2>
+          ) : null}
+          {state.kind === "queue" ? (
+            <Queue cases={state.cases} ar={ar} />
+          ) : null}
+          {state.kind === "create" ? (
+            <CreateCaseForm ar={ar} onSubmit={onCreateCase} />
+          ) : null}
+          {state.kind === "detail" ? (
+            <CaseDetail
+              access={access}
+              ar={ar}
+              item={state.item}
+              orchestration={state.orchestration}
+              onEmployeeOrchestration={onEmployeeOrchestration}
+              onRunAction={onRunAction}
+            />
+          ) : null}
+        </section>
+      )}
     </section>
   );
 }
@@ -151,7 +164,7 @@ function Queue({
                 {ar ? item.nameAr : item.nameEn}
               </SpaLink>
               {" — "}
-              <bdi>{item.status}</bdi>
+              <bdi>{operationalValueLabel(item.status, ar)}</bdi>
               {" — "}
               <span>
                 {
@@ -250,7 +263,8 @@ function CaseDetail({
     <article>
       <h2>{ar ? item.nameAr : item.nameEn}</h2>
       <p>
-        <bdi>{item.status}</bdi> · <bdi>{item.id}</bdi>
+        <bdi>{operationalValueLabel(item.status, ar)}</bdi> ·{" "}
+        <bdi>{item.id}</bdi>
       </p>
       <h3>{ar ? "قائمة التحقق والملكية" : "Checklist and ownership"}</h3>
       <ul>
@@ -258,7 +272,7 @@ function CaseDetail({
           <li key={step.key}>
             <bdi>{step.key}</bdi>
             {" — "}
-            <bdi>{step.status}</bdi>
+            <bdi>{operationalValueLabel(step.status, ar)}</bdi>
             {" — "}
             {ar ? "المالك" : "Owner"}: <bdi>{step.owner}</bdi>
           </li>
@@ -299,7 +313,7 @@ function CaseDetail({
             {ar ? "نتيجة إنشاء الموظف" : "Employee creation result"}
           </h3>
           <p>
-            <bdi>{orchestration.status}</bdi>
+            <bdi>{operationalValueLabel(orchestration.status, ar)}</bdi>
             {orchestration.recoverable
               ? ` — ${ar ? "قابل لإعادة المحاولة" : "Retry available"}`
               : ""}
@@ -307,7 +321,8 @@ function CaseDetail({
           <ul>
             {orchestration.steps.map((step) => (
               <li key={step.id}>
-                <bdi>{step.id}</bdi> — <bdi>{step.status}</bdi>
+                <bdi>{step.id}</bdi> —{" "}
+                <bdi>{operationalValueLabel(step.status, ar)}</bdi>
                 {step.errorCode ? ` — ${step.errorCode}` : ""}
               </li>
             ))}

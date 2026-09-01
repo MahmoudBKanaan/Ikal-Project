@@ -8,8 +8,7 @@ const explicitParents: Partial<
 > = {
   "item-editor-create": () => "/menus",
   "item-editor": () => "/menus",
-  "price-editor": (pathname) =>
-    pathname.replace(/\/prices$/u, "/edit"),
+  "price-editor": (pathname) => pathname.replace(/\/prices$/u, "/edit"),
 };
 
 /** Resolves the closest registered page that contains the current SPA page. */
@@ -34,7 +33,9 @@ export function embeddedParentPath(pathname: string): string | null {
       match: matchPath({ path: candidate.path, end: false }, pathname),
     }))
     .filter(
-      (entry): entry is typeof entry & {
+      (
+        entry,
+      ): entry is typeof entry & {
         readonly match: NonNullable<typeof entry.match>;
       } => entry.match !== null,
     )

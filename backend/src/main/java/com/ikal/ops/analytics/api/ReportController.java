@@ -52,7 +52,7 @@ public class ReportController {
     }
 
     @PostMapping("/{code}/exports")
-    @PreAuthorize("hasAllAuthorities('analytics.read','analytics.export')")
+    @PreAuthorize("hasAuthority('analytics.read') and hasAuthority('analytics.export')")
     public ApiResponse<ReportExportResponse> exportReport(
             CurrentUser user, @PathVariable String code,
             @RequestHeader("Idempotency-Key") String idempotencyKey,

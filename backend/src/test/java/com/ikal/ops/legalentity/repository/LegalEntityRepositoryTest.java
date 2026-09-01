@@ -40,7 +40,6 @@ class LegalEntityRepositoryTest extends BaseIntegrationTest {
         UUID brandId = insertBrand(companyId, "LEGAL-BRAND-A");
         LegalEntity legalEntity = new LegalEntity(
                 companyId,
-                brandId,
                 "SH Hala Trading",
                 "SH Hala Trading AR",
                 uniqueCode("CR-A"));
@@ -51,13 +50,14 @@ class LegalEntityRepositoryTest extends BaseIntegrationTest {
         UUID deletedBrandId = insertBrand(companyId, "LEGAL-BRAND-B");
         LegalEntity deletedLegalEntity = new LegalEntity(
                 companyId,
-                deletedBrandId,
                 "Deleted Trading",
                 "Deleted Trading AR",
                 uniqueCode("CR-B"));
         repository.save(legalEntity);
         repository.save(deletedLegalEntity);
         entityManager.flush();
+        linkBrandToLegalEntity(brandId, legalEntity.getId());
+        linkBrandToLegalEntity(deletedBrandId, deletedLegalEntity.getId());
 
         deletedLegalEntity.markDeleted(legalEntity.getId());
         entityManager.flush();
@@ -67,7 +67,7 @@ class LegalEntityRepositoryTest extends BaseIntegrationTest {
                 .get()
                 .satisfies(found -> {
                     assertThat(found.getIkalCompanyId()).isEqualTo(companyId);
-                    assertThat(found.getBrandId()).isEqualTo(brandId);
+                    assertThat(found.getBrandId()).isNull();
                     assertThat(found.getLegalNameEn()).isEqualTo("SH Hala Trading");
                     assertThat(found.getLegalNameAr()).isEqualTo("SH Hala Trading AR");
                     assertThat(found.getVatRegistrationNumber()).isEqualTo("VAT-100");
@@ -93,7 +93,6 @@ class LegalEntityRepositoryTest extends BaseIntegrationTest {
         UUID brandId = insertBrand(companyId, "LEGAL-BRAND-C");
         LegalEntity legalEntity = repository.save(new LegalEntity(
                 companyId,
-                brandId,
                 "SH Hala Trading",
                 "SH Hala Trading AR",
                 uniqueCode("CR-C")));
@@ -153,26 +152,22 @@ class LegalEntityRepositoryTest extends BaseIntegrationTest {
         UUID otherCompanyBrandId = insertBrand(otherCompanyId, "LEGAL-BRAND-F");
         LegalEntity active = new LegalEntity(
                 companyId,
-                brandId,
                 "Alpha Trading",
                 "Alpha Trading AR",
                 uniqueCode("CR-D"));
         LegalEntity suspended = new LegalEntity(
                 companyId,
-                brandId,
                 "Beta Trading",
                 "Beta Trading AR",
                 uniqueCode("CR-E"));
         suspended.suspend("commercial registration hold");
         LegalEntity otherBrand = new LegalEntity(
                 companyId,
-                otherBrandId,
                 "Alpha Other Brand",
                 "Alpha Other Brand AR",
                 uniqueCode("CR-F"));
         LegalEntity otherCompany = new LegalEntity(
                 otherCompanyId,
-                otherCompanyBrandId,
                 "Alpha Other Company",
                 "Alpha Other Company AR",
                 uniqueCode("CR-G"));
@@ -181,14 +176,16 @@ class LegalEntityRepositoryTest extends BaseIntegrationTest {
         repository.save(otherBrand);
         repository.save(otherCompany);
         entityManager.flush();
+        linkBrandToLegalEntity(brandId, active.getId());
+        linkBrandToLegalEntity(otherBrandId, otherBrand.getId());
+        linkBrandToLegalEntity(otherCompanyBrandId, otherCompany.getId());
         entityManager.clear();
 
         assertThat(repository.searchAccessible(companyId, brandId, LegalEntityStatus.ACTIVE, null))
                 .extracting(LegalEntity::getId)
                 .containsExactly(active.getId());
         assertThat(repository.searchAccessible(companyId, brandId, LegalEntityStatus.SUSPENDED, null))
-                .extracting(LegalEntity::getId)
-                .containsExactly(suspended.getId());
+                .isEmpty();
         assertThat(repository.searchAccessible(companyId, null, LegalEntityStatus.ACTIVE, "alpha"))
                 .extracting(LegalEntity::getId)
                 .containsExactly(otherBrand.getId(), active.getId());
@@ -245,6 +242,14 @@ class LegalEntityRepositoryTest extends BaseIntegrationTest {
                 .setParameter("companyId", companyId)
                 .setParameter("brandCode", uniqueCode(codePrefix))
                 .getSingleResult();
+    }
+
+    private void linkBrandToLegalEntity(UUID brandId, UUID legalEntityId) {
+        entityManager.getEntityManager()
+                .createNativeQuery("UPDATE brands SET legal_entity_id = :legalEntityId WHERE id = :brandId")
+                .setParameter("legalEntityId", legalEntityId)
+                .setParameter("brandId", brandId)
+                .executeUpdate();
     }
 
     private static String uniqueCode(String prefix) {

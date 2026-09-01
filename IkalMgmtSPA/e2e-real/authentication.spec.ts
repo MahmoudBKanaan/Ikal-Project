@@ -44,7 +44,7 @@ for (const [label, claims] of [
   ],
   [
     "audience",
-    { iss: "http://localhost:8081/realms/ikal-dev", aud: "wrong-api" },
+    { iss: "http://localhost:18080/realms/ikal-dev", aud: "wrong-api" },
   ],
 ] as const) {
   test(`real backend rejects a bearer token with invalid ${label}`, async () => {
@@ -91,27 +91,40 @@ test("logout revokes the real backend session and clears private browser caches"
 }) => {
   const email = process.env.IKAL_DEV_ADMIN_EMAIL ?? "admin@ikal.test";
   const password = process.env.IKAL_DEV_ADMIN_PASSWORD;
-  test.skip(!password, "Set IKAL_DEV_ADMIN_PASSWORD for the logout lifecycle check");
+  test.skip(
+    !password,
+    "Set IKAL_DEV_ADMIN_PASSWORD for the logout lifecycle check",
+  );
   const login = await request.newContext({ baseURL: backend });
   try {
     expect(
-      (await login.post("/api/v1/auth/login", { data: { email, password } })).ok(),
+      (
+        await login.post("/api/v1/auth/login", { data: { email, password } })
+      ).ok(),
     ).toBe(true);
-    const context = await browser.newContext({ storageState: await login.storageState() });
+    const context = await browser.newContext({
+      storageState: await login.storageState(),
+    });
     try {
       const page = await context.newPage();
       await page.goto("/dashboard");
-      await expect(page.getByRole("button", { name: /Sign out|تسجيل الخروج/u })).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: /Sign out|تسجيل الخروج/u }),
+      ).toBeVisible();
       await page.evaluate(
         'caches.open("ikal-ifm-auth-test").then((cache) => cache.put("/private-test", new Response("private")))',
       );
-      await page.getByRole("button", { name: /Sign out|تسجيل الخروج/u }).click();
+      await page
+        .getByRole("button", { name: /Sign out|تسجيل الخروج/u })
+        .click();
       await expect(page).toHaveURL(/\/auth\/login/u);
       const remainingPrivateCaches = await page.evaluate<string[]>(
         'caches.keys().then((keys) => keys.filter((key) => key.startsWith("ikal-ifm-")))',
       );
       expect(remainingPrivateCaches).toEqual([]);
-      expect((await context.request.get(`${backend}/api/v1/auth/session`)).status()).toBe(401);
+      expect(
+        (await context.request.get(`${backend}/api/v1/auth/session`)).status(),
+      ).toBe(401);
     } finally {
       await context.close();
     }

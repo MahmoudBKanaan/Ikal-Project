@@ -132,6 +132,18 @@ class SecurityConfigWebTest {
     }
 
     @Test
+    void allowsPublicMenuImagesToBeEmbeddedByTheSpa() throws Exception {
+        mockMvc.perform(get(
+                        "/api/v1/public/menu-items/00000000-0000-0000-0000-000000000001/image"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Cross-Origin-Resource-Policy", "cross-origin"));
+
+        mockMvc.perform(get("/catalog/v1/luqma/images/01.webp"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Cross-Origin-Resource-Policy", "cross-origin"));
+    }
+
+    @Test
     void addsSecurityHeadersToUnauthorizedResponses() throws Exception {
         assertRequiredSecurityHeaders(mockMvc.perform(
                 get("/api/v1/security-test").secure(true)))
@@ -919,7 +931,9 @@ class SecurityConfigWebTest {
                 "/api/v1/public/brands/{code}/contact",
                 "/api/v1/public/brands/{code}/menu",
                 "/api/v1/public/menu-items/{id}",
+                "/api/v1/public/menu-items/{id}/image",
                 "/api/v1/public/menu-categories/{id}/icon",
+                "/catalog/v1/{brand}/images/{image}",
                 "/api/v1/public/pages/{slug}",
                 "/api/v1/public/legal-documents",
                 "/api/v1/public/legal-documents/{type}",

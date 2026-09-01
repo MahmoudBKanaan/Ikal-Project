@@ -2,6 +2,7 @@ package com.ikal.ops.order.service;
 
 import com.ikal.ops.audit.AuditCommand;
 import com.ikal.ops.audit.AuditService;
+import com.ikal.ops.kitchen.service.CustomerThermalBillService;
 import com.ikal.ops.order.domain.GuestOrderCustomerData;
 import com.ikal.ops.order.domain.Order;
 import com.ikal.ops.order.domain.OrderType;
@@ -49,6 +50,7 @@ public class DefaultCashierOrderService implements CashierOrderService {
     private final ManagementOrderCommandReceiptRepository receipts;
     private final PermissionService permissions;
     private final AuditService audit;
+    private final CustomerThermalBillService thermalBills;
     private final Clock clock;
 
     public DefaultCashierOrderService(
@@ -62,6 +64,7 @@ public class DefaultCashierOrderService implements CashierOrderService {
             ManagementOrderCommandReceiptRepository receipts,
             PermissionService permissions,
             AuditService audit,
+            CustomerThermalBillService thermalBills,
             Clock clock) {
         this.outlets = Objects.requireNonNull(outlets);
         this.salesChannels = Objects.requireNonNull(salesChannels);
@@ -73,6 +76,7 @@ public class DefaultCashierOrderService implements CashierOrderService {
         this.receipts = Objects.requireNonNull(receipts);
         this.permissions = Objects.requireNonNull(permissions);
         this.audit = Objects.requireNonNull(audit);
+        this.thermalBills = Objects.requireNonNull(thermalBills);
         this.clock = Objects.requireNonNull(clock);
     }
 
@@ -101,7 +105,7 @@ public class DefaultCashierOrderService implements CashierOrderService {
                     .findFirstByOrderIdAndIkalCompanyIdAndDeletedAtIsNullOrderByCreatedAtDesc(
                             replayed.getId(), user.ikalCompanyId())
                     .orElse(null);
-            return response(replayed, payment);
+            return response(replayed, payment, thermalBills.create(replayed, payment));
         }
 
         var channel = salesChannels.findByCodeAndDeletedAtIsNull(IN_BRANCH)
@@ -137,7 +141,7 @@ public class DefaultCashierOrderService implements CashierOrderService {
         audit.record(AuditCommand.of(
                 user.ikalCompanyId(), legalEntityId, request.brandId(), user.userId(),
                 "cashier.order.created", "ORDER", order.getId()));
-        return response(order, payment);
+        return response(order, payment, thermalBills.create(order, payment));
     }
 
     private void requireOutlet(CreateCashierOrderRequest request, CurrentUser user) {
@@ -168,14 +172,14 @@ public class DefaultCashierOrderService implements CashierOrderService {
         }
     }
 
-    private static void requirePaymentMethod(PaymentMethod method) {
-        if (method != PaymentMethod.CASH && method != PaymentMethod.CARD
-                && method != PaymentMethod.MADA) {
+    static void requirePaymentMethod(PaymentMethod method) {
+        if (method != PaymentMethod.CASH && method != PaymentMethod.MADA) {
             throw new IllegalArgumentException("paymentMethod is unavailable for cashier orders");
         }
     }
 
-    private static CashierOrderResponse response(Order order, Payment payment) {
+    private static CashierOrderResponse response(Order order, Payment payment,
+            com.ikal.ops.kitchen.dto.ThermalBillPrintResult billPrint) {
         var paymentResponse = payment == null ? null : new CashierOrderResponse.PaymentSummary(
                 payment.getId(), payment.getMethod(), payment.getStatus(),
                 payment.getAmount().toPlainString(), payment.getCurrency());
@@ -183,7 +187,9 @@ public class DefaultCashierOrderService implements CashierOrderService {
                 order.getId(), order.getOrderNumber(), order.getStatus(), order.getBrandId(),
                 order.getOutletId(), order.getSubtotal().toPlainString(),
                 order.getDiscountTotal().toPlainString(), order.getTaxTotal().toPlainString(),
-                order.getGrandTotal().toPlainString(), order.getCurrency(), paymentResponse);
+                order.getGrandTotal().toPlainString(), order.getCurrency(), paymentResponse,
+                new CashierOrderResponse.BillPrintSummary(
+                        billPrint.jobId(), billPrint.status(), billPrint.printerName()));
     }
 
     private static String safeKey(String key) {

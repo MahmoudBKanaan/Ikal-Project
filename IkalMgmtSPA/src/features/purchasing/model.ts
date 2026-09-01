@@ -129,55 +129,55 @@ export const adaptSuppliers = (v: unknown): readonly SupplierView[] =>
   array(v, "suppliers").map((entry) => {
     const x = obj(entry, "supplier");
     return Object.freeze({
-      id: text(x.id, "supplier.id"),
-      legalEntityId: text(x.legalEntityId, "supplier.legalEntityId"),
-      code: text(x.code, "supplier.code"),
-      nameEn: text(x.nameEn, "supplier.nameEn"),
-      nameAr: text(x.nameAr, "supplier.nameAr"),
-      contactName: optional(x.contactName, "supplier.contactName"),
-      contactEmail: optional(x.contactEmail, "supplier.contactEmail"),
-      contactPhone: optional(x.contactPhone, "supplier.contactPhone"),
-      taxReference: optional(x.taxReference, "supplier.taxReference"),
-      status: text(x.status, "supplier.status") as "ACTIVE" | "INACTIVE",
+      id: text(x["id"], "supplier.id"),
+      legalEntityId: text(x["legalEntityId"], "supplier.legalEntityId"),
+      code: text(x["code"], "supplier.code"),
+      nameEn: text(x["nameEn"], "supplier.nameEn"),
+      nameAr: text(x["nameAr"], "supplier.nameAr"),
+      contactName: optional(x["contactName"], "supplier.contactName"),
+      contactEmail: optional(x["contactEmail"], "supplier.contactEmail"),
+      contactPhone: optional(x["contactPhone"], "supplier.contactPhone"),
+      taxReference: optional(x["taxReference"], "supplier.taxReference"),
+      status: text(x["status"], "supplier.status") as "ACTIVE" | "INACTIVE",
     });
   });
 const adaptLine = (entry: unknown): PurchaseOrderLineView => {
   const x = obj(entry, "order line");
   return Object.freeze({
-    id: text(x.id, "line.id"),
-    lineNumber: Number(x.lineNumber),
-    inventoryItemId: text(x.inventoryItemId, "line.inventoryItemId"),
-    quantity: decimal(x.quantity, "line.quantity"),
-    receivedQuantity: decimal(x.receivedQuantity, "line.receivedQuantity"),
-    unitPrice: decimal(x.unitPrice, "line.unitPrice"),
-    taxRate: decimal(x.taxRate, "line.taxRate"),
-    subtotal: decimal(x.subtotal, "line.subtotal"),
-    taxAmount: decimal(x.taxAmount, "line.taxAmount"),
-    total: decimal(x.total, "line.total"),
+    id: text(x["id"], "line.id"),
+    lineNumber: Number(x["lineNumber"]),
+    inventoryItemId: text(x["inventoryItemId"], "line.inventoryItemId"),
+    quantity: decimal(x["quantity"], "line.quantity"),
+    receivedQuantity: decimal(x["receivedQuantity"], "line.receivedQuantity"),
+    unitPrice: decimal(x["unitPrice"], "line.unitPrice"),
+    taxRate: decimal(x["taxRate"], "line.taxRate"),
+    subtotal: decimal(x["subtotal"], "line.subtotal"),
+    taxAmount: decimal(x["taxAmount"], "line.taxAmount"),
+    total: decimal(x["total"], "line.total"),
   });
 };
 const adaptOrder = (entry: unknown): PurchaseOrderView => {
   const x = obj(entry, "purchase order");
   return Object.freeze({
-    id: text(x.id, "order.id"),
-    legalEntityId: text(x.legalEntityId, "order.legalEntityId"),
-    supplierId: text(x.supplierId, "order.supplierId"),
-    orderNumber: text(x.orderNumber, "order.orderNumber"),
-    status: status(x.status),
-    currency: text(x.currency, "order.currency"),
-    subtotal: decimal(x.subtotal, "order.subtotal"),
-    taxTotal: decimal(x.taxTotal, "order.taxTotal"),
-    grandTotal: decimal(x.grandTotal, "order.grandTotal"),
-    orderDate: text(x.orderDate, "order.orderDate"),
-    expectedDate: optional(x.expectedDate, "order.expectedDate"),
-    notes: optional(x.notes, "order.notes"),
-    submittedAt: optional(x.submittedAt, "order.submittedAt"),
-    approvedAt: optional(x.approvedAt, "order.approvedAt"),
+    id: text(x["id"], "order.id"),
+    legalEntityId: text(x["legalEntityId"], "order.legalEntityId"),
+    supplierId: text(x["supplierId"], "order.supplierId"),
+    orderNumber: text(x["orderNumber"], "order.orderNumber"),
+    status: status(x["status"]),
+    currency: text(x["currency"], "order.currency"),
+    subtotal: decimal(x["subtotal"], "order.subtotal"),
+    taxTotal: decimal(x["taxTotal"], "order.taxTotal"),
+    grandTotal: decimal(x["grandTotal"], "order.grandTotal"),
+    orderDate: text(x["orderDate"], "order.orderDate"),
+    expectedDate: optional(x["expectedDate"], "order.expectedDate"),
+    notes: optional(x["notes"], "order.notes"),
+    submittedAt: optional(x["submittedAt"], "order.submittedAt"),
+    approvedAt: optional(x["approvedAt"], "order.approvedAt"),
     cancellationReason: optional(
-      x.cancellationReason,
+      x["cancellationReason"],
       "order.cancellationReason",
     ),
-    lines: array(x.lines, "order.lines").map(adaptLine),
+    lines: array(x["lines"], "order.lines").map(adaptLine),
   });
 };
 export const adaptOrders = (v: unknown): readonly PurchaseOrderView[] =>
@@ -187,34 +187,34 @@ export const adaptOrderDetail = (v: unknown): PurchaseOrderView =>
 const adaptReceipt = (entry: unknown): GoodsReceiptView => {
   const x = obj(entry, "goods receipt");
   return Object.freeze({
-    id: text(x.id, "receipt.id"),
-    purchaseOrderId: text(x.purchaseOrderId, "receipt.purchaseOrderId"),
-    locationId: text(x.locationId, "receipt.locationId"),
-    receiptNumber: text(x.receiptNumber, "receipt.receiptNumber"),
-    status: text(x.status, "receipt.status"),
+    id: text(x["id"], "receipt.id"),
+    purchaseOrderId: text(x["purchaseOrderId"], "receipt.purchaseOrderId"),
+    locationId: text(x["locationId"], "receipt.locationId"),
+    receiptNumber: text(x["receiptNumber"], "receipt.receiptNumber"),
+    status: text(x["status"], "receipt.status"),
     supplierDeliveryReference: optional(
-      x.supplierDeliveryReference,
+      x["supplierDeliveryReference"],
       "receipt.supplierDeliveryReference",
     ),
-    receivedAt: text(x.receivedAt, "receipt.receivedAt"),
-    totalQuantity: decimal(x.totalQuantity, "receipt.totalQuantity"),
-    lines: array(x.lines, "receipt.lines").map((entry) => {
+    receivedAt: text(x["receivedAt"], "receipt.receivedAt"),
+    totalQuantity: decimal(x["totalQuantity"], "receipt.totalQuantity"),
+    lines: array(x["lines"], "receipt.lines").map((entry) => {
       const l = obj(entry, "receipt line");
       return Object.freeze({
-        id: text(l.id, "receipt line.id"),
+        id: text(l["id"], "receipt line.id"),
         purchaseOrderLineId: text(
-          l.purchaseOrderLineId,
+          l["purchaseOrderLineId"],
           "receipt line.purchaseOrderLineId",
         ),
         inventoryItemId: text(
-          l.inventoryItemId,
+          l["inventoryItemId"],
           "receipt line.inventoryItemId",
         ),
         inventoryLotId: optional(
-          l.inventoryLotId,
+          l["inventoryLotId"],
           "receipt line.inventoryLotId",
         ),
-        quantity: decimal(l.quantity, "receipt line.quantity"),
+        quantity: decimal(l["quantity"], "receipt line.quantity"),
       });
     }),
   });
@@ -227,10 +227,10 @@ export const adaptLookups = (v: unknown): readonly LookupView[] =>
   array(v, "lookups").map((entry) => {
     const x = obj(entry, "lookup");
     return Object.freeze({
-      id: text(x.id, "lookup.id"),
-      nameEn: text(x.nameEn, "lookup.nameEn"),
-      nameAr: text(x.nameAr, "lookup.nameAr"),
-      code: text(x.code, "lookup.code"),
+      id: text(x["id"], "lookup.id"),
+      nameEn: text(x["nameEn"], "lookup.nameEn"),
+      nameAr: text(x["nameAr"], "lookup.nameAr"),
+      code: text(x["code"], "lookup.code"),
     });
   });
 
@@ -249,7 +249,7 @@ export const outstandingQuantity = (line: PurchaseOrderLineView): string => {
   );
   const factor = 10n ** BigInt(scale);
   const units = (value: string) => {
-    const [whole, fraction = ""] = value.split(".");
+    const [whole = "0", fraction = ""] = value.split(".");
     return BigInt(whole) * factor + BigInt(fraction.padEnd(scale, "0"));
   };
   const raw = units(line.quantity) - units(line.receivedQuantity);

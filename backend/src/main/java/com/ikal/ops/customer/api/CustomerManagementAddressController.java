@@ -9,6 +9,7 @@ import com.ikal.ops.order.service.DeliveryServiceabilityService;
 import com.ikal.ops.outlet.service.OutletService;
 import com.ikal.ops.security.CurrentUser;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
@@ -47,14 +48,17 @@ public class CustomerManagementAddressController {
     @Operation(operationId = "assessCustomerAddressServiceability")
     public ApiResponse<DeliveryServiceabilityAssessment> assessServiceability(
             @PathVariable UUID id, @PathVariable UUID addressId,
-            @RequestParam UUID outletId,
+            @Parameter(required = true) @RequestParam(required = false) UUID outletId,
             CurrentUser currentUser) {
-        outlets.getOutlet(outletId, currentUser);
         boolean visible = addressService.list(id, currentUser).stream()
                 .anyMatch(address -> address.id().equals(addressId));
         if (!visible) {
             throw NotFoundOrAccessDeniedException.forResource("customer_address");
         }
+        if (outletId == null) {
+            throw new IllegalArgumentException("outletId is required");
+        }
+        outlets.getOutlet(outletId, currentUser);
         return ApiResponse.success(serviceability.assess(id, outletId, addressId));
     }
 }

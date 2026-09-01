@@ -5,6 +5,7 @@ import type { CurrentUserSession } from "@shared/auth/auth-contracts";
 import { FeatureModuleBoundary } from "./FeatureModuleBoundary";
 import {
   customerIdFromPath,
+  complaintIdFromPath,
   orderIdFromPath,
   menuIdFromPath,
   jobIdFromPath,
@@ -46,8 +47,6 @@ import {
   terminationWorkflowIsEnabled,
   wasteIsEnabled,
 } from "@shared/config/feature-flags";
-import type { OpsModuleId } from "@features/ops-module";
-import { mayUseTemporaryOpsScaffold } from "@features/ops-module/scaffold-policy";
 import {
   AccountingPage,
   ApplicationDetailPage,
@@ -61,6 +60,7 @@ import {
   BranchSelectorPage,
   CashierOrderCreatePage,
   ComplaintsPage,
+  ComplaintDetailPage,
   CustomerDetailPage,
   CustomerListPage,
   DashboardPage,
@@ -85,7 +85,6 @@ import {
   MenuListPage,
   ModifierEditorPage,
   OffersEditorPage,
-  OpsModuleRuntimePage,
   OrderDetailPage,
   OrdersBoardPage,
   OutletsManagementPage,
@@ -226,17 +225,6 @@ export function AppRoutes({
   const location = useLocation();
   const route = resolveRoute(location.pathname);
   const flags = capabilities;
-  const ops = (moduleId: OpsModuleId, enabled: boolean) =>
-    enabled && mayUseTemporaryOpsScaffold(moduleId) ? (
-      <OpsModuleRuntimePage
-        locale={locale}
-        moduleId={moduleId}
-        scope={currentScope}
-        session={session}
-      />
-    ) : (
-      <LocalMvpUnavailable locale={locale} />
-    );
   return (
     <FeatureModuleBoundary routeKey={route}>
       {[
@@ -1047,7 +1035,7 @@ export function AppRoutes({
         )
       ) : route === "delivery-board" ||
         route === "delivery-zones" ||
-        route === "delivery-couriers" ||
+        route === "carrier-management" ||
         route === "delivery-detail" ? (
         deliveryOrchestrationIsEnabled(flags) ? (
           <DeliveryBoardPage
@@ -1123,7 +1111,7 @@ export function AppRoutes({
               : "This page is unavailable."}
           </p>
         )
-      ) : route === "public-content" ||
+      ) : route === "ikal-content" ||
         route === "content-page-create" ||
         route === "content-page-detail" ||
         route === "content-page-editor" ||
@@ -1132,9 +1120,24 @@ export function AppRoutes({
         route === "content-legal" ||
         route === "content-contact-messages" ||
         route === "content-contact-message-detail" ||
-        route === "content-hero" ? (
+        route === "luqma-content" ? (
         publicContentEnabled ? (
           <PublicContentPage
+            locale={locale}
+            scope={currentScope}
+            session={session}
+          />
+        ) : (
+          <p role="alert">
+            {locale === "ar"
+              ? "هذه الصفحة غير متاحة."
+              : "This page is unavailable."}
+          </p>
+        )
+      ) : route === "complaint-detail" ? (
+        complaintsEnabled ? (
+          <ComplaintDetailPage
+            complaintId={complaintIdFromPath(location.pathname) ?? ""}
             locale={locale}
             scope={currentScope}
             session={session}

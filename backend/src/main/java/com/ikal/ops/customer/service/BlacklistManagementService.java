@@ -6,7 +6,9 @@ import com.ikal.ops.customer.domain.BlacklistStatus;
 import com.ikal.ops.customer.dto.BlacklistWriteRequest;
 import com.ikal.ops.security.CurrentUser;
 import com.ikal.ops.security.ScopeType;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 public interface BlacklistManagementService {
@@ -28,6 +30,11 @@ public interface BlacklistManagementService {
             ScopeType scopeType,
             UUID scopeId,
             BlacklistStatus status);
+
+    Map<UUID, BlacklistCustomerIdentity> customerIdentities(
+            Collection<UUID> customerIds, CurrentUser user);
+
+    Map<UUID, String> userEmails(Collection<UUID> userIds, CurrentUser user);
 
     List<BlacklistRecord> list(UUID customerId, CurrentUser user);
 

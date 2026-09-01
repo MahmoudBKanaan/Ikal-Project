@@ -11,6 +11,7 @@ import com.ikal.ops.order.dto.OrderTransitionResult;
 import com.ikal.ops.order.repository.OrderRepository;
 import com.ikal.ops.order.repository.OrderStatusHistoryRepository;
 import com.ikal.ops.order.service.OfferRedemptionLifecycleService;
+import com.ikal.ops.order.service.OrderLoyaltyLifecycleService;
 import com.ikal.ops.security.CurrentUser;
 import java.time.Clock;
 import java.time.Instant;
@@ -28,6 +29,7 @@ public class DefaultCustomerOrderCancellationRequestService
     private final AuditService auditService;
     private final OfferRedemptionLifecycleService offerRedemptions;
     private final Clock clock;
+    private OrderLoyaltyLifecycleService loyalty = OrderLoyaltyLifecycleService.NONE;
 
     @org.springframework.beans.factory.annotation.Autowired
     public DefaultCustomerOrderCancellationRequestService(CustomerRepository customerRepository,
@@ -64,6 +66,11 @@ public class DefaultCustomerOrderCancellationRequestService
         this.clock = Objects.requireNonNull(clock, "clock is required");
     }
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setLoyalty(OrderLoyaltyLifecycleService loyalty) {
+        this.loyalty = Objects.requireNonNull(loyalty, "loyalty is required");
+    }
+
     @Override
     @Transactional
     public OrderTransitionResult requestCancellation(UUID orderId, CurrentUser user) {
@@ -82,6 +89,7 @@ public class DefaultCustomerOrderCancellationRequestService
         order.markUpdated(user.userId());
         orderRepository.save(order);
         offerRedemptions.reverseForOrder(orderId);
+        loyalty.voidForCancelledOrder(order, user.userId());
         Instant changedAt = clock.instant();
         historyRepository.save(new OrderStatusHistory(orderId, previous, OrderStatus.CANCELLED,
                 user.userId(), "CUSTOMER_REQUEST", changedAt));

@@ -11,6 +11,7 @@ import com.ikal.ops.audit.AuditCommand;
 import com.ikal.ops.audit.AuditService;
 import com.ikal.ops.brand.domain.Brand;
 import com.ikal.ops.brand.domain.BrandType;
+import com.ikal.ops.common.exception.NotFoundOrAccessDeniedException;
 import com.ikal.ops.legalentity.domain.CertificateType;
 import com.ikal.ops.legalentity.domain.LegalEntity;
 import com.ikal.ops.legalentity.domain.LegalEntityCertificate;
@@ -109,7 +110,7 @@ class DefaultLegalEntityServiceTest {
 
         assertThat(response.id()).isEqualTo(legalEntityId);
         assertThat(response.ikalCompanyId()).isEqualTo(companyId);
-        assertThat(response.brandId()).isEqualTo(brandId);
+        assertThat(response.brandId()).isNull();
         assertThat(response.legalNameEn()).isEqualTo("SH Hala Trading");
         assertThat(response.vatRegistrationNumber()).isEqualTo("VAT-100");
         assertThat(response.countryCode()).isEqualTo("AE");
@@ -331,8 +332,7 @@ class DefaultLegalEntityServiceTest {
                 .thenReturn(Optional.of(legalEntity(otherCompanyId, UUID.randomUUID(), legalEntityId)));
 
         assertThatThrownBy(() -> service.getLegalEntity(legalEntityId, user))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("Legal entity not found");
+                .isInstanceOf(NotFoundOrAccessDeniedException.class);
 
         verify(permissionService, never()).require(any(), any(), any());
     }

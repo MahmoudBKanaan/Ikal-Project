@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-test("disabled Public Content direct URL and refresh fail closed", async ({
+test("disabled application content routes and refresh fail closed", async ({
   page,
 }) => {
   const requests: string[] = [];
@@ -10,10 +10,15 @@ test("disabled Public Content direct URL and refresh fail closed", async ({
     )
       requests.push(request.url());
   });
-  await page.goto("/content");
+  await page.goto("/content/ikal");
   await expect(page.getByRole("alert")).toHaveText(
     /This page is unavailable|هذه الصفحة غير متاحة/u,
   );
   await page.reload();
   expect(requests).toEqual([]);
+
+  await page.goto("/content/luqma");
+  await expect(page.getByRole("alert")).toHaveText(
+    /This page is unavailable|هذه الصفحة غير متاحة/u,
+  );
 });

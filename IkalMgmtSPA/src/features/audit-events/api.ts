@@ -20,7 +20,11 @@ export async function exportAuditEvents(
       ([, value]) => typeof value === "string" && value.trim().length > 0,
     ),
   ) as Readonly<Record<string, string>>;
-  assertBoundedExport({ kind: "filtered", filters: enteredFilters, maximumRows: 100 });
+  assertBoundedExport({
+    kind: "filtered",
+    filters: enteredFilters,
+    maximumRows: 100,
+  });
   const filters = {
     ...enteredFilters,
     ikalCompanyId: scope.company?.id,

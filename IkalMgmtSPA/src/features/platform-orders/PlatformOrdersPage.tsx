@@ -3,6 +3,7 @@ import type {
   PlatformOrderSummary,
   PlatformOrderView,
 } from "./model";
+import { operationalValueLabel } from "@shared/localization/operational-value-label";
 
 export function PlatformOrdersPage({
   locale,
@@ -21,7 +22,7 @@ export function PlatformOrdersPage({
 }) {
   const ar = locale === "ar";
   return (
-    <main className="management-workspace">
+    <section className="management-workspace">
       <header>
         <p>{ar ? "IFM-48 · طلبات المنصات" : "IFM-48 · Platform orders"}</p>
         <h1>{heading(view, ar)}</h1>
@@ -58,7 +59,7 @@ export function PlatformOrdersPage({
           onAction={onAction}
         />
       )}
-    </main>
+    </section>
   );
 }
 
@@ -93,7 +94,8 @@ function Queue({
               </td>
               <td>{value.eventDisposition}</td>
               <td>
-                {value.status} · {value.processingAttemptCount.toString()}
+                {operationalValueLabel(value.status, ar)} ·{" "}
+                {value.processingAttemptCount.toString()}
               </td>
               <td>
                 <a href={`/platform-orders/${value.id}`}>
@@ -146,7 +148,7 @@ function Detail({
         <dt>{ar ? "التصنيف" : "Disposition"}</dt>
         <dd>{summary.eventDisposition}</dd>
         <dt>{ar ? "الحالة" : "Status"}</dt>
-        <dd>{summary.status}</dd>
+        <dd>{operationalValueLabel(summary.status, ar)}</dd>
         <dt>{ar ? "رمز الفشل" : "Failure code"}</dt>
         <dd>{summary.failureCode ?? "—"}</dd>
         <dt>{ar ? "آخر خطأ" : "Last error"}</dt>

@@ -1,5 +1,4 @@
 import { parseApiResponse } from "@shared/api/contracts/api-response";
-import type { RuntimeConfigContract } from "@shared/api/adapters/runtime-config-contract";
 import { generatedOperationPath } from "@shared/api/adapters/generated-operations";
 import {
   readUnknownJson,
@@ -7,7 +6,15 @@ import {
 } from "@shared/api/client/fetch-bridge";
 import { defaultFeatureFlags } from "@shared/config/feature-flags";
 
-export type OidcRuntimeConfig = RuntimeConfigContract;
+export type OidcRuntimeConfig = Readonly<{
+  readonly issuer: string;
+  readonly managementClientId: string;
+  readonly authorizationEndpoint: string;
+  readonly tokenEndpoint: string;
+  readonly endSessionEndpoint: string;
+  readonly pkceMethod: "S256";
+  readonly availableModules: readonly string[];
+}>;
 
 function nonEmpty(record: Record<string, unknown>, key: string): string {
   const value = record[key];

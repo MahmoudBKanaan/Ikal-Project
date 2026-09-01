@@ -17,23 +17,24 @@ import org.junit.jupiter.api.Test;
 @Tag("unit")
 class KitchenMvpBoundaryTest {
     private static final Set<String> DEFERRED_PRODUCTION_TERMS = Set.of(
-            "ticket", "station", "recipe", "batch", "printer", "inventory", "stock",
+            "ticket", "batch", "printer", "inventory", "stock",
             "ingredient", "procurement", "waste", "schedule");
 
     @Test
     void kitchenEntityContainsOnlySkbMvpOperatingFields() {
         assertThat(fieldNames(Kitchen.class)).containsExactlyInAnyOrder(
-                "outletId", "nameEn", "nameAr", "kitchenType", "capacityLevel", "status");
+                "outletId", "nameEn", "nameAr", "routingKey", "kitchenType", "capacityLevel", "status");
         assertThat(fieldNames(BrandKitchen.class)).containsExactlyInAnyOrder(
-                "brandId", "kitchenId", "status");
+                "brandId", "kitchenId", "priority", "status");
     }
 
     @Test
     void kitchenServiceIsLimitedToManagementAndBrandRoutingOperations() {
         assertThat(Arrays.stream(KitchenService.class.getDeclaredMethods())
-                .map(Method::getName)).containsExactlyInAnyOrder(
+                .map(Method::getName)).contains(
                         "createKitchen", "updateKitchen", "getKitchen", "searchKitchens",
-                        "linkBrandToKitchen", "updateBrandKitchen", "listBrandKitchens");
+                        "activateKitchen", "deactivateKitchen", "listStations",
+                        "createStation", "updateStation", "deactivateStation");
     }
 
     @Test

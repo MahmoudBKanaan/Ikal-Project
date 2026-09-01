@@ -5,12 +5,12 @@ import { AuthPolicyPage } from "./AuthPolicyPage";
 
 describe("IFM-40 authentication policy display", () => {
   it("shows the canonical issuer, dev MFA policy, provider health, and no secrets", () => {
-    render(
+    const { container } = render(
       <AuthPolicyPage
         locale="en"
         policy={{
           environment: "dev",
-          issuer: "http://localhost:8081/realms/ikal-dev",
+          issuer: "http://localhost:18080/realms/ikal-dev",
           mfaRequired: false,
           mfaDisabledReason: "dev-profile",
           identityProvider: "keycloak",
@@ -29,10 +29,21 @@ describe("IFM-40 authentication policy display", () => {
     );
 
     expect(
-      screen.getByText("http://localhost:8081/realms/ikal-dev").tagName,
+      screen.getByText("http://localhost:18080/realms/ikal-dev").tagName,
     ).toBe("BDI");
     expect(screen.getByText("dev-profile")).toBeInTheDocument();
     expect(screen.getByText(/^UP/u)).toBeInTheDocument();
+    expect(screen.getByText("Provider online")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Policy overview" }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("heading", { name: "Authentication controls" }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("heading", { name: "Identity health" }),
+    ).toBeVisible();
+    expect(container.querySelectorAll(".auth-policy-card")).toHaveLength(2);
     expect(screen.queryByText(/secret|token|password/iu)).toBeNull();
   });
 });

@@ -15,6 +15,9 @@ export interface MoneyRequest {
 // Fixed, anchored grammar; input remains a bounded API/form string.
 // eslint-disable-next-line security/detect-unsafe-regex
 const DECIMAL_PATTERN = /^(?:0|[1-9]\d*)(?:\.\d+)?$/u;
+// Display-only values may be signed (for example, an accounting running balance).
+// eslint-disable-next-line security/detect-unsafe-regex
+const SIGNED_DECIMAL_PATTERN = /^-?(?:0|[1-9]\d*)(?:\.\d+)?$/u;
 
 const isIsoCurrencyCode = (value: string): boolean => {
   if (value.length !== 3) return false;
@@ -50,7 +53,32 @@ export function parseMoney(value: unknown): Money {
 }
 
 export function formatMoney(money: Money, locale: "ar" | "en"): string {
-  const [integer = "0", fraction] = money.amount.split(".");
+  return formatCurrencyAmount(money.amount, money.currency, locale);
+}
+
+export function formatCurrencyAmount(
+  amount: string,
+  currency: string,
+  locale: "ar" | "en",
+): string {
+  if (!SIGNED_DECIMAL_PATTERN.test(amount)) {
+    throw new TypeError("Displayed money amount must be a decimal string");
+  }
+  if (!isIsoCurrencyCode(currency)) {
+    throw new TypeError("Displayed money currency must be an ISO 4217 code");
+  }
+
+  const negativeInput = amount.startsWith("-");
+  const unsigned = negativeInput ? amount.slice(1) : amount;
+  const [sourceInteger = "0", sourceFraction = ""] = unsigned.split(".");
+  const roundingDigits = sourceFraction.padEnd(3, "0");
+  let minorUnits =
+    BigInt(sourceInteger) * 100n + BigInt(roundingDigits.slice(0, 2));
+  if ((roundingDigits[2] ?? "0") >= "5") minorUnits += 1n;
+
+  const integer = (minorUnits / 100n).toString();
+  const fraction = (minorUnits % 100n).toString().padStart(2, "0");
+  const negative = negativeInput && minorUnits !== 0n;
   const groups: string[] = [];
   for (let end = integer.length; end > 0; end -= 3) {
     groups.unshift(integer.slice(Math.max(0, end - 3), end));
@@ -74,16 +102,13 @@ export function formatMoney(money: Money, locale: "ar" | "en"): string {
         : character;
     }).join("");
   const grouped = groups.map(localizeDigits).join(group);
-  const exact =
-    fraction === undefined
-      ? grouped
-      : `${grouped}${decimal}${localizeDigits(fraction)}`;
+  const exact = `${grouped}${decimal}${localizeDigits(fraction)}`;
   const template = new Intl.NumberFormat(tag, {
     style: "currency",
-    currency: money.currency,
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).formatToParts(0);
+    currency,
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).formatToParts(negative ? -0 : 0);
   const firstNumber = template.findIndex((part) => part.type === "integer");
   let lastNumber = firstNumber;
   while (
@@ -93,10 +118,19 @@ export function formatMoney(money: Money, locale: "ar" | "en"): string {
     )
   )
     lastNumber += 1;
+  const trailingParts = template.slice(lastNumber + 1);
+  const localizedTrailingParts = trailingParts.map((part, index) => {
+    const followedByCurrency = trailingParts[index + 1]?.type === "currency";
+    if (locale !== "ar" || part.type !== "literal" || !followedByCurrency) {
+      return part.value;
+    }
+    // Use non-breaking spaces so HTML preserves the requested visual gap.
+    return part.value.replace(/\s+/gu, "\u00A0\u00A0");
+  });
   return [
     ...template.slice(0, firstNumber).map((part) => part.value),
     exact,
-    ...template.slice(lastNumber + 1).map((part) => part.value),
+    ...localizedTrailingParts,
   ].join("");
 }
 

@@ -9,6 +9,7 @@ $backendRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $fixtures = @(
     (Join-Path $PSScriptRoot "seed-dev-dataset.sql"),
     (Join-Path $PSScriptRoot "seed-dev-complete-dataset.sql"),
+    (Join-Path $PSScriptRoot "seed-dev-delivery-couriers.sql"),
     (Join-Path $PSScriptRoot "apply-business-portfolio.sql"),
     (Join-Path $PSScriptRoot "apply-business-public-content.sql")
 )

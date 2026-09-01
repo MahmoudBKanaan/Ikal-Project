@@ -147,7 +147,9 @@ function AssignmentList({
                     <small>{ar ? "غير نشطة" : "Inactive"}</small>
                   ) : null}
                   {pending ? (
-                    <small role="status">{ar ? "جارٍ الحفظ…" : "Saving…"}</small>
+                    <small role="status">
+                      {ar ? "جارٍ الحفظ…" : "Saving…"}
+                    </small>
                   ) : null}
                 </label>
               </li>
@@ -224,10 +226,7 @@ export function ItemGroupAssignmentListsRuntime(props: {
     props.session,
     Permission.MenuModifierManage,
   );
-  const mutate = (
-    key: string,
-    action: () => Promise<unknown>,
-  ) => {
+  const mutate = (key: string, action: () => Promise<unknown>) => {
     if (pendingKey !== null) return;
     setPendingKey(key);
     setErrorMessage(null);

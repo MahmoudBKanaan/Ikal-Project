@@ -49,6 +49,9 @@ vi.mock('@/shared/auth/session-store', () => ({
   clearSession: vi.fn(),
   loadSession: vi.fn(),
 }));
+vi.mock('@/shared/notifications/push-notifications', () => ({
+  unregisterCurrentDevice: vi.fn(),
+}));
 vi.mock('@/shared/config/runtime', () => ({
   runtime: { apiUrl: 'http://localhost:8080', brandCode: 'LUQMA' },
 }));
@@ -377,6 +380,27 @@ describe('commerce API', () => {
     );
   });
 
+  it('preserves every menu-item target returned for an offer', async () => {
+    vi.mocked(apiRequest).mockResolvedValue({
+      success: true,
+      data: {
+        content: [
+          {
+            id: 'campaign',
+            code: 'MEAL_DEAL',
+            menuItemId: 'wrap',
+            menuItemIds: ['wrap', 'drink', 'wrap'],
+            startsAt: '2026-01-01T00:00:00Z',
+          },
+        ],
+      },
+    });
+
+    const page = await loadPublicOffers();
+
+    expect(page.content[0]?.menuItemIds).toEqual(['wrap', 'drink']);
+  });
+
   it('uploads a validated profile photo through the signed private upload lifecycle', async () => {
     const fetchMock = vi.fn<typeof fetch>();
     vi.stubGlobal('fetch', fetchMock);
@@ -569,7 +593,11 @@ describe('commerce API', () => {
     'accepts a valid %s profile image after measuring the native file',
     async (mimeType) => {
       const extension =
-        mimeType === 'image/png' ? 'png' : mimeType === 'image/webp' ? 'webp' : 'jpg';
+        mimeType === 'image/png'
+          ? 'png'
+          : mimeType === 'image/webp'
+            ? 'webp'
+            : 'jpg';
       vi.mocked(prepareLocalUploadFile).mockResolvedValue({
         uri: `file:///profile.${extension}`,
         sizeBytes: 2048,

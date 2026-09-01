@@ -15,11 +15,16 @@ import com.ikal.ops.security.CurrentUser;
 import com.ikal.ops.security.PermissionService;
 import com.ikal.ops.security.RequiredScope;
 import com.ikal.ops.security.ScopeType;
+import com.ikal.ops.security.domain.AppUser;
+import com.ikal.ops.security.repository.AppUserRepository;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,6 +36,7 @@ public class DefaultBlacklistManagementService implements BlacklistManagementSer
             List.of("blacklist.manage", "customer.manage");
 
     private final CustomerRepository customerRepository;
+    private final AppUserRepository appUserRepository;
     private final BlacklistRecordRepository blacklistRepository;
     private final PermissionService permissionService;
     private final AuditService auditService;
@@ -39,20 +45,25 @@ public class DefaultBlacklistManagementService implements BlacklistManagementSer
     @Autowired
     public DefaultBlacklistManagementService(
             CustomerRepository customerRepository,
+            AppUserRepository appUserRepository,
             BlacklistRecordRepository blacklistRepository,
             PermissionService permissionService,
             AuditService auditService) {
-        this(customerRepository, blacklistRepository, permissionService, auditService, Clock.systemUTC());
+        this(customerRepository, appUserRepository, blacklistRepository, permissionService,
+                auditService, Clock.systemUTC());
     }
 
     DefaultBlacklistManagementService(
             CustomerRepository customerRepository,
+            AppUserRepository appUserRepository,
             BlacklistRecordRepository blacklistRepository,
             PermissionService permissionService,
             AuditService auditService,
             Clock clock) {
         this.customerRepository = Objects.requireNonNull(
                 customerRepository, "customerRepository is required");
+        this.appUserRepository = Objects.requireNonNull(
+                appUserRepository, "appUserRepository is required");
         this.blacklistRepository = Objects.requireNonNull(
                 blacklistRepository, "blacklistRepository is required");
         this.permissionService = Objects.requireNonNull(
@@ -69,6 +80,7 @@ public class DefaultBlacklistManagementService implements BlacklistManagementSer
         Customer customer = requireCompanyCustomer(request.customerId(), user);
         BlacklistRecord record = blacklistRepository.saveAndFlush(new BlacklistRecord(
                 customer.getId(),
+                request.caseName(),
                 request.scopeType(),
                 request.scopeId(),
                 request.reasonCode(),
@@ -82,6 +94,36 @@ public class DefaultBlacklistManagementService implements BlacklistManagementSer
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public Map<UUID, BlacklistCustomerIdentity> customerIdentities(
+            Collection<UUID> customerIds, CurrentUser user) {
+        Objects.requireNonNull(customerIds, "customerIds is required");
+        Objects.requireNonNull(user, "user is required");
+        if (customerIds.isEmpty()) {
+            return Map.of();
+        }
+        return customerRepository.findAllById(customerIds).stream()
+                .filter(customer -> customer.getIkalCompanyId().equals(user.ikalCompanyId()))
+                .collect(Collectors.toUnmodifiableMap(
+                        Customer::getId,
+                        customer -> new BlacklistCustomerIdentity(
+                                customer.getFullName(), customer.getEmail())));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<UUID, String> userEmails(Collection<UUID> userIds, CurrentUser user) {
+        Objects.requireNonNull(userIds, "userIds is required");
+        Objects.requireNonNull(user, "user is required");
+        if (userIds.isEmpty()) {
+            return Map.of();
+        }
+        return appUserRepository.findAllById(userIds).stream()
+                .filter(candidate -> candidate.getIkalCompanyId().equals(user.ikalCompanyId()))
+                .collect(Collectors.toUnmodifiableMap(AppUser::getId, AppUser::getEmail));
+    }
+
+    @Override
     @Transactional
     public BlacklistRecord updateDraft(
             UUID recordId, BlacklistWriteRequest request, CurrentUser user) {
@@ -92,6 +134,7 @@ public class DefaultBlacklistManagementService implements BlacklistManagementSer
         requireCompanyCustomer(record.getCustomerId(), user);
         try {
             record.updateDraft(
+                    request.caseName(),
                     request.scopeType(),
                     request.scopeId(),
                     request.reasonCode(),

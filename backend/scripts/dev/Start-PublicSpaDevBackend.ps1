@@ -1,6 +1,9 @@
 [CmdletBinding()]
 param(
-    [string]$EnvironmentFile = '.env.dev'
+    [string]$EnvironmentFile = '.env.dev',
+    [ValidateSet('dev', 'local')]
+    [string]$Profile = 'dev',
+    [string]$SignedUrlTtl = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -20,7 +23,11 @@ foreach ($line in Get-Content -LiteralPath $environmentPath) {
     Set-Item -LiteralPath ("Env:" + $parts[0]) -Value $parts[1]
 }
 
-$env:SPRING_PROFILES_ACTIVE = 'dev'
+$env:SPRING_PROFILES_ACTIVE = $Profile
+if ($SignedUrlTtl) {
+    $env:OBJECT_STORAGE_SIGNED_UPLOAD_TTL = $SignedUrlTtl
+    $env:OBJECT_STORAGE_SIGNED_DOWNLOAD_TTL = $SignedUrlTtl
+}
 $javaExecutable = if ($env:JAVA_HOME) {
     Join-Path $env:JAVA_HOME 'bin\java.exe'
 } else {
@@ -38,7 +45,9 @@ try {
     # The running JVM must not use target/classes directly: another Maven
     # invocation can replace those files and permanently poison the active
     # classloader with NoClassDefFoundError until the service is restarted.
-    & .\mvnw.cmd '-Dmaven.test.skip=true' package
+    # Clean first so renamed or deleted resources (especially Flyway migrations)
+    # cannot survive in target/classes and be repackaged as ghost resources.
+    & .\mvnw.cmd '-Dmaven.test.skip=true' clean package
     if ($LASTEXITCODE -ne 0) { throw "Backend packaging exited with code $LASTEXITCODE." }
 
     $applicationJar = Get-ChildItem -LiteralPath (Join-Path $backendRoot 'target') -File -Filter '*.jar' |

@@ -1,10 +1,12 @@
 package com.ikal.ops.customer.api;
 
 import com.ikal.ops.common.api.ApiResponse;
+import com.ikal.ops.customer.domain.BlacklistRecord;
 import com.ikal.ops.customer.domain.BlacklistStatus;
 import com.ikal.ops.customer.dto.BlacklistActionRequest;
 import com.ikal.ops.customer.dto.BlacklistCaseResponse;
 import com.ikal.ops.customer.dto.BlacklistWriteRequest;
+import com.ikal.ops.customer.service.BlacklistCustomerIdentity;
 import com.ikal.ops.customer.service.BlacklistManagementService;
 import com.ikal.ops.security.CurrentUser;
 import com.ikal.ops.security.ScopeType;
@@ -12,9 +14,13 @@ import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -52,9 +58,13 @@ public class BlacklistCaseController {
             @RequestParam(required = false) UUID scopeId,
             @RequestParam(required = false) BlacklistStatus status) {
         Instant now = clock.instant();
-        return ApiResponse.success(blacklist.search(user, customerId, scopeType, scopeId, status)
-                .stream()
-                .map(record -> BlacklistCaseResponse.from(record, now))
+        List<BlacklistRecord> records = blacklist.search(user, customerId, scopeType, scopeId, status);
+        Map<UUID, BlacklistCustomerIdentity> customerIdentities = blacklist.customerIdentities(
+                records.stream().map(BlacklistRecord::getCustomerId).collect(Collectors.toSet()),
+                user);
+        Map<UUID, String> userEmails = blacklist.userEmails(actorIds(records), user);
+        return ApiResponse.success(records.stream()
+                .map(record -> response(record, customerIdentities, userEmails, now))
                 .toList());
     }
 
@@ -63,16 +73,14 @@ public class BlacklistCaseController {
     @Operation(operationId = "createBlacklist")
     public ApiResponse<BlacklistCaseResponse> create(
             CurrentUser user, @Valid @RequestBody BlacklistWriteRequest request) {
-        return ApiResponse.success(BlacklistCaseResponse.from(
-                blacklist.create(request, user), clock.instant()));
+        return ApiResponse.success(response(blacklist.create(request, user), user));
     }
 
     @GetMapping("/{id}")
     @PreAuthorize("hasAnyAuthority('blacklist.manage','customer.manage')")
     @Operation(operationId = "blacklistCase")
     public ApiResponse<BlacklistCaseResponse> get(CurrentUser user, @PathVariable UUID id) {
-        return ApiResponse.success(BlacklistCaseResponse.from(
-                blacklist.get(id, user), clock.instant()));
+        return ApiResponse.success(response(blacklist.get(id, user), user));
     }
 
     @PatchMapping("/{id}")
@@ -82,8 +90,7 @@ public class BlacklistCaseController {
             CurrentUser user,
             @PathVariable UUID id,
             @Valid @RequestBody BlacklistWriteRequest request) {
-        return ApiResponse.success(BlacklistCaseResponse.from(
-                blacklist.updateDraft(id, request, user), clock.instant()));
+        return ApiResponse.success(response(blacklist.updateDraft(id, request, user), user));
     }
 
     @PostMapping("/{id}/activate")
@@ -93,8 +100,7 @@ public class BlacklistCaseController {
             CurrentUser user,
             @PathVariable UUID id,
             @Valid @RequestBody BlacklistActionRequest request) {
-        return ApiResponse.success(BlacklistCaseResponse.from(
-                blacklist.activate(id, request.reason(), user), clock.instant()));
+        return ApiResponse.success(response(blacklist.activate(id, request.reason(), user), user));
     }
 
     @PostMapping("/{id}/expire")
@@ -104,8 +110,7 @@ public class BlacklistCaseController {
             CurrentUser user,
             @PathVariable UUID id,
             @Valid @RequestBody BlacklistActionRequest request) {
-        return ApiResponse.success(BlacklistCaseResponse.from(
-                blacklist.expire(id, request.reason(), user), clock.instant()));
+        return ApiResponse.success(response(blacklist.expire(id, request.reason(), user), user));
     }
 
     @PostMapping("/{id}/restore")
@@ -115,7 +120,46 @@ public class BlacklistCaseController {
             CurrentUser user,
             @PathVariable UUID id,
             @Valid @RequestBody BlacklistActionRequest request) {
-        return ApiResponse.success(BlacklistCaseResponse.from(
-                blacklist.restore(id, request.reason(), user), clock.instant()));
+        return ApiResponse.success(response(blacklist.restore(id, request.reason(), user), user));
+    }
+
+    private BlacklistCaseResponse response(BlacklistRecord record, CurrentUser user) {
+        Map<UUID, BlacklistCustomerIdentity> customerIdentities =
+                blacklist.customerIdentities(List.of(record.getCustomerId()), user);
+        Map<UUID, String> userEmails = blacklist.userEmails(actorIds(List.of(record)), user);
+        return response(record, customerIdentities, userEmails, clock.instant());
+    }
+
+    private static BlacklistCaseResponse response(
+            BlacklistRecord record,
+            Map<UUID, BlacklistCustomerIdentity> customerIdentities,
+            Map<UUID, String> userEmails,
+            Instant now) {
+        BlacklistCustomerIdentity customerIdentity = customerIdentities.get(record.getCustomerId());
+        if (customerIdentity == null
+                || customerIdentity.name() == null
+                || customerIdentity.name().isBlank()) {
+            throw new IllegalStateException("Blacklist case customer name is unavailable");
+        }
+        return BlacklistCaseResponse.from(
+                record,
+                customerIdentity.name(),
+                customerIdentity.email(),
+                record.getReviewerId() == null ? null : userEmails.get(record.getReviewerId()),
+                userEmails.get(record.getCreatedBy()),
+                now);
+    }
+
+    private static Set<UUID> actorIds(List<BlacklistRecord> records) {
+        Set<UUID> ids = new LinkedHashSet<>();
+        for (BlacklistRecord record : records) {
+            if (record.getReviewerId() != null) {
+                ids.add(record.getReviewerId());
+            }
+            if (record.getCreatedBy() != null) {
+                ids.add(record.getCreatedBy());
+            }
+        }
+        return ids;
     }
 }

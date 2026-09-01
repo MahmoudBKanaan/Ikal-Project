@@ -1,5 +1,6 @@
 import type { CurrentScope } from "@shared/scope/current-scope";
 import { PageMeta } from "@shared/ui/PageMeta";
+import { operationalValueLabel } from "@shared/localization/operational-value-label";
 import { useState } from "react";
 import {
   ModifierGroupForm,
@@ -397,7 +398,7 @@ export function ModifierEditorPage({
               <li key={group.id}>
                 <article className="modifier-card">
                   <h2>{group.name[locale]}</h2>
-                  <span dir="ltr">{group.status}</span>
+                  <span>{operationalValueLabel(group.status, ar)}</span>
                   <span>
                     {ar ? "الاختيارات:" : "Selections:"}{" "}
                     {group.minimumSelections ?? "—"}–
@@ -483,7 +484,7 @@ export function ModifierEditorPage({
                         <li key={option.id}>
                           <span>
                             {option.name[locale]} ({option.priceDelta}) —{" "}
-                            {option.status}
+                            {operationalValueLabel(option.status, ar)}
                           </span>
                           {state.canManage ? (
                             <span>
@@ -570,7 +571,7 @@ export function ModifierEditorPage({
                 <li key={group.id}>
                   <article className="modifier-card">
                     <h3>{group.name[locale]}</h3>
-                    <span dir="ltr">{group.status}</span>
+                    <span>{operationalValueLabel(group.status, ar)}</span>
                     <span>
                       {group.required
                         ? ar
@@ -669,7 +670,7 @@ export function ModifierEditorPage({
                           <li key={option.id}>
                             <span>
                               {option.name[locale]} ({option.priceDelta}) —{" "}
-                              {option.status}
+                              {operationalValueLabel(option.status, ar)}
                               {option.defaultOption
                                 ? ar
                                   ? " — افتراضي"

@@ -21,6 +21,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.support.StaticMessageSource;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.BadSqlGrammarException;
 import org.springframework.security.access.AccessDeniedException;
@@ -86,6 +87,18 @@ class GlobalExceptionHandlerTest {
                 .andExpect(jsonPath("$.meta.requestId").value(requestId.toString()))
                 .andExpect(jsonPath("$.meta.locale").value("ar"))
                 .andExpect(jsonPath("$.meta.direction").value("RTL"));
+    }
+
+    @Test
+    void carrierUniquenessConflictReturnsSpecificSafeFieldError() throws Exception {
+        mockMvc.perform(get("/test/data-integrity/carrier-whatsapp")
+                        .header("Accept-Language", "en"))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.error.code").value("business.rule_violation"))
+                .andExpect(jsonPath("$.error.message")
+                        .value("A carrier with this WhatsApp number already exists."))
+                .andExpect(jsonPath("$.error.fieldErrors[0].field").value("whatsappNumber"))
+                .andExpect(jsonPath("$.error.fieldErrors[0].code").value("AlreadyUsed"));
     }
 
     @Test
@@ -643,6 +656,14 @@ class GlobalExceptionHandlerTest {
         source.addMessage(
                 "error.business.rule_violation", Locale.forLanguageTag("ar"), "ينتهك الطلب قاعدة عمل.");
         source.addMessage(
+                "business.duplicate.carrier_whatsapp",
+                Locale.ENGLISH,
+                "A carrier with this WhatsApp number already exists.");
+        source.addMessage(
+                "business.duplicate.carrier_whatsapp",
+                Locale.forLanguageTag("ar"),
+                "يوجد ناقل مسجل برقم واتساب هذا مسبقاً.");
+        source.addMessage(
                 MessageCatalog.BUSINESS_STATE_INVALID_TRANSITION,
                 Locale.ENGLISH,
                 "This status transition is not allowed.");
@@ -833,6 +854,13 @@ class GlobalExceptionHandlerTest {
         @GetMapping("/test/business-rule/invalid-transition")
         void businessRuleInvalidTransition() {
             throw BusinessRuleException.invalidTransition();
+        }
+
+        @GetMapping("/test/data-integrity/carrier-whatsapp")
+        void carrierWhatsappConflict() {
+            throw new DataIntegrityViolationException(
+                    "carrier uniqueness conflict",
+                    new IllegalStateException("uq_delivery_carrier_whatsapp"));
         }
 
         @GetMapping("/test/bad-request")

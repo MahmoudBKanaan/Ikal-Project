@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 import { CustomerListPage } from "./CustomerListPage";
@@ -148,6 +148,27 @@ describe("Customer List verified projection", () => {
     expect(screen.getByRole("heading", { name: "العملاء" })).toBeVisible();
     expect(screen.getByRole("button", { name: "تصدير" })).toBeVisible();
     expect(screen.queryByRole("link")).toBeNull();
+  });
+
+  it("expands the Material filter card from the page-level filter action", () => {
+    const page = adaptCustomerListPage(payload);
+    render(
+      <CustomerListPage
+        locale="en"
+        scope={scope}
+        state={{ kind: "success", page, canExport: false }}
+      />,
+    );
+
+    const toggle = screen.getByRole("button", { name: "Filters" });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("searchbox")).toBeNull();
+
+    fireEvent.click(toggle);
+
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("searchbox", { name: "Search" })).toBeVisible();
+    expect(screen.getAllByRole("combobox")).toHaveLength(3);
   });
 
   it("links the directory card to customer detail when the route is available", () => {

@@ -50,4 +50,26 @@ describe("ActiveScopeIndicator", () => {
       companyId,
     );
   });
+
+  it("shows the active brand instead of its parent company context", () => {
+    render(
+      <ActiveScopeIndicator
+        locale="en"
+        scope={{
+          company: { id: companyId, label: "Ikal" },
+          legalEntity: { id: "legal", label: "Ikal Foods" },
+          brand: { id: "brand", label: "Luqma" },
+          outlet: null,
+          kitchen: null,
+        }}
+      />,
+    );
+
+    expect(screen.getByLabelText("Active scope")).toHaveTextContent(
+      "Scope: Luqma",
+    );
+    expect(screen.getByLabelText("Active scope")).not.toHaveTextContent(
+      "Ikal /",
+    );
+  });
 });

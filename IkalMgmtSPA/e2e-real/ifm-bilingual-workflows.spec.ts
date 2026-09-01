@@ -36,7 +36,7 @@ const screenPaths: Readonly<Record<string, string>> = {
   "IFM-18": "/orders/:orderId",
   "IFM-19": "/delivery",
   "IFM-20": "/complaints",
-  "IFM-21": "/content",
+  "IFM-21": "/content/ikal",
   "IFM-22": "/brands",
   "IFM-23": "/inventory",
   "IFM-24": "/security/users",
@@ -93,6 +93,39 @@ async function firstId(path: string, label: string): Promise<string> {
   return String(list[0]?.id);
 }
 
+async function firstMenuItemId(): Promise<string> {
+  const sessionResponse = await api.get("/api/v1/auth/session");
+  expect(sessionResponse.ok(), "authoritative session for menu lookup").toBe(
+    true,
+  );
+  const session = object(object(await sessionResponse.json()).data);
+  const companyId = String(session.ikalCompanyId);
+  const brandResponse = await api.get(
+    `/api/v1/brands?ikalCompanyId=${encodeURIComponent(companyId)}`,
+  );
+  expect(brandResponse.ok(), "brands for menu-item lookup").toBe(true);
+
+  for (const brand of rows(await brandResponse.json())) {
+    const brandId = String(brand.id);
+    const menuResponse = await api.get(
+      `/api/v1/menus?brandId=${encodeURIComponent(brandId)}`,
+    );
+    if (!menuResponse.ok()) continue;
+    for (const menu of rows(await menuResponse.json())) {
+      const menuId = String(menu.id);
+      const itemResponse = await api.get(
+        `/api/v1/menu/items?brandId=${encodeURIComponent(brandId)}&menuId=${encodeURIComponent(menuId)}`,
+      );
+      if (!itemResponse.ok()) continue;
+      const items = rows(await itemResponse.json());
+      const itemId = items[0]?.id;
+      if (typeof itemId === "string") return itemId;
+    }
+  }
+
+  throw new Error("menu item requires a seeded row");
+}
+
 async function resolvedPath(screenId: string): Promise<string> {
   const configured = screenPaths[screenId];
   expect(configured, `${screenId} route`).toBeTruthy();
@@ -121,10 +154,7 @@ async function resolvedPath(screenId: string): Promise<string> {
       await firstId("/api/v1/hr/employees?page=0&size=1", "employee"),
     );
   if (path.includes(":itemId"))
-    path = path.replace(
-      ":itemId",
-      await firstId("/api/v1/menu/items?page=0&size=1", "menu item"),
-    );
+    path = path.replace(":itemId", await firstMenuItemId());
   return path;
 }
 
@@ -179,7 +209,9 @@ for (const [screenId, rawPath] of Object.entries(screenPaths)) {
           : { storageState, locale: locale === "ar" ? "ar-SA" : "en-US" },
       );
       await context.addInitScript(
-        ({ key, value }) => localStorage.setItem(key, value),
+        ({ key, value }) => {
+          localStorage.setItem(key, value);
+        },
         {
           key: "ikal-ifm.preference.locale",
           value: locale,

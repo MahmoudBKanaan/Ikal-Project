@@ -81,9 +81,9 @@ function related(value: unknown): RelatedOrganization {
   if (!record(value)) throw new TypeError("Related organization is invalid");
   return Object.freeze({
     id: uuid(value["id"], "id"),
-    nameEn: String(value["nameEn"] ?? ""),
-    nameAr: String(value["nameAr"] ?? ""),
-    status: String(value["status"] ?? ""),
+    nameEn: toText(value["nameEn"]),
+    nameAr: toText(value["nameAr"]),
+    status: toText(value["status"]),
     code: typeof value["code"] === "string" ? value["code"] : null,
   });
 }
@@ -93,8 +93,8 @@ export function adaptManagedLegalEntity(value: unknown): ManagedLegalEntity {
   return Object.freeze({
     id: uuid(value["id"], "id"),
     companyId: uuid(value["ikalCompanyId"], "ikalCompanyId"),
-    nameEn: String(value["legalNameEn"] ?? ""),
-    nameAr: String(value["legalNameAr"] ?? ""),
+    nameEn: toText(value["legalNameEn"]),
+    nameAr: toText(value["legalNameAr"]),
     commercialRegistrationNumber:
       typeof value["commercialRegistrationNumber"] === "string"
         ? value["commercialRegistrationNumber"]
@@ -113,7 +113,7 @@ export function adaptManagedLegalEntity(value: unknown): ManagedLegalEntity {
       typeof value["neighborhoodId"] === "string"
         ? value["neighborhoodId"]
         : null,
-    countryCode: String(value["countryCode"] ?? "SA"),
+    countryCode: toText(value["countryCode"], "SA"),
     street: typeof value["street"] === "string" ? value["street"] : null,
     buildingNumber:
       typeof value["buildingNumber"] === "string"
@@ -133,3 +133,4 @@ export function adaptManagedLegalEntity(value: unknown): ManagedLegalEntity {
       : [],
   });
 }
+import { toText } from "@shared/api/adapters/value-coercion";

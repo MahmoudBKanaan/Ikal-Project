@@ -3,6 +3,7 @@ package com.ikal.ops.recruitment.api;
 import static com.ikal.ops.recruitment.dto.RecruitmentWorkflowDtos.*;
 
 import com.ikal.ops.common.api.ApiResponse;
+import com.ikal.ops.common.api.UnpagedManagementList;
 import com.ikal.ops.recruitment.service.RecruitmentWorkflowService;
 import com.ikal.ops.security.CurrentUser;
 import io.swagger.v3.oas.annotations.Operation;
@@ -23,6 +24,7 @@ public class RecruitmentWorkflowController {
   }
 
   @GetMapping("/jobs/{id}/questions")
+  @UnpagedManagementList
   @Operation(operationId = "listJobQuestions")
   @PreAuthorize("hasAuthority('recruitment.job.manage')")
   public ApiResponse<List<JobQuestionResponse>> listJobQuestions(
@@ -66,6 +68,7 @@ public class RecruitmentWorkflowController {
   }
 
   @PostMapping("/jobs/{id}/questions/reorder")
+  @UnpagedManagementList
   @Operation(operationId = "reorderJobQuestions")
   @PreAuthorize("hasAuthority('recruitment.job.manage')")
   public ApiResponse<List<JobQuestionResponse>> reorderJobQuestions(

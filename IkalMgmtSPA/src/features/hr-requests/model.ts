@@ -8,6 +8,7 @@ import {
   parseUtcInstant,
   type UtcInstant,
 } from "@shared/api/adapters/date-time";
+import { isCanonicalPostgresUuid } from "@shared/api/adapters/postgres-uuid";
 
 export const hrRequestPermissions = Object.freeze({
   read: Permission.HrRequestRead,
@@ -80,21 +81,103 @@ export function adaptHrRequestList(
 
 export interface HrRequestDetailViewModel {
   readonly request: HrRequestViewModel;
-  readonly employee: { readonly id: string; readonly employeeNumber: string; readonly fullNameEn: string; readonly fullNameAr: string };
-  readonly requester: { readonly userId: string | null; readonly displayName: string; readonly userType: string };
-  readonly messages: readonly { readonly id: string; readonly authorUserId: string; readonly body: string; readonly createdAt: UtcInstant }[];
-  readonly history: readonly { readonly id: string; readonly fromStatus: HrRequestStatus | null; readonly toStatus: HrRequestStatus; readonly eventType: string; readonly actorUserId: string; readonly reason: string; readonly occurredAt: UtcInstant }[];
+  readonly employee: {
+    readonly id: string;
+    readonly employeeNumber: string;
+    readonly fullNameEn: string;
+    readonly fullNameAr: string;
+  };
+  readonly requester: {
+    readonly userId: string | null;
+    readonly displayName: string;
+    readonly userType: string;
+  };
+  readonly messages: readonly {
+    readonly id: string;
+    readonly authorUserId: string;
+    readonly body: string;
+    readonly createdAt: UtcInstant;
+  }[];
+  readonly history: readonly {
+    readonly id: string;
+    readonly fromStatus: HrRequestStatus | null;
+    readonly toStatus: HrRequestStatus;
+    readonly eventType: string;
+    readonly actorUserId: string;
+    readonly reason: string;
+    readonly occurredAt: UtcInstant;
+  }[];
 }
 
 export function adaptHrRequestDetail(value: unknown): HrRequestDetailViewModel {
-  if (!isRecord(value) || !isRecord(value["employee"]) || !isRecord(value["requester"])
-      || !Array.isArray(value["messages"]) || !Array.isArray(value["history"])) throw new Error("Invalid HR request detail");
-  const employee=value["employee"]; const requester=value["requester"];
-  return Object.freeze({ request: adaptHrRequest(value["request"]),
-    employee: Object.freeze({ id: requiredUuid(employee["id"],"employee.id"), employeeNumber: requiredText(employee["employeeNumber"],"employee.employeeNumber"), fullNameEn: requiredText(employee["fullNameEn"],"employee.fullNameEn"), fullNameAr: requiredText(employee["fullNameAr"],"employee.fullNameAr") }),
-    requester: Object.freeze({ userId: optionalUuid(requester["userId"],"requester.userId"), displayName: requiredText(requester["displayName"],"requester.displayName"), userType: requiredText(requester["userType"],"requester.userType") }),
-    messages: Object.freeze(value["messages"].map(item=>{if(!isRecord(item))throw new Error("Invalid HR request message");return Object.freeze({id:requiredUuid(item["id"],"message.id"),authorUserId:requiredUuid(item["authorUserId"],"message.authorUserId"),body:requiredText(item["body"],"message.body"),createdAt:parseUtcInstant(item["createdAt"])});})),
-    history: Object.freeze(value["history"].map(item=>{if(!isRecord(item))throw new Error("Invalid HR request history");return Object.freeze({id:requiredUuid(item["id"],"history.id"),fromStatus:item["fromStatus"]==null?null:requiredEnum(item["fromStatus"],hrRequestStatuses,"history.fromStatus"),toStatus:requiredEnum(item["toStatus"],hrRequestStatuses,"history.toStatus"),eventType:requiredText(item["eventType"],"history.eventType"),actorUserId:requiredUuid(item["actorUserId"],"history.actorUserId"),reason:requiredText(item["reason"],"history.reason"),occurredAt:parseUtcInstant(item["occurredAt"])});})),
+  if (
+    !isRecord(value) ||
+    !isRecord(value["employee"]) ||
+    !isRecord(value["requester"]) ||
+    !Array.isArray(value["messages"]) ||
+    !Array.isArray(value["history"])
+  )
+    throw new Error("Invalid HR request detail");
+  const employee = value["employee"];
+  const requester = value["requester"];
+  return Object.freeze({
+    request: adaptHrRequest(value["request"]),
+    employee: Object.freeze({
+      id: requiredUuid(employee["id"], "employee.id"),
+      employeeNumber: requiredText(
+        employee["employeeNumber"],
+        "employee.employeeNumber",
+      ),
+      fullNameEn: requiredText(employee["fullNameEn"], "employee.fullNameEn"),
+      fullNameAr: requiredText(employee["fullNameAr"], "employee.fullNameAr"),
+    }),
+    requester: Object.freeze({
+      userId: optionalUuid(requester["userId"], "requester.userId"),
+      displayName: requiredText(
+        requester["displayName"],
+        "requester.displayName",
+      ),
+      userType: requiredText(requester["userType"], "requester.userType"),
+    }),
+    messages: Object.freeze(
+      value["messages"].map((item) => {
+        if (!isRecord(item)) throw new Error("Invalid HR request message");
+        return Object.freeze({
+          id: requiredUuid(item["id"], "message.id"),
+          authorUserId: requiredUuid(
+            item["authorUserId"],
+            "message.authorUserId",
+          ),
+          body: requiredText(item["body"], "message.body"),
+          createdAt: parseUtcInstant(item["createdAt"]),
+        });
+      }),
+    ),
+    history: Object.freeze(
+      value["history"].map((item) => {
+        if (!isRecord(item)) throw new Error("Invalid HR request history");
+        return Object.freeze({
+          id: requiredUuid(item["id"], "history.id"),
+          fromStatus:
+            item["fromStatus"] == null
+              ? null
+              : requiredEnum(
+                  item["fromStatus"],
+                  hrRequestStatuses,
+                  "history.fromStatus",
+                ),
+          toStatus: requiredEnum(
+            item["toStatus"],
+            hrRequestStatuses,
+            "history.toStatus",
+          ),
+          eventType: requiredText(item["eventType"], "history.eventType"),
+          actorUserId: requiredUuid(item["actorUserId"], "history.actorUserId"),
+          reason: requiredText(item["reason"], "history.reason"),
+          occurredAt: parseUtcInstant(item["occurredAt"]),
+        });
+      }),
+    ),
   });
 }
 
@@ -283,12 +366,7 @@ function requiredText(value: unknown, field: string): string {
 
 function requiredUuid(value: unknown, field: string): string {
   const text = requiredText(value, field);
-  if (
-    !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(
-      text,
-    )
-  )
-    throw new Error(`Invalid ${field}`);
+  if (!isCanonicalPostgresUuid(text)) throw new Error(`Invalid ${field}`);
   return text;
 }
 

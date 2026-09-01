@@ -13,7 +13,7 @@ export default tseslint.config(
       "dist",
       "coverage",
       "storybook-static",
-      "playwright-report",
+      "playwright-report*",
       "test-results",
       "node_modules",
       "eslint.config.js",
@@ -142,12 +142,17 @@ export default tseslint.config(
       ],
       "@typescript-eslint/no-floating-promises": "error",
       "@typescript-eslint/no-misused-promises": "error",
+      "@typescript-eslint/restrict-template-expressions": [
+        "error",
+        { allowNumber: true },
+      ],
       "@typescript-eslint/switch-exhaustiveness-check": "error",
       "security/detect-object-injection": "off",
     },
   },
   {
     files: ["src/features/**/*.{ts,tsx}"],
+    ignores: ["src/**/*.test.ts", "src/**/*.test.tsx"],
     rules: {
       "no-restricted-syntax": [
         "error",
@@ -168,6 +173,29 @@ export default tseslint.config(
             "Feature modules must use generatedOperationPath from @shared/api/adapters/generated-operations, not handwritten /api/v1/ paths.",
         },
       ],
+    },
+  },
+  {
+    files: [
+      "**/*.test.{ts,tsx}",
+      "e2e/**/*.{ts,tsx}",
+      "e2e-real/**/*.{ts,tsx}",
+    ],
+    rules: {
+      "@typescript-eslint/no-misused-promises": "off",
+      "@typescript-eslint/no-confusing-void-expression": "off",
+      "@typescript-eslint/no-non-null-assertion": "off",
+      "@typescript-eslint/no-unsafe-argument": "off",
+      "@typescript-eslint/no-unsafe-assignment": "off",
+      "@typescript-eslint/no-unsafe-call": "off",
+      "@typescript-eslint/no-unsafe-member-access": "off",
+      "@typescript-eslint/no-unsafe-return": "off",
+      "@typescript-eslint/require-await": "off",
+      "import-x/no-unresolved": "off",
+      "no-control-regex": "off",
+      "security/detect-non-literal-fs-filename": "off",
+      "security/detect-non-literal-regexp": "off",
+      "security/detect-unsafe-regex": "off",
     },
   },
   {

@@ -64,14 +64,14 @@ describe("App", () => {
         await delay(75);
         return HttpResponse.json(
           apiSuccess({
-            issuer: "http://localhost:8081/realms/ikal-dev",
+            issuer: "http://localhost:18080/realms/ikal-dev",
             managementClientId: "ikal-management-spa",
             authorizationEndpoint:
-              "http://localhost:8081/realms/ikal-dev/protocol/openid-connect/auth",
+              "http://localhost:18080/realms/ikal-dev/protocol/openid-connect/auth",
             tokenEndpoint:
-              "http://localhost:8081/realms/ikal-dev/protocol/openid-connect/token",
+              "http://localhost:18080/realms/ikal-dev/protocol/openid-connect/token",
             endSessionEndpoint:
-              "http://localhost:8081/realms/ikal-dev/protocol/openid-connect/logout",
+              "http://localhost:18080/realms/ikal-dev/protocol/openid-connect/logout",
             pkceMethod: "S256",
             availableModules: ["dashboardAggregate", "menuList"],
           }),
@@ -107,6 +107,59 @@ describe("App", () => {
       "/menus?status=ACTIVE",
     );
   });
+
+  it("never replaces a protected refresh URL with the dashboard", async () => {
+    const orderId = "00000000-0000-4000-8000-000000000018";
+    const refreshedPath = `/orders/${orderId}?view=timeline#payment`;
+    server.use(
+      http.get("*/api/v1/runtime-config", () =>
+        HttpResponse.json(
+          apiSuccess({
+            issuer: "http://localhost:18080/realms/ikal-dev",
+            managementClientId: "ikal-management-spa",
+            authorizationEndpoint:
+              "http://localhost:18080/realms/ikal-dev/protocol/openid-connect/auth",
+            tokenEndpoint:
+              "http://localhost:18080/realms/ikal-dev/protocol/openid-connect/token",
+            endSessionEndpoint:
+              "http://localhost:18080/realms/ikal-dev/protocol/openid-connect/logout",
+            pkceMethod: "S256",
+            availableModules: ["dashboardAggregate", "orderDetail"],
+          }),
+        ),
+      ),
+      http.get("*/api/v1/auth/session", () =>
+        HttpResponse.json(
+          apiSuccess({
+            userId: "dashboard-reader",
+            ikalCompanyId: "synthetic-company",
+            userType: "INTERNAL",
+            status: "ACTIVE",
+            mfaEnabled: true,
+            devControlsAvailable: false,
+            effectivePermissions: [Permission.AnalyticsKpiRead],
+            resolvedScopes: [],
+          }),
+        ),
+      ),
+    );
+
+    render(
+      <MemoryRouter initialEntries={[refreshedPath]}>
+        <App />
+        <CurrentLocation />
+      </MemoryRouter>,
+    );
+
+    expect(
+      await screen.findByRole("heading", {
+        name: /^(Page not found|الصفحة غير موجودة)$/u,
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId("current-location")).toHaveTextContent(
+      refreshedPath,
+    );
+  });
 });
 
 function CurrentLocation() {
@@ -115,6 +168,7 @@ function CurrentLocation() {
     <output data-testid="current-location">
       {location.pathname}
       {location.search}
+      {location.hash}
     </output>
   );
 }

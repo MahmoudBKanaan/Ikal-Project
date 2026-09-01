@@ -21,6 +21,7 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -32,6 +33,10 @@ public class LoyaltyManagementService {
     private static final String READ = "loyalty.account.read";
     private static final String MANAGE = "loyalty.manage";
     private static final String WALLET_ADJUST = "wallet.adjust";
+    private static final Set<String> TIER_BENEFIT_KEYS = Set.of(
+            "pointsMultiplier", "orderDiscountPercent", "birthdayBonusPoints",
+            "freeDelivery", "exclusiveOffers", "prioritySupport",
+            "descriptionEn", "descriptionAr");
     private final JdbcTemplate jdbc;
     private final PermissionService permissions;
     private final AuditService audit;
@@ -588,7 +593,55 @@ public class LoyaltyManagementService {
     }
 
     private static void validateBenefits(JsonNode benefits) {
-        if (!benefits.isObject()) throw new IllegalArgumentException("benefits must be a JSON object");
+        if (benefits == null || !benefits.isObject())
+            throw new IllegalArgumentException("benefits must be a JSON object");
+        benefits.fieldNames().forEachRemaining(key -> {
+            if (!TIER_BENEFIT_KEYS.contains(key))
+                throw new IllegalArgumentException("Unsupported tier benefit: " + key);
+        });
+        validateDecimalBenefit(benefits, "pointsMultiplier", BigDecimal.ONE, BigDecimal.TEN);
+        validateDecimalBenefit(benefits, "orderDiscountPercent", BigDecimal.ZERO,
+                BigDecimal.valueOf(100));
+        validateIntegerBenefit(benefits, "birthdayBonusPoints", 0, 1_000_000);
+        validateBooleanBenefit(benefits, "freeDelivery");
+        validateBooleanBenefit(benefits, "exclusiveOffers");
+        validateBooleanBenefit(benefits, "prioritySupport");
+        validateTextBenefit(benefits, "descriptionEn");
+        validateTextBenefit(benefits, "descriptionAr");
+    }
+
+    private static void validateDecimalBenefit(JsonNode benefits, String key,
+            BigDecimal minimum, BigDecimal maximum) {
+        JsonNode value = benefits.get(key);
+        if (value == null) return;
+        if (!value.isNumber() || value.decimalValue().compareTo(minimum) < 0
+                || value.decimalValue().compareTo(maximum) > 0)
+            throw new IllegalArgumentException(
+                    key + " must be between " + minimum + " and " + maximum);
+    }
+
+    private static void validateIntegerBenefit(JsonNode benefits, String key,
+            long minimum, long maximum) {
+        JsonNode value = benefits.get(key);
+        if (value == null) return;
+        if (!value.isIntegralNumber() || !value.canConvertToLong()
+                || value.longValue() < minimum || value.longValue() > maximum)
+            throw new IllegalArgumentException(
+                    key + " must be an integer between " + minimum + " and " + maximum);
+    }
+
+    private static void validateBooleanBenefit(JsonNode benefits, String key) {
+        JsonNode value = benefits.get(key);
+        if (value != null && !value.isBoolean())
+            throw new IllegalArgumentException(key + " must be a boolean");
+    }
+
+    private static void validateTextBenefit(JsonNode benefits, String key) {
+        JsonNode value = benefits.get(key);
+        if (value != null && (!value.isTextual() || value.textValue().isBlank()
+                || value.textValue().length() > 255))
+            throw new IllegalArgumentException(
+                    key + " must be non-blank text of at most 255 characters");
     }
 
     private void require(CurrentUser user, String... accepted) {

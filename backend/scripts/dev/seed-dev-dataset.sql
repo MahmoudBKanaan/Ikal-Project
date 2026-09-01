@@ -26,6 +26,8 @@ ON CONFLICT (id) DO UPDATE SET
   status = 'ACTIVE',
   user_type = 'INTERNAL',
   mfa_enabled = false,
+  failed_login_attempts = 0,
+  login_locked_until = NULL,
   deleted_at = NULL,
   deleted_by = NULL,
   updated_at = now();
@@ -191,34 +193,40 @@ ON CONFLICT (id) DO UPDATE SET
   deleted_by = NULL,
   updated_at = now();
 
-INSERT INTO user_roles (id, user_id, role_id)
-SELECT
-  md5('dev-internal-user-role-' || n)::uuid,
-  md5('dev-internal-user-' || n)::uuid,
-  (SELECT id FROM roles WHERE code = 'ceo' AND status = 'ACTIVE')
-FROM generate_series(1, 6) g(n)
-ON CONFLICT (id) DO UPDATE SET deleted_at = NULL, deleted_by = NULL, updated_at = now();
+-- These directory accounts deliberately start without roles or scopes. They are
+-- used to exercise exact administrative assignment and must never inherit the
+-- CEO role or company-wide access merely because they belong to the tenant.
+UPDATE user_roles assignment
+SET deleted_at = COALESCE(assignment.deleted_at, now()),
+    deleted_by = COALESCE(assignment.deleted_by, '0828642c-b100-409f-8c91-ca36d21e0c9f'::uuid),
+    updated_at = now(),
+    updated_by = '0828642c-b100-409f-8c91-ca36d21e0c9f'::uuid,
+    version = assignment.version + CASE WHEN assignment.deleted_at IS NULL THEN 1 ELSE 0 END
+WHERE assignment.id IN (
+  SELECT md5('dev-internal-user-role-' || n)::uuid
+  FROM generate_series(1, 6) g(n)
+);
 
-INSERT INTO user_access_scopes (id, user_id, access_scope_id)
-SELECT
-  md5('dev-internal-user-scope-' || n)::uuid,
-  md5('dev-internal-user-' || n)::uuid,
-  (SELECT id FROM access_scopes
-   WHERE scope_type = 'IKAL_COMPANY'
-     AND scope_id = '00000000-0000-0000-0000-000000000001')
-FROM generate_series(1, 6) g(n)
-ON CONFLICT (id) DO UPDATE SET deleted_at = NULL, deleted_by = NULL, updated_at = now();
+UPDATE user_access_scopes assignment
+SET deleted_at = COALESCE(assignment.deleted_at, now()),
+    deleted_by = COALESCE(assignment.deleted_by, '0828642c-b100-409f-8c91-ca36d21e0c9f'::uuid),
+    updated_at = now(),
+    updated_by = '0828642c-b100-409f-8c91-ca36d21e0c9f'::uuid,
+    version = assignment.version + CASE WHEN assignment.deleted_at IS NULL THEN 1 ELSE 0 END
+WHERE assignment.user_id IN (
+  SELECT md5('dev-internal-user-' || n)::uuid
+  FROM generate_series(1, 6) g(n)
+);
 
 -- One synthetic legal entity, outlet, and kitchen per canonical brand.
 INSERT INTO legal_entities (
-  id, ikal_company_id, brand_id, legal_name_en, legal_name_ar,
+  id, ikal_company_id, legal_name_en, legal_name_ar,
   commercial_registration_number, vat_registration_number, national_address,
   country_code, city, status
 )
 SELECT
   md5('dev-legal-' || b.brand_code)::uuid,
   b.ikal_company_id,
-  b.id,
   b.name_en || ' Development Company',
   b.name_ar || ' شركة التطوير',
   'DEV-CR-' || b.brand_code,
@@ -237,7 +245,7 @@ ON CONFLICT (id) DO UPDATE SET
 UPDATE brands b
 SET legal_entity_id = le.id, updated_at = now()
 FROM legal_entities le
-WHERE le.brand_id = b.id
+WHERE le.id = md5('dev-legal-' || b.brand_code)::uuid
   AND le.commercial_registration_number = 'DEV-CR-' || b.brand_code
   AND b.brand_code IN ('SHHALA', 'SHABAB', 'CHEESYPAL', 'LUQMA');
 
@@ -310,7 +318,7 @@ ON CONFLICT (id) DO UPDATE SET
 
 INSERT INTO kitchens (
   id, ikal_company_id, outlet_id, name_en, name_ar,
-  kitchen_type, capacity_level, status
+  routing_key, kitchen_type, capacity_level, status
 )
 SELECT
   md5('dev-kitchen-' || b.brand_code)::uuid,
@@ -318,6 +326,7 @@ SELECT
   md5('dev-outlet-' || b.brand_code)::uuid,
   b.name_en || ' Main Kitchen',
   b.name_ar || ' المطبخ الرئيسي',
+  'GENERAL',
   'OUTLET_KITCHEN',
   80,
   'ACTIVE'
@@ -326,19 +335,12 @@ WHERE b.brand_code IN ('SHHALA', 'SHABAB', 'CHEESYPAL', 'LUQMA')
 ON CONFLICT (id) DO UPDATE SET
   name_en = EXCLUDED.name_en,
   name_ar = EXCLUDED.name_ar,
+  routing_key = EXCLUDED.routing_key,
   capacity_level = EXCLUDED.capacity_level,
   status = EXCLUDED.status,
+  deleted_at = NULL,
+  deleted_by = NULL,
   updated_at = now();
-
-INSERT INTO brand_kitchens (id, brand_id, kitchen_id, status)
-SELECT
-  md5('dev-brand-kitchen-' || b.brand_code)::uuid,
-  b.id,
-  md5('dev-kitchen-' || b.brand_code)::uuid,
-  'ACTIVE'
-FROM brands b
-WHERE b.brand_code IN ('SHHALA', 'SHABAB', 'CHEESYPAL', 'LUQMA')
-ON CONFLICT (id) DO UPDATE SET status = EXCLUDED.status, updated_at = now();
 
 -- Menus, five categories, and four bilingual items per brand.
 INSERT INTO menus (id, brand_id, name_en, name_ar, status)
@@ -389,7 +391,8 @@ ON CONFLICT (id) DO UPDATE SET
 INSERT INTO menu_items (
   id, ikal_company_id, brand_id, menu_id, menu_category_id,
   display_name_en, display_name_ar, description_en, description_ar,
-  estimated_prep_minutes, preparation_station, status, normalized_search_text
+  estimated_prep_minutes, preparation_station, kitchen_routing_key,
+  status, normalized_search_text
 )
 SELECT
   md5('dev-item-' || b.brand_code || '-' || item.n)::uuid,
@@ -404,6 +407,7 @@ SELECT
   'عنصر قائمة تجريبي لبيئة التطوير',
   CASE item.n WHEN 1 THEN 15 WHEN 2 THEN 12 WHEN 3 THEN 3 ELSE 8 END,
   CASE item.n WHEN 1 THEN 'GRILL' WHEN 2 THEN 'PREP' WHEN 3 THEN 'BEVERAGE' ELSE 'PREP' END,
+  'GENERAL',
   'ACTIVE',
   lower(b.name_en || ' dev item ' || item.n)
 FROM brands b
@@ -414,6 +418,7 @@ ON CONFLICT (id) DO UPDATE SET
   display_name_ar = EXCLUDED.display_name_ar,
   description_en = EXCLUDED.description_en,
   description_ar = EXCLUDED.description_ar,
+  kitchen_routing_key = EXCLUDED.kitchen_routing_key,
   status = EXCLUDED.status,
   normalized_search_text = EXCLUDED.normalized_search_text,
   updated_at = now();
@@ -457,13 +462,35 @@ ON CONFLICT (id) DO UPDATE SET
   normalized_search_text = EXCLUDED.normalized_search_text,
   updated_at = now();
 
+INSERT INTO customer_addresses (
+  id, customer_id, label, city, district, address_line,
+  latitude, longitude, default_address, created_at, updated_at, version
+)
+SELECT
+  md5('dev-customer-address-' || (md5('dev-customer-' || n)::uuid)::text)::uuid,
+  md5('dev-customer-' || n)::uuid,
+  'Synthetic home', 'Riyadh', 'Development District',
+  'Synthetic address - not deliverable', 24.713600, 46.675300,
+  true, now(), now(), 0
+FROM generate_series(1, 12) AS g(n)
+ON CONFLICT (id) DO UPDATE SET
+  label = EXCLUDED.label,
+  city = EXCLUDED.city,
+  district = EXCLUDED.district,
+  address_line = EXCLUDED.address_line,
+  latitude = EXCLUDED.latitude,
+  longitude = EXCLUDED.longitude,
+  default_address = EXCLUDED.default_address,
+  updated_at = now();
+
 INSERT INTO customer_blacklist_records (
-  id, customer_id, reason, status, created_by, updated_by,
+  id, customer_id, case_name, reason, status, created_by, updated_by,
   scope_type, scope_id, reason_code, evidence, starts_at, reviewer_id
 )
 SELECT
   md5('dev-blacklist-' || n)::uuid,
   md5('dev-customer-' || n)::uuid,
+  'Development blacklist case ' || n,
   'Synthetic development review case ' || n,
   CASE
     WHEN n = 1 THEN 'DRAFT'
@@ -481,6 +508,7 @@ SELECT
   CASE WHEN n = 1 THEN NULL ELSE '0828642c-b100-409f-8c91-ca36d21e0c9f'::uuid END
 FROM generate_series(1, 4) g(n)
 ON CONFLICT (id) DO UPDATE SET
+  case_name = EXCLUDED.case_name,
   reason = EXCLUDED.reason,
   status = EXCLUDED.status,
   reason_code = EXCLUDED.reason_code,
@@ -488,6 +516,7 @@ ON CONFLICT (id) DO UPDATE SET
   scope_type = EXCLUDED.scope_type,
   scope_id = EXCLUDED.scope_id,
   starts_at = EXCLUDED.starts_at,
+  ends_at = NULL,
   reviewer_id = EXCLUDED.reviewer_id,
   updated_by = EXCLUDED.updated_by,
   updated_at = now();
@@ -507,7 +536,10 @@ INSERT INTO orders (
   id, ikal_company_id, legal_entity_id, brand_id, outlet_id, kitchen_id,
   customer_id, sales_channel_id, order_type, status,
   subtotal, discount_total, delivery_fee, tax_total, grand_total,
-  currency, customer_note, placed_at, created_at
+  currency, customer_note, placed_at, created_at,
+  delivery_address_id, delivery_address_label, delivery_city,
+  delivery_district, delivery_address_line, delivery_latitude,
+  delivery_longitude
 )
 SELECT
   md5('dev-order-' || s.n)::uuid,
@@ -524,11 +556,35 @@ SELECT
   5.10, 39.10 + CASE WHEN s.n % 3 = 2 THEN 8.00 ELSE 0.00 END,
   'SAR', CASE WHEN s.n % 4 = 0 THEN 'Synthetic allergy note' ELSE NULL END,
   now() - make_interval(hours => s.n * 2),
-  now() - make_interval(hours => s.n * 2)
+  now() - make_interval(hours => s.n * 2),
+  CASE WHEN s.n % 3 = 2 THEN
+    md5('dev-customer-address-' || (md5('dev-customer-' || s.n)::uuid)::text)::uuid END,
+  CASE WHEN s.n % 3 = 2 THEN 'Synthetic home' END,
+  CASE WHEN s.n % 3 = 2 THEN 'Riyadh' END,
+  CASE WHEN s.n % 3 = 2 THEN 'Development District' END,
+  CASE WHEN s.n % 3 = 2 THEN 'Synthetic address - not deliverable' END,
+  CASE WHEN s.n % 3 = 2 THEN 24.713600 END,
+  CASE WHEN s.n % 3 = 2 THEN 46.675300 END
 FROM scenarios s
 JOIN brand_rows b ON b.rn = s.brand_rn
 ON CONFLICT (id) DO UPDATE SET
-  status = EXCLUDED.status, customer_note = EXCLUDED.customer_note,
+  ikal_company_id = EXCLUDED.ikal_company_id,
+  legal_entity_id = EXCLUDED.legal_entity_id,
+  brand_id = EXCLUDED.brand_id,
+  outlet_id = EXCLUDED.outlet_id,
+  kitchen_id = EXCLUDED.kitchen_id,
+  customer_id = EXCLUDED.customer_id,
+  sales_channel_id = EXCLUDED.sales_channel_id,
+  order_type = EXCLUDED.order_type,
+  status = EXCLUDED.status,
+  customer_note = EXCLUDED.customer_note,
+  delivery_address_id = EXCLUDED.delivery_address_id,
+  delivery_address_label = EXCLUDED.delivery_address_label,
+  delivery_city = EXCLUDED.delivery_city,
+  delivery_district = EXCLUDED.delivery_district,
+  delivery_address_line = EXCLUDED.delivery_address_line,
+  delivery_latitude = EXCLUDED.delivery_latitude,
+  delivery_longitude = EXCLUDED.delivery_longitude,
   updated_at = now();
 
 WITH brand_rows AS (
@@ -542,7 +598,7 @@ WITH brand_rows AS (
 )
 INSERT INTO order_items (
   id, order_id, menu_item_id, item_name_snapshot_en, item_name_snapshot_ar,
-  quantity, unit_price, total_price, status
+  quantity, unit_price, total_price, status, kitchen_id
 )
 SELECT
   md5('dev-order-item-' || s.n)::uuid,
@@ -550,10 +606,21 @@ SELECT
   md5('dev-item-' || b.brand_code || '-1')::uuid,
   b.name_en || ' Signature Meal',
   b.name_ar || ' وجبة مميزة',
-  1, 34.00, 34.00, s.item_status
+  1, 34.00, 34.00, s.item_status,
+  md5('dev-kitchen-' || b.brand_code)::uuid
 FROM scenarios s
 JOIN brand_rows b ON b.rn = s.brand_rn
-ON CONFLICT (id) DO UPDATE SET status = EXCLUDED.status, updated_at = now();
+ON CONFLICT (id) DO UPDATE SET
+  order_id = EXCLUDED.order_id,
+  menu_item_id = EXCLUDED.menu_item_id,
+  item_name_snapshot_en = EXCLUDED.item_name_snapshot_en,
+  item_name_snapshot_ar = EXCLUDED.item_name_snapshot_ar,
+  quantity = EXCLUDED.quantity,
+  unit_price = EXCLUDED.unit_price,
+  total_price = EXCLUDED.total_price,
+  status = EXCLUDED.status,
+  kitchen_id = EXCLUDED.kitchen_id,
+  updated_at = now();
 
 -- Delivery-like operational history uses the authoritative order lifecycle.
 -- There is no dedicated delivery domain table in the implemented backend.
@@ -605,7 +672,7 @@ ON CONFLICT (id) DO UPDATE SET
 INSERT INTO job_posts (
   id, ikal_company_id, title_en, title_ar, description_en, description_ar,
   requirements_en, requirements_ar, normalized_search_text,
-  job_type, status, published_at
+  job_type, status, published_at, applications_open_at, applications_close_at
 )
 SELECT
   md5('dev-job-' || n)::uuid,
@@ -631,7 +698,9 @@ SELECT
   'development vacancy ' || n,
   (ARRAY['FULL_TIME','PART_TIME','CONTRACT','INTERNSHIP','TEMPORARY'])[n],
   'PUBLISHED',
-  now() - make_interval(days => n * 5)
+  now() - make_interval(days => n * 5),
+  now() - make_interval(days => n * 5),
+  now() + make_interval(days => 30 - n)
 FROM generate_series(1, 5) g(n)
 ON CONFLICT (id) DO UPDATE SET
   title_en = EXCLUDED.title_en, title_ar = EXCLUDED.title_ar,
@@ -640,6 +709,8 @@ ON CONFLICT (id) DO UPDATE SET
   normalized_search_text = EXCLUDED.normalized_search_text,
   job_type = EXCLUDED.job_type, status = EXCLUDED.status,
   published_at = EXCLUDED.published_at, closed_at = NULL,
+  applications_open_at = EXCLUDED.applications_open_at,
+  applications_close_at = EXCLUDED.applications_close_at,
   updated_at = now();
 
 -- Lifecycle cases share the same generic public-unavailable behavior.
@@ -647,19 +718,22 @@ ON CONFLICT (id) DO UPDATE SET
 INSERT INTO job_posts (
   id, ikal_company_id, title_en, title_ar, description_en, description_ar,
   requirements_en, requirements_ar, normalized_search_text,
-  job_type, status, published_at, closed_at
+  job_type, status, published_at, closed_at,
+  applications_open_at, applications_close_at
 ) VALUES
  (md5('dev-job-closed')::uuid, '00000000-0000-0000-0000-000000000001',
   'Closed Development Role', 'وظيفة تجريبية مغلقة',
   'Synthetic closed vacancy.', 'وظيفة اصطناعية مغلقة.',
   'Development-only requirements.', 'متطلبات للتطوير فقط.',
   'closed development role وظيفة تجريبية مغلقة', 'FULL_TIME', 'CLOSED',
-  now()-interval '30 days', now()-interval '5 days'),
+  now()-interval '30 days', now()-interval '5 days',
+  now()-interval '30 days', now()-interval '10 days'),
  (md5('dev-job-draft')::uuid, '00000000-0000-0000-0000-000000000001',
   'Draft Development Role', 'مسودة وظيفة تجريبية',
   'Synthetic unpublished vacancy.', 'وظيفة اصطناعية غير منشورة.',
   'Development-only requirements.', 'متطلبات للتطوير فقط.',
-  'draft development role مسودة وظيفة تجريبية', 'CONTRACT', 'DRAFT', NULL, NULL)
+  'draft development role مسودة وظيفة تجريبية', 'CONTRACT', 'DRAFT', NULL, NULL,
+  now()+interval '1 day', now()+interval '31 days')
 ON CONFLICT (id) DO UPDATE SET
  title_en = EXCLUDED.title_en, title_ar = EXCLUDED.title_ar,
  description_en = EXCLUDED.description_en, description_ar = EXCLUDED.description_ar,
@@ -667,6 +741,8 @@ ON CONFLICT (id) DO UPDATE SET
  normalized_search_text = EXCLUDED.normalized_search_text,
  job_type = EXCLUDED.job_type, status = EXCLUDED.status,
  published_at = EXCLUDED.published_at, closed_at = EXCLUDED.closed_at,
+ applications_open_at = EXCLUDED.applications_open_at,
+ applications_close_at = EXCLUDED.applications_close_at,
  deleted_at = NULL, deleted_by = NULL, updated_at = now();
 
 INSERT INTO job_applications (

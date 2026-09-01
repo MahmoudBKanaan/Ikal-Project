@@ -46,7 +46,9 @@ async function authenticatedContext(
     locale: locale === "ar" ? "ar-SA" : "en-US",
   });
   await context.addInitScript(
-    ({ key, value }) => localStorage.setItem(key, value),
+    ({ key, value }) => {
+      localStorage.setItem(key, value);
+    },
     {
       key: "ikal-ifm.preference.locale",
       value: locale,
@@ -229,8 +231,10 @@ test("offline and revoked-session recovery clear or protect private state", asyn
   const page = await context.newPage();
   try {
     await gotoSettled(page, "/customers");
+    await page.getByRole("button", { name: /Filters|عوامل التصفية/u }).click();
+    await expect(page.getByRole("searchbox")).toBeVisible();
     await context.setOffline(true);
-    await page.reload({ waitUntil: "domcontentloaded" }).catch(() => undefined);
+    await page.getByRole("searchbox").fill(`offline-${String(Date.now())}`);
     await expect(
       page.getByText(/You are offline|أنت غير متصل بالإنترنت/u).first(),
     ).toBeVisible();
@@ -241,12 +245,16 @@ test("offline and revoked-session recovery clear or protect private state", asyn
     const xsrf = authenticatedState.cookies.find(
       (cookie) => cookie.name === "XSRF-TOKEN",
     )?.value;
-    await context.request.post(`${backend}/api/v1/auth/logout`, {
-      headers: {
-        Origin: origin,
-        "X-XSRF-TOKEN": decodeURIComponent(xsrf ?? ""),
+    const logout = await context.request.post(
+      `${backend}/api/v1/auth/session/logout`,
+      {
+        headers: {
+          Origin: origin,
+          "X-XSRF-TOKEN": decodeURIComponent(xsrf ?? ""),
+        },
       },
-    });
+    );
+    expect(logout.ok(), `session logout: ${await logout.text()}`).toBe(true);
     await page.goto("/customers");
     await expect(page).toHaveURL(/\/auth\/(?:login|session-revoked)/u);
     const privateState = await page.evaluate<{

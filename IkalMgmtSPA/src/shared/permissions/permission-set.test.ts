@@ -35,4 +35,13 @@ describe("permission and scope guards", () => {
       }),
     ).toBe("forbidden");
   });
+
+  it("does not treat tenant context as an assigned company scope", () => {
+    expect(
+      allows(session, {
+        permission: Permission.OrdersOrderRead,
+        scope: { type: "IKAL_COMPANY", resourceId: session.ikalCompanyId },
+      }),
+    ).toBe(false);
+  });
 });

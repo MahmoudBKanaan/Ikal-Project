@@ -75,17 +75,20 @@ class JobPostBilingualContentContractTest {
         String service = source("recruitment/service/JobPostManagementService.java");
 
         COLUMNS.keySet().forEach(field -> assertThat(service).contains("request." + field + "()"));
-        assertThat(service).contains("new JobPost(user.ikalCompanyId()", "job.updateContent(");
+        assertThat(service)
+                .contains("job.updateContent(")
+                .containsPattern("new\\s+JobPost\\s*\\(\\s*user\\.ikalCompanyId\\(\\)");
     }
 
     @Test
     void normalizedSearchIndexesArabicAndEnglishForEveryTextGroup() throws Exception {
         String domain = source("recruitment/domain/JobPost.java");
 
-        assertThat(domain).contains("titleAr + \" \" + titleEn",
-                "descriptionAr + \" \" + descriptionEn",
-                "requirementsAr + \" \" + requirementsEn",
-                "ArabicSearchNormalizer.normalizeForSearch");
+        assertThat(domain)
+                .contains("ArabicSearchNormalizer.normalizeForSearch")
+                .containsPattern("titleAr\\s*\\+\\s*\" \"\\s*\\+\\s*titleEn")
+                .containsPattern("descriptionAr\\s*\\+\\s*\" \"\\s*\\+\\s*descriptionEn")
+                .containsPattern("requirementsAr\\s*\\+\\s*\" \"\\s*\\+\\s*requirementsEn");
     }
 
     private static void assertAllPairs(Class<?> type) {

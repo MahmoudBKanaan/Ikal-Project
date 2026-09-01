@@ -405,14 +405,13 @@ export function adaptBanner(value: unknown): BannerViewModel {
   if (!isRecord(value)) throw new Error("Invalid banner");
   return Object.freeze({
     id: uuid(value["id"], "id"),
-    brandId: value["brandId"] == null ? null : uuid(value["brandId"], "brandId"),
+    brandId:
+      value["brandId"] == null ? null : uuid(value["brandId"], "brandId"),
     titleEn: text(value["titleEn"], "titleEn"),
     titleAr: text(value["titleAr"], "titleAr"),
     imageFileId: text(value["imageFileId"], "imageFileId"),
     targetUrl:
-      value["targetUrl"] == null
-        ? null
-        : text(value["targetUrl"], "targetUrl"),
+      value["targetUrl"] == null ? null : text(value["targetUrl"], "targetUrl"),
     status: enumValue(value["status"], bannerStatuses, "status"),
     version: versionOf(value["version"]),
   });
@@ -548,9 +547,7 @@ export function adaptContactMessageDetail(
         ? null
         : uuid(value["resolvedBy"], "resolvedBy"),
     resolvedAt:
-      value["resolvedAt"] == null
-        ? null
-        : parseUtcInstant(value["resolvedAt"]),
+      value["resolvedAt"] == null ? null : parseUtcInstant(value["resolvedAt"]),
     resolutionNote:
       value["resolutionNote"] == null
         ? null

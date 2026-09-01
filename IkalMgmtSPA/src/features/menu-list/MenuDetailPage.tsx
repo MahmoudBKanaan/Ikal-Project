@@ -8,6 +8,7 @@ import {
   type MenuItemSummaryViewModel,
 } from "./api";
 import { SpaLink } from "@shared/ui/SpaLink";
+import { operationalValueLabel } from "@shared/localization/operational-value-label";
 import { useEffect, useRef, useState } from "react";
 
 export interface CategoryUpdateDraft {
@@ -81,7 +82,7 @@ export function MenuDetailPage({
           <dl>
             <div>
               <dt>{ar ? "الحالة" : "Status"}</dt>
-              <dd>{state.menu.status}</dd>
+              <dd>{operationalValueLabel(state.menu.status, ar)}</dd>
             </div>
             <div>
               <dt>{ar ? "المعرّف" : "Identifier"}</dt>
@@ -143,7 +144,7 @@ export function MenuDetailPage({
                         ? item.displayNameAr
                         : item.displayNameEn}
                     </SpaLink>{" "}
-                    <span>{item.status}</span>
+                    <span>{operationalValueLabel(item.status, ar)}</span>
                   </li>
                 ))}
               </ul>
@@ -210,7 +211,9 @@ export function MenuDetailPage({
                   {locale === "ar" ? category.nameAr : category.nameEn}
                 </strong>
               </span>
-              <span className="status-badge">{category.status}</span>
+              <span className="status-badge">
+                {operationalValueLabel(category.status, ar)}
+              </span>
             </div>
             {canManage ? (
               <div className="menu-category__actions">
@@ -721,7 +724,7 @@ function CategoryEditorDialog({
                         <strong>
                           {ar ? item.displayNameAr : item.displayNameEn}
                         </strong>
-                        <small>{item.status}</small>
+                        <small>{operationalValueLabel(item.status, ar)}</small>
                       </div>
                       <label>
                         <input
@@ -767,7 +770,7 @@ function CategoryEditorDialog({
                       <strong>
                         {ar ? item.displayNameAr : item.displayNameEn}
                       </strong>
-                      <small>{item.status}</small>
+                      <small>{operationalValueLabel(item.status, ar)}</small>
                     </div>
                     <button
                       aria-pressed={removing}

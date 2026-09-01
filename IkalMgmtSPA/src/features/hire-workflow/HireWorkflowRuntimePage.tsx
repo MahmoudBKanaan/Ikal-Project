@@ -27,7 +27,9 @@ export function HireWorkflowRuntimePage(props: {
   readonly session: CurrentUserSession | null;
   readonly view?: "queue" | "create" | "detail";
   readonly onboardingId?: string | null;
+  readonly underDevelopment?: boolean;
 }) {
+  const underDevelopment = props.underDevelopment ?? true;
   const view = props.view ?? "queue";
   const onboardingId = props.onboardingId ?? null;
   const navigate = useNavigate();
@@ -54,7 +56,7 @@ export function HireWorkflowRuntimePage(props: {
     generation,
   ]);
   const result = useBackendResource(resourceKey, async (signal) => {
-    if (!access.mayEnter || view === "create") return null;
+    if (underDevelopment || !access.mayEnter || view === "create") return null;
     if (view === "detail") {
       if (onboardingId === null) return null;
       return loadOnboardingCase(props.locale, onboardingId, signal);
@@ -93,6 +95,7 @@ export function HireWorkflowRuntimePage(props: {
   return (
     <HireWorkflowPage
       access={access}
+      underDevelopment={underDevelopment}
       locale={props.locale}
       scope={props.scope}
       state={state}

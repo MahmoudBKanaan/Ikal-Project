@@ -19,12 +19,23 @@ export function resolveCheckoutPriceScope(
   entries: readonly CheckoutCatalogEntry[],
   price: CheckoutPriceScope | undefined,
   selectedOutletId: string | undefined,
+  selectedSalesChannelId?: string,
 ): { outletId: string; salesChannelId: string } | null {
   const outletId = price?.outletId ?? selectedOutletId;
   if (!outletId) return null;
 
+  if (
+    selectedSalesChannelId &&
+    price?.salesChannelId &&
+    price.salesChannelId !== selectedSalesChannelId
+  ) {
+    return null;
+  }
+
   const salesChannelId =
-    price?.salesChannelId ?? inferCatalogSalesChannelId(entries, outletId);
+    selectedSalesChannelId ??
+    price?.salesChannelId ??
+    inferCatalogSalesChannelId(entries, outletId);
   if (!salesChannelId) return null;
 
   return { outletId, salesChannelId };

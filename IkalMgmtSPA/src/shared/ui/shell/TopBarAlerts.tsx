@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 
 import { formatRiyadhInstant } from "@shared/api/adapters/date-time";
+import { operationalValueLabel } from "@shared/localization/operational-value-label";
 import { createSafeSupportReference } from "@shared/api/client/support-reference";
 import { HttpTransportError } from "@shared/api/client/transport-state";
 import { runtimeFailureKind } from "@shared/api/runtime-failure";
@@ -219,15 +220,33 @@ export function TopBarAlerts({
             onResolve={(alert) => {
               void requestConfirmation({
                 title: ar ? "حل التنبيه الأمني" : "Resolve security alert",
+                tone: "security",
+                scope: ar
+                  ? "نطاق الأمان على مستوى الشركة"
+                  : "Company-wide security scope",
                 consequence: ar
-                  ? "سيُزال التنبيه من قائمة التنبيهات غير المحلولة مع تسجيل سبب الحل."
-                  : "The alert will leave the unresolved queue and the resolution reason will be audited.",
+                  ? "أكّد ما راجعته أو الإجراء الذي اتخذته. سيُحفظ النص مع اسم منفّذ الحل ووقته في سجل الأمان."
+                  : "Record what you reviewed or the action you took. This note, the resolver, and the resolution time are retained in the security audit log.",
                 confirmLabel: ar ? "حل التنبيه" : "Resolve alert",
                 cancelLabel: ar ? "إلغاء" : "Cancel",
+                submittingLabel: ar ? "جارٍ حفظ الحل…" : "Saving resolution…",
+                failureMessage: ar
+                  ? "تعذر حل التنبيه. راجع أحدث البيانات وحاول مرة أخرى."
+                  : "The alert could not be resolved. Review the latest data and try again.",
                 reason: {
                   label: ar ? "سبب الحل" : "Resolution reason",
+                  placeholder: ar
+                    ? "مثال: تمت مراجعة المحاولات، وتأمين الحساب، ولم يعد هناك تهديد نشط."
+                    : "Example: Reviewed the attempts, secured the account, and confirmed there is no active threat.",
+                  helperText: ar
+                    ? "اذكر نتيجة المراجعة والإجراء المتخذ. سيظهر هذا النص في سجل التدقيق."
+                    : "Summarize the finding and mitigation. This note will appear in the audit record.",
                   required: true,
                   minimumLength: 3,
+                  maximumLength: 500,
+                  validationMessage: ar
+                    ? "يجب أن يحتوي سبب الحل على 3 أحرف على الأقل."
+                    : "Resolution reason must contain at least 3 characters.",
                 },
                 execute: async (reason) => {
                   await resolveTopBarAlert(locale, alert.id, reason);
@@ -317,10 +336,11 @@ function AlertPanelContent({
           {alerts.map((alert) => (
             <li key={alert.id}>
               <strong>
-                <bdi>{alert.eventType}</bdi>
+                <bdi>{operationalValueLabel(alert.eventType, ar)}</bdi>
               </strong>
               <span>
-                {ar ? "مستوى الخطورة:" : "Risk:"} <bdi>{alert.riskLevel}</bdi>
+                {ar ? "مستوى الخطورة:" : "Risk:"}{" "}
+                <bdi>{operationalValueLabel(alert.riskLevel, ar)}</bdi>
               </span>
               <time dateTime={alert.createdAt}>
                 {formatRiyadhInstant(alert.createdAt, locale)}

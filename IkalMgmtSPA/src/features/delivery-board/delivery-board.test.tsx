@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import { DeliveryBoardPage } from "./DeliveryBoardPage";
@@ -46,11 +46,30 @@ const zone = adaptDeliveryZone({
 const courier = adaptCourier({
   id: "courier-1",
   outletId: "outlet",
+  employeeId: null,
+  userId: null,
   code: "C-1",
   displayName: "Synthetic Courier",
+  whatsappNumber: "+966500000001",
+  vehicleType: "MOTORCYCLE",
+  vehicleRegistration: "ABC-1234",
+  notes: null,
+  autoAssignmentEnabled: true,
+  assignmentPriority: 100,
+  maxActiveDeliveries: 2,
+  activeDeliveries: 0,
+  eligibleZoneIds: ["zone-1"],
+  lastAssignedAt: null,
   status: "ACTIVE",
   availability: "AVAILABLE",
+  version: 0,
 });
+const replacementCourier = {
+  ...courier,
+  id: "courier-2",
+  code: "C-2",
+  displayName: "Replacement Courier",
+};
 const delivery = adaptDelivery({
   id: "delivery-1",
   orderId: "order-1",
@@ -104,13 +123,132 @@ describe("IFM-19 delivery routes and contracts", () => {
       "href",
       "/delivery/zones",
     );
-    expect(screen.getByRole("link", { name: "Couriers" })).toHaveAttribute(
-      "href",
-      "/delivery/couriers",
-    );
+    expect(
+      screen.getByRole("link", { name: "Carrier management" }),
+    ).toHaveAttribute("href", "/delivery/carriers");
     expect(
       screen.getByRole("button", { name: "Assign courier" }),
     ).toBeVisible();
+    expect(screen.getByRole("article", { name: "ORD-1001" })).toHaveClass(
+      "delivery-order-card",
+    );
+    expect(screen.getByLabelText("Order actions")).toContainElement(
+      screen.getByRole("button", { name: "Assign courier" }),
+    );
+  });
+
+  it("renders the assigned courier name instead of its identifier", () => {
+    render(
+      <MemoryRouter>
+        <DeliveryBoardPage
+          canManage
+          locale="en"
+          onAction={() => Promise.resolve()}
+          scope={scope}
+          state={{
+            kind: "success",
+            board: {
+              deliveries: [
+                {
+                  ...delivery,
+                  courierId: courier.id,
+                  status: "ASSIGNED",
+                  validActions: ["ASSIGN", "PICKED_UP", "FAILED"],
+                },
+              ],
+              zones: [zone],
+              couriers: [courier, replacementCourier],
+            },
+          }}
+        />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText("Synthetic Courier")).toBeVisible();
+    expect(screen.queryByText("courier-1")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Reassign courier" }),
+    ).toBeEnabled();
+    expect(
+      screen.getByRole("combobox", { name: "Reassign courier" }),
+    ).toHaveValue(replacementCourier.id);
+    expect(
+      screen.queryByRole("option", { name: "Synthetic Courier" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("option", { name: "Replacement Courier" }),
+    ).toBeVisible();
+  });
+
+  it("blocks manual assignment when the delivery address is outside all zones", () => {
+    render(
+      <MemoryRouter>
+        <DeliveryBoardPage
+          canManage
+          locale="en"
+          onAction={() => Promise.resolve()}
+          scope={scope}
+          state={{
+            kind: "success",
+            board: {
+              deliveries: [{ ...delivery, zoneId: null }],
+              zones: [zone],
+              couriers: [courier],
+            },
+          }}
+        />
+      </MemoryRouter>,
+    );
+
+    expect(
+      screen.getByRole("option", { name: "Address outside delivery zones" }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Assign courier" }),
+    ).toBeDisabled();
+  });
+
+  it("marks an eligible active delivery as delivered through the confirmed server action", async () => {
+    const onAction = vi.fn(() => Promise.resolve());
+    render(
+      <MemoryRouter>
+        <DeliveryBoardPage
+          canManage
+          locale="en"
+          onAction={onAction}
+          scope={scope}
+          state={{
+            kind: "success",
+            board: {
+              deliveries: [
+                {
+                  ...delivery,
+                  courierId: courier.id,
+                  status: "OUT_FOR_DELIVERY",
+                  validActions: ["DELIVERED", "UPDATE_LOCATION", "FAILED"],
+                },
+              ],
+              zones: [zone],
+              couriers: [courier],
+            },
+          }}
+        />
+      </MemoryRouter>,
+    );
+
+    const deliveredButton = screen.getByRole("button", {
+      name: "Mark as delivered",
+    });
+    expect(deliveredButton).toHaveClass("delivery-order-action--delivered");
+    fireEvent.click(deliveredButton);
+
+    expect(screen.getByRole("heading", { name: "Delivered" })).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+
+    await waitFor(() => {
+      expect(onAction).toHaveBeenCalledOnce();
+    });
+    expect(onAction).toHaveBeenCalledWith("delivery-1", "DELIVERED", undefined);
   });
 
   it("renders dedicated zone serviceability fields", () => {
@@ -126,8 +264,126 @@ describe("IFM-19 delivery routes and contracts", () => {
       </MemoryRouter>,
     );
     expect(screen.getByText("Abha centre")).toBeVisible();
-    expect(screen.getByText("RADIUS")).toBeVisible();
-    expect(screen.getByText("ACTIVE")).toBeVisible();
+    expect(screen.getAllByText("Radius").length).toBeGreaterThan(0);
+    expect(screen.getByText("Active")).toBeVisible();
+    expect(screen.getByRole("article", { name: "Abha centre" })).toHaveClass(
+      "delivery-zone-card",
+    );
+  });
+
+  it("reveals an unlabeled placeholder-led M3 zone form from the page header", () => {
+    const onSave = vi.fn(() => Promise.resolve());
+    const { container } = render(
+      <MemoryRouter>
+        <DeliveryZonesPage
+          canManage
+          locale="en"
+          onSave={onSave}
+          outletId="outlet"
+          state={{
+            kind: "success",
+            board: { deliveries: [], zones: [zone], couriers: [] },
+          }}
+        />
+      </MemoryRouter>,
+    );
+
+    const toggle = screen.getByRole("button", { name: "Create New Zone" });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("form")).not.toBeInTheDocument();
+
+    fireEvent.click(toggle);
+
+    expect(screen.getByRole("button", { name: "Close Form" })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+    expect(screen.getByPlaceholderText("Zone code")).toBeVisible();
+    expect(screen.getByPlaceholderText("English name")).toBeVisible();
+    expect(screen.getByPlaceholderText("Arabic name")).toBeVisible();
+    expect(
+      container.querySelectorAll(".delivery-zone-create-card label"),
+    ).toHaveLength(0);
+
+    fireEvent.change(screen.getByPlaceholderText("Zone code"), {
+      target: { value: "NORTH" },
+    });
+    fireEvent.change(screen.getByPlaceholderText("English name"), {
+      target: { value: "North Abha" },
+    });
+    fireEvent.change(screen.getByPlaceholderText("Arabic name"), {
+      target: { value: "شمال أبها" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save Zone" }));
+
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({
+        outletId: "outlet",
+        code: "NORTH",
+        nameEn: "North Abha",
+        nameAr: "شمال أبها",
+        geometryType: "RADIUS",
+        deliveryFee: "0.0000",
+        minimumOrder: "0.0000",
+        estimatedMinutes: 20,
+        status: "ACTIVE",
+      }),
+    );
+  });
+
+  it("edits an existing zone through its persistent backend identifier", () => {
+    const onSave = vi.fn(() => Promise.resolve());
+    render(
+      <MemoryRouter>
+        <DeliveryZonesPage
+          canManage
+          locale="en"
+          onSave={onSave}
+          outletId="outlet"
+          state={{
+            kind: "success",
+            board: { deliveries: [], zones: [zone], couriers: [] },
+          }}
+        />
+      </MemoryRouter>,
+    );
+
+    const toggle = screen.getByRole("button", { name: "Edit Zone" });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(toggle);
+
+    expect(
+      screen.getByRole("button", { name: "Close editor" }),
+    ).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByLabelText("English name")).toHaveValue("Abha centre");
+    expect(screen.getByLabelText("Delivery fee")).toHaveValue("8.0000");
+
+    fireEvent.change(screen.getByLabelText("English name"), {
+      target: { value: "Greater Abha" },
+    });
+    fireEvent.change(screen.getByLabelText("Delivery fee"), {
+      target: { value: "10.5000" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({
+        outletId: "outlet",
+        code: "ABHA",
+        nameEn: "Greater Abha",
+        nameAr: "وسط أبها",
+        geometryType: "RADIUS",
+        centerLatitude: 18.2164,
+        centerLongitude: 42.5053,
+        radiusKm: 5,
+        deliveryFee: "10.5000",
+        minimumOrder: "0.0000",
+        estimatedMinutes: 30,
+        currency: "SAR",
+        status: "ACTIVE",
+      }),
+      "zone-1",
+    );
   });
 
   it("covers active radius serviceability and rejects inactive or distant points", () => {
@@ -141,12 +397,20 @@ describe("IFM-19 delivery routes and contracts", () => {
   it("rejects assignment conflicts across outlets and busy couriers", () => {
     const busy = { ...courier, availability: "ASSIGNED" };
     const otherOutlet = { ...courier, outletId: "other-outlet" };
+    const wrongZone = { ...courier, eligibleZoneIds: ["zone-2"] };
+    const outsideEveryZone = { ...delivery, zoneId: null };
     expect(assignmentConflict(courier, delivery)).toBeNull();
     expect(assignmentConflict(busy, delivery)).toBe("UNAVAILABLE");
     expect(assignmentConflict(otherOutlet, delivery)).toBe("CROSS_OUTLET");
-    expect(assignableCouriers([courier, busy, otherOutlet], delivery)).toEqual([
-      courier,
-    ]);
+    expect(assignmentConflict(wrongZone, delivery)).toBe(
+      "OUTSIDE_SERVICE_AREA",
+    );
+    expect(assignmentConflict(courier, outsideEveryZone)).toBe(
+      "OUTSIDE_SERVICE_AREA",
+    );
+    expect(
+      assignableCouriers([courier, busy, otherOutlet, wrongZone], delivery),
+    ).toEqual([courier]);
   });
 
   it("exposes every server-owned lifecycle transition", () => {
@@ -157,11 +421,13 @@ describe("IFM-19 delivery routes and contracts", () => {
       "FAILED",
     ]);
     expect(deliveryLifecycleActions.PICKED_UP).toEqual([
+      "ASSIGN",
       "OUT_FOR_DELIVERY",
       "UPDATE_LOCATION",
       "FAILED",
     ]);
     expect(deliveryLifecycleActions.OUT_FOR_DELIVERY).toEqual([
+      "ASSIGN",
       "DELIVERED",
       "UPDATE_LOCATION",
       "FAILED",

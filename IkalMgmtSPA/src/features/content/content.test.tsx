@@ -1,9 +1,10 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import type { ReactElement } from "react";
 import { describe, expect, it } from "vitest";
 import { PublicContentPage } from "./ContentPage";
 import { ContentEditorFoundation } from "./ContentEditorFoundation";
+import { HeroCarouselManager } from "./HeroCarouselManager";
 import { Permission } from "@shared/permissions/permission-catalogue";
 import {
   adaptContentPage,
@@ -104,17 +105,42 @@ describe("Public Content foundation", () => {
     const { rerender } = renderContent(
       <PublicContentPage locale="en" scope={scope} />,
     );
-    expect(
-      screen.getByRole("heading", { name: "Public Content Editor" }),
-    ).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Ikal Content" })).toBeVisible();
     rerender(
       <MemoryRouter>
         <PublicContentPage locale="ar" scope={scope} />
       </MemoryRouter>,
     );
+    expect(screen.getByRole("heading", { name: "محتوى إيكال" })).toBeVisible();
+  });
+
+  it("keeps Ikal publishing and Luqma app content in separate workspaces", async () => {
+    const { unmount } = renderContent(
+      <PublicContentPage canManage locale="en" scope={scope} />,
+    );
+    expect(screen.getByRole("heading", { name: "Ikal Content" })).toBeVisible();
+    expect(screen.queryByRole("link", { name: "Hero carousel" })).toBeNull();
+    unmount();
+
+    renderContent(
+      <HeroCarouselManager
+        brandId={null}
+        brandLookupState="unavailable"
+        canManage={false}
+        canManageFiles={false}
+        locale="en"
+      />,
+    );
     expect(
-      screen.getByRole("heading", { name: "محرر المحتوى العام" }),
+      screen.getByRole("heading", { name: "Luqma Content" }),
     ).toBeVisible();
+    expect(screen.getByRole("link", { name: "Ikal Content" })).toHaveAttribute(
+      "href",
+      "/content/ikal",
+    );
+    await waitFor(() => {
+      expect(screen.getByText(/The Luqma brand is unavailable/u)).toBeVisible();
+    });
   });
 
   it("defines privacy and display policy", () => {
@@ -384,13 +410,15 @@ describe("Public Content foundation", () => {
     expect(
       validateHeroImageFile({ type: "image/png", size: 11 * 1024 * 1024 }),
     ).toMatch(/10 MB/);
-    expect(validateHeroImageFile({ type: "image/webp", size: 1024 })).toBeNull();
+    expect(
+      validateHeroImageFile({ type: "image/webp", size: 1024 }),
+    ).toBeNull();
     expect(heroPublicCachePolicy).toEqual({
       maxAgeSeconds: 30,
       mustRevalidate: true,
       persistence: "forbidden",
     });
-    expect(generatedOperation("list_4").method).toBe("GET");
+    expect(generatedOperation("list_3").method).toBe("GET");
     expect(generatedOperation("create_5").method).toBe("POST");
     expect(generatedOperation("reorder").method).toBe("PUT");
     expect(generatedOperation("previewContentPage").method).toBe("POST");
@@ -419,7 +447,7 @@ describe("Public Content foundation", () => {
     expect(screen.queryByRole("button", { name: "Publish" })).toBeNull();
     expect(screen.getByRole("link", { name: "Edit" })).toHaveAttribute(
       "href",
-      `/content/pages/${id}/edit`,
+      `/content/ikal/pages/${id}/edit`,
     );
   });
 });

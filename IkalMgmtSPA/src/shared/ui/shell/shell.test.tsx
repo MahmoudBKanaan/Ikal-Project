@@ -1,6 +1,7 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 
+import type { NavigationItem } from "@routes/navigation-catalog";
 import { AuthenticatedShell } from "./AuthenticatedShell";
 import { AuthShell } from "./AuthShell";
 
@@ -46,7 +47,11 @@ describe("application shells", () => {
     );
     expect(document.querySelectorAll("main")).toHaveLength(1);
     expect(document.querySelectorAll("h1")).toHaveLength(1);
-    expect(document.getElementById("main-content")).toHaveFocus();
+    expect(document.getElementById("main-content")).not.toHaveFocus();
+    const hideSidebar = screen.getByRole("button", { name: "Hide sidebar" });
+    expect(
+      hideSidebar.querySelector(".sidebar-toggle-icon svg"),
+    ).toBeInTheDocument();
   });
 
   it("keeps unauthenticated shell free of application navigation", () => {
@@ -108,6 +113,66 @@ describe("application shells", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("keeps navigation sections folded by default and lets each section expand", () => {
+    const navigationItems = [
+      navigationItem("customers", "/customers", "Customers", "People"),
+      navigationItem(
+        "blacklist",
+        "/customers/blacklist",
+        "Blacklist",
+        "People",
+      ),
+      navigationItem("brands", "/brands", "Brands", "Management"),
+    ] satisfies readonly NavigationItem[];
+
+    render(
+      <MemoryRouter initialEntries={["/customers/blacklist"]}>
+        <AuthenticatedShell
+          locale="en"
+          navigationExpanded
+          navigationItems={navigationItems}
+          onToggleLocale={vi.fn()}
+          onToggleNavigation={vi.fn()}
+          scope={emptyScope}
+        >
+          <p>Content</p>
+        </AuthenticatedShell>
+      </MemoryRouter>,
+    );
+
+    const sidebar = screen.getByRole("complementary", {
+      name: "Application sidebar",
+    });
+    const peopleToggle = within(sidebar).getByRole("button", {
+      name: /People, expand section/i,
+    });
+    const blacklistLink = within(sidebar).getByRole("link", {
+      name: "Blacklist",
+      hidden: true,
+    });
+
+    expect(within(sidebar).queryByText("IFM")).not.toBeInTheDocument();
+    expect(sidebar.querySelectorAll(".desktop-navigation-group")).toHaveLength(
+      2,
+    );
+    for (const toggle of within(sidebar).getAllByRole("button", {
+      name: /expand section/i,
+    })) {
+      expect(toggle).toHaveAttribute("aria-expanded", "false");
+    }
+    expect(peopleToggle.querySelector("svg")).toBeInTheDocument();
+    expect(peopleToggle).toHaveAttribute("aria-expanded", "false");
+    expect(blacklistLink).not.toBeVisible();
+
+    fireEvent.click(peopleToggle);
+    expect(peopleToggle).toHaveAttribute("aria-expanded", "true");
+    expect(blacklistLink).toBeVisible();
+
+    fireEvent.click(peopleToggle);
+    expect(peopleToggle).toHaveAttribute("aria-expanded", "false");
+    expect(blacklistLink).not.toBeVisible();
+  });
+
   it("shows a return link to the registered parent on embedded pages", () => {
     render(
       <MemoryRouter
@@ -129,4 +194,80 @@ describe("application shells", () => {
       screen.getByRole("link", { name: "Return to parent page" }),
     ).toHaveAttribute("href", "/orders");
   });
+
+  it.each([
+    ["/customers/blacklist", "Blacklist"],
+    ["/brands/legal-entities", "Legal entities"],
+    ["/brands/outlets", "Outlets"],
+    ["/brands/kitchens", "Kitchens"],
+  ])(
+    "highlights only the most specific desktop route for %s",
+    (path, label) => {
+      const navigationItems = [
+        navigationItem("customers", "/customers", "Customers", "People"),
+        navigationItem(
+          "blacklist",
+          "/customers/blacklist",
+          "Blacklist",
+          "People",
+        ),
+        navigationItem("brands", "/brands", "Brands", "Management"),
+        navigationItem(
+          "legal-entities",
+          "/brands/legal-entities",
+          "Legal entities",
+          "Management",
+        ),
+        navigationItem("outlets", "/brands/outlets", "Outlets", "Management"),
+        navigationItem(
+          "kitchens",
+          "/brands/kitchens",
+          "Kitchens",
+          "Management",
+        ),
+      ] satisfies readonly NavigationItem[];
+
+      render(
+        <MemoryRouter initialEntries={[path]}>
+          <AuthenticatedShell
+            locale="en"
+            navigationExpanded
+            navigationItems={navigationItems}
+            onToggleLocale={vi.fn()}
+            onToggleNavigation={vi.fn()}
+            scope={emptyScope}
+          >
+            <p>Content</p>
+          </AuthenticatedShell>
+        </MemoryRouter>,
+      );
+
+      const desktopNavigation = screen.getByRole("navigation", {
+        name: "Desktop navigation",
+      });
+      const currentLinks = within(desktopNavigation).getAllByRole("link", {
+        current: "page",
+        hidden: true,
+      });
+
+      expect(currentLinks).toHaveLength(1);
+      expect(currentLinks[0]).toHaveTextContent(label);
+    },
+  );
 });
+
+function navigationItem(
+  id: string,
+  path: string,
+  label: string,
+  group: string,
+): NavigationItem {
+  return {
+    id,
+    path,
+    label: { ar: label, en: label },
+    group: { ar: group, en: group },
+    supportedScopes: [],
+    breadcrumbs: { ar: [label], en: [label] },
+  };
+}

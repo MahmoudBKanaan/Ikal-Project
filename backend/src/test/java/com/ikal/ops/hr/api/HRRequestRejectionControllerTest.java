@@ -49,17 +49,19 @@ class HRRequestRejectionControllerTest {
         UUID employeeId = UUID.randomUUID();
         Instant createdAt = Instant.parse("2026-07-15T08:00:00Z");
         Instant reviewedAt = Instant.parse("2026-07-15T09:00:00Z");
-        when(requests.reject(id, actor)).thenReturn(new HRRequestResponse(id, employeeId,
+        when(requests.reject(id, "Dates unavailable", actor)).thenReturn(new HRRequestResponse(id, employeeId,
                 HRRequestType.ANNUAL_LEAVE, "Annual leave", "Dates unavailable",
                 HRRequestStatus.REJECTED, actor.userId(), createdAt, reviewedAt));
 
-        mockMvc.perform(post("/api/v1/hr/requests/{id}/reject", id))
+        mockMvc.perform(post("/api/v1/hr/requests/{id}/reject", id)
+                        .contentType("application/json")
+                        .content("{\"reason\":\"Dates unavailable\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.id").value(id.toString()))
                 .andExpect(jsonPath("$.data.status").value("REJECTED"))
                 .andExpect(jsonPath("$.data.reviewedBy").value(actor.userId().toString()))
                 .andExpect(jsonPath("$.data.reviewedAt").value(reviewedAt.toString()))
                 .andExpect(jsonPath("$.data.ikalCompanyId").doesNotExist());
-        verify(requests).reject(id, actor);
+        verify(requests).reject(id, "Dates unavailable", actor);
     }
 }

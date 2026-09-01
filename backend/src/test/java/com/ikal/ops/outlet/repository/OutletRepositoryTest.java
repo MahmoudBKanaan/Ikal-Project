@@ -149,15 +149,14 @@ class OutletRepositoryTest extends BaseIntegrationTest {
         return (UUID) entityManager.getEntityManager()
                 .createNativeQuery("""
                         INSERT INTO legal_entities (
-                            ikal_company_id, brand_id, legal_name_en, legal_name_ar,
+                            ikal_company_id, legal_name_en, legal_name_ar,
                             commercial_registration_number, country_code, status
                         ) VALUES (
-                            :companyId, :brandId, 'Outlet LE', 'Outlet LE AR',
+                            :companyId, 'Outlet LE', 'Outlet LE AR',
                             :cr, 'SA', 'ACTIVE'
                         ) RETURNING id
                         """)
                 .setParameter("companyId", companyId)
-                .setParameter("brandId", brandId)
                 .setParameter("cr", uniqueCode("CR"))
                 .getSingleResult();
     }

@@ -52,33 +52,39 @@ export function OrderDetailRuntimePage(props: {
         props.session,
         Permission.AuditRead,
       );
-      const [order, history, paymentAggregate, paymentEvents, delivery, auditEvents] =
-        await Promise.all([
-          loadOrderDetail(props.locale, props.orderId, signal),
-          loadOrderHistory(props.locale, props.orderId, signal).catch(() => []),
-          canReadPayments
-            ? loadOrderPaymentAggregate(
-                props.locale,
-                props.orderId,
-                signal,
-              ).catch(() => null)
-            : Promise.resolve(undefined),
-          canReadPayments
-            ? loadOrderPaymentEvents(props.locale, props.orderId, signal).catch(
-                () => [],
-              )
-            : Promise.resolve([]),
-          canReadDelivery
-            ? loadOrderDelivery(props.locale, props.orderId, signal).catch(
-                () => null,
-              )
-            : Promise.resolve(null),
-          canReadAudit
-            ? loadOrderAuditEvents(props.locale, props.orderId, signal).catch(
-                () => [],
-              )
-            : Promise.resolve([]),
-        ]);
+      const [
+        order,
+        history,
+        paymentAggregate,
+        paymentEvents,
+        delivery,
+        auditEvents,
+      ] = await Promise.all([
+        loadOrderDetail(props.locale, props.orderId, signal),
+        loadOrderHistory(props.locale, props.orderId, signal).catch(() => []),
+        canReadPayments
+          ? loadOrderPaymentAggregate(
+              props.locale,
+              props.orderId,
+              signal,
+            ).catch(() => null)
+          : Promise.resolve(undefined),
+        canReadPayments
+          ? loadOrderPaymentEvents(props.locale, props.orderId, signal).catch(
+              () => [],
+            )
+          : Promise.resolve([]),
+        canReadDelivery
+          ? loadOrderDelivery(props.locale, props.orderId, signal).catch(
+              () => null,
+            )
+          : Promise.resolve(null),
+        canReadAudit
+          ? loadOrderAuditEvents(props.locale, props.orderId, signal).catch(
+              () => [],
+            )
+          : Promise.resolve([]),
+      ]);
       return {
         order,
         history,
@@ -144,9 +150,9 @@ export function OrderDetailRuntimePage(props: {
             onApproveRefund: async (reason: string) => {
               const paymentId =
                 result.kind === "success"
-                  ? result.value.paymentEvents.find((event) =>
+                  ? (result.value.paymentEvents.find((event) =>
                       event.validActions.includes("REFUND"),
-                    )?.id ?? result.value.paymentEvents[0]?.id
+                    )?.id ?? result.value.paymentEvents[0]?.id)
                   : undefined;
               if (paymentId === undefined || result.kind !== "success") return;
               await approveOrderRefund(
@@ -175,7 +181,9 @@ export function OrderDetailRuntimePage(props: {
         ? {
             onAssignDelivery: async (courierId: string) => {
               const deliveryId =
-                result.kind === "success" ? result.value.delivery?.id : undefined;
+                result.kind === "success"
+                  ? result.value.delivery?.id
+                  : undefined;
               if (deliveryId === undefined) return;
               await assignOrderDelivery(props.locale, deliveryId, courierId);
               setRefreshGeneration((generation) => generation + 1);

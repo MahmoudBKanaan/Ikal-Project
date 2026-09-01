@@ -137,7 +137,7 @@ public class DefaultMenuItemPricingService implements MenuItemPricingService {
     }
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional(readOnly = true, noRollbackFor = IllegalArgumentException.class)
     public MenuItemPriceResponse getPrice(UUID priceId, CurrentUser user) {
         CurrentUser requiredUser = requireUser(user);
         MenuItemPrice price = loadPrice(priceId);

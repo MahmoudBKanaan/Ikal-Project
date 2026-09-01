@@ -24,8 +24,20 @@ export function SecurityEventsRuntimePage(props: {
   const [submitting, setSubmitting] = useState(false);
   const [detail, setDetail] = useState<SecurityEventViewModel | null>(null);
   const result = useBackendResource(
-    JSON.stringify([props.locale, props.scope, risk, eventType, status, generation]),
-    (signal) => loadSecurityEvents(props.locale, { riskLevel: risk, eventType, status }, signal),
+    JSON.stringify([
+      props.locale,
+      props.scope,
+      risk,
+      eventType,
+      status,
+      generation,
+    ]),
+    (signal) =>
+      loadSecurityEvents(
+        props.locale,
+        { riskLevel: risk, eventType, status },
+        signal,
+      ),
   );
   const state: SecurityEventsState =
     result.kind === "success"
@@ -38,7 +50,7 @@ export function SecurityEventsRuntimePage(props: {
       {...props}
       mayResolve={sessionHasPermission(
         props.session,
-        Permission.AuditSecurityResolve,
+        Permission.AuditSecurityEventResolve,
       )}
       state={submitting ? { kind: "submitting" } : state}
       selectedRisk={risk}
@@ -48,8 +60,14 @@ export function SecurityEventsRuntimePage(props: {
         setDetail(null);
         setRisk(value);
       }}
-      onEventTypeChange={(value) => { setDetail(null); setEventType(value); }}
-      onStatusChange={(value) => { setDetail(null); setStatus(value); }}
+      onEventTypeChange={(value) => {
+        setDetail(null);
+        setEventType(value);
+      }}
+      onStatusChange={(value) => {
+        setDetail(null);
+        setStatus(value);
+      }}
       detail={detail}
       onSelect={(event) => {
         void loadSecurityEvent(props.locale, event.id).then(setDetail);
@@ -62,7 +80,11 @@ export function SecurityEventsRuntimePage(props: {
           if (submitting) return;
           setSubmitting(true);
           try {
-            const updated = await resolveSecurityEvent(props.locale, id, reason);
+            const updated = await resolveSecurityEvent(
+              props.locale,
+              id,
+              reason,
+            );
             setDetail(updated);
             setGeneration((value) => value + 1);
           } finally {

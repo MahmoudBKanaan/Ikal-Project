@@ -5,6 +5,7 @@ import com.ikal.ops.common.exception.NotFoundOrAccessDeniedException;
 import com.ikal.ops.organization.repository.DepartmentRepository;
 import com.ikal.ops.outlet.repository.OutletRepository;
 import com.ikal.ops.recruitment.domain.JobPost;
+import com.ikal.ops.recruitment.domain.JobQuestion;
 import com.ikal.ops.recruitment.dto.CreateJobPostRequest;
 import com.ikal.ops.recruitment.dto.JobPostManagementResponse;
 import com.ikal.ops.recruitment.dto.PublicJobResponse;
@@ -84,7 +85,7 @@ public class JobPostManagementService {
     validateScope(request.brandId(), request.departmentId(), request.outletId(), user);
     requireRequestedScope(request.brandId(), request.departmentId(), request.outletId(), user);
     JobPost saved =
-        jobs.save(
+        jobs.saveAndFlush(
             new JobPost(
                 user.ikalCompanyId(),
                 request.titleEn(),
@@ -99,6 +100,29 @@ public class JobPostManagementService {
                 request.outletId(),
                 request.applicationsOpenAt(),
                 request.applicationsCloseAt()));
+    if (!request.questions().isEmpty()) {
+      if (questions == null) {
+        throw new IllegalStateException("job question persistence is unavailable");
+      }
+      questions.saveAllAndFlush(
+          request.questions().stream()
+              .map(
+                  input -> {
+                    JobQuestion question =
+                        new JobQuestion(
+                            user.ikalCompanyId(),
+                            saved.getId(),
+                            input.promptEn(),
+                            input.promptAr(),
+                            input.responseType(),
+                            input.required(),
+                            input.options(),
+                            input.sortOrder());
+                    question.markCreated(user.userId());
+                    return question;
+                  })
+              .toList());
+    }
     return JobPostManagementMapper.toResponse(saved);
   }
 
@@ -126,7 +150,9 @@ public class JobPostManagementService {
         request.outletId(),
         request.applicationsOpenAt(),
         request.applicationsCloseAt());
-    return JobPostManagementMapper.toResponse(jobs.save(job));
+    jobs.save(job);
+    jobs.flush();
+    return JobPostManagementMapper.toResponse(job);
   }
 
   @Transactional
@@ -134,7 +160,9 @@ public class JobPostManagementService {
     JobPost job = loadManaged(id, actor);
     requireVersion(job, version);
     job.publish(clock.instant());
-    return JobPostManagementMapper.toResponse(jobs.save(job));
+    jobs.save(job);
+    jobs.flush();
+    return JobPostManagementMapper.toResponse(job);
   }
 
   @Transactional
@@ -142,7 +170,9 @@ public class JobPostManagementService {
     JobPost job = loadManaged(id, actor);
     requireVersion(job, version);
     job.close(clock.instant());
-    return JobPostManagementMapper.toResponse(jobs.save(job));
+    jobs.save(job);
+    jobs.flush();
+    return JobPostManagementMapper.toResponse(job);
   }
 
   @Transactional
@@ -150,7 +180,9 @@ public class JobPostManagementService {
     JobPost job = loadManaged(id, actor);
     requireVersion(job, version);
     job.archive(clock.instant());
-    return JobPostManagementMapper.toResponse(jobs.save(job));
+    jobs.save(job);
+    jobs.flush();
+    return JobPostManagementMapper.toResponse(job);
   }
 
   @Transactional(readOnly = true)

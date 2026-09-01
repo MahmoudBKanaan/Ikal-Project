@@ -60,7 +60,7 @@
   },
   "lint-staged": {
     "*.{js,cjs,mjs,ts,tsx}": [
-      "eslint --max-warnings 0",
+      "eslint --max-warnings 0 --no-warn-ignored",
       "prettier --check"
     ],
     "*.{css,html,json,md,yml,yaml}": "prettier --check"
@@ -69,7 +69,7 @@
     "@tanstack/react-query": "5.90.21",
     "react": "19.2.8",
     "react-dom": "19.2.8",
-    "react-router-dom": "7.9.6",
+    "react-router-dom": "7.18.3",
     "zustand": "5.0.12"
   },
   "devDependencies": {

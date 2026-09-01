@@ -19,7 +19,7 @@ describe("top-bar alerts backend integration", () => {
           }),
         );
       }),
-      http.get("*/api/v1/audit/security-events", ({ request }) => {
+      http.get("*/api/v1/audit/security-events/alerts", ({ request }) => {
         const url = new URL(request.url);
         requests.push(url);
         return HttpResponse.json(
@@ -54,7 +54,8 @@ describe("top-bar alerts backend integration", () => {
     expect(screen.getByText("CRITICAL")).toBeInTheDocument();
     expect(requests[0]?.pathname).toBe("/api/v1/dashboard");
     expect(requests[0]?.search).toBe("");
-    expect(requests[1]?.search).toBe("?resolved=false&page=0&size=5");
+    expect(requests[1]?.pathname).toBe("/api/v1/audit/security-events/alerts");
+    expect(requests[1]?.search).toBe("");
   });
 
   it("resolves an alert and reloads the authoritative count and queue", async () => {
@@ -68,7 +69,7 @@ describe("top-bar alerts backend integration", () => {
           }),
         ),
       ),
-      http.get("*/api/v1/audit/security-events", () =>
+      http.get("*/api/v1/audit/security-events/alerts", () =>
         HttpResponse.json(
           apiSuccess(
             unresolved

@@ -35,7 +35,9 @@ export async function loadCustomerDetail(
   return (
     await apiRequest({
       operationKey: "customers.detail",
-      path: generatedOperationPath("get_5", { path: { id: customerId } }),
+      path: generatedOperationPath("getCustomer", {
+        path: { id: customerId },
+      }),
       locale,
       parseData: adaptCustomerDetail,
       retryMode: "safe-read",
@@ -93,7 +95,7 @@ export async function loadCustomerAddresses(
       operationKey: "customers.addresses",
       path: generatedOperationPath("list_6", { path: { id: customerId } }),
       locale,
-      parseData: adaptCustomerAddresses,
+      parseData: (data) => adaptCustomerAddresses(collectionContent(data)),
       retryMode: "safe-read",
       ...(signal === undefined ? {} : { signal }),
     })

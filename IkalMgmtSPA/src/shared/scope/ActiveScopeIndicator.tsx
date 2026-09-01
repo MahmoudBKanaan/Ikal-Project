@@ -22,12 +22,14 @@ export function ActiveScopeIndicator({
   readonly locale: "ar" | "en";
   readonly scope: CurrentScope;
 }) {
-  const labels = scopeKinds.flatMap((kind) => {
-    const entry = scope[kind];
-    return entry === null || entry === undefined
-      ? []
-      : [scopeSelectionLabel(entry, locale, kind)];
-  });
+  const activeKind = [...scopeKinds]
+    .reverse()
+    .find((kind) => scope[kind] !== null && scope[kind] !== undefined);
+  const activeEntry = activeKind === undefined ? null : scope[activeKind];
+  const label =
+    activeEntry === null || activeEntry === undefined
+      ? null
+      : scopeSelectionLabel(activeEntry, locale, activeKind);
   return (
     <div
       aria-label="Active scope"
@@ -36,8 +38,11 @@ export function ActiveScopeIndicator({
     >
       <span>{locale === "ar" ? "النطاق:" : "Scope:"}</span>{" "}
       <strong>
-        {labels.join(" / ") ||
-          (locale === "ar" ? "لم يُحدد نطاق" : "No scope selected")}
+        {label !== ""
+          ? label
+          : locale === "ar"
+            ? "لم يُحدد نطاق"
+            : "No scope selected"}
       </strong>
     </div>
   );

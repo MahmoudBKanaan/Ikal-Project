@@ -43,6 +43,15 @@ describe('applicableDiscounts', () => {
       ).map((value) => value.id),
     ).toEqual(['universal', 'wrap-only']);
   });
+
+  it('keeps a multi-item campaign when any selected target is in the cart', () => {
+    const campaign = offer('meal-deal', 'wrap', {
+      menuItemIds: ['wrap', 'drink'],
+    });
+
+    expect(applicableDiscounts([campaign], ['drink'])).toEqual([campaign]);
+    expect(applicableDiscounts([campaign], ['dessert'])).toEqual([]);
+  });
 });
 
 describe('previewOfferDiscount', () => {
@@ -78,10 +87,22 @@ describe('previewOfferDiscount', () => {
       meetsOfferMinimum(offer('meal', null, { minimumSubtotal: '28' }), 26),
     ).toBe(false);
     expect(
-      previewOfferDiscount(
-        offer('meal', null, { minimumSubtotal: '28' }),
-        [{ menuItemId: 'wrap', quantity: 1, unitPrice: 26 }],
-      ),
+      previewOfferDiscount(offer('meal', null, { minimumSubtotal: '28' }), [
+        { menuItemId: 'wrap', quantity: 1, unitPrice: 26 },
+      ]),
     ).toBe(0);
+  });
+
+  it('previews a multi-item campaign across every selected target', () => {
+    expect(
+      previewOfferDiscount(
+        offer('meal-deal', 'wrap', {
+          menuItemIds: ['wrap', 'drink'],
+          discountType: 'PERCENTAGE',
+          discountValue: '10',
+        }),
+        lines,
+      ),
+    ).toBe(6.2);
   });
 });

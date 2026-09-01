@@ -46,7 +46,8 @@ class JobPostIfmApiContractTest {
             "departmentId",
             "outletId",
             "applicationsOpenAt",
-            "applicationsCloseAt");
+            "applicationsCloseAt",
+            "questions");
     assertThat(componentNames(UpdateJobPostRequest.class))
         .containsExactly(
             "titleEn",
@@ -104,8 +105,9 @@ class JobPostIfmApiContractTest {
         .contains(
             "permissions.require(user, MANAGE_PERMISSION",
             "RequiredScope.ikalCompany(user.ikalCompanyId())",
-            "new JobPost(user.ikalCompanyId()",
             "findByIdAndIkalCompanyIdAndDeletedAtIsNull");
+    assertThat(service)
+        .containsPattern("new\\s+JobPost\\s*\\(\\s*user\\.ikalCompanyId\\(\\)");
     assertThat(createRequest).doesNotContain("ikalCompanyId", "status", "publishedAt", "closedAt");
     assertThat(updateRequest).doesNotContain("ikalCompanyId", "status", "publishedAt", "closedAt");
     assertThat(repository)

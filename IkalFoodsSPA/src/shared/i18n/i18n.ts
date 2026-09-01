@@ -289,6 +289,12 @@ export const resources = {
           notProvided: 'غير مُدخل',
           phoneHelper: 'يفضّل رقم جوال سعودي مع رمز الدولة عند الإمكان.',
           phoneLabel: 'رقم الجوال',
+          no: 'لا',
+          questionRequired: 'هذا السؤال مطلوب.',
+          questionsHelper: 'أجب عن أسئلة جهة التوظيف قبل متابعة مراجعة طلبك.',
+          questionsTitle: 'أسئلة التقديم',
+          requiredQuestion: 'مطلوب',
+          requiredQuestionsMissing: 'أجب عن جميع أسئلة التقديم المطلوبة للمتابعة.',
           privacyConsent:
             'أقرّ بأنني اطّلعت على إشعار خصوصية المتقدمين المنشور وأوافق على معالجة بياناتي لأغراض التوظيف فقط.',
           rateLimited: 'محاولات كثيرة. انتظر ثم أعد الإرسال يدوياً.',
@@ -306,6 +312,7 @@ export const resources = {
           temporaryProgressWarning:
             'التقدّم مؤقت في هذه الجلسة فقط وقد يُفقد عند إغلاق الصفحة أو مغادرة المسار. لا يوجد حفظ تلقائي.',
           title: 'طلب التوظيف',
+          yes: 'نعم',
         },
         jobDetail: {
           applyUnavailable: 'التقديم غير متاح لهذه الفرصة حالياً.',
@@ -639,6 +646,12 @@ export const resources = {
           notProvided: 'Not provided',
           phoneHelper: 'Prefer a Saudi mobile number with country code when possible.',
           phoneLabel: 'Mobile phone',
+          no: 'No',
+          questionRequired: 'This question is required.',
+          questionsHelper: 'Answer the hiring team’s questions before reviewing your application.',
+          questionsTitle: 'Application questions',
+          requiredQuestion: 'Required',
+          requiredQuestionsMissing: 'Answer all required application questions to continue.',
           privacyConsent:
             'I have read the published applicant privacy notice and consent to processing my data for recruitment only.',
           rateLimited: 'Too many attempts. Wait, then resubmit manually.',
@@ -656,6 +669,7 @@ export const resources = {
           temporaryProgressWarning:
             'Progress is temporary in this browser session and may be lost if you leave or close the page. There is no autosave.',
           title: 'Job application',
+          yes: 'Yes',
         },
         jobDetail: {
           applyUnavailable: 'Applications are not available for this role right now.',

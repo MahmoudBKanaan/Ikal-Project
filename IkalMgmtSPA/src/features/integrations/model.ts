@@ -22,8 +22,8 @@ const boolean = (v: unknown, field: string) => {
 };
 const page = <T>(v: unknown, adapt: (x: unknown) => T) => {
   const x = object(v);
-  if (!Array.isArray(x.content)) throw new TypeError("content is invalid");
-  return Object.freeze(x.content.map(adapt));
+  if (!Array.isArray(x["content"])) throw new TypeError("content is invalid");
+  return Object.freeze(x["content"].map(adapt));
 };
 
 export interface Provider {
@@ -100,70 +100,70 @@ export interface Health {
 export const adaptProvider = (v: unknown): Provider => {
   const x = object(v);
   return Object.freeze({
-    id: text(x.id, "id"),
-    code: text(x.code, "code"),
-    nameEn: text(x.nameEn, "nameEn"),
-    nameAr: text(x.nameAr, "nameAr"),
-    type: text(x.type, "type"),
-    status: text(x.status, "status"),
+    id: text(x["id"], "id"),
+    code: text(x["code"], "code"),
+    nameEn: text(x["nameEn"], "nameEn"),
+    nameAr: text(x["nameAr"], "nameAr"),
+    type: text(x["type"], "type"),
+    status: text(x["status"], "status"),
   });
 };
 export const adaptAccount = (v: unknown): Account => {
   const x = object(v);
   return Object.freeze({
-    id: text(x.id, "id"),
-    providerId: text(x.providerId, "providerId"),
-    legalEntityId: optionalText(x.legalEntityId),
-    brandId: optionalText(x.brandId),
-    externalAccountId: text(x.externalAccountId, "externalAccountId"),
-    displayName: text(x.displayName, "displayName"),
+    id: text(x["id"], "id"),
+    providerId: text(x["providerId"], "providerId"),
+    legalEntityId: optionalText(x["legalEntityId"]),
+    brandId: optionalText(x["brandId"]),
+    externalAccountId: text(x["externalAccountId"], "externalAccountId"),
+    displayName: text(x["displayName"], "displayName"),
     credentialConfigured: boolean(
-      x.credentialConfigured,
+      x["credentialConfigured"],
       "credentialConfigured",
     ),
-    status: text(x.status, "status") as Account["status"],
-    createdAt: text(x.createdAt, "createdAt"),
-    updatedAt: text(x.updatedAt, "updatedAt"),
+    status: text(x["status"], "status") as Account["status"],
+    createdAt: text(x["createdAt"], "createdAt"),
+    updatedAt: text(x["updatedAt"], "updatedAt"),
   });
 };
 export const adaptOutbox = (v: unknown): OutboxEvent => {
   const x = object(v);
   return Object.freeze({
-    id: text(x.id, "id"),
-    aggregateType: text(x.aggregateType, "aggregateType"),
-    aggregateId: text(x.aggregateId, "aggregateId"),
-    eventType: text(x.eventType, "eventType"),
-    status: text(x.status, "status") as OutboxEvent["status"],
-    attemptCount: count(x.attemptCount, "attemptCount"),
+    id: text(x["id"], "id"),
+    aggregateType: text(x["aggregateType"], "aggregateType"),
+    aggregateId: text(x["aggregateId"], "aggregateId"),
+    eventType: text(x["eventType"], "eventType"),
+    status: text(x["status"], "status") as OutboxEvent["status"],
+    attemptCount: count(x["attemptCount"], "attemptCount"),
     allowedActions: Object.freeze(
-      Array.isArray(x.allowedActions)
-        ? x.allowedActions.map((v) => text(v, "allowedAction"))
+      Array.isArray(x["allowedActions"])
+        ? x["allowedActions"].map((v) => text(v, "allowedAction"))
         : [],
     ),
-    nextAttemptAt: optionalText(x.nextAttemptAt),
-    lastError: optionalText(x.lastError),
-    createdAt: text(x.createdAt, "createdAt"),
+    nextAttemptAt: optionalText(x["nextAttemptAt"]),
+    lastError: optionalText(x["lastError"]),
+    createdAt: text(x["createdAt"], "createdAt"),
   });
 };
 export const adaptInbox = (v: unknown): InboxEvent => {
   const x = object(v);
   return Object.freeze({
-    id: text(x.id, "id"),
-    provider: text(x.provider, "provider"),
-    externalEventId: text(x.externalEventId, "externalEventId"),
-    status: text(x.status, "status") as InboxEvent["status"],
-    receivedAt: text(x.receivedAt, "receivedAt"),
-    createdAt: text(x.createdAt, "createdAt"),
+    id: text(x["id"], "id"),
+    provider: text(x["provider"], "provider"),
+    externalEventId: text(x["externalEventId"], "externalEventId"),
+    status: text(x["status"], "status") as InboxEvent["status"],
+    receivedAt: text(x["receivedAt"], "receivedAt"),
+    createdAt: text(x["createdAt"], "createdAt"),
   });
 };
 const adaptProviderHealth = (v: unknown): ProviderHealth => {
   const x = object(v);
   return Object.freeze({
-    providerId: text(x.providerId, "providerId"),
-    code: text(x.code, "code"),
-    status: text(x.status, "status"),
-    activeAccounts: count(x.activeAccounts, "activeAccounts"),
-    errorAccounts: count(x.errorAccounts, "errorAccounts"),
+    providerId: text(x["providerId"], "providerId"),
+    code: text(x["code"], "code"),
+    status: text(x["status"], "status"),
+    activeAccounts: count(x["activeAccounts"], "activeAccounts"),
+    errorAccounts: count(x["errorAccounts"], "errorAccounts"),
   });
 };
 export const integrationAdapters = {
@@ -176,40 +176,43 @@ export const integrationAdapters = {
   outboxDetail: (v: unknown): OutboxDetail => {
     const x = object(v);
     return Object.freeze({
-      event: adaptOutbox(x.event),
+      event: adaptOutbox(x["event"]),
       rawPayloadAvailable: boolean(
-        x.rawPayloadAvailable,
+        x["rawPayloadAvailable"],
         "rawPayloadAvailable",
       ),
       rawPayloadAuthorized: boolean(
-        x.rawPayloadAuthorized,
+        x["rawPayloadAuthorized"],
         "rawPayloadAuthorized",
       ),
-      payloadJson: optionalText(x.payloadJson),
-      deadLetteredAt: optionalText(x.deadLetteredAt),
-      deadLetterReason: optionalText(x.deadLetterReason),
+      payloadJson: optionalText(x["payloadJson"]),
+      deadLetteredAt: optionalText(x["deadLetteredAt"]),
+      deadLetterReason: optionalText(x["deadLetterReason"]),
     });
   },
   inboxDetail: (v: unknown): InboxDetail => {
     const x = object(v);
     return Object.freeze({
-      event: adaptInbox(x.event),
-      payloadHash: text(x.payloadHash, "payloadHash"),
-      rawPayloadRetained: boolean(x.rawPayloadRetained, "rawPayloadRetained"),
+      event: adaptInbox(x["event"]),
+      payloadHash: text(x["payloadHash"], "payloadHash"),
+      rawPayloadRetained: boolean(
+        x["rawPayloadRetained"],
+        "rawPayloadRetained",
+      ),
     });
   },
   health: (v: unknown): Health => {
     const x = object(v);
-    if (!Array.isArray(x.providers))
+    if (!Array.isArray(x["providers"]))
       throw new TypeError("providers is invalid");
     return Object.freeze({
-      status: text(x.status, "status"),
-      environment: text(x.environment, "environment"),
-      checkedAt: text(x.checkedAt, "checkedAt"),
-      failedOutboxEvents: count(x.failedOutboxEvents, "failedOutboxEvents"),
-      deadLetterEvents: count(x.deadLetterEvents, "deadLetterEvents"),
-      failedInboxEvents: count(x.failedInboxEvents, "failedInboxEvents"),
-      providers: Object.freeze(x.providers.map(adaptProviderHealth)),
+      status: text(x["status"], "status"),
+      environment: text(x["environment"], "environment"),
+      checkedAt: text(x["checkedAt"], "checkedAt"),
+      failedOutboxEvents: count(x["failedOutboxEvents"], "failedOutboxEvents"),
+      deadLetterEvents: count(x["deadLetterEvents"], "deadLetterEvents"),
+      failedInboxEvents: count(x["failedInboxEvents"], "failedInboxEvents"),
+      providers: Object.freeze(x["providers"].map(adaptProviderHealth)),
     });
   },
 };

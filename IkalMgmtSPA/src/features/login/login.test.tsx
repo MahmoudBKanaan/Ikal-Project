@@ -11,6 +11,12 @@ describe("OIDC login page", () => {
 
     expect(screen.queryByLabelText(/password/iu)).not.toBeInTheDocument();
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("article", { name: "Management sign in" }),
+    ).toHaveClass("login-card--management");
+    expect(
+      screen.getByRole("button", { name: "Continue to sign in" }),
+    ).toHaveClass("login-card__primary-action");
     await userEvent.click(
       screen.getByRole("button", { name: "Continue to sign in" }),
     );
@@ -24,6 +30,7 @@ describe("OIDC login page", () => {
     ["mfa-required", "Multi-factor authentication is required."],
     ["account-disabled", "This account is disabled."],
     ["revoked-session", "Your session was revoked."],
+    ["password-reset-complete", "Password updated."],
     ["authentication-error", "Authentication failed."],
   ] as const)("renders the %s authentication state", (state, message) => {
     render(

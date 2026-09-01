@@ -28,9 +28,9 @@ public interface RoleRepository extends JpaRepository<Role, UUID> {
             from Role role
             where role.ikalCompanyId = :ikalCompanyId
               and role.deletedAt is null
-              and (:query is null
-                   or lower(role.code) like lower(concat('%', :query, '%'))
-                   or lower(role.nameEn) like lower(concat('%', :query, '%')))
+              and (cast(:query as string) is null
+                   or lower(role.code) like lower(concat('%', cast(:query as string), '%'))
+                   or lower(role.nameEn) like lower(concat('%', cast(:query as string), '%')))
             order by role.code asc
             """)
     List<Role> searchAccessible(
@@ -47,4 +47,14 @@ public interface RoleRepository extends JpaRepository<Role, UUID> {
     boolean existsByIdAndScope(
             @Param("id") UUID id,
             @Param("ikalCompanyId") UUID ikalCompanyId);
+
+    @Query("""
+            select role.code from UserRole assignment, Role role
+            where assignment.roleId = role.id
+              and assignment.userId = :userId
+              and assignment.deletedAt is null
+              and role.deletedAt is null
+              and role.status = com.ikal.ops.security.domain.RoleStatus.ACTIVE
+            """)
+    List<String> findActiveCodesByUserId(@Param("userId") UUID userId);
 }

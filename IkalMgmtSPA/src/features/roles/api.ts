@@ -1,6 +1,7 @@
 import type { ApiLocale } from "@shared/api/contracts/api-response";
 import type { HttpTransport } from "@shared/api/client/transport";
 import { apiRequest } from "@shared/api/client/request";
+import { collectionContent } from "@shared/api/adapters/collection";
 import {
   generatedOperationPath,
   type GeneratedSchema,
@@ -89,8 +90,9 @@ export async function loadRoles(locale: ApiLocale, signal?: AbortSignal) {
       path: generatedOperationPath("getRoles"),
       locale,
       parseData: (value) => {
-        if (!Array.isArray(value)) throw new Error("Invalid role list");
-        return Object.freeze(value.map(adaptRoleListItem));
+        const content = collectionContent(value);
+        if (!Array.isArray(content)) throw new Error("Invalid role list");
+        return Object.freeze(content.map(adaptRoleListItem));
       },
       retryMode: "safe-read",
       ...(signal === undefined ? {} : { signal }),
@@ -143,8 +145,9 @@ export async function loadPermissions(locale: ApiLocale, signal?: AbortSignal) {
       path: generatedOperationPath("getPermissions"),
       locale,
       parseData: (v) => {
-        if (!Array.isArray(v)) throw new Error("Invalid permissions");
-        return v.map(adaptPermissionCatalogueItem);
+        const content = collectionContent(v);
+        if (!Array.isArray(content)) throw new Error("Invalid permissions");
+        return content.map(adaptPermissionCatalogueItem);
       },
       retryMode: "safe-read",
       ...(signal ? { signal } : {}),

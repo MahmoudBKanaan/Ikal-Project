@@ -37,6 +37,7 @@ import {
   previewOfferDiscount,
 } from './discount-eligibility';
 import { configuredLinePricing } from './configured-line-pricing';
+import { offerTargetsMenuItem } from './offer-targets';
 
 export function CartScreen() {
   const locale = getLocale();
@@ -481,8 +482,7 @@ function CartLineCard({
   const lineOfferPrice =
     selectedOffer &&
     configured &&
-    (selectedOffer.menuItemId == null ||
-      selectedOffer.menuItemId === line.menuItemId) &&
+    offerTargetsMenuItem(selectedOffer, line.menuItemId) &&
     selectedOffer.discountType === 'FIXED_ITEM_PRICE'
       ? Number(selectedOffer.discountValue)
       : undefined;

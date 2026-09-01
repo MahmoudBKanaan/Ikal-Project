@@ -7,6 +7,11 @@
  * Marketing / newsletter fields must never appear on this draft or write body.
  */
 
+import {
+  toQuestionAnswerWriteBody,
+  type ApplicationQuestionAnswers,
+} from './application-questions';
+
 import type { PublicJobApplicationRequestWritable } from '@shared/api/generated/types.gen';
 
 export type ApplicationStepId = 1 | 2 | 3;
@@ -18,13 +23,7 @@ export const RECRUITMENT_CONSENT_SCOPE = 'recruitment-only' as const;
 export const APPLICATION_MARKETING_OPT_IN = false as const;
 
 export type CvDraftScanStatus = '' | 'PENDING' | 'CLEAN' | 'INFECTED' | 'FAILED';
-export type CvDraftAssetStatus =
-  | ''
-  | 'PENDING'
-  | 'ACTIVE'
-  | 'QUARANTINED'
-  | 'REJECTED'
-  | 'DELETED';
+export type CvDraftAssetStatus = '' | 'PENDING' | 'ACTIVE' | 'QUARANTINED' | 'REJECTED' | 'DELETED';
 
 export type ApplicationDraft = Readonly<{
   jobPostId: string;
@@ -32,6 +31,7 @@ export type ApplicationDraft = Readonly<{
   applicantEmail: string;
   applicantPhone: string;
   coverLetter: string;
+  questionAnswers: ApplicationQuestionAnswers;
   /** Safe display name only — never signed URLs or completion tokens. */
   cvFileName: string;
   /** Set only when completion receipt is CLEAN (usable). */
@@ -54,6 +54,7 @@ export function createEmptyDraft(jobPostId: string): ApplicationDraft {
     applicantEmail: '',
     applicantPhone: '',
     coverLetter: '',
+    questionAnswers: Object.freeze({}),
     cvFileName: '',
     cvFileId: '',
     cvScanStatus: '',
@@ -111,6 +112,7 @@ export function toApplicationWriteBody(
     coverLetter: draft.coverLetter.trim() || undefined,
     cvFileId: cleanCv ? draft.cvFileId.trim() : undefined,
     captchaToken: draft.captchaToken.trim() || undefined,
+    answers: toQuestionAnswerWriteBody(draft.questionAnswers),
   };
 }
 

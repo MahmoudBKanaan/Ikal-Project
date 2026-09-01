@@ -1,11 +1,14 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { useState } from "react";
+import { describe, expect, it, vi } from "vitest";
 import { ScopesPage } from "./ScopesPage";
 import { Permission } from "@shared/permissions/permission-catalogue";
 import {
   adaptAccessScopeListItem,
   hasExactEffectiveScope,
   isExplicitlyAssignableScope,
+  reconcileExactEffectiveScope,
   scopesAccess,
   scopesContract,
   scopesDisplayPolicy,
@@ -107,6 +110,39 @@ describe("Permission Scopes foundation", () => {
       );
     }
     expect(isExplicitlyAssignableScope("IKAL_COMPANY")).toBe(false);
+    expect(
+      isExplicitlyAssignableScope(
+        "IKAL_COMPANY",
+        {
+          userType: "INTERNAL",
+          roleCodes: ["system.admin"],
+          status: "ACTIVE",
+        },
+        true,
+      ),
+    ).toBe(true);
+    expect(
+      isExplicitlyAssignableScope(
+        "IKAL_COMPANY",
+        {
+          userType: "EMPLOYEE",
+          roleCodes: ["system.admin"],
+          status: "ACTIVE",
+        },
+        true,
+      ),
+    ).toBe(false);
+    expect(
+      isExplicitlyAssignableScope(
+        "IKAL_COMPANY",
+        {
+          userType: "INTERNAL",
+          roleCodes: ["system.admin"],
+          status: "DISABLED",
+        },
+        true,
+      ),
+    ).toBe(false);
     expect(isExplicitlyAssignableScope("SELF")).toBe(false);
     expect(isExplicitlyAssignableScope("SALES_CHANNEL")).toBe(true);
   });
@@ -152,6 +188,30 @@ describe("Permission Scopes foundation", () => {
     ).toBe(false);
   });
 
+  it("reconciles an exact assignment immediately without changing other scopes", () => {
+    const item = adaptAccessScopeListItem({
+      id,
+      ikalCompanyId: id,
+      scopeType: "OUTLET",
+      scopeId: targetId,
+      nameEn: "Outlet",
+      nameAr: "منفذ",
+    });
+    const initial = {
+      userId: id,
+      resolvedScopes: [{ type: "BRAND" as const, resourceId: targetId }],
+    };
+
+    const assigned = reconcileExactEffectiveScope(initial, id, item, true);
+    expect(assigned?.resolvedScopes).toEqual([
+      { type: "BRAND", resourceId: targetId },
+      { type: "OUTLET", resourceId: targetId },
+    ]);
+    expect(
+      reconcileExactEffectiveScope(assigned, id, item, false)?.resolvedScopes,
+    ).toEqual([{ type: "BRAND", resourceId: targetId }]);
+  });
+
   it("renders bilingual metadata and bidi-safe server values", () => {
     const item = adaptAccessScopeListItem({
       id,
@@ -172,14 +232,17 @@ describe("Permission Scopes foundation", () => {
       screen.getByRole("heading", { name: "Permission scopes" }),
     ).toBeVisible();
     expect(screen.getAllByText("(BRAND)")[0]?.tagName).toBe("BDI");
-    expect(screen.getByText(targetId).tagName).toBe("BDI");
+    expect(screen.getAllByText("Test Brand").length).toBeGreaterThan(0);
+    expect(screen.queryByText(targetId)).not.toBeInTheDocument();
+    expect(screen.queryByText(id)).not.toBeInTheDocument();
+    expect(screen.queryByText("Activation status")).not.toBeInTheDocument();
     rerender(<ScopesPage locale="ar" scope={scope} />);
     expect(
       screen.getByRole("heading", { name: "نطاقات الصلاحيات" }),
     ).toBeVisible();
   });
 
-  it("renders all eight types and derives assign/remove controls from exact effective access", () => {
+  it("expands the scope reference and derives assign/remove controls from exact effective access", async () => {
     const item = adaptAccessScopeListItem({
       id,
       ikalCompanyId: id,
@@ -215,16 +278,36 @@ describe("Permission Scopes foundation", () => {
         selectedUserId={id}
         access={{
           userId: id,
+          ikalCompanyId: id,
           effectivePermissions: [],
           resolvedScopes: [{ type: "BRAND", resourceId: targetId }],
         }}
-        onAssign={() => undefined}
-        onRemove={() => undefined}
+        onAssign={() => Promise.resolve()}
+        onRemove={() => Promise.resolve()}
       />,
     );
+    const referenceToggle = screen.getByRole("button", {
+      name: "Scope reference",
+    });
+    expect(referenceToggle).toHaveAttribute("aria-expanded", "false");
+    expect(
+      screen.queryByRole("heading", { name: "Eight supported scope types" }),
+    ).not.toBeInTheDocument();
+    await userEvent.click(referenceToggle);
+    expect(referenceToggle).toHaveAttribute("aria-expanded", "true");
     expect(
       screen.getByRole("heading", { name: "Eight supported scope types" }),
     ).toBeVisible();
+    const effectiveAccessHeading = screen.getByRole("heading", {
+      name: "Exact effective access",
+    });
+    const catalogueHeading = screen.getByRole("heading", {
+      name: "Permission-scope catalogue",
+    });
+    expect(
+      effectiveAccessHeading.compareDocumentPosition(catalogueHeading) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     for (const type of generatedScopeTypes) {
       expect(screen.getAllByText(`(${type})`).length).toBeGreaterThan(0);
     }
@@ -244,11 +327,12 @@ describe("Permission Scopes foundation", () => {
         selectedUserId={id}
         access={{
           userId: id,
+          ikalCompanyId: id,
           effectivePermissions: [],
           resolvedScopes: [{ type: "OUTLET", resourceId: targetId }],
         }}
-        onAssign={() => undefined}
-        onRemove={() => undefined}
+        onAssign={() => Promise.resolve()}
+        onRemove={() => Promise.resolve()}
       />,
     );
     expect(
@@ -257,7 +341,84 @@ describe("Permission Scopes foundation", () => {
     expect(screen.getByText("Granted for this exact scope")).toBeVisible();
   });
 
-  it("exposes canonical scope detail from the generated detail path", () => {
+  it("keeps assignment inside the confirmation workflow and waits for completion", async () => {
+    const item = adaptAccessScopeListItem({
+      id,
+      ikalCompanyId: id,
+      scopeType: "OUTLET",
+      scopeId: targetId,
+      nameEn: "Abha Outlet",
+      nameAr: "منفذ أبها",
+    });
+    const user = {
+      id,
+      companyId: id,
+      displayName: "Scope Operator",
+      maskedEmail: null,
+      maskedPhone: null,
+      userType: "INTERNAL",
+      status: "ACTIVE",
+      mfaEnabled: false,
+      lastLoginAt: null,
+      accountLocked: false,
+      activeSessionCount: 0,
+      roleCodes: [],
+      assignedScopes: [],
+      technicalRole: false,
+    } as const;
+    let finishAssignment: (() => void) | undefined;
+    const onAssign = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          finishAssignment = resolve;
+        }),
+    );
+    const interaction = userEvent.setup();
+    render(
+      <ScopesPage
+        locale="en"
+        scope={scope}
+        state={{ kind: "success", scopes: [item] }}
+        mayManage
+        mayReadUsers
+        users={[user]}
+        selectedUserId={id}
+        access={{
+          userId: id,
+          ikalCompanyId: id,
+          effectivePermissions: [],
+          resolvedScopes: [],
+        }}
+        onAssign={onAssign}
+        onRemove={() => Promise.resolve()}
+      />,
+    );
+
+    await interaction.click(
+      screen.getByRole("button", { name: "Assign exact scope" }),
+    );
+    const confirmation = screen.getByRole("dialog", {
+      name: "Assign exact scope",
+    });
+    await interaction.click(
+      within(confirmation).getByRole("button", { name: "Assign scope" }),
+    );
+
+    expect(onAssign).toHaveBeenCalledWith(id, id);
+    expect(within(confirmation).getByRole("status")).toHaveTextContent(
+      "Saving scope",
+    );
+    expect(confirmation).toBeInTheDocument();
+
+    finishAssignment?.();
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("dialog", { name: "Assign exact scope" }),
+      ).toBeNull();
+    });
+  });
+
+  it("opens and closes canonical scope detail from the catalogue button", async () => {
     const item = adaptAccessScopeListItem({
       id,
       ikalCompanyId: id,
@@ -266,17 +427,85 @@ describe("Permission Scopes foundation", () => {
       nameEn: "Test Brand",
       nameAr: "علامة اختبار",
     });
-    render(
+    function DetailHarness() {
+      const [detail, setDetail] = useState<typeof item | null>(null);
+      return (
+        <ScopesPage
+          locale="en"
+          scope={scope}
+          state={{ kind: "success", scopes: [item] }}
+          detail={detail}
+          detailStatus={detail === null ? "idle" : "success"}
+          onCloseDetail={() => {
+            setDetail(null);
+          }}
+          onSelect={() => {
+            setDetail(item);
+          }}
+        />
+      );
+    }
+    const user = userEvent.setup();
+    render(<DetailHarness />);
+    const details = screen.getByRole("button", { name: "Details" });
+    expect(details).toHaveAttribute("aria-haspopup", "dialog");
+
+    await user.click(details);
+
+    expect(details).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("dialog", { name: "Scope detail" })).toBeVisible();
+    expect(screen.getByText("Resource identifier")).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Close scope detail" }),
+    ).toHaveFocus();
+
+    await user.click(screen.getByRole("button", { name: "Done" }));
+
+    expect(screen.queryByRole("dialog", { name: "Scope detail" })).toBeNull();
+  });
+
+  it("shows detail loading feedback and provides a recoverable retry state", async () => {
+    const item = adaptAccessScopeListItem({
+      id,
+      ikalCompanyId: id,
+      scopeType: "BRAND",
+      scopeId: targetId,
+      nameEn: "Test Brand",
+      nameAr: "علامة اختبار",
+    });
+    const retry = vi.fn();
+    const { rerender } = render(
       <ScopesPage
         locale="en"
         scope={scope}
         state={{ kind: "success", scopes: [item] }}
         detail={item}
-        onSelect={() => undefined}
+        detailStatus="loading"
+        onCloseDetail={() => undefined}
+        onRetryDetail={retry}
       />,
     );
-    expect(screen.getByRole("button", { name: "Details" })).toBeVisible();
-    expect(screen.getByRole("heading", { name: "Scope detail" })).toBeVisible();
+    expect(
+      screen.getByRole("dialog", { name: "Scope detail" }),
+    ).toHaveAttribute("aria-busy", "true");
+    expect(screen.getByText("Loading the latest scope details")).toBeVisible();
+
+    rerender(
+      <ScopesPage
+        locale="en"
+        scope={scope}
+        state={{ kind: "success", scopes: [item] }}
+        detail={item}
+        detailStatus="error"
+        onCloseDetail={() => undefined}
+        onRetryDetail={retry}
+      />,
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Details could not be refreshed",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(retry).toHaveBeenCalledOnce();
   });
 
   it.each([

@@ -122,6 +122,9 @@ class SecurityRepositoryTest extends BaseIntegrationTest {
         assertThat(roleRepository.searchAccessible(companyId, "manager"))
                 .extracting(Role::getId)
                 .containsExactly(role.getId());
+        assertThat(roleRepository.searchAccessible(companyId, null))
+                .extracting(Role::getId)
+                .containsExactly(role.getId());
         assertThat(roleRepository.existsByIdAndScope(role.getId(), otherCompanyId)).isFalse();
 
         assertThat(accessScopeRepository.findAccessibleById(scope.getId(), companyId)).isPresent();
@@ -129,6 +132,13 @@ class SecurityRepositoryTest extends BaseIntegrationTest {
                 companyId,
                 ScopeType.IKAL_COMPANY,
                 companyId)).isPresent();
+        assertThat(accessScopeRepository
+                        .findAllByIkalCompanyIdAndDeletedAtIsNullOrderByNameEnAsc(companyId))
+                .extracting(AccessScope::getId)
+                .containsExactly(scope.getId());
+        assertThat(accessScopeRepository.searchAccessible(companyId, "company"))
+                .extracting(AccessScope::getId)
+                .containsExactly(scope.getId());
         assertThat(accessScopeRepository.existsByIdAndScope(scope.getId(), companyId)).isTrue();
     }
 

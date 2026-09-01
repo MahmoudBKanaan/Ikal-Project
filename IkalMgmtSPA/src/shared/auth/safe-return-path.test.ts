@@ -6,6 +6,10 @@ describe("safe return path", () => {
     ["https://evil.example/path", "/"],
     ["//evil.example/path", "/"],
     ["/\\evil.example", "/"],
+    ["/auth/login", "/"],
+    ["/auth/in-progress", "/"],
+    ["/auth/callback?code=opaque&state=opaque", "/"],
+    ["/authentication-help", "/authentication-help"],
     [null, "/"],
   ])("maps %s to %s", (input, expected) => {
     expect(safeReturnPath(input)).toBe(expected);

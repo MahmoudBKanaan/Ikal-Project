@@ -51,14 +51,14 @@ logout, terminal session failure, permission loss, and scope change.
 
 ## Panel ownership
 
-| Panel | Owning API | Read permission | Manage permission |
-| --- | --- | --- | --- |
-| Profile/language/session | Auth session and revoke-all | Authenticated current user | Self-service action |
-| Company | Organization company/departments/cost centres | `organization.read` | `organization.manage` and unit permissions |
-| Notifications | Notification templates | `notification.read` | `notification.manage` |
-| Identity | Runtime config and authentication policy | `security.read` | None |
-| Provider health | Integration health | `integration.read` | None |
-| Integrations | Provider/account search | `integration.read` | `integration.manage` |
+| Panel                    | Owning API                                    | Read permission            | Manage permission                          |
+| ------------------------ | --------------------------------------------- | -------------------------- | ------------------------------------------ |
+| Profile/language/session | Auth session and revoke-all                   | Authenticated current user | Self-service action                        |
+| Company                  | Organization company/departments/cost centres | `organization.read`        | `organization.manage` and unit permissions |
+| Notifications            | Notification templates                        | `notification.read`        | `notification.manage`                      |
+| Identity                 | Runtime config and authentication policy      | `security.read`            | None                                       |
+| Provider health          | Integration health                            | `integration.read`         | None                                       |
+| Integrations             | Provider/account search                       | `integration.read`         | `integration.manage`                       |
 
 There is deliberately no monolithic `/settings` operation or umbrella permission.
 Every future panel must retain its owning domain API, permission, scope, cache,

@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { Buffer } from 'node:buffer';
 
 const baseUrl = (process.env.LUGMA_API_URL ?? 'http://127.0.0.1:8080').replace(
   /\/$/,
@@ -58,16 +59,18 @@ const brandId = catalog.data?.menus?.[0]?.brandId;
 if (typeof brandId !== 'string')
   throw new Error('Luqma catalog did not expose a brand ID');
 
-// Valid 1x1 PNG. The full upload goes through the backend grant, MinIO PUT,
-// completion/scan, complaint creation, and attachment link APIs.
+// Visible 320x180 PNG. Keeping this fixture visibly identifiable prevents a
+// successful attachment open from looking like a blank page while the full
+// upload still exercises the backend grant, MinIO PUT, completion/scan,
+// complaint creation, and attachment link APIs.
 const image = Buffer.from(
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+  'iVBORw0KGgoAAAANSUhEUgAAAUAAAAC0CAYAAADl5PURAAACq0lEQVR42u3bPQ2AMBRGUVQhggUDbJhgIThgxQYOsMKGAsJYLBDS8JN3hmPga3OntiirIQFEVBgBEEAAAQQQQAABBBBAAAEEEEAAAQQQQAABBBBAAAEEEEAAAQQQQAABBBBAAAEEEEAAAQQQQAABBBBAAAEEEEAAAQQQQAABBATQEIAAAggggAACCCCAAAIIIIAAAggggAACCCCAAAIIIIAAAggggAACCCCAAAIIIIAAAggggAACCCCAAAJcDOB+pAQQkQACAggggAACCCCAAAIIIIAAAggggAACCCCAAAIIIIAAAggggAACCCCAAAIIIIAAAggggAD/COC6AdwjgIAACiAggAIICKAAAgIogIAACiAggAIICKAAAgIogIAACiAggAIICKAAAgIogIAACiAggAIICOD7AWy7JRSXHwRQAEEABVAA86ibHrITQAEUQARQAAVQABFAARRAAUQABVAABRABFEABFEAEUAAFUAARQAEUQAFEAAVQAAUQARRAARRABFAABRB8hRNAAQQBFEABBAEUQAEEARRAAQQBFEABBAEUQAEEARRAAQQBFEABBAEUQAEEARRAAQQBFEABBAEUwDgBHKeZAARQAAVQAAVQAAVQAAVQAAVQAAVQHARQAAVQABFAARRAAUQABVAABRABFEABFEAEUAAF0ENoEEABFEAQQAEUQBBAARRAEEABFEAQQAEUQBBAARRAEEABFEAQQIcICCCAAAIIIIAAAggggAACCCAggAIICKAAAgIogIAACiAggAIICKAAAgIogIAACiAggM8HEOCrBBAQQAABBBBAAAEEEEAAAQQQQAABBBBAAAEEEEAAAQQQQAABBBBAAAEEEEAAAQQQQAABBBBAAAEEEEAAAQQQQAABBBBAAAEEBNAIgAAChHICe7r+TgfCXbkAAAAASUVORK5CYII=',
   'base64',
 );
 const uploadRequest = await postJson(
   '/api/v1/customer/complaints/attachments/upload-request',
   {
-    originalFilename: 'complaint-e2e.png',
+    originalFilename: 'complaint-e2e-evidence.png',
     contentType: 'image/png',
     sizeBytes: image.length,
   },

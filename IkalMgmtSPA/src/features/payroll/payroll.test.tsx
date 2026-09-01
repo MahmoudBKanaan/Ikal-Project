@@ -5,9 +5,11 @@ import {
   adaptAdvances,
   adaptEos,
   adaptPayrollRun,
+  adaptPayrollRuns,
   adaptSalaryProfiles,
 } from "./model";
 import { PayrollPage, type PayrollPageProps } from "./PayrollPage";
+import { PayrollUnderDevelopmentPage } from "./PayrollUnderDevelopmentPage";
 
 const maker = "11111111-1111-4111-8111-111111111111";
 const checker = "22222222-2222-4222-8222-222222222222";
@@ -62,6 +64,16 @@ const props = (
 });
 
 describe("IFM-33 payroll", () => {
+  it("marks payroll as under development without removing its routes", () => {
+    render(<PayrollUnderDevelopmentPage locale="en" />);
+
+    expect(screen.getByTestId("payroll-development-card")).toHaveTextContent(
+      "Under Development",
+    );
+    expect(screen.getByText(/will be available soon/i)).toBeVisible();
+    expect(resolveRoute("/payroll")).toBe("payroll-hub");
+  });
+
   it("exposes dedicated salary, run detail, advance, and EOS routes", () => {
     expect(resolveRoute("/payroll")).toBe("payroll-hub");
     expect(
@@ -98,6 +110,20 @@ describe("IFM-33 payroll", () => {
       },
     ])[0];
     expect(advance?.remainingAmount).toBe("666.6667");
+  });
+  it("adapts the bounded payroll page returned at runtime", () => {
+    const runs = adaptPayrollRuns({
+      content: [run()],
+      page: 0,
+      size: 20,
+      totalElements: 1,
+      totalPages: 1,
+    });
+    expect(runs).toHaveLength(1);
+    expect(runs[0]).toMatchObject({
+      id: "33333333-3333-4333-8333-333333333333",
+      status: "SUBMITTED",
+    });
   });
   it("disables approval when checker is one of the makers", () => {
     const { rerender } = render(<PayrollPage {...props({ actorId: maker })} />);

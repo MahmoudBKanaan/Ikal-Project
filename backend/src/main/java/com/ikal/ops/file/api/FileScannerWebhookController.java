@@ -31,7 +31,11 @@ public class FileScannerWebhookController {
     }
 
     @PostMapping("/scan-results")
-    @Operation(operationId = "receiveFileScanResultWebhook")
+    @Operation(
+            operationId = "receiveFileScanResultWebhook",
+            responses = @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "409",
+                    description = "Standard failure envelope (stable codes: resource.conflict)"))
     @io.swagger.v3.oas.annotations.parameters.RequestBody(
             required = true,
             content = @io.swagger.v3.oas.annotations.media.Content(

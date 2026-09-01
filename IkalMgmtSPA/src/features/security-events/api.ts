@@ -5,7 +5,11 @@ import { adaptSecurityEvent, adaptSecurityEventList } from "./model";
 
 export async function loadSecurityEvents(
   locale: ApiLocale,
-  filters: { riskLevel: string | null; eventType: string | null; status: string | null },
+  filters: {
+    riskLevel: string | null;
+    eventType: string | null;
+    status: string | null;
+  },
   signal?: AbortSignal,
 ) {
   return (
@@ -32,7 +36,11 @@ export async function loadSecurityEvent(locale: ApiLocale, id: string) {
     })
   ).data;
 }
-export async function resolveSecurityEvent(locale: ApiLocale, id: string, reason: string) {
+export async function resolveSecurityEvent(
+  locale: ApiLocale,
+  id: string,
+  reason: string,
+) {
   return (
     await apiRequest({
       operationKey: "audit.security-events.resolve",

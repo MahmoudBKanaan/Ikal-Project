@@ -404,12 +404,12 @@ function PriceCard({
                 />
               </label>
               <label>
-                  <input name="taxIncluded" type="hidden" value="false" />
-                  <span>
-                    {ar
-                      ? "سيتم حفظ السعر دون الضريبة، ويحتسب الخادم الضريبة عند إتمام الطلب."
-                      : "The price will be saved excluding VAT; the backend calculates VAT during checkout."}
-                  </span>
+                <input name="taxIncluded" type="hidden" value="false" />
+                <span>
+                  {ar
+                    ? "سيتم حفظ السعر دون الضريبة، ويحتسب الخادم الضريبة عند إتمام الطلب."
+                    : "The price will be saved excluding VAT; the backend calculates VAT during checkout."}
+                </span>
               </label>
               <label>
                 {ar ? "صالح من" : "Valid from"}

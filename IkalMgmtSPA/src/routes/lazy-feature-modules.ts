@@ -58,6 +58,9 @@ export const OrderDetailPage = lazy(
 export const ComplaintsPage = lazy(
   () => import("@features/complaints/ComplaintsRuntimePage"),
 );
+export const ComplaintDetailPage = lazy(
+  () => import("@features/complaints/ComplaintDetailRuntimePage"),
+);
 export const PublicContentPage = lazy(
   () => import("@features/content/ContentRuntimePage"),
 );
@@ -85,7 +88,7 @@ export const PurchasingPage = lazy(
 );
 export const WastePage = lazy(() => import("@features/waste/WasteRuntimePage"));
 export const AttendancePage = lazy(
-  () => import("@features/attendance/AttendanceRuntimePage"),
+  () => import("@features/attendance/AttendanceUnderDevelopmentPage"),
 );
 export const AccountingPage = lazy(
   () => import("@features/accounting/AccountingRuntimePage"),
@@ -123,7 +126,7 @@ export const EmployeeFormPage = lazy(
   () => import("@features/employee-form/EmployeeFormRuntimePage"),
 );
 export const PayrollPage = lazy(
-  () => import("@features/payroll/PayrollRuntimePage"),
+  () => import("@features/payroll/PayrollUnderDevelopmentPage"),
 );
 export const PlatformOrdersPage = lazy(
   () => import("@features/platform-orders/PlatformOrdersRuntimePage"),

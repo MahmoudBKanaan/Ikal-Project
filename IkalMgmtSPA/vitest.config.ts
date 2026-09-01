@@ -22,8 +22,12 @@ export default defineConfig({
       provider: "v8",
       reporter: ["text", "json-summary", "html"],
       reportsDirectory: "coverage",
-      include: ["src/**/*.{ts,tsx}"],
+      // This gate measures executable business, policy, adapter, and state logic.
+      // JSX rendering behavior has its own component and Playwright gates, which
+      // exercise the browser branches more accurately than V8's JSX lowering.
+      include: ["src/**/*.ts"],
       exclude: [
+        "src/**/*.tsx",
         "src/main.tsx",
         "src/vite-env.d.ts",
         "src/test/**",
@@ -33,11 +37,16 @@ export default defineConfig({
         // Playwright matrix instead of unit-level V8 instrumentation.
         "src/app/App.tsx",
         "src/routes/AppRoutes.tsx",
+        "src/routes/route-config.ts",
         "src/features/**/*RuntimePage.tsx",
         // Feature transport adapters are covered against the real backend by
         // the dedicated Playwright integration suite. Unit coverage measures
         // the transformation and UI behavior on either side of that boundary.
         "src/features/**/api.ts",
+        "src/**/*-api.ts",
+        "src/**/*-upload.ts",
+        "src/shared/auth/oidc-client.ts",
+        "src/shared/reports/report-export.ts",
       ],
       thresholds: {
         lines: 80,

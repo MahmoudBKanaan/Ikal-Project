@@ -218,8 +218,8 @@ or launched without its backend module and operational dependencies.
 ## Evidence register
 
 Populate this table for each release candidate. Do not replace evidence with
-unverifiable statements. **Vitest, Storybook, and `pnpm test:e2e:synthetic` cannot
-satisfy any DONE-* row.** Client DoD rows require executed `pnpm test:e2e:real`
+unverifiable statements. _*Vitest, Storybook, and `pnpm test:e2e:synthetic` cannot
+satisfy any DONE-* row._* Client DoD rows require executed `pnpm test:e2e:real`
 evidence classified in
 [IFM_CLIENT_DOD_EVIDENCE.md](IFM_CLIENT_DOD_EVIDENCE.md).
 

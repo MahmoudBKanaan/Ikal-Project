@@ -41,10 +41,13 @@ public class Delivery extends IkalScopedEntity {
         this.status = DeliveryStatus.UNASSIGNED;
     }
     public DeliveryStatus assign(UUID courierId) {
-        if (status != DeliveryStatus.UNASSIGNED && status != DeliveryStatus.ASSIGNED) throw invalid("assign");
+        if (status != DeliveryStatus.UNASSIGNED
+                && status != DeliveryStatus.ASSIGNED
+                && status != DeliveryStatus.PICKED_UP
+                && status != DeliveryStatus.OUT_FOR_DELIVERY) throw invalid("assign");
         DeliveryStatus previous = status;
         this.courierId = Objects.requireNonNull(courierId, "courierId is required");
-        status = DeliveryStatus.ASSIGNED;
+        if (status == DeliveryStatus.UNASSIGNED) status = DeliveryStatus.ASSIGNED;
         return previous;
     }
     public DeliveryStatus markPickedUp(Instant now) {

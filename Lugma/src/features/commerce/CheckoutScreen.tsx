@@ -134,12 +134,16 @@ export function CheckoutScreen() {
   );
   const orderContext = useMemo<CreateOrderContext | null>(() => {
     const first = rows[0]?.entry;
-    const firstPrice = first ? activePrice(first, outletId) : undefined;
+    const salesChannelId = catalog.data?.salesChannelId;
+    const firstPrice = first
+      ? activePrice(first, outletId, salesChannelId)
+      : undefined;
     const catalogItems = catalog.data?.items ?? [];
     const firstScope = resolveCheckoutPriceScope(
       catalogItems,
       firstPrice,
       outletId,
+      salesChannelId,
     );
     if (
       !first?.item.brandId ||
@@ -147,11 +151,14 @@ export function CheckoutScreen() {
       !firstScope ||
       !rows.length ||
       rows.some((row) => {
-        const price = row.entry ? activePrice(row.entry, outletId) : undefined;
+        const price = row.entry
+          ? activePrice(row.entry, outletId, salesChannelId)
+          : undefined;
         const scope = resolveCheckoutPriceScope(
           catalogItems,
           price,
           outletId,
+          salesChannelId,
         );
         return (
           !row.entry ||
@@ -185,6 +192,7 @@ export function CheckoutScreen() {
   }, [
     attemptId,
     catalog.data?.items,
+    catalog.data?.salesChannelId,
     fulfilment,
     lines,
     orderNote,

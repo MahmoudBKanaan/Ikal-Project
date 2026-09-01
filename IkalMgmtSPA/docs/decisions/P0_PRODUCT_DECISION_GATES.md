@@ -7,7 +7,7 @@
 > scope. See [repository KB authority](../../../docs/governance/KB_AUTHORITY.md) and
 > [ADR-049](ADR-049-adopt-kb-v3-1.md).
 >
-> Unresolved *product/security architecture* gates (viewport, browser, production
+> Unresolved _product/security architecture_ gates (viewport, browser, production
 > session, MFA) remain open decisions. They do not restore the old MVP/post-MVP split.
 
 ## Approval policy

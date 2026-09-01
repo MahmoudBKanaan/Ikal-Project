@@ -96,7 +96,7 @@ export function NotificationsRuntimePage(p: {
     try {
       await action();
       setRevision((v) => v + 1);
-      if (to) navigate(to);
+      if (to) void navigate(to);
     } catch {
       setError(
         p.locale === "ar"
@@ -134,10 +134,11 @@ export function NotificationsRuntimePage(p: {
         )
       }
       onPreview={(locale, variables) => {
-        if (p.templateId)
+        const templateId = p.templateId;
+        if (templateId)
           void run(async () => {
             setPreview(
-              await previewTemplate(p.locale, p.templateId!, locale, variables),
+              await previewTemplate(p.locale, templateId, locale, variables),
             );
           });
       }}

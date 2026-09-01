@@ -66,8 +66,11 @@ export function AuthenticatedShell({
   const activeRoute = matchRoute(location.pathname);
   const parentPath = embeddedParentPath(location.pathname);
   const mainRef = useRef<HTMLElement>(null);
+  const previousPathname = useRef(location.pathname);
 
   useEffect(() => {
+    if (previousPathname.current === location.pathname) return;
+    previousPathname.current = location.pathname;
     mainRef.current?.focus({ preventScroll: true });
   }, [location.pathname]);
 
@@ -86,7 +89,6 @@ export function AuthenticatedShell({
         className={`desktop-sidebar${navigationExpanded ? "" : " desktop-sidebar--collapsed"}`}
         hidden={!navigationExpanded}
       >
-        <strong>IFM</strong>
         <button
           aria-controls="desktop-navigation"
           aria-expanded={navigationExpanded}
@@ -103,13 +105,9 @@ export function AuthenticatedShell({
           type="button"
         >
           <span aria-hidden="true" className="sidebar-toggle-icon">
-            {navigationExpanded
-              ? locale === "ar"
-                ? "›"
-                : "‹"
-              : locale === "ar"
-                ? "‹"
-                : "›"}
+            <svg viewBox="0 0 24 24">
+              <path d="m14.5 6-6 6 6 6" />
+            </svg>
           </span>
           <span className="sidebar-toggle-label">
             {translate(
@@ -124,7 +122,11 @@ export function AuthenticatedShell({
           id="desktop-navigation"
         >
           {navigationItems !== undefined ? (
-            <FullDesktopNavigation items={navigationItems} locale={locale} />
+            <FullDesktopNavigation
+              items={navigationItems}
+              locale={locale}
+              pathname={location.pathname}
+            />
           ) : (
             destinations.map((key, index) =>
               (index === 0 && dashboardEnabled) ||
@@ -207,7 +209,15 @@ export function AuthenticatedShell({
             locale={locale}
           />
           <button
-            aria-label={translate(locale, "app.sessionMenu")}
+            aria-label={
+              isLoggingOut
+                ? locale === "ar"
+                  ? "جارٍ تسجيل الخروج…"
+                  : "Signing out…"
+                : locale === "ar"
+                  ? "تسجيل الخروج"
+                  : "Sign out"
+            }
             disabled={isLoggingOut}
             onClick={() => {
               if (isLoggingOut) return;
@@ -232,15 +242,18 @@ export function AuthenticatedShell({
           className="shell-content"
           id="main-content"
           ref={mainRef}
-          tabIndex={-1}
+          // This element owns scrolling on compact viewports. Keyboard access
+          // is required by WCAG 2.1.1 and Safari's scroll-region behavior.
+          // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+          tabIndex={0}
         >
           {parentPath === null ? null : (
             <div className="embedded-page-return-row">
               <SpaLink className="embedded-page-return" href={parentPath}>
-                <span aria-hidden="true">
-                  {locale === "ar" ? "→" : "←"}
-                </span>
-                {locale === "ar" ? "العودة إلى الصفحة الأصلية" : "Return to parent page"}
+                <span aria-hidden="true">{locale === "ar" ? "→" : "←"}</span>
+                {locale === "ar"
+                  ? "العودة إلى الصفحة الأصلية"
+                  : "Return to parent page"}
               </SpaLink>
             </div>
           )}
@@ -318,10 +331,20 @@ function pathIsSelected(pathname: string, path: string): boolean {
 function FullDesktopNavigation({
   items,
   locale,
+  pathname,
 }: {
   readonly items: readonly NavigationItem[];
   readonly locale: "ar" | "en";
+  readonly pathname: string;
 }) {
+  const activeItem = activeNavigationItem(items, pathname);
+  const [expandedGroups, setExpandedGroups] = useState<
+    Readonly<Record<string, boolean>>
+  >(() =>
+    Object.fromEntries(
+      items.map((item) => [item.group[locale], false] as const),
+    ),
+  );
   const groups = new Map<string, NavigationItem[]>();
   for (const item of items) {
     const key = item.group[locale];
@@ -329,24 +352,63 @@ function FullDesktopNavigation({
   }
   return (
     <>
-      {[...groups.entries()].map(([group, groupItems]) => (
-        <section className="desktop-navigation-group" key={group}>
-          <h2>{group}</h2>
-          {groupItems.map((item) => (
-            <SpaLink
-              aria-current={
-                activeNavigationItem([item], location.pathname) !== null
-                  ? "page"
-                  : undefined
-              }
-              href={item.path}
-              key={item.id}
+      {[...groups.entries()].map(([group, groupItems], groupIndex) => {
+        const isExpanded = expandedGroups[group] ?? false;
+        const panelId = `desktop-navigation-group-${String(groupIndex)}`;
+        return (
+          <section className="desktop-navigation-group" key={group}>
+            <h2>
+              <button
+                aria-controls={panelId}
+                aria-expanded={isExpanded}
+                aria-label={`${group}, ${
+                  isExpanded
+                    ? locale === "ar"
+                      ? "طي القسم"
+                      : "collapse section"
+                    : locale === "ar"
+                      ? "توسيع القسم"
+                      : "expand section"
+                }`}
+                className="desktop-navigation-group__toggle"
+                onClick={() => {
+                  setExpandedGroups((current) => ({
+                    ...current,
+                    [group]: !isExpanded,
+                  }));
+                }}
+                type="button"
+              >
+                <span>{group}</span>
+                <span
+                  aria-hidden="true"
+                  className="desktop-navigation-group__chevron"
+                  data-expanded={isExpanded}
+                >
+                  <svg viewBox="0 0 24 24">
+                    <path d="m7 10 5 5 5-5" />
+                  </svg>
+                </span>
+              </button>
+            </h2>
+            <div
+              className="desktop-navigation-group__items"
+              hidden={!isExpanded}
+              id={panelId}
             >
-              {item.label[locale]}
-            </SpaLink>
-          ))}
-        </section>
-      ))}
+              {groupItems.map((item) => (
+                <SpaLink
+                  aria-current={activeItem?.id === item.id ? "page" : undefined}
+                  href={item.path}
+                  key={item.id}
+                >
+                  {item.label[locale]}
+                </SpaLink>
+              ))}
+            </div>
+          </section>
+        );
+      })}
     </>
   );
 }

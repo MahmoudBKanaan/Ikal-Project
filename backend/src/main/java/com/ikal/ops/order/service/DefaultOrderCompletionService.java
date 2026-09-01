@@ -27,6 +27,7 @@ public class DefaultOrderCompletionService implements OrderCompletionService {
     private final AuditService auditService;
     private final OrderKitchenStatusTransitionHook kitchenStatusTransitionHook;
     private final Clock clock;
+    private OrderLoyaltyLifecycleService loyalty = OrderLoyaltyLifecycleService.NONE;
 
     @org.springframework.beans.factory.annotation.Autowired
     public DefaultOrderCompletionService(OrderRepository orderRepository,
@@ -48,6 +49,11 @@ public class DefaultOrderCompletionService implements OrderCompletionService {
                 kitchenStatusTransitionHook, "kitchenStatusTransitionHook is required");
         this.auditService = Objects.requireNonNull(auditService, "auditService is required");
         this.clock = Objects.requireNonNull(clock, "clock is required");
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setLoyalty(OrderLoyaltyLifecycleService loyalty) {
+        this.loyalty = Objects.requireNonNull(loyalty, "loyalty is required");
     }
 
     @Override
@@ -73,6 +79,7 @@ public class DefaultOrderCompletionService implements OrderCompletionService {
         if (order.getKitchenId() != null) kitchenStatusTransitionHook.onTransition(
                 new OrderKitchenStatusTransition(orderId, order.getKitchenId(), previous,
                         OrderStatus.COMPLETED, user.userId(), changedAt));
+        loyalty.awardForCompletedOrder(order, user.userId());
         return new OrderTransitionResult(orderId, OrderStatus.COMPLETED, changedAt);
     }
 

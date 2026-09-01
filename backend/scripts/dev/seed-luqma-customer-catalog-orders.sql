@@ -236,13 +236,14 @@ LEFT JOIN customer_addresses address
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO order_items (
-  id, order_id, menu_item_id, item_name_snapshot_en, item_name_snapshot_ar,
+  id, order_id, menu_item_id, kitchen_id, item_name_snapshot_en, item_name_snapshot_ar,
   quantity, unit_price, total_price, status, created_at, created_by
 )
 SELECT
   md5('luqma-live-customer-item-' || line.order_key || '-' || line.menu_item_id::text)::uuid,
   money.order_id,
   line.menu_item_id,
+  'be746a02-5312-263c-427f-2a55c6952c08'::uuid,
   item.display_name_en,
   item.display_name_ar,
   line.quantity,

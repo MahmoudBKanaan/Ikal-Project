@@ -33,6 +33,12 @@ async function signInThroughCanonicalOidc(page: Page): Promise<void> {
 }
 
 async function openFirstMenuItemEditor(page: Page): Promise<void> {
+  const scopeToggle = page
+    .getByRole("button", { name: /Scope|النطاق/iu })
+    .first();
+  if ((await scopeToggle.getAttribute("aria-expanded")) !== "true") {
+    await scopeToggle.click();
+  }
   await page
     .getByRole("link", { name: /^(Brand selector|اختيار العلامة)$/u })
     .click();
@@ -41,6 +47,12 @@ async function openFirstMenuItemEditor(page: Page): Promise<void> {
   await expect(brand).toBeVisible();
   await brand.click();
 
+  const operationsToggle = page
+    .getByRole("button", { name: /Operations|العمليات/iu })
+    .first();
+  if ((await operationsToggle.getAttribute("aria-expanded")) !== "true") {
+    await operationsToggle.click();
+  }
   await page
     .getByRole("link", { name: /^(Menus|القوائم)$/u })
     .first()

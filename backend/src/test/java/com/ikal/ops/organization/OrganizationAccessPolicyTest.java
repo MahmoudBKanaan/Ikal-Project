@@ -32,7 +32,8 @@ class OrganizationAccessPolicyTest {
     @Test
     void companyReadRequiresOrganizationCompanyReadAtIkalCompanyScope() {
         UUID companyId = UUID.randomUUID();
-        CurrentUser user = user(companyId, Set.of("organization.company.read"), Set.of());
+        CurrentUser user = user(companyId, Set.of("organization.company.read"),
+                Set.of(ResolvedScope.of(ScopeType.IKAL_COMPANY, companyId)));
         PermissionService service = service();
         RequiredScope companyScope = RequiredScope.ikalCompany(companyId);
 
@@ -49,7 +50,7 @@ class OrganizationAccessPolicyTest {
         CurrentUser systemAdmin = user(
                 companyId,
                 Set.of("system.admin", "organization.company.manage"),
-                Set.of());
+                Set.of(ResolvedScope.of(ScopeType.IKAL_COMPANY, companyId)));
         PermissionService service = service();
 
         assertThat(service.hasPermission(
@@ -79,7 +80,8 @@ class OrganizationAccessPolicyTest {
     @Test
     void companyManageDeniesSameCompanyUserWithoutManagePermission() {
         UUID companyId = UUID.randomUUID();
-        CurrentUser reader = user(companyId, Set.of("organization.company.read"), Set.of());
+        CurrentUser reader = user(companyId, Set.of("organization.company.read"),
+                Set.of(ResolvedScope.of(ScopeType.IKAL_COMPANY, companyId)));
         PermissionService service = service();
         RequiredScope companyScope = RequiredScope.ikalCompany(companyId);
 

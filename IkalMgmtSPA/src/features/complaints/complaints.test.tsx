@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { ComplaintsPage } from "./ComplaintsPage";
 import { Permission } from "@shared/permissions/permission-catalogue";
@@ -13,8 +13,8 @@ import {
 } from "./model";
 
 vi.mock("@shared/ui/confirmation-flow", () => ({
-  requestConfirmation: vi.fn(async () => true),
-  requestTextInput: vi.fn(async () => "staff reply body"),
+  requestConfirmation: vi.fn(() => Promise.resolve(true)),
+  requestTextInput: vi.fn(() => Promise.resolve("staff reply body")),
 }));
 
 const id = "00000000-0000-4000-8000-000000000001";
@@ -51,6 +51,9 @@ function summaryPayload(overrides: Record<string, unknown> = {}) {
 function detailPayload(overrides: Record<string, unknown> = {}) {
   return {
     ...summaryPayload(),
+    customerName: "Amina Customer",
+    customerEmail: "amina@example.test",
+    customerPhone: "+966500000001",
     description: "The package and meal were damaged",
     messages: [
       {
@@ -187,6 +190,23 @@ describe("Complaints contract foundation", () => {
     if (busy) expect(region).toHaveAttribute("aria-busy", busy);
   });
 
+  it("keeps the queue focused and exposes an expandable filter panel", () => {
+    render(
+      <ComplaintsPage locale="en" scope={scope} state={{ kind: "empty" }} />,
+    );
+    expect(screen.queryByText(/Complaint details will appear/u)).toBeNull();
+    const toggle = screen.getByRole("button", { name: /^Filter complaints/u });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByLabelText("Created from")).toBeVisible();
+    expect(screen.getByLabelText("Status")).toHaveValue("OPERATIONAL");
+    expect(screen.getByRole("option", { name: "Operational" })).toBeVisible();
+    expect(
+      screen.queryByText(/contract and permission are approved/u),
+    ).toBeNull();
+  });
+
   it("renders a backend-shaped success item with snippet, priority, assignee, bidi and Riyadh time", () => {
     const complaint = adaptComplaintSummary(
       summaryPayload({
@@ -205,6 +225,8 @@ describe("Complaints contract foundation", () => {
     expect(screen.getByText("شكوى order ABC-123").tagName).toBe("BDI");
     expect(screen.getByText("Masked queue snippet")).toBeVisible();
     expect(screen.getByText("HIGH")).toBeVisible();
+    expect(container.querySelector(".complaints-hero")).toBeVisible();
+    expect(container.querySelector(".complaints-list > li")).toBeVisible();
     expect(container.querySelector("time")).toHaveAttribute(
       "datetime",
       "2026-07-30T10:00:00Z",
@@ -214,24 +236,78 @@ describe("Complaints contract foundation", () => {
     );
   });
 
-  it("shows complaint text, ordered thread, history, and scanned attachments", () => {
-    const openAttachment = vi.fn().mockResolvedValue(undefined);
-    const detail = adaptComplaintDetail(detailPayload());
+  it("applies server-backed date, status, category, customer and assignee filters", () => {
+    const onApplyFilters = vi.fn();
     render(
       <ComplaintsPage
         locale="en"
+        onApplyFilters={onApplyFilters}
         scope={scope}
+        state={{ kind: "empty" }}
+      />,
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: /^Filter complaints/u }),
+    );
+    fireEvent.change(screen.getByLabelText("Status"), {
+      target: { value: "IN_REVIEW" },
+    });
+    fireEvent.change(screen.getByLabelText("Category"), {
+      target: { value: "DELIVERY" },
+    });
+    fireEvent.change(screen.getByLabelText("Created from"), {
+      target: { value: "2026-07-01" },
+    });
+    fireEvent.change(screen.getByLabelText("Created to"), {
+      target: { value: "2026-07-31" },
+    });
+    fireEvent.change(screen.getByLabelText("Customer ID"), {
+      target: { value: id },
+    });
+    fireEvent.change(screen.getByLabelText("Assignee ID"), {
+      target: { value: fileId },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Apply filters" }));
+    expect(onApplyFilters).toHaveBeenCalledWith(
+      expect.objectContaining({
+        status: "IN_REVIEW",
+        category: "DELIVERY",
+        createdFrom: "2026-07-01",
+        createdTo: "2026-07-31",
+        customerId: id,
+        assignedTo: fileId,
+        page: 0,
+      }),
+    );
+  });
+
+  it("shows complaint text, ordered thread, history, and scanned attachments", () => {
+    const openAttachment = vi.fn().mockResolvedValue(undefined);
+    const detail = adaptComplaintDetail(detailPayload());
+    const { container } = render(
+      <ComplaintsPage
+        locale="en"
+        scope={scope}
+        view="detail"
         selected={detail}
         onOpenAttachment={openAttachment}
       />,
     );
     expect(screen.getByText("The package and meal were damaged")).toBeVisible();
+    expect(screen.getByText("Amina Customer")).toBeVisible();
+    expect(screen.getByText("amina@example.test")).toBeVisible();
+    expect(screen.getByText("+966500000001")).toBeVisible();
+    expect(screen.queryByText("Module status")).not.toBeInTheDocument();
     expect(screen.getByText("We are reviewing this")).toBeVisible();
     expect(screen.getByText("Internal staff note")).toBeVisible();
     expect(screen.getByText("Customer-visible")).toBeVisible();
     expect(screen.getByText("Staff only")).toBeVisible();
     expect(screen.getByText("OPEN → IN_REVIEW")).toBeVisible();
     expect(screen.getByText("evidence.webp")).toBeVisible();
+    expect(container.querySelector(".complaint-detail")).toBeVisible();
+    expect(
+      container.querySelectorAll(".complaint-detail-section"),
+    ).toHaveLength(4);
     fireEvent.click(screen.getByRole("button", { name: "Open attachment" }));
     expect(openAttachment).toHaveBeenCalledWith(id);
   });
@@ -259,18 +335,20 @@ describe("Complaints contract foundation", () => {
       <ComplaintsPage
         locale="en"
         scope={scope}
+        view="detail"
         selected={detail}
         onOpenAttachment={openAttachment}
       />,
     );
-    expect(screen.queryByRole("button", { name: "Open attachment" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Open attachment" }),
+    ).toBeNull();
     expect(screen.getByText("Scan not clean")).toBeVisible();
   });
 
   it("renders only server-returned actions through shared dialogs", async () => {
-    const { requestConfirmation, requestTextInput } = await import(
-      "@shared/ui/confirmation-flow"
-    );
+    const { requestConfirmation, requestTextInput } =
+      await import("@shared/ui/confirmation-flow");
     const onMutate = vi.fn().mockResolvedValue(undefined);
     const detail = adaptComplaintDetail(
       detailPayload({
@@ -286,12 +364,15 @@ describe("Complaints contract foundation", () => {
       <ComplaintsPage
         locale="en"
         scope={scope}
+        view="detail"
         selected={detail}
         canManage
         onMutate={onMutate}
       />,
     );
-    expect(screen.getByRole("button", { name: "Approved reopen" })).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Approved reopen" }),
+    ).toBeVisible();
     expect(screen.getByRole("button", { name: "Close" })).toBeVisible();
     expect(
       screen.queryByRole("button", { name: "Reply to customer" }),
@@ -299,5 +380,59 @@ describe("Complaints contract foundation", () => {
     fireEvent.click(screen.getByRole("button", { name: "Approved reopen" }));
     expect(requestConfirmation).toHaveBeenCalled();
     expect(requestTextInput).not.toHaveBeenCalled();
+  });
+
+  it("configures polished, purpose-specific reply, note, and assignment forms", async () => {
+    const { requestTextInput } = await import("@shared/ui/confirmation-flow");
+    vi.mocked(requestTextInput).mockClear();
+    const onMutate = vi.fn().mockResolvedValue(undefined);
+    render(
+      <ComplaintsPage
+        locale="en"
+        scope={scope}
+        view="detail"
+        selected={adaptComplaintDetail(detailPayload())}
+        canManage
+        onMutate={onMutate}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Reply to customer" }));
+    await waitFor(() => {
+      expect(requestTextInput).toHaveBeenCalledTimes(1);
+    });
+    expect(requestTextInput).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        tone: "customer",
+        kind: "multiline",
+        maximumLength: 4000,
+        submitLabel: "Review reply",
+      }),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Internal note" }));
+    await waitFor(() => {
+      expect(requestTextInput).toHaveBeenCalledTimes(2);
+    });
+    expect(requestTextInput).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        tone: "internal",
+        kind: "multiline",
+        submitLabel: "Review note",
+      }),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Assign" }));
+    await waitFor(() => {
+      expect(requestTextInput).toHaveBeenCalledTimes(3);
+    });
+    expect(requestTextInput).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        tone: "assignment",
+        kind: "single-line",
+        inputDirection: "ltr",
+        submitLabel: "Review assignment",
+      }),
+    );
   });
 });

@@ -50,15 +50,15 @@ describe("bounded asynchronous export workflow", () => {
   });
 
   it("rejects unrestricted or excessive list exports", () => {
-    expect(() =>
-      assertBoundedExport({ kind: "filtered", filters: {}, maximumRows: 100 }),
-    ).toThrow("unrestricted");
-    expect(() =>
+    expect(() => {
+      assertBoundedExport({ kind: "filtered", filters: {}, maximumRows: 100 });
+    }).toThrow("unrestricted");
+    expect(() => {
       assertBoundedExport({
         kind: "selected",
         resourceIds: ["one"],
         maximumRows: 10_001,
-      }),
-    ).toThrow("between 1 and 10000");
+      });
+    }).toThrow("between 1 and 10000");
   });
 });

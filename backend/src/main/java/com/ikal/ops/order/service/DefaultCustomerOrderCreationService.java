@@ -35,6 +35,7 @@ public class DefaultCustomerOrderCreationService implements CustomerOrderCreatio
     private final OrderIssuingLegalEntityResolver legalEntityResolver;
     private final Clock clock;
     private final BlacklistManagementService blacklist;
+    private OrderLoyaltyLifecycleService loyalty = OrderLoyaltyLifecycleService.NONE;
 
     @org.springframework.beans.factory.annotation.Autowired
     public DefaultCustomerOrderCreationService(
@@ -112,6 +113,11 @@ public class DefaultCustomerOrderCreationService implements CustomerOrderCreatio
         this.blacklist = blacklist;
     }
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setLoyalty(OrderLoyaltyLifecycleService loyalty) {
+        this.loyalty = Objects.requireNonNull(loyalty, "loyalty is required");
+    }
+
     @Override
     @Transactional
     public Order createOrder(CreateCustomerOrderCommand command) {
@@ -141,6 +147,7 @@ public class DefaultCustomerOrderCreationService implements CustomerOrderCreatio
         order.place(clock.instant());
         order.markUpdated(user.userId());
         orderRepository.save(order);
+        loyalty.captureForOrder(order, user.userId());
         return order;
     }
 

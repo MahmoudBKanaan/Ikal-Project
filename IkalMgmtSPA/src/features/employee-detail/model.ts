@@ -5,6 +5,7 @@ import {
   type UtcInstant,
 } from "@shared/api/adapters/date-time";
 import { generatedOperationDescriptor } from "@shared/api/adapters/generated-operations";
+import { isCanonicalPostgresUuid } from "@shared/api/adapters/postgres-uuid";
 import { Permission } from "@shared/permissions/permission-catalogue";
 import {
   extendedScopeQueryDimensions,
@@ -68,9 +69,12 @@ export interface EmployeeDocumentViewModel {
 export interface EmployeeAttendanceViewModel {
   readonly id: string;
   readonly status: string;
-  readonly labelEn: string;
-  readonly labelAr: string;
-  readonly occurredAt: UtcInstant | null;
+  readonly workDate: DateOnly;
+  readonly checkInAt: UtcInstant | null;
+  readonly checkOutAt: UtcInstant | null;
+  readonly scheduledStart: UtcInstant | null;
+  readonly scheduledEnd: UtcInstant | null;
+  readonly exceptions: readonly string[];
 }
 
 export interface EmployeeHrRequestViewModel {
@@ -134,19 +138,13 @@ export function employeeDetailSectionAccess(
     documents: has(Permission.HrEmployeeSensitiveRead),
     documentDownload:
       has(Permission.FileSensitiveDownload) || has(Permission.FileManage),
-    documentRevoke:
-      has(Permission.HrEmployeeManage) ||
-      has(Permission.HrEmployeeSensitiveUpdate),
-    attendance:
-      has(Permission.HrAttendanceManage) || has(Permission.AttendanceLogRead),
-    hrRequests:
-      has(Permission.HrRequestRead) || has(Permission.HrRequestManage),
+    documentRevoke: has(Permission.HrEmployeeManage),
+    attendance: has(Permission.HrAttendanceManage),
+    hrRequests: has(Permission.HrRequestRead),
     payroll:
-      has(Permission.PayrollRead) ||
       has(Permission.PayrollManage) ||
       has(Permission.PayrollApprove) ||
-      has(Permission.PayrollSalaryProfileRead) ||
-      has(Permission.PayrollSalaryProfileManage),
+      has(Permission.PayrollSalaryProfileRead),
     lifecycle: has(Permission.HrEmployeeManage),
   });
 }
@@ -223,11 +221,12 @@ export function adaptEmployeeAttendance(
     return Object.freeze({
       id: uuid(data["id"], "attendance.id"),
       status: optionalText(data["status"], "attendance.status") ?? "UNKNOWN",
-      labelEn:
-        optionalText(data["nameEn"], "attendance.nameEn") ?? "Attendance",
-      labelAr: optionalText(data["nameAr"], "attendance.nameAr") ?? "الحضور",
-      occurredAt:
-        data["issuedAt"] == null ? null : parseUtcInstant(data["issuedAt"]),
+      workDate: parseDateOnly(data["workDate"]),
+      checkInAt: optionalInstant(data["effectiveCheckInAt"]),
+      checkOutAt: optionalInstant(data["effectiveCheckOutAt"]),
+      scheduledStart: optionalInstant(data["scheduledStart"]),
+      scheduledEnd: optionalInstant(data["scheduledEnd"]),
+      exceptions: stringArray(data["exceptions"], "attendance.exceptions"),
     });
   });
 }
@@ -324,12 +323,12 @@ export const employeeDetailSections = Object.freeze({
   identity: Permission.HrEmployeeSensitiveRead,
   assignment: Permission.HrEmployeeManage,
   documents: Permission.HrEmployeeSensitiveRead,
-  attendance: [Permission.AttendanceLogRead, Permission.HrAttendanceManage],
-  hrRequests: [Permission.HrRequestRead, Permission.HrRequestManage],
+  attendance: Permission.HrAttendanceManage,
+  hrRequests: Permission.HrRequestRead,
   payroll: [
-    Permission.PayrollRead,
     Permission.PayrollSalaryProfileRead,
     Permission.PayrollManage,
+    Permission.PayrollApprove,
   ],
   lifecycle: Permission.HrEmployeeManage,
 } as const);
@@ -416,18 +415,22 @@ function optionalText(value: unknown, field: string): string | null {
   return value == null ? null : text(value, field);
 }
 
+function optionalInstant(value: unknown): UtcInstant | null {
+  return value == null ? null : parseUtcInstant(value);
+}
+
+function stringArray(value: unknown, field: string): readonly string[] {
+  if (value == null) return Object.freeze([]);
+  return Object.freeze(array(value, field).map((entry) => text(entry, field)));
+}
+
 function maskOptionalPii(value: string | null): string | null {
   return value === null ? null : maskPii(value, "email");
 }
 
 function uuid(value: unknown, field: string): string {
   const result = text(value, field);
-  if (
-    !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(
-      result,
-    )
-  )
-    throw new Error(`Invalid ${field}`);
+  if (!isCanonicalPostgresUuid(result)) throw new Error(`Invalid ${field}`);
   return result;
 }
 

@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -55,8 +56,11 @@ public class PublicMenuController {
     @GetMapping("/brands/{brandCode}/menu")
     public ResponseEntity<ApiResponse<PublicMenuCatalogResponse>> getBrandMenu(
             @PathVariable String brandCode,
+            @RequestParam(required = false) String salesChannelCode,
             @RequestHeader(value = "If-None-Match", required = false) String ifNoneMatch) {
-        PublicMenuCatalogResponse catalog = queries.getBrandMenu(brandCode, locale());
+        PublicMenuCatalogResponse catalog = salesChannelCode == null || salesChannelCode.isBlank()
+                ? queries.getBrandMenu(brandCode, locale())
+                : queries.getBrandMenu(brandCode, salesChannelCode, locale());
         String etag = catalogEtag(catalog);
         if (etagMatches(ifNoneMatch, etag)) {
             return ResponseEntity.status(304)
@@ -106,8 +110,12 @@ public class PublicMenuController {
     }
 
     @GetMapping("/menu-items/{id}")
-    public ApiResponse<PublicMenuItemDetailResponse> getMenuItem(@PathVariable UUID id) {
-        return ApiResponse.success(queries.getMenuItem(id, locale()));
+    public ApiResponse<PublicMenuItemDetailResponse> getMenuItem(
+            @PathVariable UUID id,
+            @RequestParam(required = false) String salesChannelCode) {
+        return ApiResponse.success(salesChannelCode == null || salesChannelCode.isBlank()
+                ? queries.getMenuItem(id, locale())
+                : queries.getMenuItem(id, salesChannelCode, locale()));
     }
 
     private static String locale() {

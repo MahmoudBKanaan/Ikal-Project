@@ -51,6 +51,9 @@ export type BlacklistAction = (typeof blacklistActions)[number];
 export interface BlacklistCase {
   readonly id: string;
   readonly customerId: string;
+  readonly customerName: string;
+  readonly customerEmail: string | null;
+  readonly caseName: string;
   readonly scopeType: BlacklistScopeType;
   readonly scopeId: string;
   readonly reasonCode: BlacklistReasonCode;
@@ -60,7 +63,9 @@ export interface BlacklistCase {
   readonly startsAt: UtcInstant | null;
   readonly endsAt: UtcInstant | null;
   readonly reviewerId: string | null;
+  readonly reviewerEmail: string | null;
   readonly createdBy: string | null;
+  readonly createdByEmail: string | null;
   readonly createdAt: UtcInstant | null;
   readonly version: number;
   readonly restrictsOrdering: boolean;
@@ -68,6 +73,7 @@ export interface BlacklistCase {
 
 export interface BlacklistWriteInput {
   readonly customerId: string;
+  readonly caseName: string;
   readonly scopeType: BlacklistScopeType;
   readonly scopeId: string;
   readonly reasonCode: BlacklistReasonCode;
@@ -152,8 +158,7 @@ export function selectedExactScope(scope: CurrentScope): {
   readonly type: BlacklistScopeType;
   readonly id: string;
 } | null {
-  if (scope.kitchen?.id)
-    return { type: Scope.Kitchen, id: scope.kitchen.id };
+  if (scope.kitchen?.id) return { type: Scope.Kitchen, id: scope.kitchen.id };
   if (scope.outlet?.id) return { type: Scope.Outlet, id: scope.outlet.id };
   if (scope.brand?.id) return { type: Scope.Brand, id: scope.brand.id };
   if (scope.legalEntity?.id)
@@ -186,7 +191,9 @@ export function scopeLabel(
   return `${type}:${id}`;
 }
 
-export function allowedActions(status: BlacklistStatus): readonly BlacklistAction[] {
+export function allowedActions(
+  status: BlacklistStatus,
+): readonly BlacklistAction[] {
   switch (status) {
     case "DRAFT":
       return ["draft", "activate"];
@@ -304,6 +311,9 @@ export function adaptBlacklistCase(value: unknown): BlacklistCase {
   return Object.freeze({
     id: requiredText(record["id"], "id"),
     customerId: requiredText(record["customerId"], "customerId"),
+    customerName: requiredText(record["customerName"], "customerName"),
+    customerEmail: optionalText(record["customerEmail"]),
+    caseName: requiredText(record["caseName"], "caseName"),
     scopeType,
     scopeId: requiredText(record["scopeId"], "scopeId"),
     reasonCode,
@@ -313,7 +323,9 @@ export function adaptBlacklistCase(value: unknown): BlacklistCase {
     startsAt: optionalInstant(record["startsAt"]),
     endsAt: optionalInstant(record["endsAt"]),
     reviewerId: optionalText(record["reviewerId"]),
+    reviewerEmail: optionalText(record["reviewerEmail"]),
     createdBy: optionalText(record["createdBy"]),
+    createdByEmail: optionalText(record["createdByEmail"]),
     createdAt: optionalInstant(record["createdAt"]),
     version: typeof record["version"] === "number" ? record["version"] : 0,
     restrictsOrdering: record["restrictsOrdering"] === true,
@@ -321,10 +333,17 @@ export function adaptBlacklistCase(value: unknown): BlacklistCase {
 }
 
 export function adaptBlacklistCases(value: unknown): readonly BlacklistCase[] {
-  if (!Array.isArray(value)) {
+  const cases = Array.isArray(value)
+    ? value
+    : typeof value === "object" &&
+        value !== null &&
+        Array.isArray((value as Record<string, unknown>)["content"])
+      ? ((value as Record<string, unknown>)["content"] as unknown[])
+      : null;
+  if (cases === null) {
     throw new TypeError("Invalid blacklist case list");
   }
-  return Object.freeze(value.map(adaptBlacklistCase));
+  return Object.freeze(cases.map(adaptBlacklistCase));
 }
 
 export { backendScopeTypeByKind };

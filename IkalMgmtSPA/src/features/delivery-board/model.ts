@@ -29,13 +29,14 @@ export type DeliveryStatus = (typeof deliveryStatuses)[number];
 export const deliveryLifecycleActions = Object.freeze({
   UNASSIGNED: ["ASSIGN", "FAILED"],
   ASSIGNED: ["ASSIGN", "PICKED_UP", "FAILED"],
-  PICKED_UP: ["OUT_FOR_DELIVERY", "UPDATE_LOCATION", "FAILED"],
-  OUT_FOR_DELIVERY: ["DELIVERED", "UPDATE_LOCATION", "FAILED"],
+  PICKED_UP: ["ASSIGN", "OUT_FOR_DELIVERY", "UPDATE_LOCATION", "FAILED"],
+  OUT_FOR_DELIVERY: ["ASSIGN", "DELIVERED", "UPDATE_LOCATION", "FAILED"],
   DELIVERED: [],
   FAILED: [],
 } as const satisfies Record<DeliveryStatus, readonly DeliveryAction[]>);
 
-export type AssignmentConflict = "CROSS_OUTLET" | "UNAVAILABLE" | null;
+export type AssignmentConflict =
+  "CROSS_OUTLET" | "OUTSIDE_SERVICE_AREA" | "UNAVAILABLE" | null;
 
 export const deliveryPermissionContract = Object.freeze({
   read: Permission.DeliveryRead,
@@ -83,10 +84,40 @@ export interface DeliveryZoneViewModel {
 export interface CourierViewModel {
   readonly id: string;
   readonly outletId: string;
+  readonly employeeId: string | null;
+  readonly userId: string | null;
   readonly code: string;
   readonly displayName: string;
+  readonly whatsappNumber: string;
+  readonly vehicleType: CarrierVehicleType;
+  readonly vehicleRegistration: string | null;
+  readonly notes: string | null;
+  readonly autoAssignmentEnabled: boolean;
+  readonly assignmentPriority: number;
+  readonly maxActiveDeliveries: number;
+  readonly activeDeliveries: number;
+  readonly eligibleZoneIds: readonly string[];
+  readonly lastAssignedAt: string | null;
   readonly status: string;
   readonly availability: string;
+  readonly version: number;
+}
+export const carrierVehicleTypes = Object.freeze([
+  "MOTORCYCLE",
+  "CAR",
+  "VAN",
+  "BICYCLE",
+  "OTHER",
+] as const);
+export type CarrierVehicleType = (typeof carrierVehicleTypes)[number];
+export interface CarrierAssignmentPolicyViewModel {
+  readonly outletId: string;
+  readonly autoAssignmentEnabled: boolean;
+  readonly selectionStrategy:
+    "LEAST_ACTIVE_THEN_PRIORITY" | "PRIORITY_THEN_LEAST_ACTIVE";
+  readonly whatsappEnabled: boolean;
+  readonly messageLocale: "ar" | "en";
+  readonly version: number;
 }
 export interface DeliveryHistoryViewModel {
   readonly id: string;
@@ -147,6 +178,16 @@ function nullableDecimal(value: unknown): string | null {
   if (typeof value === "number") return String(value);
   return nullableText(value, "decimal");
 }
+function bool(value: unknown, label: string): boolean {
+  if (typeof value !== "boolean")
+    throw new TypeError(`${label} must be boolean`);
+  return value;
+}
+function integer(value: unknown, label: string): number {
+  if (typeof value !== "number" || !Number.isInteger(value))
+    throw new TypeError(`${label} must be an integer`);
+  return value;
+}
 export function adaptDeliveryZone(value: unknown): DeliveryZoneViewModel {
   const v = record(value, "delivery zone");
   if (typeof v["estimatedMinutes"] !== "number")
@@ -175,13 +216,68 @@ export function adaptDeliveryZone(value: unknown): DeliveryZoneViewModel {
 }
 export function adaptCourier(value: unknown): CourierViewModel {
   const v = record(value, "courier");
+  const vehicleType = text(v["vehicleType"], "carrier vehicle type");
+  if (!carrierVehicleTypes.includes(vehicleType as CarrierVehicleType))
+    throw new TypeError("carrier vehicle type is unknown");
+  const zones = v["eligibleZoneIds"];
+  if (!Array.isArray(zones))
+    throw new TypeError("carrier eligible zones must be an array");
   return Object.freeze({
     id: text(v["id"], "courier id"),
     outletId: text(v["outletId"], "courier outlet"),
+    employeeId: nullableText(v["employeeId"], "carrier employee"),
+    userId: nullableText(v["userId"], "carrier user"),
     code: text(v["code"], "courier code"),
     displayName: text(v["displayName"], "courier name"),
+    whatsappNumber: text(v["whatsappNumber"], "carrier WhatsApp number"),
+    vehicleType: vehicleType as CarrierVehicleType,
+    vehicleRegistration: nullableText(
+      v["vehicleRegistration"],
+      "carrier vehicle registration",
+    ),
+    notes: nullableText(v["notes"], "carrier notes"),
+    autoAssignmentEnabled: bool(
+      v["autoAssignmentEnabled"],
+      "carrier auto assignment",
+    ),
+    assignmentPriority: integer(
+      v["assignmentPriority"],
+      "carrier assignment priority",
+    ),
+    maxActiveDeliveries: integer(v["maxActiveDeliveries"], "carrier capacity"),
+    activeDeliveries: integer(v["activeDeliveries"], "carrier active load"),
+    eligibleZoneIds: Object.freeze(
+      zones.map((zone) => text(zone, "carrier eligible zone")),
+    ),
+    lastAssignedAt: nullableText(v["lastAssignedAt"], "last assignment"),
     status: text(v["status"], "courier status"),
     availability: text(v["availability"], "courier availability"),
+    version: integer(v["version"], "carrier version"),
+  });
+}
+export function adaptCarrierAssignmentPolicy(
+  value: unknown,
+): CarrierAssignmentPolicyViewModel {
+  const v = record(value, "carrier assignment policy");
+  const strategy = text(v["selectionStrategy"], "assignment strategy");
+  if (
+    strategy !== "LEAST_ACTIVE_THEN_PRIORITY" &&
+    strategy !== "PRIORITY_THEN_LEAST_ACTIVE"
+  )
+    throw new TypeError("assignment strategy is unknown");
+  const locale = text(v["messageLocale"], "carrier message locale");
+  if (locale !== "ar" && locale !== "en")
+    throw new TypeError("carrier message locale is unknown");
+  return Object.freeze({
+    outletId: text(v["outletId"], "carrier policy outlet"),
+    autoAssignmentEnabled: bool(
+      v["autoAssignmentEnabled"],
+      "policy auto assignment",
+    ),
+    selectionStrategy: strategy,
+    whatsappEnabled: bool(v["whatsappEnabled"], "policy WhatsApp"),
+    messageLocale: locale,
+    version: integer(v["version"], "carrier policy version"),
   });
 }
 export function adaptDelivery(value: unknown): DeliveryViewModel {
@@ -271,9 +367,16 @@ export function mayAccessDeliveryBoard(
 
 export function assignmentConflict(
   courier: CourierViewModel,
-  delivery: Pick<DeliveryViewModel, "outletId" | "courierId">,
+  delivery: Pick<DeliveryViewModel, "outletId" | "zoneId" | "courierId">,
 ): AssignmentConflict {
   if (courier.outletId !== delivery.outletId) return "CROSS_OUTLET";
+  if (
+    delivery.zoneId === null ||
+    (courier.eligibleZoneIds.length > 0 &&
+      !courier.eligibleZoneIds.includes(delivery.zoneId))
+  ) {
+    return "OUTSIDE_SERVICE_AREA";
+  }
   if (
     courier.status !== "ACTIVE" ||
     (courier.availability !== "AVAILABLE" && courier.id !== delivery.courierId)
@@ -285,7 +388,7 @@ export function assignmentConflict(
 
 export function assignableCouriers(
   couriers: readonly CourierViewModel[],
-  delivery: Pick<DeliveryViewModel, "outletId" | "courierId">,
+  delivery: Pick<DeliveryViewModel, "outletId" | "zoneId" | "courierId">,
 ): readonly CourierViewModel[] {
   return Object.freeze(
     couriers.filter(

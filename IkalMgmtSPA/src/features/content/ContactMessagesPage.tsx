@@ -18,41 +18,77 @@ export function ContactMessageQueuePage({
 }) {
   const ar = locale === "ar";
   return (
-    <section>
+    <section className="content-workspace-page content-contact-page">
       <PageMeta
         breadcrumbs={
           ar
-            ? ["الرئيسية", "المحتوى العام", "رسائل التواصل"]
-            : ["Home", "Public content", "Contact messages"]
+            ? ["الرئيسية", "محتوى إيكال", "رسائل التواصل"]
+            : ["Home", "Ikal Content", "Contact messages"]
         }
         title={ar ? "رسائل التواصل" : "Contact messages"}
       />
-      <p>
-        <SpaLink href="/content">{ar ? "المحتوى العام" : "Public content"}</SpaLink>
+      <p className="content-back-row">
+        <SpaLink className="content-back-link" href="/content/ikal">
+          <span aria-hidden="true">‹</span>
+          {ar ? "محتوى إيكال" : "Ikal Content"}
+        </SpaLink>
       </p>
-      <h1>{ar ? "رسائل التواصل" : "Contact messages"}</h1>
-      <p role="note">
+      <header className="content-page-hero content-page-hero--compact">
+        <div className="content-page-hero__copy">
+          <span className="content-page-eyebrow">
+            {ar ? "صندوق الوارد" : "Inbox"}
+          </span>
+          <h1>{ar ? "رسائل التواصل" : "Contact messages"}</h1>
+          <p>
+            {ar
+              ? "راجع الرسائل الواردة بأمان، ثم افتح الرسالة المطلوبة لمعالجتها."
+              : "Triage incoming messages safely, then open only the message you need to resolve."}
+          </p>
+        </div>
+        <span className="content-count-badge">{messages.length}</span>
+      </header>
+      <p className="content-info-note" role="note">
         {ar
           ? "قائمة الفرز لا تعرض هوية المرسل أو نص الرسالة."
           : "The queue does not show sender identity or message body."}
       </p>
       {messages.length === 0 ? (
-        <p>{ar ? "لا توجد رسائل متاحة" : "No contact messages available"}</p>
+        <div className="content-empty-state">
+          <span aria-hidden="true">✓</span>
+          <h2>{ar ? "صندوق الوارد فارغ" : "Inbox is clear"}</h2>
+          <p>
+            {ar
+              ? "لا توجد رسائل متاحة حالياً."
+              : "No contact messages are available right now."}
+          </p>
+        </div>
       ) : (
-        <ul>
+        <ul className="content-message-list">
           {messages.map((message) => (
             <li key={message.id}>
-              <SpaLink href={`/content/contact-messages/${message.id}`}>
-                <bdi>{message.id}</bdi>
-              </SpaLink>{" "}
-              — {message.status} —{" "}
-              {formatRiyadhInstant(message.submittedAt, locale)}
+              <div>
+                <span className="content-page-eyebrow">
+                  {ar ? "رسالة" : "Message"}
+                </span>
+                <SpaLink href={`/content/ikal/contact-messages/${message.id}`}>
+                  <bdi>{message.id}</bdi>
+                </SpaLink>
+                <time dateTime={message.submittedAt}>
+                  {formatRiyadhInstant(message.submittedAt, locale)}
+                </time>
+              </div>
+              <span
+                className="content-status-pill"
+                data-status={message.status.toLowerCase()}
+              >
+                {message.status}
+              </span>
             </li>
           ))}
         </ul>
       )}
       {canManage ? null : (
-        <p role="status">
+        <p className="content-state-surface" role="status">
           {ar
             ? "حل الرسائل يتطلب صلاحية إدارة المحتوى."
             : "Resolving messages requires content management permission."}
@@ -77,34 +113,75 @@ export function ContactMessageDetailPage({
 }) {
   const ar = locale === "ar";
   return (
-    <section>
+    <section className="content-workspace-page content-contact-page">
       <PageMeta
         breadcrumbs={
           ar
-            ? ["الرئيسية", "المحتوى العام", "رسائل التواصل"]
-            : ["Home", "Public content", "Contact messages"]
+            ? ["الرئيسية", "محتوى إيكال", "رسائل التواصل"]
+            : ["Home", "Ikal Content", "Contact messages"]
         }
         title={ar ? "تفاصيل الرسالة" : "Message detail"}
       />
-      <p>
-        <SpaLink href="/content/contact-messages">
+      <p className="content-back-row">
+        <SpaLink
+          className="content-back-link"
+          href="/content/ikal/contact-messages"
+        >
+          <span aria-hidden="true">‹</span>
           {ar ? "قائمة الرسائل" : "Message queue"}
         </SpaLink>
       </p>
-      <h1>{ar ? "تفاصيل الرسالة" : "Message detail"}</h1>
-      {detail === null ? (
-        <p role="status">{ar ? "جارٍ التحميل…" : "Loading…"}</p>
-      ) : (
-        <article>
-          <h2>{detail.subject}</h2>
-          <p>{detail.messageBody}</p>
+      <header className="content-page-hero content-page-hero--compact">
+        <div className="content-page-hero__copy">
+          <span className="content-page-eyebrow">
+            {ar ? "مراجعة آمنة" : "Secure review"}
+          </span>
+          <h1>{ar ? "تفاصيل الرسالة" : "Message detail"}</h1>
           <p>
-            <bdi>{detail.senderEmail}</bdi>
+            {ar
+              ? "تظهر بيانات المرسل ونص الرسالة في هذه الصفحة فقط."
+              : "Sender details and message content are shown only on this detail page."}
           </p>
-          <p>{detail.senderName}</p>
-          <p>{detail.status}</p>
+        </div>
+      </header>
+      {detail === null ? (
+        <p className="content-state-surface" role="status">
+          {ar ? "جارٍ التحميل…" : "Loading…"}
+        </p>
+      ) : (
+        <article className="content-message-detail">
+          <header className="content-record-heading">
+            <div>
+              <span className="content-page-eyebrow">
+                {ar ? "الموضوع" : "Subject"}
+              </span>
+              <h2>{detail.subject}</h2>
+            </div>
+            <span
+              className="content-status-pill"
+              data-status={detail.status.toLowerCase()}
+            >
+              {detail.status}
+            </span>
+          </header>
+          <div className="content-message-body">
+            <p>{detail.messageBody}</p>
+          </div>
+          <dl className="content-message-sender">
+            <div>
+              <dt>{ar ? "المرسل" : "Sender"}</dt>
+              <dd>{detail.senderName}</dd>
+            </div>
+            <div>
+              <dt>{ar ? "البريد الإلكتروني" : "Email"}</dt>
+              <dd>
+                <bdi>{detail.senderEmail}</bdi>
+              </dd>
+            </div>
+          </dl>
           {detail.status === "RESOLVED" || !canManage ? null : (
             <button
+              className="content-resolve-action"
               disabled={submitting}
               onClick={() => {
                 void requestTextInput({

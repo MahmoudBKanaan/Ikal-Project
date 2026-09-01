@@ -1,10 +1,12 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
 import { BrandsManagementPage } from "./BrandsManagementPage";
 import { Permission } from "@shared/permissions/permission-catalogue";
 import {
   adaptBrandContact,
   adaptManagedBrand,
+  adaptManagedBrandSummary,
   brandsManagementAccess,
   brandsManagementDisplayPolicy,
   brandsManagementPrivacyPolicy,
@@ -22,10 +24,18 @@ const scope = {
 } as const;
 describe("Brands Management foundation", () => {
   it("allows only HTTPS and the allowlisted app deep-link scheme", () => {
-    expect(isAllowedBrandDestinationUrl("WEBSITE", "https://example.test")).toBe(true);
-    expect(isAllowedBrandDestinationUrl("APP_DEEP_LINK", "ikal://brands/example")).toBe(true);
-    expect(isAllowedBrandDestinationUrl("WEBSITE", "ikal://brands/example")).toBe(false);
-    expect(isAllowedBrandDestinationUrl("OTHER", "javascript:alert(1)")).toBe(false);
+    expect(
+      isAllowedBrandDestinationUrl("WEBSITE", "https://example.test"),
+    ).toBe(true);
+    expect(
+      isAllowedBrandDestinationUrl("APP_DEEP_LINK", "ikal://brands/example"),
+    ).toBe(true);
+    expect(
+      isAllowedBrandDestinationUrl("WEBSITE", "ikal://brands/example"),
+    ).toBe(false);
+    expect(isAllowedBrandDestinationUrl("OTHER", "javascript:alert(1)")).toBe(
+      false,
+    );
   });
   it("adapts dynamic backend records", () => {
     expect(
@@ -43,6 +53,27 @@ describe("Brands Management foundation", () => {
         status: "ACTIVE",
       }),
     ).toMatchObject({ id, code: "BRAND-X" });
+  });
+
+  it("adapts the lightweight brand search projection without inventing editable fields", () => {
+    expect(
+      adaptManagedBrandSummary({
+        id,
+        ikalCompanyId: id,
+        legalEntityId: null,
+        nameEn: "Brand",
+        nameAr: "علامة",
+        brandCode: "BRAND-X",
+        status: "ACTIVE",
+      }),
+    ).toEqual({
+      id,
+      companyId: id,
+      legalEntityId: null,
+      name: { en: "Brand", ar: "علامة" },
+      code: "BRAND-X",
+      status: "ACTIVE",
+    });
   });
   it("separates permissions and keys every scope", () => {
     expect(
@@ -135,6 +166,46 @@ describe("Brands Management foundation", () => {
     );
     expect(screen.getByText("علامة ديناميكية")).toBeVisible();
     expect(screen.getByText("BRAND-X/2026").tagName).toBe("BDI");
+  });
+
+  it("keeps editable brand controls available from the organized card", async () => {
+    const user = userEvent.setup();
+    const onUpdate = vi.fn(async () => undefined);
+    const brand = adaptManagedBrand({
+      id,
+      ikalCompanyId: id,
+      legalEntityId: null,
+      nameEn: "Dynamic Brand",
+      nameAr: "علامة ديناميكية",
+      brandCode: "BRAND-X",
+      brandType: "GENERAL_RESTAURANT",
+      positioning: "CORE",
+      descriptionEn: "Description",
+      descriptionAr: "وصف",
+      status: "ACTIVE",
+    });
+    render(
+      <BrandsManagementPage
+        canManage
+        locale="en"
+        onUpdate={onUpdate}
+        scope={scope}
+        state={{ kind: "success", brands: [brand] }}
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Edit brand" }));
+    expect(screen.getByRole("dialog", { name: "Edit brand" })).toBeVisible();
+    expect(screen.getByDisplayValue("Dynamic Brand")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(onUpdate).toHaveBeenCalledWith(
+      id,
+      expect.objectContaining({
+        nameEn: "Dynamic Brand",
+        brandCode: "BRAND-X",
+        brandType: "GENERAL_RESTAURANT",
+      }),
+    );
   });
 
   it("adapts backend-owned brand contact destinations", () => {

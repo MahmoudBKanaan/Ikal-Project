@@ -19,6 +19,8 @@ import com.ikal.ops.complaint.repository.ComplaintStatusHistoryRepository;
 import com.ikal.ops.file.repository.FileAssetRepository;
 import com.ikal.ops.file.domain.FileAsset;
 import com.ikal.ops.file.domain.FilePurpose;
+import com.ikal.ops.customer.domain.Customer;
+import com.ikal.ops.customer.repository.CustomerRepository;
 import com.ikal.ops.security.CurrentUser;
 import com.ikal.ops.security.PermissionService;
 import com.ikal.ops.security.RequiredScope;
@@ -38,6 +40,7 @@ class DefaultManagementComplaintDetailServiceTest {
     @Mock ComplaintReplyRepository replyRepository;
     @Mock ComplaintStatusHistoryRepository historyRepository;
     @Mock FileAssetRepository fileRepository;
+    @Mock CustomerRepository customerRepository;
     @Mock BrandRepository brandRepository;
     @Mock PermissionService permissionService;
     @Mock Brand brand;
@@ -45,16 +48,24 @@ class DefaultManagementComplaintDetailServiceTest {
     @Test
     void returnsCompanyScopedComplaintAfterPermissionCheck() {
         CurrentUser user=user(); UUID id=UUID.randomUUID(), brandId=UUID.randomUUID();
-        Complaint complaint=new Complaint(UUID.randomUUID(),null,brandId,
+        UUID customerId=UUID.randomUUID();
+        Complaint complaint=new Complaint(customerId,null,brandId,
                 ComplaintCategory.OTHER,"Subject","Description");
+        Customer customer = new Customer(user.ikalCompanyId(), UUID.randomUUID(),
+                "Amina Customer", "+966500000001", "amina@example.test");
         when(complaintRepository.findByIdAndDeletedAtIsNull(id)).thenReturn(Optional.of(complaint));
         when(brandRepository.findAccessibleById(brandId)).thenReturn(Optional.of(brand));
         when(brand.belongsToIkalCompany(user.ikalCompanyId())).thenReturn(true);
+        when(customerRepository.findByIdAndDeletedAtIsNull(customerId))
+                .thenReturn(Optional.of(customer));
 
         var result=service().get(id,user);
 
         assertThat(result.brandId()).isEqualTo(brandId);
         assertThat(result.description()).isEqualTo("Description");
+        assertThat(result.customerName()).isEqualTo("Amina Customer");
+        assertThat(result.customerEmail()).isEqualTo("amina@example.test");
+        assertThat(result.customerPhone()).isEqualTo("+966500000001");
         verify(permissionService).require(user,"complaint.read",
                 RequiredScope.ikalCompany(user.ikalCompanyId()));
     }
@@ -120,7 +131,7 @@ class DefaultManagementComplaintDetailServiceTest {
     private DefaultManagementComplaintDetailService service() {
         return new DefaultManagementComplaintDetailService(
                 complaintRepository,attachmentRepository,replyRepository,historyRepository,
-                fileRepository,brandRepository,permissionService);
+                fileRepository,customerRepository,brandRepository,permissionService);
     }
     private static CurrentUser user() {
         return new CurrentUser(UUID.randomUUID(),UUID.randomUUID(),"manager",

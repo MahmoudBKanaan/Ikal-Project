@@ -75,6 +75,22 @@ public class BusinessRuleException extends RuntimeException {
         return of(BusinessRuleViolation.DUPLICATE_CODE);
     }
 
+    public static BusinessRuleException duplicateCarrierCode() {
+        return duplicate(BusinessRuleViolation.DUPLICATE_CODE, "code");
+    }
+
+    public static BusinessRuleException duplicateCarrierWhatsapp() {
+        return duplicate(BusinessRuleViolation.DUPLICATE_CARRIER_WHATSAPP, "whatsappNumber");
+    }
+
+    public static BusinessRuleException duplicateCarrierEmployee() {
+        return duplicate(BusinessRuleViolation.DUPLICATE_CARRIER_EMPLOYEE, "employeeId");
+    }
+
+    public static BusinessRuleException duplicateCarrierUser() {
+        return duplicate(BusinessRuleViolation.DUPLICATE_CARRIER_USER, "userId");
+    }
+
     public static BusinessRuleException duplicateEmail() {
         return duplicate(BusinessRuleViolation.DUPLICATE_EMAIL, "email");
     }
@@ -181,6 +197,9 @@ public class BusinessRuleException extends RuntimeException {
         ALREADY_ACTIVE("business.state.already_active"),
         ALREADY_INACTIVE("business.state.already_inactive"),
         DUPLICATE_CODE("business.duplicate.code"),
+        DUPLICATE_CARRIER_WHATSAPP("business.duplicate.carrier_whatsapp"),
+        DUPLICATE_CARRIER_EMPLOYEE("business.duplicate.carrier_employee"),
+        DUPLICATE_CARRIER_USER("business.duplicate.carrier_user"),
         DUPLICATE_USERNAME("business.duplicate.username"),
         DUPLICATE_EMAIL("business.duplicate.email"),
         DUPLICATE_PHONE("business.duplicate.phone"),

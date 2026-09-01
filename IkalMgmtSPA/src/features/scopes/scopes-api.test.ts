@@ -1,8 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
-import type { HttpTransport } from "@shared/api/client/transport";
+import type {
+  HttpTransport,
+  HttpTransportRequest,
+} from "@shared/api/client/transport";
 import { generatedOperationPath } from "@shared/api/adapters/generated-operations";
 import { ScopesClient } from "./api";
 import {
+  adaptScopeAssignmentResult,
   requireScopeAssignmentConfirmation,
   scopeAssignmentPolicy,
 } from "./mutation-safety";
@@ -10,8 +14,40 @@ import { reconcileAfterScopeAssignment } from "./session-refresh";
 
 const id = "00000000-0000-4000-8000-000000000001";
 const targetId = "00000000-0000-4000-8000-000000000002";
+const accessScope = {
+  id,
+  ikalCompanyId: id,
+  scopeType: "BRAND",
+  scopeId: targetId,
+  nameEn: "Test brand",
+  nameAr: "علامة اختبار",
+} as const;
 
 describe("Permission Scopes API", () => {
+  it("accepts deterministic backend identifiers in assignment responses", () => {
+    expect(
+      adaptScopeAssignmentResult({
+        id: "ab8835b1-55c1-7b7e-4cfb-d7a5094b1d4e",
+        ikalCompanyId: "00000000-0000-0000-0000-000000000001",
+        status: "ACTIVE",
+      }),
+    ).toEqual({
+      userId: "ab8835b1-55c1-7b7e-4cfb-d7a5094b1d4e",
+      companyId: "00000000-0000-0000-0000-000000000001",
+      status: "ACTIVE",
+    });
+  });
+
+  it("still rejects malformed assignment identifiers", () => {
+    expect(() =>
+      adaptScopeAssignmentResult({
+        id: "not-an-identifier",
+        ikalCompanyId: "00000000-0000-0000-0000-000000000001",
+        status: "ACTIVE",
+      }),
+    ).toThrow("Invalid id");
+  });
+
   it("uses the exact catalogue route, encoded server search, and safe-read retry", async () => {
     const request = vi.fn().mockResolvedValue({});
     const client = new ScopesClient(
@@ -42,6 +78,44 @@ describe("Permission Scopes API", () => {
         retryMode: "safe-read",
       }),
     );
+  });
+
+  it("accepts the management pagination envelope and the documented array contract", async () => {
+    const request = vi.fn().mockResolvedValue({});
+    const client = new ScopesClient(
+      { request } as unknown as HttpTransport,
+      () => "en",
+    );
+
+    await client.list();
+
+    const options = request.mock.calls[0]?.[0] as
+      HttpTransportRequest<unknown> | undefined;
+    const parseData = options?.parseData;
+    if (parseData === undefined) throw new Error("Scope parser was not wired");
+    expect(
+      parseData({
+        content: [accessScope],
+        page: 0,
+        size: 20,
+        totalElements: 1,
+        totalPages: 1,
+        first: true,
+        last: true,
+        empty: false,
+        hasNext: false,
+        hasPrevious: false,
+      }),
+    ).toEqual([
+      {
+        accessScopeId: id,
+        companyId: id,
+        scopeType: "BRAND",
+        targetId,
+        name: { en: "Test brand", ar: "علامة اختبار" },
+      },
+    ]);
+    expect(parseData([accessScope])).toHaveLength(1);
   });
 
   it("uses the exact user assignment route without mutation retry", async () => {

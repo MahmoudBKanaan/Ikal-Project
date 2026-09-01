@@ -41,6 +41,8 @@ export interface WasteWorkspace {
   readonly lots: readonly InventoryLotView[];
 }
 
+// The expression is fully anchored and receives bounded API decimal fields.
+// eslint-disable-next-line security/detect-unsafe-regex
 const decimalPattern = /^(?:0|[1-9]\d*)(?:\.\d{1,4})?$/u;
 const object = (value: unknown, name: string): Record<string, unknown> => {
   if (typeof value !== "object" || value === null || Array.isArray(value))
@@ -69,9 +71,10 @@ const status = (value: unknown): WasteStatus => {
 
 export function adaptWasteEvent(value: unknown): WasteEventView {
   const item = object(value, "waste event");
-  if (!Array.isArray(item["allowedActions"]))
+  const rawActions = item["allowedActions"];
+  if (!Array.isArray(rawActions))
     throw new TypeError("waste.allowedActions must be an array");
-  const allowedActions = item["allowedActions"].map((action) => {
+  const allowedActions: WasteAction[] = rawActions.map((action: unknown) => {
     if (action !== "UPDATE" && action !== "APPROVE" && action !== "REJECT")
       throw new TypeError("waste.allowedActions contains an unknown action");
     return action;

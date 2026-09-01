@@ -1,4 +1,3 @@
-/* eslint-disable security/detect-non-literal-fs-filename -- scans the application tree */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 

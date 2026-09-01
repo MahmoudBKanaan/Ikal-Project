@@ -1,6 +1,7 @@
 package com.ikal.ops.mgmt.api;
 
 import com.ikal.ops.common.api.ApiResponse;
+import com.ikal.ops.common.exception.NotFoundOrAccessDeniedException;
 import com.ikal.ops.organization.dto.CompanyResponse;
 import com.ikal.ops.organization.service.CompanyReadService;
 import com.ikal.ops.organization.service.CompanyUpdateService;
@@ -139,6 +140,7 @@ public class IfmSupportController {
     @PreAuthorize("hasAnyAuthority('customer.read','orders.order.read')")
     public ApiResponse<List<Map<String, Object>>> customerOrders(CurrentUser user, @PathVariable UUID id) {
         requireCompany(user, "customer.read");
+        requireCustomerInCompany(user, id);
         return ApiResponse.success(jdbc.query(
                 """
                 SELECT id, order_number, status, grand_total, currency, created_at
@@ -162,6 +164,7 @@ public class IfmSupportController {
     @PreAuthorize("hasAnyAuthority('customer.read','complaint.read')")
     public ApiResponse<List<Map<String, Object>>> customerComplaints(CurrentUser user, @PathVariable UUID id) {
         requireCompany(user, "customer.read");
+        requireCustomerInCompany(user, id);
         return ApiResponse.success(jdbc.query(
                 """
                 SELECT c.id, c.subject, c.status, c.created_at
@@ -183,6 +186,7 @@ public class IfmSupportController {
     @PreAuthorize("hasAnyAuthority('customer.read')")
     public ApiResponse<List<Map<String, Object>>> customerRatings(CurrentUser user, @PathVariable UUID id) {
         requireCompany(user, "customer.read");
+        requireCustomerInCompany(user, id);
         return ApiResponse.success(jdbc.query(
                 """
                 SELECT id, rating, status, created_at
@@ -202,6 +206,7 @@ public class IfmSupportController {
     @PreAuthorize("hasAnyAuthority('customer.read','crm.consent.read')")
     public ApiResponse<List<Map<String, Object>>> customerConsents(CurrentUser user, @PathVariable UUID id) {
         requireCompany(user, "customer.read");
+        requireCustomerInCompany(user, id);
         return ApiResponse.success(jdbc.query(
                 """
                 SELECT id, type, granted, granted_at, withdrawn_at, source
@@ -230,6 +235,23 @@ public class IfmSupportController {
             }
         }
         permissions.require(user, codes[0], scope);
+    }
+
+    private void requireCustomerInCompany(CurrentUser user, UUID customerId) {
+        Boolean visible = jdbc.queryForObject(
+                """
+                SELECT EXISTS (
+                    SELECT 1
+                    FROM customers
+                    WHERE id = ? AND ikal_company_id = ? AND deleted_at IS NULL
+                )
+                """,
+                Boolean.class,
+                customerId,
+                user.ikalCompanyId());
+        if (!Boolean.TRUE.equals(visible)) {
+            throw NotFoundOrAccessDeniedException.forResource("customer");
+        }
     }
 
     private long count(String table, UUID companyId) {

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { PageMeta } from "@shared/ui/PageMeta";
 import { parseRiyadhLocalDateTime } from "@shared/api/adapters/date-time";
+import { operationalValueLabel } from "@shared/localization/operational-value-label";
 import type {
   AttendanceWorkspace,
   AttendanceRecord,
@@ -30,7 +31,7 @@ export function AttendancePage(p: {
 }) {
   const ar = p.locale === "ar";
   return (
-    <main aria-labelledby="attendance-title">
+    <section aria-labelledby="attendance-title">
       <PageMeta
         title={ar ? "الحضور" : "Attendance"}
         breadcrumbs={
@@ -65,7 +66,7 @@ export function AttendancePage(p: {
       ) : (
         <RecordList {...p} />
       )}
-    </main>
+    </section>
   );
 }
 function ShiftList(p: Parameters<typeof AttendancePage>[0]) {
@@ -118,8 +119,8 @@ function ShiftEditor(p: Parameters<typeof AttendancePage>[0]) {
   const [code, setCode] = useState(s?.code ?? "");
   const [nameEn, setNameEn] = useState(s?.nameEn ?? "");
   const [nameAr, setNameAr] = useState(s?.nameAr ?? "");
-  const [start, setStart] = useState(s?.startLocalTime?.slice(0, 5) ?? "09:00");
-  const [end, setEnd] = useState(s?.endLocalTime?.slice(0, 5) ?? "17:00");
+  const [start, setStart] = useState(s?.startLocalTime.slice(0, 5) ?? "09:00");
+  const [end, setEnd] = useState(s?.endLocalTime.slice(0, 5) ?? "17:00");
   const [status, setStatus] = useState<"ACTIVE" | "INACTIVE">(
     s?.status ?? "ACTIVE",
   );
@@ -152,7 +153,9 @@ function ShiftEditor(p: Parameters<typeof AttendancePage>[0]) {
         <input
           required
           value={code}
-          onChange={(e) => setCode(e.target.value)}
+          onChange={(e) => {
+            setCode(e.target.value);
+          }}
         />
       </label>
       <label>
@@ -160,7 +163,9 @@ function ShiftEditor(p: Parameters<typeof AttendancePage>[0]) {
         <input
           required
           value={nameEn}
-          onChange={(e) => setNameEn(e.target.value)}
+          onChange={(e) => {
+            setNameEn(e.target.value);
+          }}
         />
       </label>
       <label>
@@ -169,7 +174,9 @@ function ShiftEditor(p: Parameters<typeof AttendancePage>[0]) {
           required
           dir="rtl"
           value={nameAr}
-          onChange={(e) => setNameAr(e.target.value)}
+          onChange={(e) => {
+            setNameAr(e.target.value);
+          }}
         />
       </label>
       <label>
@@ -178,7 +185,9 @@ function ShiftEditor(p: Parameters<typeof AttendancePage>[0]) {
           type="time"
           required
           value={start}
-          onChange={(e) => setStart(e.target.value)}
+          onChange={(e) => {
+            setStart(e.target.value);
+          }}
         />
       </label>
       <label>
@@ -187,7 +196,9 @@ function ShiftEditor(p: Parameters<typeof AttendancePage>[0]) {
           type="time"
           required
           value={end}
-          onChange={(e) => setEnd(e.target.value)}
+          onChange={(e) => {
+            setEnd(e.target.value);
+          }}
         />
       </label>
       <p>
@@ -202,10 +213,14 @@ function ShiftEditor(p: Parameters<typeof AttendancePage>[0]) {
         <select
           aria-label={ar ? "الحالة" : "Status"}
           value={status}
-          onChange={(e) => setStatus(e.target.value as typeof status)}
+          onChange={(e) => {
+            setStatus(e.target.value as typeof status);
+          }}
         >
-          <option value="ACTIVE">ACTIVE</option>
-          <option value="INACTIVE">INACTIVE</option>
+          <option value="ACTIVE">{operationalValueLabel("ACTIVE", ar)}</option>
+          <option value="INACTIVE">
+            {operationalValueLabel("INACTIVE", ar)}
+          </option>
         </select>
       </label>
       <button disabled={p.busy || start === end} type="submit">
@@ -239,9 +254,11 @@ function RecordList(p: Parameters<typeof AttendancePage>[0]) {
           <select
             required
             value={employeeId}
-            onChange={(e) => setEmployee(e.target.value)}
+            onChange={(e) => {
+              setEmployee(e.target.value);
+            }}
           >
-            <option value="">Select</option>
+            <option value="">{ar ? "اختر" : "Select"}</option>
             {p.workspace.employees.map((v) => (
               <option key={v.id} value={v.id}>
                 {ar ? v.fullNameAr : v.fullNameEn} — {v.employeeNumber}
@@ -254,9 +271,11 @@ function RecordList(p: Parameters<typeof AttendancePage>[0]) {
           <select
             required
             value={shiftId}
-            onChange={(e) => setShift(e.target.value)}
+            onChange={(e) => {
+              setShift(e.target.value);
+            }}
           >
-            <option value="">Select</option>
+            <option value="">{ar ? "اختر" : "Select"}</option>
             {p.workspace.shifts
               .filter((v) => v.status === "ACTIVE")
               .map((v) => (
@@ -273,7 +292,9 @@ function RecordList(p: Parameters<typeof AttendancePage>[0]) {
             required
             type="date"
             value={workDate}
-            onChange={(e) => setDate(e.target.value)}
+            onChange={(e) => {
+              setDate(e.target.value);
+            }}
           />
         </label>
         <button disabled={p.busy} type="submit">
@@ -295,8 +316,12 @@ function RecordList(p: Parameters<typeof AttendancePage>[0]) {
             <tr key={v.id}>
               <td>{v.workDate}</td>
               <td>{employee(p.workspace, v.employeeId, ar)}</td>
-              <td>{v.status}</td>
-              <td>{v.exceptions.join(", ") || "—"}</td>
+              <td>{operationalValueLabel(v.status, ar)}</td>
+              <td>
+                {v.exceptions
+                  .map((exception) => operationalValueLabel(exception, ar))
+                  .join(", ") || "—"}
+              </td>
               <td>
                 <Link to={`/hr/attendance/records/${v.id}`}>
                   {ar ? "فتح" : "Open"}
@@ -347,7 +372,12 @@ function RecordDetail(p: Parameters<typeof AttendancePage>[0]) {
         <dd>{v.exceptions.join(", ") || "—"}</dd>
       </dl>
       {v.allowedActions.includes("CHECK_OUT") ? (
-        <button disabled={p.busy} onClick={() => p.onCheckOut(v)}>
+        <button
+          disabled={p.busy}
+          onClick={() => {
+            p.onCheckOut(v);
+          }}
+        >
           {ar ? "تسجيل خروج الآن" : "Check out now"}
         </button>
       ) : null}
@@ -368,7 +398,9 @@ function RecordDetail(p: Parameters<typeof AttendancePage>[0]) {
           <input
             type="datetime-local"
             value={checkIn}
-            onChange={(e) => setIn(e.target.value)}
+            onChange={(e) => {
+              setIn(e.target.value);
+            }}
           />
         </label>
         <label>
@@ -376,7 +408,9 @@ function RecordDetail(p: Parameters<typeof AttendancePage>[0]) {
           <input
             type="datetime-local"
             value={checkOut}
-            onChange={(e) => setOut(e.target.value)}
+            onChange={(e) => {
+              setOut(e.target.value);
+            }}
           />
         </label>
         <label>
@@ -385,7 +419,9 @@ function RecordDetail(p: Parameters<typeof AttendancePage>[0]) {
             required
             minLength={3}
             value={reason}
-            onChange={(e) => setReason(e.target.value)}
+            onChange={(e) => {
+              setReason(e.target.value);
+            }}
           />
         </label>
         <button disabled={p.busy || (!checkIn && !checkOut)} type="submit">
@@ -404,7 +440,7 @@ function CorrectionList(p: Parameters<typeof AttendancePage>[0]) {
         {p.workspace.corrections.map((v) => (
           <li key={v.id}>
             <Link to={`/hr/attendance/corrections/${v.id}`}>
-              {v.status} — {v.requestReason}
+              {operationalValueLabel(v.status, ar)} — {v.requestReason}
             </Link>
           </li>
         ))}
@@ -429,16 +465,26 @@ function CorrectionDetail(p: Parameters<typeof AttendancePage>[0]) {
         </bdi>
       </p>
       <p>
-        {v.status}
+        {operationalValueLabel(v.status, ar)}
         {v.decisionReason ? ` — ${v.decisionReason}` : ""}
       </p>
       {v.allowedActions.includes("APPROVE") ? (
-        <button disabled={p.busy} onClick={() => p.onApprove(v)}>
+        <button
+          disabled={p.busy}
+          onClick={() => {
+            p.onApprove(v);
+          }}
+        >
           {ar ? "اعتماد" : "Approve"}
         </button>
       ) : null}
       {v.allowedActions.includes("REJECT") ? (
-        <button disabled={p.busy} onClick={() => p.onReject(v)}>
+        <button
+          disabled={p.busy}
+          onClick={() => {
+            p.onReject(v);
+          }}
+        >
           {ar ? "رفض" : "Reject"}
         </button>
       ) : null}

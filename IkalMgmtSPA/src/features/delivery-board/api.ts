@@ -1,31 +1,30 @@
-import {
-  apiRequest,
-  dangerousApiMutation,
-} from "@shared/api/client/request";
+import { apiRequest, dangerousApiMutation } from "@shared/api/client/request";
+import { collectionContent } from "@shared/api/adapters/collection";
 import type { ApiLocale } from "@shared/api/contracts/api-response";
 import { generatedOperationPath } from "@shared/api/adapters/generated-operations";
 import {
   adaptCourier,
+  adaptCarrierAssignmentPolicy,
   adaptDelivery,
   adaptDeliveryDetail,
   adaptDeliveryZone,
   type CourierViewModel,
+  type CarrierAssignmentPolicyViewModel,
   type DeliveryBoardViewModel,
   type DeliveryDetailViewModel,
   type DeliveryZoneViewModel,
 } from "./model";
 
 function list<T>(value: unknown, adapt: (entry: unknown) => T): readonly T[] {
-  if (!Array.isArray(value))
+  const content = collectionContent(value);
+  if (!Array.isArray(content))
     throw new TypeError("delivery search response must be an array");
-  return Object.freeze((value as unknown[]).map(adapt));
+  return Object.freeze(content.map(adapt));
 }
 async function readList<T>(
   locale: ApiLocale,
   operationId:
-    | "searchDeliveries"
-    | "searchDeliveryZones"
-    | "searchDeliveryCouriers",
+    "searchDeliveries" | "searchDeliveryZones" | "searchDeliveryCarriers",
   outletId: string | undefined,
   adapt: (entry: unknown) => T,
   signal?: AbortSignal,
@@ -57,7 +56,7 @@ export async function loadDeliveryBoard(
       adaptDeliveryZone,
       signal,
     ),
-    readList(locale, "searchDeliveryCouriers", outletId, adaptCourier, signal),
+    readList(locale, "searchDeliveryCarriers", outletId, adaptCourier, signal),
   ]);
   return Object.freeze({ deliveries, zones, couriers });
 }
@@ -86,7 +85,8 @@ export async function saveDeliveryZone(
 ): Promise<DeliveryZoneViewModel> {
   return (
     await dangerousApiMutation({
-      operationKey: id === undefined ? "delivery.zone.create" : "delivery.zone.update",
+      operationKey:
+        id === undefined ? "delivery.zone.create" : "delivery.zone.update",
       path:
         id === undefined
           ? generatedOperationPath("createDeliveryZone")
@@ -104,7 +104,26 @@ export async function saveDeliveryZone(
   ).data;
 }
 
-export async function saveDeliveryCourier(
+export async function loadCarrierAssignmentPolicy(
+  locale: ApiLocale,
+  outletId: string,
+  signal?: AbortSignal,
+): Promise<CarrierAssignmentPolicyViewModel> {
+  return (
+    await apiRequest({
+      operationKey: "delivery.carrier-assignment-policy.read",
+      path: generatedOperationPath("getCarrierAssignmentPolicy", {
+        query: { outletId },
+      }),
+      locale,
+      parseData: adaptCarrierAssignmentPolicy,
+      retryMode: "safe-read",
+      ...(signal === undefined ? {} : { signal }),
+    })
+  ).data;
+}
+
+export async function saveDeliveryCarrier(
   locale: ApiLocale,
   request: Record<string, unknown>,
   id?: string,
@@ -112,16 +131,62 @@ export async function saveDeliveryCourier(
   return (
     await dangerousApiMutation({
       operationKey:
-        id === undefined ? "delivery.courier.create" : "delivery.courier.update",
+        id === undefined
+          ? "delivery.courier.create"
+          : "delivery.courier.update",
       path:
         id === undefined
-          ? generatedOperationPath("createDeliveryCourier")
-          : generatedOperationPath("updateDeliveryCourier", { path: { id } }),
+          ? generatedOperationPath("createDeliveryCarrier")
+          : generatedOperationPath("updateDeliveryCarrier", { path: { id } }),
       locale,
       method: id === undefined ? "POST" : "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(request),
       parseData: adaptCourier,
+      replayProtection: {
+        kind: "idempotency-key",
+        value: crypto.randomUUID(),
+      },
+    })
+  ).data;
+}
+
+export async function deleteDeliveryCarrier(
+  locale: ApiLocale,
+  id: string,
+  version: number,
+): Promise<CourierViewModel> {
+  return (
+    await dangerousApiMutation({
+      operationKey: "delivery.carrier.delete",
+      path: generatedOperationPath("deleteDeliveryCarrier", {
+        path: { id },
+        query: { version },
+      }),
+      locale,
+      method: "DELETE",
+      parseData: adaptCourier,
+      replayProtection: {
+        kind: "idempotency-key",
+        value: crypto.randomUUID(),
+      },
+    })
+  ).data;
+}
+
+export async function saveCarrierAssignmentPolicy(
+  locale: ApiLocale,
+  request: Record<string, unknown>,
+): Promise<CarrierAssignmentPolicyViewModel> {
+  return (
+    await dangerousApiMutation({
+      operationKey: "delivery.carrier-assignment-policy.update",
+      path: generatedOperationPath("updateCarrierAssignmentPolicy"),
+      locale,
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(request),
+      parseData: adaptCarrierAssignmentPolicy,
       replayProtection: {
         kind: "idempotency-key",
         value: crypto.randomUUID(),

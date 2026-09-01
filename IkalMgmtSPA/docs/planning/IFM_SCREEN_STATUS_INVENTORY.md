@@ -99,14 +99,14 @@ These files exist and have component/e2e coverage of **unavailable** or empty sh
 They are **not** the live route for the IFM ID above and must not be used as evidence
 of domain completion.
 
-| File                                                      | IFM ID | Live route instead                   |
-| --------------------------------------------------------- | ------ | ------------------------------------ |
-| `src/features/offers-editor/OffersEditorPage.tsx`         | IFM-12 | `OpsModuleRuntimePage` (`offers`)    |
-| `src/features/loyalty-settings/LoyaltySettingsPage.tsx`   | IFM-13 | `OpsModuleRuntimePage` (`loyalty`)   |
-| `src/features/blacklist/BlacklistPage.tsx`                | IFM-16 | `OpsModuleRuntimePage` (`blacklist`) |
-| `src/features/delivery-board/DeliveryBoardPage.tsx`       | IFM-19 | `OpsModuleRuntimePage` (`delivery`)  |
+| File                                                      | IFM ID | Live route instead                                            |
+| --------------------------------------------------------- | ------ | ------------------------------------------------------------- |
+| `src/features/offers-editor/OffersEditorPage.tsx`         | IFM-12 | `OpsModuleRuntimePage` (`offers`)                             |
+| `src/features/loyalty-settings/LoyaltySettingsPage.tsx`   | IFM-13 | `OpsModuleRuntimePage` (`loyalty`)                            |
+| `src/features/blacklist/BlacklistPage.tsx`                | IFM-16 | `OpsModuleRuntimePage` (`blacklist`)                          |
+| `src/features/delivery-board/DeliveryBoardPage.tsx`       | IFM-19 | `OpsModuleRuntimePage` (`delivery`)                           |
 | `src/features/storage-locations/StorageLocationsPage.tsx` | IFM-23 | Replaced by `src/features/inventory/InventoryRuntimePage.tsx` |
-| `src/features/salary-profile/SalaryProfilePage.tsx`       | IFM-33 | `OpsModuleRuntimePage` (`payroll`)   |
+| `src/features/salary-profile/SalaryProfilePage.tsx`       | IFM-33 | `OpsModuleRuntimePage` (`payroll`)                            |
 
 ## Cross-cutting defects (every screen)
 

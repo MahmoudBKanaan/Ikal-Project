@@ -31,25 +31,25 @@ const text = (v: unknown, f: string) => {
 const option = (v: unknown): SaudiLocationOption => {
   const x = object(v);
   return Object.freeze({
-    id: text(x.id, "id"),
-    cityId: x.cityId == null ? null : text(x.cityId, "cityId"),
-    officialCode: text(x.officialCode, "officialCode"),
-    name: text(x.name, "name"),
-    nameAr: text(x.nameAr, "nameAr"),
-    nameEn: text(x.nameEn, "nameEn"),
+    id: text(x["id"], "id"),
+    cityId: x["cityId"] == null ? null : text(x["cityId"], "cityId"),
+    officialCode: text(x["officialCode"], "officialCode"),
+    name: text(x["name"], "name"),
+    nameAr: text(x["nameAr"], "nameAr"),
+    nameEn: text(x["nameEn"], "nameEn"),
   });
 };
 const page = (v: unknown): SaudiLocationPage => {
   const x = object(v);
-  if (!Array.isArray(x.content)) throw new TypeError("content is invalid");
+  if (!Array.isArray(x["content"])) throw new TypeError("content is invalid");
   return Object.freeze({
-    content: Object.freeze(x.content.map(option)),
-    page: Number(x.page),
-    size: Number(x.size),
-    totalElements: Number(x.totalElements),
-    totalPages: Number(x.totalPages),
-    hasNext: Boolean(x.hasNext),
-    hasPrevious: Boolean(x.hasPrevious),
+    content: Object.freeze(x["content"].map(option)),
+    page: Number(x["page"]),
+    size: Number(x["size"]),
+    totalElements: Number(x["totalElements"]),
+    totalPages: Number(x["totalPages"]),
+    hasNext: Boolean(x["hasNext"]),
+    hasPrevious: Boolean(x["hasPrevious"]),
   });
 };
 export async function searchSaudiCities(

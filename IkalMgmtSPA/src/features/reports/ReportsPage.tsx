@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import type { CurrentScope } from "@shared/scope/current-scope";
 import { PageMeta } from "@shared/ui/PageMeta";
 import { SpaLink } from "@shared/ui/SpaLink";
@@ -32,13 +32,10 @@ export function ReportsPage({
   const [selectedCode, setSelectedCode] = useState("");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
-  const selected = useMemo(
-    () =>
-      definitions.find((item) => item.code === selectedCode) ??
-      definitions[0] ??
-      null,
-    [definitions, selectedCode],
-  );
+  const selected =
+    definitions.find((item) => item.code === selectedCode) ??
+    definitions[0] ??
+    null;
   const parameters = { dateFrom, dateTo };
   return (
     <section aria-labelledby="reports-title" className="reports-page">
@@ -68,7 +65,9 @@ export function ReportsPage({
               <select
                 aria-label={ar ? "التقرير" : "Report"}
                 value={selected?.code ?? ""}
-                onChange={(event) => setSelectedCode(event.target.value)}
+                onChange={(event) => {
+                  setSelectedCode(event.target.value);
+                }}
               >
                 <option disabled value="">
                   {ar ? "التقرير" : "Report"}
@@ -90,11 +89,17 @@ export function ReportsPage({
                 onDateFrom={setDateFrom}
                 onDateTo={setDateTo}
                 onRun={
-                  onRun ? () => onRun(selected.code, parameters) : undefined
+                  onRun
+                    ? () => {
+                        onRun(selected.code, parameters);
+                      }
+                    : undefined
                 }
                 onExport={
                   onExport
-                    ? () => onExport(selected.code, parameters)
+                    ? () => {
+                        onExport(selected.code, parameters);
+                      }
                     : undefined
                 }
               />
@@ -131,8 +136,8 @@ function ReportForm(props: {
   readonly dateTo: string;
   readonly onDateFrom: (value: string) => void;
   readonly onDateTo: (value: string) => void;
-  readonly onRun?: () => void;
-  readonly onExport?: () => void;
+  readonly onRun?: (() => void) | undefined;
+  readonly onExport?: (() => void) | undefined;
 }) {
   const ar = props.locale === "ar";
   return (
@@ -153,11 +158,11 @@ function ReportForm(props: {
               value={
                 parameter.key === "dateFrom" ? props.dateFrom : props.dateTo
               }
-              onChange={(event) =>
+              onChange={(event) => {
                 (parameter.key === "dateFrom"
                   ? props.onDateFrom
-                  : props.onDateTo)(event.target.value)
-              }
+                  : props.onDateTo)(event.target.value);
+              }}
             />
           </label>
         ) : (

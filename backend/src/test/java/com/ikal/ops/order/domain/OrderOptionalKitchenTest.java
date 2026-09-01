@@ -45,16 +45,16 @@ class OrderOptionalKitchenTest {
     }
 
     @Test
-    void sendingToKitchenRequiresResolvedKitchen() {
+    void sendingToKitchenAllowsPerItemKitchenRoutingWithoutAggregateKitchen() {
         Order order = order(null);
         order.place(Instant.now());
         order.accept();
 
-        assertThatThrownBy(order::sendToKitchen)
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessage("kitchenId is required");
         assertThatNullPointerException().isThrownBy(() -> order.assignKitchen(null))
                 .withMessage("kitchenId is required");
+        order.sendToKitchen();
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.SENT_TO_KITCHEN);
+        assertThat(order.getKitchenId()).isNull();
     }
 
     @Test

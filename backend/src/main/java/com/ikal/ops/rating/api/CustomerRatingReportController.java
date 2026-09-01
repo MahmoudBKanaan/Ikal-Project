@@ -19,7 +19,11 @@ public class CustomerRatingReportController {
     public CustomerRatingReportController(RatingModerationService service){this.service=service;}
     @PostMapping("/{id}/reports")
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(operationId="reportRating")
+    @Operation(
+            operationId = "reportRating",
+            responses = @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "409",
+                    description = "Standard failure envelope (stable codes: resource.conflict)"))
     @PreAuthorize("isAuthenticated()")
     public ApiResponse<RatingReportResponse> reportRating(@PathVariable UUID id,@RequestHeader("Idempotency-Key") String key,@Valid @RequestBody RatingReportRequest request,CurrentUser user){return ApiResponse.success(service.report(id,request,key,user));}
 }

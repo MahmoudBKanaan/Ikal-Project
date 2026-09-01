@@ -17,6 +17,8 @@ const SCOPE_RESOURCE_ID =
 export interface ScopeRecord {
   readonly type: ScopeType;
   readonly resourceId: string;
+  readonly nameEn?: string;
+  readonly nameAr?: string;
 }
 
 export function isScopeType(value: string): value is ScopeType {
@@ -49,5 +51,21 @@ export function parseScopeRecord(value: unknown): ScopeRecord {
       `Invalid scope resourceId (fail closed): ${String(resourceId)}`,
     );
   }
-  return Object.freeze({ type, resourceId });
+  const nameEn = optionalScopeName(record["nameEn"]);
+  const nameAr = optionalScopeName(record["nameAr"]);
+  return Object.freeze({
+    type,
+    resourceId,
+    ...(nameEn === undefined ? {} : { nameEn }),
+    ...(nameAr === undefined ? {} : { nameAr }),
+  });
+}
+
+function optionalScopeName(value: unknown): string | undefined {
+  if (value === undefined || value === null) return undefined;
+  if (typeof value !== "string") {
+    throw new Error("Invalid scope display name (fail closed)");
+  }
+  const normalized = value.trim();
+  return normalized.length === 0 ? undefined : normalized;
 }

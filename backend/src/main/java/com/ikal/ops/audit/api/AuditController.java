@@ -61,6 +61,7 @@ public class AuditController {
     }
 
     @GetMapping("/events")
+    @UnpagedManagementList
     @PreAuthorize("hasAuthority('audit.read')")
     public ApiResponse<List<AuditEventResponse>> searchAuditEvents(
             @RequestParam(required = false) UUID ikalCompanyId,
@@ -87,7 +88,7 @@ public class AuditController {
     }
 
     @PostMapping("/events/exports")
-    @PreAuthorize("hasAllAuthorities('audit.read','audit.export')")
+    @PreAuthorize("hasAuthority('audit.read') and hasAuthority('audit.export')")
     public ApiResponse<ReportExportResponse> exportAuditEvents(
             CurrentUser currentUser,
             @RequestHeader("Idempotency-Key") String idempotencyKey,
@@ -123,6 +124,7 @@ public class AuditController {
     }
 
     @GetMapping("/security-events")
+    @UnpagedManagementList
     @PreAuthorize("hasAuthority('audit.security.read')")
     public ApiResponse<List<SecurityEventResponse>> listSecurityEvents(
             @RequestParam(required = false) UUID ikalCompanyId,

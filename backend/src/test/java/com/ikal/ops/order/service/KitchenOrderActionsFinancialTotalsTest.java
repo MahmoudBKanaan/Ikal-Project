@@ -7,6 +7,7 @@ import static org.mockito.Mockito.when;
 
 import com.ikal.ops.audit.AuditService;
 import com.ikal.ops.common.domain.BaseEntity;
+import com.ikal.ops.delivery.service.CarrierAssignmentService;
 import com.ikal.ops.order.domain.Order;
 import com.ikal.ops.order.domain.OrderType;
 import com.ikal.ops.order.repository.OrderRepository;
@@ -46,6 +47,7 @@ class KitchenOrderActionsFinancialTotalsTest {
     @Mock private OrderKitchenStatusTransitionHook kitchenStatusTransitionHook;
     @Mock private PermissionService permissions;
     @Mock private AuditService audits;
+    @Mock private CarrierAssignmentService carrierAssignments;
 
     @Test
     void dispatchPreparingReadyAndCompletionCannotChangeAuthoritativeTotals() throws Exception {
@@ -124,7 +126,7 @@ class KitchenOrderActionsFinancialTotalsTest {
 
     private DefaultOrderReadyService readyService(Clock clock) {
         return new DefaultOrderReadyService(orders, histories, permissions,
-                kitchenStatusTransitionHook, audits, clock);
+                kitchenStatusTransitionHook, carrierAssignments, audits, clock);
     }
 
     private DefaultOrderCompletionService completionService(Clock clock) {

@@ -1,4 +1,9 @@
-import { jest } from '@jest/globals';
+import { afterEach, jest } from '@jest/globals';
+import { cleanup } from '@testing-library/react-native';
+
+afterEach(() => {
+  cleanup();
+});
 
 jest.mock('expo-localization', () => ({
   getLocales: () => [{ languageCode: 'ar' }],

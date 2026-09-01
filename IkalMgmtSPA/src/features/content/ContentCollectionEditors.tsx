@@ -53,53 +53,100 @@ export function BannerEditorPage({
     setTargetUrl("");
   };
   return (
-    <section>
+    <section className="content-workspace-page content-collection-page">
       <PageMeta
         breadcrumbs={
           ar
-            ? ["الرئيسية", "المحتوى العام", "البنرات"]
-            : ["Home", "Public content", "Banners"]
+            ? ["الرئيسية", "محتوى إيكال", "البنرات"]
+            : ["Home", "Ikal Content", "Banners"]
         }
         title={ar ? "البنرات" : "Banners"}
       />
-      <p>
-        <SpaLink href="/content">{ar ? "المحتوى العام" : "Public content"}</SpaLink>
+      <p className="content-back-row">
+        <SpaLink className="content-back-link" href="/content/ikal">
+          <span aria-hidden="true">‹</span>
+          {ar ? "محتوى إيكال" : "Ikal Content"}
+        </SpaLink>
       </p>
-      <h1>{ar ? "البنرات" : "Banners"}</h1>
+      <header className="content-page-hero content-page-hero--compact">
+        <div className="content-page-hero__copy">
+          <span className="content-page-eyebrow">
+            {ar ? "الوسائط" : "Media"}
+          </span>
+          <h1>{ar ? "البنرات" : "Banners"}</h1>
+          <p>
+            {ar
+              ? "نظّم البنرات الترويجية المرتبطة بالعلامة ووجه الزوار إلى الوجهة الصحيحة."
+              : "Organize brand campaign banners and guide visitors to the right destination."}
+          </p>
+        </div>
+        <span className="content-count-badge">{banners.length}</span>
+      </header>
       {brandId === null ? (
-        <p role="status">
+        <p className="content-state-surface" role="status">
           {ar
             ? "اختر علامة تجارية لإدارة البنرات."
             : "Select a brand scope to manage banners."}
         </p>
       ) : null}
-      <ul>
+      <ul className="content-collection-list">
         {banners.map((banner) => (
           <li key={banner.id}>
-            {ar ? banner.titleAr : banner.titleEn} — {banner.status}
-            {canManage ? (
-              <button
-                disabled={submitting}
-                onClick={() => {
-                  void onUpdate(banner.id, {
-                    brandId: banner.brandId,
-                    titleEn: banner.titleEn,
-                    titleAr: banner.titleAr,
-                    imageFileId: banner.imageFileId,
-                    targetUrl: banner.targetUrl,
-                    version: banner.version,
-                  });
-                }}
-                type="button"
+            <header className="content-record-heading">
+              <div>
+                <span className="content-page-eyebrow">
+                  {ar ? "بنر" : "Banner"}
+                </span>
+                <h2>{ar ? banner.titleAr : banner.titleEn}</h2>
+              </div>
+              <span
+                className="content-status-pill"
+                data-status={banner.status.toLowerCase()}
               >
-                {ar ? "حفظ" : "Save"}
-              </button>
+                {banner.status}
+              </span>
+            </header>
+            {banner.targetUrl ? (
+              <p>
+                <bdi>{banner.targetUrl}</bdi>
+              </p>
+            ) : null}
+            {canManage ? (
+              <div className="content-page-actions">
+                <button
+                  disabled={submitting}
+                  onClick={() => {
+                    void onUpdate(banner.id, {
+                      brandId: banner.brandId,
+                      titleEn: banner.titleEn,
+                      titleAr: banner.titleAr,
+                      imageFileId: banner.imageFileId,
+                      targetUrl: banner.targetUrl,
+                      version: banner.version,
+                    });
+                  }}
+                  type="button"
+                >
+                  {ar ? "حفظ" : "Save"}
+                </button>
+              </div>
             ) : null}
           </li>
         ))}
       </ul>
       {canManage && brandId !== null ? (
-        <form onSubmit={(event) => void submit(event)}>
+        <form
+          className="content-collection-form"
+          onSubmit={(event) => void submit(event)}
+        >
+          <header className="content-panel-heading">
+            <div>
+              <span className="content-page-eyebrow">
+                {ar ? "إضافة" : "Add new"}
+              </span>
+              <h2>{ar ? "بنر جديد" : "New banner"}</h2>
+            </div>
+          </header>
           <label>
             English title
             <input
@@ -191,64 +238,107 @@ export function FaqEditorPage({
     setAnswerAr("");
   };
   return (
-    <section>
+    <section className="content-workspace-page content-collection-page">
       <PageMeta
         breadcrumbs={
           ar
-            ? ["الرئيسية", "المحتوى العام", "الأسئلة الشائعة"]
-            : ["Home", "Public content", "FAQs"]
+            ? ["الرئيسية", "محتوى إيكال", "الأسئلة الشائعة"]
+            : ["Home", "Ikal Content", "FAQs"]
         }
         title={ar ? "الأسئلة الشائعة" : "FAQs"}
       />
-      <p>
-        <SpaLink href="/content">{ar ? "المحتوى العام" : "Public content"}</SpaLink>
+      <p className="content-back-row">
+        <SpaLink className="content-back-link" href="/content/ikal">
+          <span aria-hidden="true">‹</span>
+          {ar ? "محتوى إيكال" : "Ikal Content"}
+        </SpaLink>
       </p>
-      <h1>{ar ? "الأسئلة الشائعة" : "FAQs"}</h1>
-      <ul>
+      <header className="content-page-hero content-page-hero--compact">
+        <div className="content-page-hero__copy">
+          <span className="content-page-eyebrow">
+            {ar ? "مركز المساعدة" : "Help center"}
+          </span>
+          <h1>{ar ? "الأسئلة الشائعة" : "FAQs"}</h1>
+          <p>
+            {ar
+              ? "اكتب إجابات موجزة باللغتين وانشرها عندما تصبح جاهزة للعملاء."
+              : "Create concise bilingual answers and publish them when they are ready for customers."}
+          </p>
+        </div>
+        <span className="content-count-badge">{faqs.length}</span>
+      </header>
+      <ul className="content-collection-list">
         {faqs.map((faq) => (
           <li key={faq.id}>
-            {ar ? faq.questionAr : faq.questionEn} — {faq.status}
-            {canManage ? (
-              <button
-                disabled={submitting}
-                onClick={() => {
-                  void onUpdate(faq.id, {
-                    questionEn: faq.questionEn,
-                    questionAr: faq.questionAr,
-                    answerEn: faq.answerEn,
-                    answerAr: faq.answerAr,
-                    sortOrder: faq.sortOrder,
-                    version: faq.version,
-                  });
-                }}
-                type="button"
+            <header className="content-record-heading">
+              <div>
+                <span className="content-page-eyebrow">
+                  {ar ? "سؤال" : "Question"}
+                </span>
+                <h2>{ar ? faq.questionAr : faq.questionEn}</h2>
+              </div>
+              <span
+                className="content-status-pill"
+                data-status={faq.status.toLowerCase()}
               >
-                {ar ? "حفظ" : "Save"}
-              </button>
-            ) : null}
-            {canPublish && faq.status !== "ACTIVE" ? (
-              <button
-                disabled={submitting}
-                onClick={() => {
-                  void requestConfirmation({
-                    title: ar ? "نشر السؤال" : "Publish FAQ",
-                    consequence: ar
-                      ? "سيظهر السؤال للزوار بعد إعادة التحقق من الذاكرة المؤقتة."
-                      : "The FAQ will be visible after cache revalidation.",
-                  }).then((confirmed) => {
-                    if (confirmed) void onPublish(faq.id);
-                  });
-                }}
-                type="button"
-              >
-                {ar ? "نشر" : "Publish"}
-              </button>
-            ) : null}
+                {faq.status}
+              </span>
+            </header>
+            <p>{ar ? faq.answerAr : faq.answerEn}</p>
+            <div className="content-page-actions">
+              {canManage ? (
+                <button
+                  disabled={submitting}
+                  onClick={() => {
+                    void onUpdate(faq.id, {
+                      questionEn: faq.questionEn,
+                      questionAr: faq.questionAr,
+                      answerEn: faq.answerEn,
+                      answerAr: faq.answerAr,
+                      sortOrder: faq.sortOrder,
+                      version: faq.version,
+                    });
+                  }}
+                  type="button"
+                >
+                  {ar ? "حفظ" : "Save"}
+                </button>
+              ) : null}
+              {canPublish && faq.status !== "ACTIVE" ? (
+                <button
+                  disabled={submitting}
+                  onClick={() => {
+                    void requestConfirmation({
+                      title: ar ? "نشر السؤال" : "Publish FAQ",
+                      consequence: ar
+                        ? "سيظهر السؤال للزوار بعد إعادة التحقق من الذاكرة المؤقتة."
+                        : "The FAQ will be visible after cache revalidation.",
+                    }).then((confirmed) => {
+                      if (confirmed) void onPublish(faq.id);
+                    });
+                  }}
+                  type="button"
+                >
+                  {ar ? "نشر" : "Publish"}
+                </button>
+              ) : null}
+            </div>
           </li>
         ))}
       </ul>
       {canManage ? (
-        <form onSubmit={(event) => void submit(event)}>
+        <form
+          className="content-collection-form"
+          onSubmit={(event) => void submit(event)}
+        >
+          <header className="content-panel-heading">
+            <div>
+              <span className="content-page-eyebrow">
+                {ar ? "إضافة" : "Add new"}
+              </span>
+              <h2>{ar ? "سؤال جديد" : "New FAQ"}</h2>
+            </div>
+          </header>
           <label>
             English question
             <input
@@ -346,77 +436,124 @@ export function LegalDocumentEditorPage({
     setBodyAr("");
   };
   return (
-    <section>
+    <section className="content-workspace-page content-collection-page content-legal-page">
       <PageMeta
         breadcrumbs={
           ar
-            ? ["الرئيسية", "المحتوى العام", "المستندات القانونية"]
-            : ["Home", "Public content", "Legal documents"]
+            ? ["الرئيسية", "محتوى إيكال", "المستندات القانونية"]
+            : ["Home", "Ikal Content", "Legal documents"]
         }
         title={ar ? "المستندات القانونية" : "Legal documents"}
       />
-      <p>
-        <SpaLink href="/content">{ar ? "المحتوى العام" : "Public content"}</SpaLink>
+      <p className="content-back-row">
+        <SpaLink className="content-back-link" href="/content/ikal">
+          <span aria-hidden="true">‹</span>
+          {ar ? "محتوى إيكال" : "Ikal Content"}
+        </SpaLink>
       </p>
-      <h1>{ar ? "المستندات القانونية" : "Legal documents"}</h1>
-      <p role="note">
+      <header className="content-page-hero content-page-hero--compact">
+        <div className="content-page-hero__copy">
+          <span className="content-page-eyebrow">
+            {ar ? "الحوكمة" : "Governance"}
+          </span>
+          <h1>{ar ? "المستندات القانونية" : "Legal documents"}</h1>
+          <p>
+            {ar
+              ? "حافظ على سجل واضح للسياسات والشروط المنشورة وإصداراتها."
+              : "Maintain a clear version history for published policies and terms."}
+          </p>
+        </div>
+        <span className="content-count-badge">{documents.length}</span>
+      </header>
+      <p className="content-info-note" role="note">
         {ar
           ? "رقم الإصدار ثابت بعد الإنشاء. المستندات المنشورة لا تُعدّل؛ أنشئ إصداراً جديداً."
-          : "The version identifier is immutable after create. Published documents cannot be edited; create a new version."}
+          : "Version identifiers are fixed after creation. To change published content, create a new version."}
       </p>
-      <ul>
+      <ul className="content-collection-list">
         {documents.map((document) => (
           <li key={document.id}>
-            {document.type} · {document.version} · {document.status}
-            {document.publishedAt === null ? null : (
-              <time dateTime={document.publishedAt}>
-                {formatRiyadhInstant(document.publishedAt, locale)}
-              </time>
-            )}
-            {canManage && legalDocumentIsMutable(document) ? (
-              <button
-                disabled={submitting}
-                onClick={() => {
-                  void onUpdate(document.id, {
-                    type: document.type,
-                    version: document.version,
-                    titleEn: document.titleEn,
-                    titleAr: document.titleAr,
-                    bodyEn: document.bodyEn,
-                    bodyAr: document.bodyAr,
-                    lockVersion: document.lockVersion,
-                  });
-                }}
-                type="button"
+            <header className="content-record-heading">
+              <div>
+                <span className="content-page-eyebrow">
+                  {document.type.replaceAll("_", " ")}
+                </span>
+                <h2>{ar ? document.titleAr : document.titleEn}</h2>
+                <p className="content-detail-meta">
+                  <span>v{document.version}</span>
+                  {document.publishedAt === null ? null : (
+                    <time dateTime={document.publishedAt}>
+                      {formatRiyadhInstant(document.publishedAt, locale)}
+                    </time>
+                  )}
+                </p>
+              </div>
+              <span
+                className="content-status-pill"
+                data-status={document.status.toLowerCase()}
               >
-                {ar ? "حفظ المسودة" : "Save draft"}
-              </button>
-            ) : (
-              <p>{ar ? "إصدار ثابت" : "Immutable version"}</p>
-            )}
-            {canPublishLegal && document.status === "DRAFT" ? (
-              <button
-                disabled={submitting}
-                onClick={() => {
-                  void requestConfirmation({
-                    title: ar ? "نشر الإصدار" : "Publish version",
-                    consequence: ar
-                      ? "سيصبح هذا الإصدار هو النسخة العامة الحالية لهذا النوع."
-                      : "This version will become the current public document of this type.",
-                  }).then((confirmed) => {
-                    if (confirmed) void onPublish(document.id);
-                  });
-                }}
-                type="button"
-              >
-                {ar ? "نشر الإصدار" : "Publish version"}
-              </button>
-            ) : null}
+                {document.status}
+              </span>
+            </header>
+            <div className="content-page-actions">
+              {canManage && legalDocumentIsMutable(document) ? (
+                <button
+                  disabled={submitting}
+                  onClick={() => {
+                    void onUpdate(document.id, {
+                      type: document.type,
+                      version: document.version,
+                      titleEn: document.titleEn,
+                      titleAr: document.titleAr,
+                      bodyEn: document.bodyEn,
+                      bodyAr: document.bodyAr,
+                      lockVersion: document.lockVersion,
+                    });
+                  }}
+                  type="button"
+                >
+                  {ar ? "حفظ المسودة" : "Save draft"}
+                </button>
+              ) : (
+                <span className="content-lock-label">
+                  {ar ? "إصدار ثابت" : "Immutable version"}
+                </span>
+              )}
+              {canPublishLegal && document.status === "DRAFT" ? (
+                <button
+                  disabled={submitting}
+                  onClick={() => {
+                    void requestConfirmation({
+                      title: ar ? "نشر الإصدار" : "Publish version",
+                      consequence: ar
+                        ? "سيصبح هذا الإصدار هو النسخة العامة الحالية لهذا النوع."
+                        : "This version will become the current public document of this type.",
+                    }).then((confirmed) => {
+                      if (confirmed) void onPublish(document.id);
+                    });
+                  }}
+                  type="button"
+                >
+                  {ar ? "نشر الإصدار" : "Publish version"}
+                </button>
+              ) : null}
+            </div>
           </li>
         ))}
       </ul>
       {canManage ? (
-        <form onSubmit={(event) => void submit(event)}>
+        <form
+          className="content-collection-form"
+          onSubmit={(event) => void submit(event)}
+        >
+          <header className="content-panel-heading">
+            <div>
+              <span className="content-page-eyebrow">
+                {ar ? "إصدار جديد" : "New release"}
+              </span>
+              <h2>{ar ? "إنشاء مستند" : "Create document"}</h2>
+            </div>
+          </header>
           <label>
             {ar ? "النوع" : "Type"}
             <select

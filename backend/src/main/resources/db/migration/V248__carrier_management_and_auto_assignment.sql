@@ -97,12 +97,15 @@ CREATE TABLE delivery_carrier_whatsapp_dispatches (
     created_by UUID,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_by UUID,
+    deleted_at TIMESTAMPTZ,
+    deleted_by UUID,
     version BIGINT NOT NULL DEFAULT 0,
     CONSTRAINT ck_delivery_carrier_dispatch_destination CHECK (destination ~ '^\+[1-9][0-9]{7,14}$'),
     CONSTRAINT ck_delivery_carrier_dispatch_locale CHECK (locale IN ('ar','en')),
     CONSTRAINT ck_delivery_carrier_dispatch_message CHECK (char_length(btrim(message)) BETWEEN 1 AND 4096),
     CONSTRAINT ck_delivery_carrier_dispatch_status CHECK (status IN ('PENDING','SENT','FAILED','CANCELLED')),
     CONSTRAINT ck_delivery_carrier_dispatch_attempts CHECK (attempt_count BETWEEN 0 AND 5),
+    CONSTRAINT ck_delivery_carrier_dispatch_deleted_pair CHECK ((deleted_at IS NULL) = (deleted_by IS NULL)),
     CONSTRAINT ck_delivery_carrier_dispatch_state CHECK (
         (status = 'PENDING' AND sent_at IS NULL AND cancelled_at IS NULL)
         OR (status = 'FAILED' AND sent_at IS NULL AND cancelled_at IS NULL AND last_error IS NOT NULL)
@@ -129,4 +132,3 @@ CREATE TABLE whatsapp_local_inbox (
     CONSTRAINT ck_whatsapp_local_inbox_locale CHECK (locale IN ('ar','en')),
     CONSTRAINT ck_whatsapp_local_inbox_message CHECK (char_length(btrim(message)) BETWEEN 1 AND 4096)
 );
-

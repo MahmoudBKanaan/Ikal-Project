@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { CurrentUserSession } from "@shared/auth/auth-contracts";
 import { useBackendResource } from "@shared/api/use-backend-resource";
+import { formatCurrencyAmount } from "@shared/api/adapters/money";
 import { requestConfirmation } from "@shared/ui/confirmation-flow";
 import { Permission } from "@shared/permissions/permission-catalogue";
 import { sessionHasPermission } from "@shared/permissions/permission-set";
@@ -15,8 +16,9 @@ import {
   LoyaltySettingsPage,
   type LoyaltyPageState,
 } from "./LoyaltySettingsPage";
-import { parseTierBenefitsJson, type LoyaltyRule } from "./model";
+import type { LoyaltyRule } from "./model";
 import { buildRuleBody } from "./rule-write";
+import { buildTierBenefits } from "./tier-benefits";
 
 const value = (data: FormData, name: string) => {
   const entry = data.get(name);
@@ -138,7 +140,7 @@ export function LoyaltySettingsRuntimePage(props: {
             nameEn: value(d, "nameEn"),
             nameAr: value(d, "nameAr"),
             thresholdPoints: Number(value(d, "thresholdPoints")),
-            benefits: parseTierBenefitsJson(value(d, "benefits") || "{}"),
+            benefits: buildTierBenefits(d),
           }),
         )
       }
@@ -188,7 +190,11 @@ export function LoyaltySettingsRuntimePage(props: {
         };
         await confirm(
           "Confirm wallet adjustment",
-          `${amount} SAR will be posted as an immutable ledger entry.`,
+          `${formatCurrencyAmount(
+            amount,
+            "SAR",
+            props.locale,
+          )} will be posted as an immutable ledger entry.`,
           () => loyaltyMutations.adjustWallet(props.locale, customerId, body),
         );
       }}

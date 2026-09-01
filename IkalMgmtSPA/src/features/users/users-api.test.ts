@@ -1,7 +1,13 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { HttpTransport } from "@shared/api/client/transport";
 import { generatedOperationPath } from "@shared/api/adapters/generated-operations";
-import { UsersClient } from "./api";
+import { apiRequest } from "@shared/api/client/request";
+import {
+  loadEffectiveAccess,
+  loadUser,
+  loadUserSessions,
+  UsersClient,
+} from "./api";
 import { criticalAccessDecision } from "./critical-access-safety";
 import {
   isTechnicalRoleCode,
@@ -13,6 +19,12 @@ import {
 } from "./mutation-safety";
 import { reconcileAfterUserAccessChange } from "./session-refresh";
 
+vi.mock("@shared/api/client/request", () => ({ apiRequest: vi.fn() }));
+
+afterEach(() => {
+  vi.clearAllMocks();
+});
+
 const scope = {
   company: { id: "company", label: "Company" },
   legalEntity: { id: "legal", label: "Legal" },
@@ -22,6 +34,73 @@ const scope = {
 } as const;
 
 describe("Users mutation contracts", () => {
+  it("uses the exact detail, effective-access, and session read contracts", async () => {
+    const userId = "00000000-0000-4000-8000-000000000001";
+    const user = {
+      id: userId,
+      ikalCompanyId: userId,
+      displayName: "Selected User",
+      maskedEmail: "s***@example.invalid",
+      maskedPhone: null,
+      userType: "INTERNAL",
+      status: "ACTIVE",
+      mfaEnabled: true,
+    };
+    const effectiveAccess = {
+      userId,
+      ikalCompanyId: userId,
+      effectivePermissions: ["security.user.read"],
+      resolvedScopes: [{ type: "IKAL_COMPANY", resourceId: userId }],
+    };
+    vi.mocked(apiRequest)
+      .mockImplementationOnce(
+        (options) =>
+          Promise.resolve({ data: options.parseData(user) }) as never,
+      )
+      .mockImplementationOnce(
+        (options) =>
+          Promise.resolve({
+            data: options.parseData(effectiveAccess),
+          }) as never,
+      )
+      .mockImplementationOnce(
+        (options) => Promise.resolve({ data: options.parseData([]) }) as never,
+      );
+
+    await expect(loadUser("en", userId)).resolves.toMatchObject({ id: userId });
+    await expect(loadEffectiveAccess("en", userId)).resolves.toMatchObject({
+      userId,
+      effectivePermissions: ["security.user.read"],
+    });
+    await expect(loadUserSessions("en", userId)).resolves.toEqual([]);
+
+    expect(apiRequest).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({
+        path: generatedOperationPath("getUser", { path: { id: userId } }),
+        retryMode: "safe-read",
+      }),
+    );
+    expect(apiRequest).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({
+        path: generatedOperationPath("effectiveAccess", {
+          path: { userId },
+        }),
+        retryMode: "safe-read",
+      }),
+    );
+    expect(apiRequest).toHaveBeenNthCalledWith(
+      3,
+      expect.objectContaining({
+        path: generatedOperationPath("listUserSessions", {
+          path: { id: userId },
+        }),
+        retryMode: "safe-read",
+      }),
+    );
+  });
+
   it("uses exact implemented routes and never retries mutations", async () => {
     const request = vi.fn().mockResolvedValue({});
     const client = new UsersClient(

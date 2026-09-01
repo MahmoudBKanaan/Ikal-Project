@@ -8,10 +8,10 @@ class RuntimeConfigControllerTest {
     @Test
     void publishesCanonicalPublicPkceConfigurationWithoutAClientSecret() {
         var response = new RuntimeConfigController(
-                "http://localhost:8081/realms/ikal-dev/", "ikal-management-spa", "menuList,ordersBoard")
+                "http://localhost:18080/realms/ikal-dev/", "ikal-management-spa", "menuList,ordersBoard")
                 .getRuntimeConfig();
 
-        assertThat(response.data().issuer()).isEqualTo("http://localhost:8081/realms/ikal-dev");
+        assertThat(response.data().issuer()).isEqualTo("http://localhost:18080/realms/ikal-dev");
         assertThat(response.data().managementClientId()).isEqualTo("ikal-management-spa");
         assertThat(response.data().authorizationEndpoint()).endsWith("/protocol/openid-connect/auth");
         assertThat(response.data().tokenEndpoint()).endsWith("/protocol/openid-connect/token");

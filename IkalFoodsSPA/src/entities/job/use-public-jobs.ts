@@ -3,7 +3,7 @@ import {
   type CachedAwarePublicResult,
 } from '@shared/api/cached-query-result';
 import { recordApiDiagnostic } from '@shared/api/diagnostics';
-import { list } from '@shared/api/generated/sdk.gen';
+import { list1 as listPublicJobs } from '@shared/api/generated/sdk.gen';
 import { publicApiClient } from '@shared/api/public-client';
 import { queryOptionsForDomain } from '@shared/api/public-query';
 import { interpretPublicClientResult } from '@shared/api/public-result';
@@ -44,7 +44,7 @@ export function usePublicJobs(search: CareersListSearch = {}) {
       const started = performance.now();
       recordApiDiagnostic({ operationName: 'list', phase: 'request' });
       try {
-        const raw = await list({
+        const raw = await listPublicJobs({
           client: publicApiClient,
           query: apiQuery,
           signal: context.signal,
@@ -59,9 +59,9 @@ export function usePublicJobs(search: CareersListSearch = {}) {
           requestId: live.supportIds.requestId,
           status: live.ok ? live.status : (live.status ?? undefined),
         });
-        const previous = context.client.getQueryData<
-          CachedAwarePublicResult<PublicJobResponse[]>
-        >(context.queryKey);
+        const previous = context.client.getQueryData<CachedAwarePublicResult<PublicJobResponse[]>>(
+          context.queryKey,
+        );
         return preferCachedSuccessOnTransportFailure(live, previous);
       } catch (error) {
         recordApiDiagnostic({

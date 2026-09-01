@@ -1,7 +1,11 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import { requestAndOpenDownload, SignedDownloadExpiredError } from "./download";
+import {
+  requestAndOpenDownload,
+  requestAndOpenDownloadInNewTab,
+  SignedDownloadExpiredError,
+} from "./download";
 import { resolveFileDisplayState } from "./file-state";
 import { FileStateIndicator } from "./FileStateIndicator";
 import { isFileWorkflowEnabled } from "./file-workflow-gate";
@@ -83,6 +87,67 @@ describe("signed downloads", () => {
     await requestAndOpenDownload("file-1", dependencies);
     expect(requestSignedDownload).toHaveBeenCalledTimes(2);
     expect(openDownload).toHaveBeenCalledWith("https://private.invalid/fresh");
+  });
+
+  it("reserves a tab before awaiting the signed URL and then navigates it", async () => {
+    let resolveGrant!: (grant: {
+      downloadUrl: string;
+      expiresAt: string;
+    }) => void;
+    const grantPromise = new Promise<{
+      downloadUrl: string;
+      expiresAt: string;
+    }>((resolve) => {
+      resolveGrant = resolve;
+    });
+    const replace = vi.fn();
+    const reservedWindow = {
+      closed: false,
+      opener: {} as unknown,
+      location: { replace },
+      close: vi.fn(),
+    };
+    const reserveWindow = vi.fn(() => reservedWindow);
+    const requestSignedDownload = vi.fn(() => grantPromise);
+
+    const opening = requestAndOpenDownloadInNewTab("file-1", {
+      reserveWindow,
+      requestSignedDownload,
+      now: () => Date.parse("2029-01-01T00:00:00Z"),
+    });
+
+    expect(reserveWindow).toHaveBeenCalledOnce();
+    expect(requestSignedDownload).toHaveBeenCalledWith("file-1");
+    expect(replace).not.toHaveBeenCalled();
+    expect(reservedWindow.opener).toBeNull();
+
+    resolveGrant({
+      downloadUrl: "https://private.invalid/one-time",
+      expiresAt: "2030-01-01T00:00:00Z",
+    });
+    await opening;
+
+    expect(replace).toHaveBeenCalledWith("https://private.invalid/one-time");
+    expect(reservedWindow.close).not.toHaveBeenCalled();
+  });
+
+  it("closes the reserved tab when the signed-link request fails", async () => {
+    const reservedWindow = {
+      closed: false,
+      opener: {} as unknown,
+      location: { replace: vi.fn() },
+      close: vi.fn(),
+    };
+
+    await expect(
+      requestAndOpenDownloadInNewTab("file-1", {
+        reserveWindow: () => reservedWindow,
+        requestSignedDownload: () => Promise.reject(new Error("network")),
+      }),
+    ).rejects.toThrow("network");
+
+    expect(reservedWindow.close).toHaveBeenCalledOnce();
+    expect(reservedWindow.location.replace).not.toHaveBeenCalled();
   });
 });
 

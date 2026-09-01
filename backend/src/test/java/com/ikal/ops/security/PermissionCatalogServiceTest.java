@@ -31,7 +31,8 @@ class PermissionCatalogServiceTest {
         service = new PermissionService(queryService, auditService, permissionRepository);
         UUID companyId = UUID.randomUUID();
         currentUser = new CurrentUser(
-                UUID.randomUUID(), companyId, "admin", Set.of("security.permission.read"), Set.of());
+                UUID.randomUUID(), companyId, "admin", Set.of("security.permission.read"),
+                Set.of(ResolvedScope.of(ScopeType.IKAL_COMPANY, companyId)));
     }
 
     @Test

@@ -13,7 +13,9 @@ test("login supports direct navigation without collecting credentials", async ({
   await expect(page.getByRole("textbox")).toHaveCount(0);
   await expect(page.locator('input[type="password"]')).toHaveCount(0);
   await expect(
-    page.getByRole("button", { name: /Continue to sign in/u }),
+    page.getByRole("button", {
+      name: /Continue to sign in|المتابعة إلى تسجيل الدخول/u,
+    }),
   ).toBeVisible();
   await page.reload();
   await expect(page).toHaveURL(/\/auth\/login$/u);
@@ -32,9 +34,15 @@ test("renders explicit management authentication recovery states", async ({
   page,
 }) => {
   await page.goto("/auth/session-revoked");
-  await expect(page.getByText(/Your session was revoked/u)).toBeVisible();
+  await expect(
+    page.getByText(/Your session was revoked|تم إلغاء الجلسة/u),
+  ).toBeVisible();
   await page.goto("/auth/account-disabled");
-  await expect(page.getByText(/This account is disabled/u)).toBeVisible();
+  await expect(
+    page.getByText(/This account is disabled|الحساب معطّل/u),
+  ).toBeVisible();
   await page.goto("/auth/error");
-  await expect(page.getByText(/Authentication failed/u)).toBeVisible();
+  await expect(
+    page.getByText(/Authentication failed|تعذرت المصادقة/u),
+  ).toBeVisible();
 });

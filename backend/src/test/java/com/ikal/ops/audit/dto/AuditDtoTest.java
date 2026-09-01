@@ -164,7 +164,12 @@ class AuditDtoTest {
                 "{\"attemptCount\":5}",
                 createdAt,
                 resolvedAt,
-                resolvedBy);
+                resolvedBy,
+                "Reviewed and contained",
+                "Security Operator",
+                "operator@ikal.test",
+                "Security Analyst",
+                "analyst@ikal.test");
 
         String auditJson = objectMapper.writeValueAsString(auditEvent);
         String securityJson = objectMapper.writeValueAsString(securityEvent);
@@ -179,6 +184,10 @@ class AuditDtoTest {
                 .contains("\"riskLevel\":\"high\"")
                 .contains("\"detailsJson\":\"{\\\"attemptCount\\\":5}\"")
                 .contains("\"resolvedAt\":\"2026-06-30T12:05:00Z\"")
-                .contains("\"resolvedBy\":\"" + resolvedBy + "\"");
+                .contains("\"resolvedBy\":\"" + resolvedBy + "\"")
+                .contains("\"actorDisplayName\":\"Security Operator\"")
+                .contains("\"actorEmail\":\"operator@ikal.test\"")
+                .contains("\"resolverDisplayName\":\"Security Analyst\"")
+                .contains("\"resolverEmail\":\"analyst@ikal.test\"");
     }
 }

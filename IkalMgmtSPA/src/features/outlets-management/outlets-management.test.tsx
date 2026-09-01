@@ -1,10 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import {
-  outletGoogleMapsUrl,
-  OutletsManagementPage,
-} from "./OutletsManagementPage";
+import { OutletsManagementPage } from "./OutletsManagementPage";
 import { adaptManagedOutlet, adaptServiceArea } from "./model";
+import { outletGoogleMapsUrl } from "./outlet-map-url";
 
 const scope = {
   company: { id: "company", label: "Company" },

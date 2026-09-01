@@ -1,4 +1,5 @@
 import { generatedOperationPath } from "@shared/api/adapters/generated-operations";
+import { collectionContent } from "@shared/api/adapters/collection";
 import { apiRequest } from "@shared/api/client/request";
 import type { ApiLocale } from "@shared/api/contracts/api-response";
 import {
@@ -46,7 +47,7 @@ export async function loadEmployeeDocuments(
         path: { employeeId },
       }),
       locale,
-      parseData: adaptEmployeeDocuments,
+      parseData: (value) => adaptEmployeeDocuments(collectionContent(value)),
       retryMode: "safe-read",
       ...(signal === undefined ? {} : { signal }),
     })
@@ -65,7 +66,7 @@ export async function loadEmployeeAssignments(
         path: { id: employeeId },
       }),
       locale,
-      parseData: adaptEmployeeAssignments,
+      parseData: (value) => adaptEmployeeAssignments(collectionContent(value)),
       retryMode: "safe-read",
       ...(signal === undefined ? {} : { signal }),
     })
@@ -84,7 +85,7 @@ export async function loadEmployeeAttendance(
         path: { employeeId },
       }),
       locale,
-      parseData: adaptEmployeeAttendance,
+      parseData: (value) => adaptEmployeeAttendance(collectionContent(value)),
       retryMode: "safe-read",
       ...(signal === undefined ? {} : { signal }),
     })
@@ -103,7 +104,8 @@ export async function loadEmployeePayrollSummary(
         path: { id: employeeId },
       }),
       locale,
-      parseData: adaptEmployeePayrollSummaries,
+      parseData: (value) =>
+        adaptEmployeePayrollSummaries(collectionContent(value)),
       retryMode: "safe-read",
       ...(signal === undefined ? {} : { signal }),
     })
@@ -121,8 +123,9 @@ export async function loadEmployeeHrRequests(
       operationKey: "hr.employees.hr-requests",
       path: generatedOperationPath("searchHRRequests", { query }),
       locale,
-      parseData: (value) =>
-        adaptHrRequestList(value).map((request) =>
+      parseData: (value) => {
+        const requests = adaptHrRequestList(collectionContent(value));
+        return requests.map((request) =>
           Object.freeze({
             id: request.id,
             type: request.type,
@@ -130,7 +133,8 @@ export async function loadEmployeeHrRequests(
             status: request.status,
             createdAt: request.createdAt,
           }),
-        ),
+        );
+      },
       retryMode: "safe-read",
       ...(signal === undefined ? {} : { signal }),
     })

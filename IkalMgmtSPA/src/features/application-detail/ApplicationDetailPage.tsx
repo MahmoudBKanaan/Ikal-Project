@@ -10,6 +10,7 @@ import { authorizePiiReveal, presentPii } from "@shared/privacy/pii";
 import { Permission } from "@shared/permissions/permission-catalogue";
 import { PageMeta } from "@shared/ui/PageMeta";
 import { FileStateIndicator } from "@shared/files/FileStateIndicator";
+import { operationalValueLabel } from "@shared/localization/operational-value-label";
 import { statusChangeConsequence } from "./operations";
 import {
   allowedApplicationStatusTargets,
@@ -46,7 +47,8 @@ export function ApplicationDetailPage({
   readonly applicationId: string;
   readonly state?: ApplicationDetailState;
   readonly fileAdapterAvailable?: boolean;
-  readonly onChangeStatus?: (status: ApplicationStatus) => Promise<void>;
+  readonly onChangeStatus?:
+    ((status: ApplicationStatus) => Promise<void>) | undefined;
   readonly onCreateNote?:
     ((nameEn: string, nameAr: string) => Promise<void>) | undefined;
   readonly onCreateInterview?:
@@ -130,21 +132,6 @@ export function ApplicationDetailPage({
             </p>
           ) : null}
         </section>
-        <aside
-          className="application-detail-contract"
-          aria-label={ar ? "حالة عقد الخصوصية" : "Privacy contract status"}
-        >
-          <h2>{ar ? "حالة التفعيل" : "Activation status"}</h2>
-          <p>
-            {state.kind === "disabled"
-              ? ar
-                ? "موقوفة بأمان"
-                : "Safely disabled"
-              : ar
-                ? "متصلة بالخادم"
-                : "Backend connected"}
-          </p>
-        </aside>
       </div>
     </section>
   );
@@ -168,7 +155,8 @@ function SuccessBody({
   readonly pii: (value: string, kind: "name" | "email" | "phone") => string;
   readonly state: Extract<ApplicationDetailState, { kind: "success" }>;
   readonly fileAdapterAvailable: boolean;
-  readonly onChangeStatus?: (status: ApplicationStatus) => Promise<void>;
+  readonly onChangeStatus?:
+    ((status: ApplicationStatus) => Promise<void>) | undefined;
   readonly onCreateNote?:
     ((nameEn: string, nameAr: string) => Promise<void>) | undefined;
   readonly onCreateInterview?:
@@ -372,7 +360,7 @@ function SuccessBody({
                   ? ` — ${interviewField(interview, "location")}`
                   : ""}
                 {interviewField(interview, "status")
-                  ? ` (${interviewField(interview, "status")})`
+                  ? ` (${operationalValueLabel(interviewField(interview, "status"), ar)})`
                   : ""}
                 {access.mayUpdateInterview &&
                 onUpdateInterview &&
@@ -442,7 +430,7 @@ function SuccessBody({
             {ar ? " — قُدّم الطلب" : " — submitted"}
           </li>
           <li>
-            <bdi>{state.application.status}</bdi>
+            <bdi>{operationalValueLabel(state.application.status, ar)}</bdi>
             {ar ? " — الحالة الحالية من الخادم" : " — current server status"}
           </li>
           {state.lastStatusChange ? (
@@ -450,7 +438,7 @@ function SuccessBody({
               <time dateTime={state.lastStatusChange.changedAt}>
                 {formatRiyadhInstant(state.lastStatusChange.changedAt, locale)}
               </time>
-              {` — ${state.lastStatusChange.status}`}
+              {` — ${operationalValueLabel(state.lastStatusChange.status, ar)}`}
             </li>
           ) : null}
         </ol>
@@ -479,11 +467,11 @@ function SuccessBody({
             }}
           >
             <option value={state.application.status}>
-              {state.application.status}
+              {operationalValueLabel(state.application.status, ar)}
             </option>
             {nextStatuses.map((status) => (
               <option key={status} value={status}>
-                {status}
+                {operationalValueLabel(status, ar)}
               </option>
             ))}
           </select>
@@ -539,7 +527,7 @@ function SuccessBody({
               <select name="channel">
                 {communicationChannels.map((channel) => (
                   <option key={channel} value={channel}>
-                    {channel}
+                    {operationalValueLabel(channel, ar)}
                   </option>
                 ))}
               </select>
@@ -578,10 +566,21 @@ function DetailSection({
   return (
     <section
       aria-labelledby={`${id}-title`}
+      className="application-detail-section-card"
       data-section={id}
       data-section-allowed={allowed ? "true" : "false"}
     >
-      <h3 id={`${id}-title`}>{title}</h3>
+      <header className="application-detail-section-card__header">
+        <span
+          aria-hidden="true"
+          className="application-detail-section-card__icon"
+        >
+          <svg viewBox="0 0 24 24">
+            <path d={sectionIconPath(id)} />
+          </svg>
+        </span>
+        <h3 id={`${id}-title`}>{title}</h3>
+      </header>
       {allowed ? (
         children
       ) : (
@@ -589,6 +588,27 @@ function DetailSection({
       )}
     </section>
   );
+}
+
+function sectionIconPath(id: string): string {
+  switch (id) {
+    case "identity":
+      return "M4 5h16v14H4V5Zm3 9h5m-5 2h8m1-7a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z";
+    case "answers":
+      return "M5 4h14v16H5V4Zm4 5a3 3 0 1 1 4.8 2.4c-1.2.9-1.8 1.4-1.8 2.6m0 2.5h.01";
+    case "cv":
+      return "M6 2h8l4 4v16H6V2Zm8 0v5h5M9 12h6m-6 4h6";
+    case "notes":
+      return "M5 3h14v18H5V3Zm4 5h6m-6 4h6m-6 4h4";
+    case "interviews":
+      return "M4 6h16v14H4V6Zm4-3v6m8-6v6M4 10h16m-12 4h3m2 0h3";
+    case "timeline":
+      return "M12 4a8 8 0 1 1-8 8 8 8 0 0 1 8-8Zm0 4v5l3 2";
+    case "communication":
+      return "M3 5h18v14H3V5Zm1 1 8 7 8-7";
+    default:
+      return "M5 5h14v14H5V5Z";
+  }
 }
 
 function CommunicationReceipt({

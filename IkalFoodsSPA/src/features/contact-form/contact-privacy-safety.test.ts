@@ -23,6 +23,7 @@ function devConfig(): RuntimeConfig {
     appEnvironment: 'local',
     captchaSiteKey: undefined,
     cookieConsentEnabled: false,
+    dataSource: 'backend',
     isDevelopment: true,
     publicAssetOrigin: undefined,
   });
@@ -36,7 +37,10 @@ describe('contact privacy safety (R-013)', () => {
   });
 
   it('does not put contact PII into URL-building helpers (sourcePage is static path only)', () => {
-    const subject = resolveContactSubject('general', 'Private subject about my phone +966501234567');
+    const subject = resolveContactSubject(
+      'general',
+      'Private subject about my phone +966501234567',
+    );
     // Subject may be user text in the POST body, but must not be used as a query string here.
     expect(subject).not.toMatch(/^\//u);
     const sourcePage = '/contact';

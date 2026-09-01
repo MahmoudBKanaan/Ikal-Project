@@ -6,8 +6,8 @@
 
 Status: BLOCKED (contract completeness). Original: BLOCKED pending P0D-006.
 
-Requires an approved P0D-006 scope decision before implementation. *(historical
-requirement; P0D-006 is superseded by ADR-049.)*
+Requires an approved P0D-006 scope decision before implementation. _(historical
+requirement; P0D-006 is superseded by ADR-049.)_
 
 If activated, define dedicated offer/coupon management list/get/create/update,
 activate/deactivate, preview/publication, eligibility, redemption-limit, stacking,

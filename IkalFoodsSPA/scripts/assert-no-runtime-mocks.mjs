@@ -1,6 +1,7 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { extname, join, relative } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import console from 'node:console';
+import { URL, fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const failures = [];
@@ -73,9 +74,7 @@ if (
     viteConfig,
   )
 ) {
-  failures.push(
-    'vite.config.ts: application startup must embed VITE_DATA_SOURCE=backend',
-  );
+  failures.push('vite.config.ts: application startup must embed VITE_DATA_SOURCE=backend');
 }
 
 const rootEntries = await readdir(root);

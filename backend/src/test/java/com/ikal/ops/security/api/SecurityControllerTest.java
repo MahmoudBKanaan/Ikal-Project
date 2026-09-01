@@ -15,6 +15,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.ikal.ops.security.PermissionService;
+import com.ikal.ops.common.api.ManagementListPaginationAdvice;
 import com.ikal.ops.security.CurrentUser;
 import com.ikal.ops.security.CurrentUserMethodArgumentResolver;
 import com.ikal.ops.security.CurrentUserResolver;
@@ -89,6 +90,7 @@ class SecurityControllerTest {
                         internalUserCreationService,
                         permissionService,
                         sessionRevocationService))
+                .setControllerAdvice(new ManagementListPaginationAdvice())
                 .setCustomArgumentResolvers(new CurrentUserMethodArgumentResolver(currentUserResolver))
                 .build();
         objectMapper = new ObjectMapper();
@@ -431,7 +433,7 @@ class SecurityControllerTest {
     }
 
     @Test
-    void effectiveAccessIncludesExactAssignedAndIdentityDerivedScopesWithoutDescendants() throws Exception {
+    void effectiveAccessSeparatesTenantFromPersistedAssignedScopes() throws Exception {
         UUID userId = UUID.randomUUID();
         UUID companyId = UUID.randomUUID();
         UUID brandId = UUID.randomUUID();
@@ -443,11 +445,12 @@ class SecurityControllerTest {
         mockMvc.perform(get("/api/v1/security/users/{userId}/effective-access", userId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.userId").value(userId.toString()))
+                .andExpect(jsonPath("$.data.ikalCompanyId").value(companyId.toString()))
                 .andExpect(jsonPath("$.data.resolvedScopes[*].type")
-                        .value(hasItems("IKAL_COMPANY", "BRAND", "SELF")))
+                        .value(hasItems("BRAND")))
                 .andExpect(jsonPath("$.data.resolvedScopes[*].resourceId")
-                        .value(hasItems(companyId.toString(), brandId.toString(), userId.toString())))
-                .andExpect(jsonPath("$.data.resolvedScopes.length()").value(3));
+                        .value(hasItems(brandId.toString())))
+                .andExpect(jsonPath("$.data.resolvedScopes.length()").value(1));
 
         verify(userAdminService).getUser(userId);
         verify(permissionService).getResolvedScopes(userId);

@@ -952,9 +952,9 @@ screens:
     dodEvidenceClass: real-backend-mapped
     clientDodSatisfied: false
   - id: IFM-21
-    title: Public Content
-    route: /content
-    routeId: public-content
+    title: Ikal and Luqma Content
+    route: /content/ikal
+    routeId: ikal-content
     accessClass: INTERNAL
     backendModule: content
     scopeTypes:
@@ -1025,11 +1025,11 @@ screens:
     e2eFiles:
       - IkalMgmtSPA/e2e-real/ifm-bilingual-workflows.spec.ts
     status: active
-    purpose: Provide the canonical Public Content workflow defined by IFM-21.
+    purpose: Provide the canonical Ikal and Luqma Content workflow defined by IFM-21.
     implementation: IkalMgmtSPA/src/features/content
     queryKeys:
       - content
-      - public-content
+      - ikal-content
       - "{companyId}"
       - "{brandId}"
       - "{stableFilters}"

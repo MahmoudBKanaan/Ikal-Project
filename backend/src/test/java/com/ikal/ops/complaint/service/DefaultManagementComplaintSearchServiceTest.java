@@ -20,6 +20,8 @@ import com.ikal.ops.security.CurrentUser;
 import com.ikal.ops.security.PermissionService;
 import com.ikal.ops.security.RequiredScope;
 import java.util.Set;
+import java.time.LocalDate;
+import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -36,6 +38,48 @@ class DefaultManagementComplaintSearchServiceTest {
     @Mock private PermissionService permissionService;
 
     @Test
+    void rejectsAnInvertedCreatedDateRangeBeforeRepositoryAccess() {
+        assertThatThrownBy(() -> new ManagementComplaintSearchCriteria(
+                null, null, null, null, null, false, null,
+                LocalDate.parse("2026-08-01"), LocalDate.parse("2026-07-01")))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("createdFrom must be on or before createdTo");
+    }
+
+    @Test
+    void rejectsCombiningOperationalAndConcreteStatusFilters() {
+        assertThatThrownBy(() -> new ManagementComplaintSearchCriteria(
+                null, null, null, null, ComplaintStatus.OPEN, true,
+                null, null, null))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("status and operationalOnly cannot be combined");
+    }
+
+    @Test
+    void forwardsOperationalQueueFilteringToTheRepository() {
+        CurrentUser manager = manager();
+        PaginationRequest pagination = PaginationRequest.defaults();
+        ManagementComplaintSearchCriteria criteria = new ManagementComplaintSearchCriteria(
+                null, null, null, null, null, true, null, null, null);
+        when(complaintRepository.searchManagementComplaints(
+                manager.ikalCompanyId(), null, null, null, null, null, true,
+                null, DefaultManagementComplaintSearchService.UNBOUNDED_CREATED_FROM,
+                DefaultManagementComplaintSearchService.UNBOUNDED_CREATED_TO_EXCLUSIVE,
+                pagination.toPageable()))
+                .thenReturn(new PageImpl<>(java.util.List.of(), pagination.toPageable(), 0));
+
+        assertThat(new DefaultManagementComplaintSearchService(
+                complaintRepository, permissionService).search(criteria, pagination, manager)
+                .content()).isEmpty();
+
+        verify(complaintRepository).searchManagementComplaints(
+                manager.ikalCompanyId(), null, null, null, null, null, true,
+                null, DefaultManagementComplaintSearchService.UNBOUNDED_CREATED_FROM,
+                DefaultManagementComplaintSearchService.UNBOUNDED_CREATED_TO_EXCLUSIVE,
+                pagination.toPageable());
+    }
+
+    @Test
     void searchesArabicComplaintTextInsideAuthenticatedCompanyWithFilters() {
         CurrentUser manager = manager();
         UUID brandId = UUID.randomUUID();
@@ -44,15 +88,17 @@ class DefaultManagementComplaintSearchServiceTest {
         PaginationRequest pagination = new PaginationRequest(0, 25);
         ManagementComplaintSearchCriteria criteria = new ManagementComplaintSearchCriteria(
                 brandId, customerId, assigneeId, ComplaintCategory.DELIVERY,
-                ComplaintStatus.IN_REVIEW, "  تَأَخُّر الـطَّلَب  ");
+                ComplaintStatus.IN_REVIEW, false, "  تَأَخُّر الـطَّلَب  ",
+                LocalDate.parse("2026-07-01"), LocalDate.parse("2026-07-31"));
         Complaint complaint = new Complaint(
                 customerId, UUID.randomUUID(), brandId, ComplaintCategory.DELIVERY,
                 "تأخر الطلب", "لم يصل الطلب في الوقت المتوقع");
         complaint.markCreated(customerId);
         when(complaintRepository.searchManagementComplaints(
                 manager.ikalCompanyId(), brandId, customerId, assigneeId,
-                ComplaintCategory.DELIVERY, ComplaintStatus.IN_REVIEW,
-                "تاخر الطلب", pagination.toPageable()))
+                ComplaintCategory.DELIVERY, ComplaintStatus.IN_REVIEW, false,
+                "تاخر الطلب", Instant.parse("2026-06-30T21:00:00Z"),
+                Instant.parse("2026-07-31T21:00:00Z"), pagination.toPageable()))
                 .thenReturn(new PageImpl<>(java.util.List.of(complaint),
                         pagination.toPageable(), 1));
 
@@ -71,8 +117,9 @@ class DefaultManagementComplaintSearchServiceTest {
                 RequiredScope.ikalCompany(manager.ikalCompanyId()));
         verify(complaintRepository).searchManagementComplaints(
                 manager.ikalCompanyId(), brandId, customerId, assigneeId,
-                ComplaintCategory.DELIVERY, ComplaintStatus.IN_REVIEW,
-                "تاخر الطلب", pagination.toPageable());
+                ComplaintCategory.DELIVERY, ComplaintStatus.IN_REVIEW, false,
+                "تاخر الطلب", Instant.parse("2026-06-30T21:00:00Z"),
+                Instant.parse("2026-07-31T21:00:00Z"), pagination.toPageable());
     }
 
     @Test
@@ -80,9 +127,11 @@ class DefaultManagementComplaintSearchServiceTest {
         CurrentUser manager = manager();
         PaginationRequest pagination = PaginationRequest.defaults();
         ManagementComplaintSearchCriteria criteria = new ManagementComplaintSearchCriteria(
-                null, null, null, null, null, "  ");
+                null, null, null, null, null, false, "  ", null, null);
         when(complaintRepository.searchManagementComplaints(
-                manager.ikalCompanyId(), null, null, null, null, null, null,
+                manager.ikalCompanyId(), null, null, null, null, null, false, null,
+                DefaultManagementComplaintSearchService.UNBOUNDED_CREATED_FROM,
+                DefaultManagementComplaintSearchService.UNBOUNDED_CREATED_TO_EXCLUSIVE,
                 pagination.toPageable()))
                 .thenReturn(new PageImpl<>(java.util.List.of(), pagination.toPageable(), 0));
 
@@ -101,13 +150,14 @@ class DefaultManagementComplaintSearchServiceTest {
         assertThatThrownBy(() -> new DefaultManagementComplaintSearchService(
                 complaintRepository, permissionService).search(
                         new ManagementComplaintSearchCriteria(
-                                null, null, null, null, null, null),
+                                null, null, null, null, null, false, null, null, null),
                         PaginationRequest.defaults(), manager))
                 .isInstanceOf(AccessDeniedException.class)
                 .hasMessage("Missing permission: complaint.read");
 
         verify(complaintRepository, never()).searchManagementComplaints(
-                any(), any(), any(), any(), any(), any(), any(), any());
+                any(), any(), any(), any(), any(), any(),
+                org.mockito.ArgumentMatchers.anyBoolean(), any(), any(), any(), any());
     }
 
     private static CurrentUser manager() {

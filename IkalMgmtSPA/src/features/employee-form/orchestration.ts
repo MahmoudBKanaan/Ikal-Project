@@ -103,9 +103,10 @@ export function adaptEmployeeCreationOrchestration(
 export function toEmployeeCreationRequest(command: EmployeeCreationCommand) {
   return Object.freeze({
     ...command,
-    documents: command.documents.map(
-      ({ filename: _filename, ...document }) => document,
-    ),
+    documents: command.documents.map(({ filename, ...document }) => {
+      void filename;
+      return document;
+    }),
   });
 }
 
@@ -134,5 +135,5 @@ function enumValue<const T extends readonly string[]>(
     !(values as readonly string[]).includes(value)
   )
     throw new Error("Invalid orchestration enum");
-  return value as T[number];
+  return value;
 }

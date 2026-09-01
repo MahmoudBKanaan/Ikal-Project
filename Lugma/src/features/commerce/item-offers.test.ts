@@ -38,5 +38,19 @@ describe('item offer pricing', () => {
       )?.offerPrice,
     ).toBe(21);
     expect(selectItemOffer([offer({})], 'other-item', 26)).toBeUndefined();
+    expect(
+      selectItemOffer([offer({ menuItemId: null })], 'item', 26),
+    ).toBeUndefined();
+  });
+
+  it('applies one multi-item campaign to every selected menu item', () => {
+    const campaign = offer({
+      menuItemId: 'wrap',
+      menuItemIds: ['wrap', 'drink'],
+    });
+
+    expect(selectItemOffer([campaign], 'wrap', 26)?.offer.id).toBe('offer');
+    expect(selectItemOffer([campaign], 'drink', 26)?.offer.id).toBe('offer');
+    expect(selectItemOffer([campaign], 'dessert', 26)).toBeUndefined();
   });
 });

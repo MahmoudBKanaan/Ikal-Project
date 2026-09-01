@@ -7,7 +7,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
@@ -20,6 +22,7 @@ class NamingConventionsArchitectureTest {
     private static final Pattern JAVA_TYPE_NAME = Pattern.compile("[A-Z][A-Za-z0-9]*\\.java");
     private static final Pattern TEST_TYPE_NAME = Pattern.compile("[A-Z][A-Za-z0-9]*(Test|IT|IntegrationTest)\\.java");
     private static final Pattern MIGRATION_NAME = Pattern.compile("V\\d+__[a-z0-9]+(_[a-z0-9]+)*\\.sql");
+    private static final Pattern MIGRATION_VERSION = Pattern.compile("^V(\\d+)__");
     private static final Pattern SNAKE_CASE_IDENTIFIER = Pattern.compile("[a-z][a-z0-9_]*");
 
     @Test
@@ -82,6 +85,28 @@ class NamingConventionsArchitectureTest {
                     .as("Flyway migration names must use V<version>__lowercase_snake_case.sql: %s", migration)
                     .matches(MIGRATION_NAME);
         }
+    }
+
+    @Test
+    void flywayMigrationVersionsAreUnique() throws IOException {
+        Map<String, List<String>> migrationsByVersion;
+        try (Stream<Path> files = Files.list(MIGRATION_DIR)) {
+            migrationsByVersion = files
+                    .map(path -> path.getFileName().toString())
+                    .filter(name -> name.endsWith(".sql"))
+                    .collect(Collectors.groupingBy(name -> {
+                        var matcher = MIGRATION_VERSION.matcher(name);
+                        return matcher.find() ? matcher.group(1) : name;
+                    }));
+        }
+
+        Map<String, List<String>> duplicates = migrationsByVersion.entrySet().stream()
+                .filter(entry -> entry.getValue().size() > 1)
+                .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
+
+        assertThat(duplicates)
+                .as("Flyway migration versions must be unique")
+                .isEmpty();
     }
 
     @Test

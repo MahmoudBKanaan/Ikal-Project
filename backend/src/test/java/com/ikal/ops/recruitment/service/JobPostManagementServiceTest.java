@@ -2,6 +2,7 @@ package com.ikal.ops.recruitment.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -10,15 +11,22 @@ import com.ikal.ops.common.domain.BaseEntity;
 import com.ikal.ops.common.exception.NotFoundOrAccessDeniedException;
 import com.ikal.ops.recruitment.domain.JobPost;
 import com.ikal.ops.recruitment.domain.JobPostStatus;
+import com.ikal.ops.recruitment.domain.JobQuestion;
+import com.ikal.ops.recruitment.domain.JobQuestionResponseType;
 import com.ikal.ops.recruitment.domain.JobType;
+import com.ikal.ops.recruitment.dto.CreateJobQuestionRequest;
 import com.ikal.ops.recruitment.dto.CreateJobPostRequest;
 import com.ikal.ops.recruitment.dto.JobPostManagementResponse;
 import com.ikal.ops.recruitment.dto.UpdateJobPostRequest;
 import com.ikal.ops.recruitment.repository.JobPostRepository;
+import com.ikal.ops.recruitment.repository.JobQuestionRepository;
 import com.ikal.ops.security.CurrentUser;
 import com.ikal.ops.security.PermissionService;
 import com.ikal.ops.security.RequiredScope;
 import java.lang.reflect.Field;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -33,13 +41,14 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class JobPostManagementServiceTest {
   @Mock private JobPostRepository jobs;
+  @Mock private JobQuestionRepository questions;
   @Mock private PermissionService permissions;
 
   @Test
   void createsBilingualDraftInAuthenticatedManagersCompany() throws Exception {
     CurrentUser actor = actor();
     UUID jobId = UUID.randomUUID();
-    when(jobs.save(any(JobPost.class)))
+    when(jobs.saveAndFlush(any(JobPost.class)))
         .thenAnswer(
             invocation -> {
               JobPost job = invocation.getArgument(0);
@@ -62,7 +71,7 @@ class JobPostManagementServiceTest {
     verify(permissions)
         .require(actor, "recruitment.job.manage", RequiredScope.ikalCompany(actor.ikalCompanyId()));
     ArgumentCaptor<JobPost> saved = ArgumentCaptor.forClass(JobPost.class);
-    verify(jobs).save(saved.capture());
+    verify(jobs).saveAndFlush(saved.capture());
     assertThat(saved.getValue().getIkalCompanyId()).isEqualTo(actor.ikalCompanyId());
     assertThat(saved.getValue().getStatus()).isEqualTo(JobPostStatus.DRAFT);
     assertThat(saved.getValue().getPublishedAt()).isNull();
@@ -73,6 +82,58 @@ class JobPostManagementServiceTest {
     assertThat(response.titleAr()).isEqualTo("قائد العمليات");
     assertThat(response.status()).isEqualTo(JobPostStatus.DRAFT);
     assertThat(response.ikalCompanyId()).isEqualTo(actor.ikalCompanyId());
+  }
+
+  @Test
+  void createsAJobAndItsStagedQuestionsInOneTransaction() throws Exception {
+    CurrentUser actor = actor();
+    UUID jobId = UUID.randomUUID();
+    when(jobs.saveAndFlush(any(JobPost.class)))
+        .thenAnswer(
+            invocation -> {
+              JobPost job = invocation.getArgument(0);
+              setId(job, jobId);
+              return job;
+            });
+    JobPostManagementService service =
+        new JobPostManagementService(
+            jobs, permissions, questions, null, null, null, Clock.systemUTC());
+    CreateJobPostRequest request =
+        new CreateJobPostRequest(
+            "Operations Lead",
+            "قائد العمليات",
+            "Lead restaurant operations.",
+            "قيادة عمليات المطعم.",
+            "Five years experience.",
+            "خبرة خمس سنوات.",
+            JobType.FULL_TIME,
+            null,
+            null,
+            null,
+            Instant.EPOCH,
+            Instant.parse("9999-12-31T23:59:59Z"),
+            List.of(
+                new CreateJobQuestionRequest(
+                    "Why Ikal?",
+                    "لماذا إكال؟",
+                    JobQuestionResponseType.LONG_TEXT,
+                    true,
+                    List.of(),
+                    0)));
+
+    JobPostManagementResponse response = service.create(request, actor);
+
+    @SuppressWarnings("unchecked")
+    ArgumentCaptor<List<JobQuestion>> savedQuestions = ArgumentCaptor.forClass(List.class);
+    verify(questions).saveAllAndFlush(savedQuestions.capture());
+    assertThat(savedQuestions.getValue()).singleElement().satisfies(question -> {
+      assertThat(question.getJobPostId()).isEqualTo(jobId);
+      assertThat(question.getIkalCompanyId()).isEqualTo(actor.ikalCompanyId());
+      assertThat(question.getPromptEn()).isEqualTo("Why Ikal?");
+      assertThat(question.isRequired()).isTrue();
+      assertThat(question.getSortOrder()).isZero();
+    });
+    assertThat(response.id()).isEqualTo(jobId);
   }
 
   @Test
@@ -91,7 +152,8 @@ class JobPostManagementServiceTest {
             "departmentId",
             "outletId",
             "applicationsOpenAt",
-            "applicationsCloseAt")
+            "applicationsCloseAt",
+            "questions")
         .doesNotContain("ikalCompanyId", "status", "publishedAt", "closedAt");
   }
 
@@ -128,10 +190,11 @@ class JobPostManagementServiceTest {
                 JobType.FULL_TIME),
             actor);
 
-    verify(permissions)
+    verify(permissions, org.mockito.Mockito.times(2))
         .require(actor, "recruitment.job.manage", RequiredScope.ikalCompany(actor.ikalCompanyId()));
     verify(jobs).findByIdAndIkalCompanyIdAndDeletedAtIsNull(id, actor.ikalCompanyId());
     verify(jobs).save(job);
+    verify(jobs).flush();
     assertThat(response.titleEn()).isEqualTo("New title");
     assertThat(response.titleAr()).isEqualTo("العنوان الجديد");
     assertThat(response.jobType()).isEqualTo(JobType.FULL_TIME);
@@ -161,6 +224,41 @@ class JobPostManagementServiceTest {
             "applicationsCloseAt",
             "version")
         .doesNotContain("ikalCompanyId", "status", "publishedAt", "closedAt");
+  }
+
+  @Test
+  void lifecycleResponsesAreMappedAfterTheOptimisticLockVersionIsFlushed() throws Exception {
+    CurrentUser actor = actor();
+    UUID id = UUID.randomUUID();
+    JobPost job =
+        new JobPost(
+            actor.ikalCompanyId(),
+            "Operations Lead",
+            "قائد العمليات",
+            "Lead restaurant operations.",
+            "قيادة عمليات المطعم.",
+            "Five years experience.",
+            "خبرة خمس سنوات.",
+            JobType.FULL_TIME);
+    setId(job, id);
+    setVersion(job, 0L);
+    when(jobs.findByIdAndIkalCompanyIdAndDeletedAtIsNull(id, actor.ikalCompanyId()))
+        .thenReturn(Optional.of(job));
+    when(jobs.save(job)).thenReturn(job);
+    doAnswer(
+            ignored -> {
+              setVersion(job, 1L);
+              return null;
+            })
+        .when(jobs)
+        .flush();
+    JobPostManagementService service = new JobPostManagementService(jobs, permissions);
+
+    JobPostManagementResponse response = service.publish(id, 0L, actor);
+
+    verify(jobs).flush();
+    assertThat(response.status()).isEqualTo(JobPostStatus.PUBLISHED);
+    assertThat(response.version()).isEqualTo(1L);
   }
 
   @Test
@@ -201,5 +299,11 @@ class JobPostManagementServiceTest {
     Field field = BaseEntity.class.getDeclaredField("id");
     field.setAccessible(true);
     field.set(entity, id);
+  }
+
+  private static void setVersion(BaseEntity entity, long version) throws Exception {
+    Field field = BaseEntity.class.getDeclaredField("version");
+    field.setAccessible(true);
+    field.set(entity, version);
   }
 }

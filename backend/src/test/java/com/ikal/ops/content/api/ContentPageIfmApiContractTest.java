@@ -42,10 +42,10 @@ class ContentPageIfmApiContractTest {
     @Test
     void ifmContentPageContractsContainBilingualWorkflowFields() {
         assertThat(componentNames(ContentManagementDtos.PageRequest.class))
-                .containsExactly("slug", "titleEn", "titleAr", "pageType");
+                .containsExactly("slug", "titleEn", "titleAr", "pageType", "version");
         assertThat(componentNames(ContentManagementDtos.PageResponse.class))
                 .containsExactly("id", "slug", "titleEn", "titleAr", "pageType",
-                        "status", "publishedAt");
+                        "status", "publishedAt", "version");
         assertThat(componentNames(PageResponse.class))
                 .contains("content", "page", "size", "totalElements", "totalPages",
                         "hasNext", "hasPrevious");

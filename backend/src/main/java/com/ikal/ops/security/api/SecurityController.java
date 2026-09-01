@@ -2,11 +2,10 @@ package com.ikal.ops.security.api;
 
 import com.ikal.ops.common.api.ApiMeta;
 import com.ikal.ops.common.api.ApiResponse;
+import com.ikal.ops.common.api.UnpagedManagementList;
 import com.ikal.ops.common.context.RequestContextHolder;
 import com.ikal.ops.security.PermissionService;
 import com.ikal.ops.security.CurrentUser;
-import com.ikal.ops.security.ResolvedScope;
-import com.ikal.ops.security.ScopeType;
 import com.ikal.ops.security.dto.AssignRoleRequest;
 import com.ikal.ops.security.dto.AssignScopeRequest;
 import com.ikal.ops.security.dto.AssignPermissionRequest;
@@ -29,7 +28,6 @@ import com.ikal.ops.security.service.RoleService;
 import com.ikal.ops.security.service.UserAdminService;
 import jakarta.validation.Valid;
 import java.util.List;
-import java.util.LinkedHashSet;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -81,6 +79,7 @@ public class SecurityController {
 
     @GetMapping("/users")
     @PreAuthorize("hasAuthority('security.user.read')")
+    @UnpagedManagementList
     public ApiResponse<List<UserResponse>> getUsers(CurrentUser currentUser) {
         return success(userAdminService.getUsers());
     }
@@ -99,6 +98,7 @@ public class SecurityController {
 
     @GetMapping("/users/{id}/sessions")
     @PreAuthorize("hasAuthority('security.user.manage')")
+    @UnpagedManagementList
     public ApiResponse<List<UserSessionResponse>> listUserSessions(
             @PathVariable UUID id, CurrentUser currentUser) {
         if (sessionRevocationService == null) {
@@ -175,16 +175,11 @@ public class SecurityController {
     public ApiResponse<EffectiveAccessResponse> effectiveAccess(
             @PathVariable UUID userId, CurrentUser currentUser) {
         UserResponse targetUser = userAdminService.getUser(userId);
-        LinkedHashSet<ResolvedScope> effectiveScopes =
-                new LinkedHashSet<>(permissionService.getResolvedScopes(userId));
-        // Company and SELF are effective identity boundaries, not delegable parent scopes.
-        // Include them in the preview without storing or implying descendant inheritance.
-        effectiveScopes.add(new ResolvedScope(ScopeType.IKAL_COMPANY, targetUser.ikalCompanyId()));
-        effectiveScopes.add(new ResolvedScope(ScopeType.SELF, targetUser.id()));
         return success(new EffectiveAccessResponse(
                 userId,
+                targetUser.ikalCompanyId(),
                 permissionService.getEffectivePermissions(userId),
-                effectiveScopes));
+                permissionService.getResolvedScopes(userId)));
     }
 
     @PostMapping("/users/{userId}/sessions/revoke-all")
@@ -200,6 +195,7 @@ public class SecurityController {
 
     @GetMapping("/roles")
     @PreAuthorize("hasAuthority('security.role.read')")
+    @UnpagedManagementList
     public ApiResponse<List<RoleResponse>> getRoles(CurrentUser currentUser) {
         return success(roleService.getRoles());
     }
@@ -212,6 +208,7 @@ public class SecurityController {
 
     @GetMapping("/permissions")
     @PreAuthorize("hasAuthority('security.permission.read')")
+    @UnpagedManagementList
     public ApiResponse<List<PermissionResponse>> getPermissions(CurrentUser currentUser) {
         return success(permissionService.listPermissions(currentUser));
     }

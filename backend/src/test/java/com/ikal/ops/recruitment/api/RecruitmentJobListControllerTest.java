@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.ikal.ops.recruitment.domain.JobPostStatus;
+import com.ikal.ops.common.api.UnpagedManagementList;
 import com.ikal.ops.recruitment.domain.JobType;
 import com.ikal.ops.recruitment.dto.JobPostManagementResponse;
 import com.ikal.ops.recruitment.service.JobPostManagementService;
@@ -14,6 +15,7 @@ import com.ikal.ops.security.CurrentUser;
 import com.ikal.ops.security.CurrentUserMethodArgumentResolver;
 import com.ikal.ops.security.CurrentUserResolver;
 import java.util.List;
+import java.util.Arrays;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -45,6 +47,13 @@ class RecruitmentJobListControllerTest {
 
     @Test
     void returnsBilingualManagementJobList() throws Exception {
+        var method = Arrays.stream(RecruitmentJobManagementController.class.getDeclaredMethods())
+                .filter(candidate -> candidate.getName().equals("listRecruitmentJobs"))
+                .findFirst()
+                .orElseThrow();
+        org.assertj.core.api.Assertions.assertThat(
+                method.isAnnotationPresent(UnpagedManagementList.class)).isTrue();
+
         UUID id = UUID.randomUUID();
         when(jobs.list(actor)).thenReturn(List.of(new JobPostManagementResponse(id,
                 actor.ikalCompanyId(), "Barista", "باريستا", "Description", "الوصف",

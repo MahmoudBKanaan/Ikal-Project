@@ -19,6 +19,5 @@ export type {
   ReportParameters,
   ReportResultViewModel,
   ReportsFilters,
-  ReportsHubViewModel,
   ReportsState,
 } from "./model";

@@ -26,17 +26,24 @@ import {
   validateHeroImageFile,
 } from "./model";
 import type { UploadLifecycleState } from "@shared/files/upload-flow";
+import { LuqmaPolicyManager } from "./LuqmaPolicyManager";
 
 export function HeroCarouselManager({
   locale,
   brandId,
+  brandLookupState = "ready",
   canManage,
   canManageFiles,
+  canRead = false,
+  canPublishLegal = false,
 }: {
   readonly locale: "ar" | "en";
   readonly brandId: string | null;
+  readonly brandLookupState?: "loading" | "ready" | "unavailable";
   readonly canManage: boolean;
   readonly canManageFiles: boolean;
+  readonly canRead?: boolean;
+  readonly canPublishLegal?: boolean;
 }) {
   const ar = locale === "ar";
   const [generation, setGeneration] = useState(0);
@@ -131,48 +138,118 @@ export function HeroCarouselManager({
 
   return (
     <section
-      className="hero-carousel-manager"
+      className="content-workspace-page hero-carousel-manager"
       aria-labelledby="hero-carousel-title"
     >
       <PageMeta
         breadcrumbs={
-          ar
-            ? ["الرئيسية", "المحتوى العام", "عارض الصور"]
-            : ["Home", "Public content", "Hero carousel"]
+          ar ? ["الرئيسية", "محتوى لقمة"] : ["Home", "Luqma Content"]
         }
-        title={ar ? "عارض صور العلامة التجارية" : "Brand hero carousel"}
+        title={ar ? "محتوى لقمة" : "Luqma Content"}
       />
-      <p>
-        <SpaLink href="/content">{ar ? "المحتوى العام" : "Public content"}</SpaLink>
+      <p className="content-back-row">
+        <SpaLink className="content-back-link" href="/content/ikal">
+          <span aria-hidden="true">‹</span>
+          {ar ? "محتوى إيكال" : "Ikal Content"}
+        </SpaLink>
       </p>
-      <div className="hero-carousel-heading">
-        <div>
+      <header className="content-page-hero content-page-hero--compact hero-carousel-heading">
+        <div className="content-page-hero__copy">
+          <span className="content-page-eyebrow">
+            {ar ? "واجهة التطبيق" : "App storefront"}
+          </span>
           <h1 id="hero-carousel-title">
-            {ar ? "عارض صور العلامة التجارية" : "Brand hero carousel"}
+            {ar ? "محتوى لقمة" : "Luqma Content"}
           </h1>
           <p>
             {ar
-              ? "خاص بقنوات العلامة المحددة. من صورة واحدة إلى 10 صور، بنسبة 4970:2297."
-              : "Used by the selected brand's channels. Use 1–10 images at a 4970:2297 ratio."}
+              ? "إدارة عارض الصفحة الرئيسية لتطبيق لقمة. استخدم من صورة واحدة إلى 10 صور بنسبة 4970:2297."
+              : "Manage the Luqma app home carousel with 1–10 images at a 4970:2297 ratio."}
           </p>
         </div>
-        <strong aria-live="polite">
+        <strong
+          className="content-count-badge"
+          aria-label={ar ? "عدد الصور" : "Image count"}
+          aria-live="polite"
+        >
           {images.length}/{HERO_MAX_IMAGES}
         </strong>
-      </div>
+      </header>
 
-      {brandId === null ? (
-        <p role="status">
+      <nav
+        className="luqma-content-nav"
+        aria-label={ar ? "أقسام محتوى لقمة" : "Luqma content sections"}
+      >
+        <a href="#luqma-hero-images">
+          <span aria-hidden="true">01</span>
+          <strong>{ar ? "صور الواجهة" : "Hero images"}</strong>
+          <small>{ar ? "عارض الصفحة الرئيسية" : "Home carousel"}</small>
+        </a>
+        <a href="#luqma-policies">
+          <span aria-hidden="true">02</span>
+          <strong>{ar ? "سياسات التطبيق" : "App policies"}</strong>
+          <small>{ar ? "صفحة المعلومات" : "Information screen"}</small>
+        </a>
+      </nav>
+
+      <header className="luqma-section-heading" id="luqma-hero-images">
+        <span className="luqma-section-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <path d="M4 5h16v14H4zm2 2v8l4-4 3 3 2-2 3 3V7zm9 1.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Z" />
+          </svg>
+        </span>
+        <div>
+          <span className="content-page-eyebrow">
+            {ar ? "الصفحة الرئيسية" : "Home screen"}
+          </span>
+          <h2>{ar ? "عارض صور الواجهة" : "Hero image carousel"}</h2>
+          <p>
+            {ar
+              ? "رتّب الصور كما يجب أن تظهر للعملاء، وأضف وصفاً بديلاً باللغتين لكل صورة."
+              : "Arrange images in customer-facing order and provide bilingual alternative text for every image."}
+          </p>
+        </div>
+        <span className="luqma-published-count">
+          <strong>{images.length}</strong>
+          <small>{ar ? "صور نشطة" : "active images"}</small>
+        </span>
+      </header>
+
+      {brandLookupState === "loading" ? (
+        <p className="content-state-surface" role="status">
           {ar
-            ? "اختر علامة تجارية لإدارة صورها."
-            : "Select a brand scope to manage its hero images."}
+            ? "جارٍ تحميل مساحة محتوى لقمة…"
+            : "Loading the Luqma content workspace…"}
+        </p>
+      ) : brandId === null ? (
+        <p className="content-state-surface" role="status">
+          {ar
+            ? "تعذر الوصول إلى علامة لقمة. يلزم توفر صلاحية قراءة العلامات وإدارة المحتوى."
+            : "The Luqma brand is unavailable. Brand-read and content-management access are required."}
         </p>
       ) : result.kind === "loading" ? (
-        <p role="status">{ar ? "جارٍ تحميل الصور…" : "Loading hero images…"}</p>
-      ) : result.kind !== "success" ? (
-        <p role="alert">
-          {ar ? "تعذر تحميل صور الواجهة." : "Hero images could not be loaded."}
+        <p className="content-state-surface" role="status">
+          {ar ? "جارٍ تحميل الصور…" : "Loading hero images…"}
         </p>
+      ) : result.kind !== "success" ? (
+        <div
+          className="content-state-surface content-state-surface--error"
+          role="alert"
+        >
+          <p>
+            {ar
+              ? "تعذر تحميل صور الواجهة."
+              : "Hero images could not be loaded."}
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setGeneration((value) => value + 1);
+            }}
+          >
+            {ar ? "إعادة المحاولة" : "Try again"}
+          </button>
+        </div>
       ) : (
         <ol className="hero-image-list">
           {images.map((image, index) => (
@@ -237,7 +314,14 @@ export function HeroCarouselManager({
           className="hero-image-form"
           onSubmit={(event) => void submit(event)}
         >
-          <h2>{ar ? "إضافة صورة" : "Add image"}</h2>
+          <header className="content-panel-heading">
+            <div>
+              <span className="content-page-eyebrow">
+                {ar ? "إضافة" : "Add new"}
+              </span>
+              <h2>{ar ? "إضافة صورة" : "Add image"}</h2>
+            </div>
+          </header>
           <label htmlFor="hero-image-file">
             {ar ? "ملف الصورة" : "Image file"}
           </label>
@@ -297,7 +381,7 @@ export function HeroCarouselManager({
         </form>
       ) : null}
       {!canManageFiles && canManage ? (
-        <p role="status">
+        <p className="content-state-surface" role="status">
           {ar
             ? "تحتاج إلى صلاحية إدارة الملفات لإضافة صور."
             : "File management permission is required to add images."}
@@ -307,6 +391,22 @@ export function HeroCarouselManager({
         <p className="hero-image-error" role="alert">
           {error}
         </p>
+      )}
+      {canRead ? (
+        <LuqmaPolicyManager
+          canManage={canManage}
+          canPublish={canPublishLegal}
+          canRead
+          locale={locale}
+        />
+      ) : (
+        <section className="luqma-policy-manager" id="luqma-policies">
+          <p className="content-state-surface" role="status">
+            {ar
+              ? "تحتاج إلى صلاحية قراءة المحتوى لعرض سياسات لقمة."
+              : "Content-read access is required to view Luqma policies."}
+          </p>
+        </section>
       )}
     </section>
   );

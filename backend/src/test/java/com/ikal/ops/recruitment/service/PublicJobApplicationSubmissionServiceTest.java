@@ -16,16 +16,22 @@ import com.ikal.ops.recruitment.domain.JobApplication;
 import com.ikal.ops.recruitment.domain.JobApplicationStatus;
 import com.ikal.ops.recruitment.domain.JobPost;
 import com.ikal.ops.recruitment.domain.JobPostStatus;
+import com.ikal.ops.recruitment.domain.JobQuestion;
+import com.ikal.ops.recruitment.domain.JobQuestionResponseType;
 import com.ikal.ops.recruitment.domain.JobType;
+import com.ikal.ops.recruitment.dto.PublicJobApplicationAnswerRequest;
 import com.ikal.ops.recruitment.dto.PublicJobApplicationRequest;
 import com.ikal.ops.recruitment.dto.PublicJobApplicationSubmissionResponse;
 import com.ikal.ops.recruitment.event.JobApplicationSubmittedEvent;
+import com.ikal.ops.recruitment.repository.JobApplicationAnswerRepository;
 import com.ikal.ops.recruitment.repository.JobApplicationRepository;
 import com.ikal.ops.recruitment.repository.JobPostRepository;
+import com.ikal.ops.recruitment.repository.JobQuestionRepository;
 import java.lang.reflect.Field;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -44,6 +50,8 @@ class PublicJobApplicationSubmissionServiceTest {
 
     @Mock private JobPostRepository jobPosts;
     @Mock private JobApplicationRepository applications;
+    @Mock private JobQuestionRepository questions;
+    @Mock private JobApplicationAnswerRepository answers;
     @Mock private FileAssetRepository files;
     @Mock private FileAsset cv;
     @Mock private JobApplicationAbuseProtection abuseProtection;
@@ -52,8 +60,8 @@ class PublicJobApplicationSubmissionServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new PublicJobApplicationSubmissionService(jobPosts, applications, files,
-                abuseProtection, events, Clock.fixed(NOW, ZoneOffset.UTC));
+        service = new PublicJobApplicationSubmissionService(jobPosts, applications, questions,
+                answers, files, abuseProtection, events, Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
     @Test
@@ -190,6 +198,42 @@ class PublicJobApplicationSubmissionServiceTest {
 
         verify(applications, never()).save(any());
         verify(events, never()).publishEvent(any(Object.class));
+    }
+
+    @Test
+    void requiresPublishedRequiredQuestionsAndPersistsValidatedAnswers() throws Exception {
+        UUID companyId = UUID.randomUUID();
+        UUID jobId = UUID.randomUUID();
+        UUID applicationId = UUID.randomUUID();
+        UUID questionId = UUID.randomUUID();
+        JobPost job = publishedJob(companyId, jobId);
+        JobQuestion question = new JobQuestion(companyId, jobId, "Why Ikal?", "لماذا إكال؟",
+                JobQuestionResponseType.LONG_TEXT, true, List.of(), 0);
+        setId(question, questionId);
+        when(jobPosts.findByIdAndStatusAndDeletedAtIsNull(jobId, JobPostStatus.PUBLISHED))
+                .thenReturn(Optional.of(job));
+        when(questions.findAllByJobPostIdAndIkalCompanyIdAndDeletedAtIsNullOrderBySortOrderAsc(
+                jobId, companyId)).thenReturn(List.of(question));
+        when(applications.save(any(JobApplication.class))).thenAnswer(invocation -> {
+            JobApplication saved = invocation.getArgument(0);
+            setId(saved, applicationId);
+            return saved;
+        });
+        PublicJobApplicationRequest answered = new PublicJobApplicationRequest(jobId,
+                "Applicant", "applicant@example.com", "+966500000000", null, null,
+                "captcha-token", List.of(new PublicJobApplicationAnswerRequest(
+                        questionId, List.of("Because the mission matters."))));
+
+        service.submit(answered, "203.0.113.10");
+
+        verify(answers).saveAll(any());
+
+        PublicJobApplicationRequest missing = new PublicJobApplicationRequest(jobId,
+                "Applicant", "applicant@example.com", "+966500000000", null, null,
+                "captcha-token", List.of());
+        assertThatThrownBy(() -> service.submit(missing, "203.0.113.10"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("required application question");
     }
 
     private static PublicJobApplicationRequest request(UUID jobId) {

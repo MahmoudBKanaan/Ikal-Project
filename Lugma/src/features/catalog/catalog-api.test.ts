@@ -17,7 +17,11 @@ import {
 
 vi.mock('@/shared/api/http', () => ({ apiRequest: vi.fn() }));
 vi.mock('@/shared/config/runtime', () => ({
-  runtime: { apiUrl: 'http://127.0.0.1:8080', brandCode: 'LUQMA' },
+  runtime: {
+    apiUrl: 'http://127.0.0.1:8080',
+    brandCode: 'LUQMA',
+    salesChannelCode: 'IKAL_APP',
+  },
 }));
 
 describe('catalog backend adapter', () => {
@@ -89,11 +93,11 @@ describe('catalog backend adapter', () => {
     expect(result.items).toHaveLength(1);
     expect(apiRequest).toHaveBeenNthCalledWith(
       1,
-      '/api/v1/public/brands/LUQMA/menu',
+      '/api/v1/public/brands/LUQMA/menu?salesChannelCode=IKAL_APP',
     );
     expect(apiRequest).toHaveBeenNthCalledWith(
       2,
-      '/api/v1/public/menu-items/item',
+      '/api/v1/public/menu-items/item?salesChannelCode=IKAL_APP',
     );
   });
 
@@ -167,6 +171,31 @@ describe('catalog backend adapter', () => {
 
     expect(activePrice(entry, 'luqma-outlet')).toBeUndefined();
     expect(isAvailable(entry, 'luqma-outlet')).toBe(false);
+  });
+
+  it('selects the requested sales-channel price independently of backend ordering', () => {
+    const entry = {
+      item: { id: 'multi-channel-item' },
+      detail: {
+        prices: [
+          {
+            outletId: 'outlet',
+            salesChannelId: 'in-branch',
+            price: '18',
+            status: 'ACTIVE',
+          },
+          {
+            outletId: 'outlet',
+            salesChannelId: 'ikal-app',
+            price: '20',
+            status: 'ACTIVE',
+          },
+        ],
+      },
+    } as CatalogItem;
+
+    expect(activePrice(entry, 'outlet', 'ikal-app')?.price).toBe('20');
+    expect(activePrice(entry, 'outlet', 'in-branch')?.price).toBe('18');
   });
 
   it('searches only localized item fields for the active language', () => {

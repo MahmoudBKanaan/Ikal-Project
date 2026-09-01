@@ -46,7 +46,7 @@ public interface PaymentRepository extends JpaRepository<Payment, UUID> {
               and (:outletId is null or order.outletId = :outletId)
               and (:kitchenId is null or order.kitchenId = :kitchenId)
               and payment.status = coalesce(:status, payment.status)
-              and (:provider is null or upper(payment.provider) = upper(:provider))
+              and (:provider is null or upper(payment.provider) = :provider)
               and payment.createdAt >= coalesce(:createdFrom, payment.createdAt)
               and payment.createdAt <= coalesce(:createdTo, payment.createdAt)
               and (:broadAccess = true

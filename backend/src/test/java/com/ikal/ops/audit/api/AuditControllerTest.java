@@ -243,7 +243,7 @@ class AuditControllerTest {
         UUID eventId = UUID.randomUUID();
         UUID companyId = UUID.randomUUID();
         CurrentUser currentUser = new CurrentUser(
-                UUID.randomUUID(), companyId, "subject", Set.of("audit.security.resolve"), Set.of());
+                UUID.randomUUID(), companyId, "subject", Set.of("audit.security_event.resolve"), Set.of());
         SecurityEventResponse resolved = new SecurityEventResponse(
                 eventId, companyId, null, "auth.login.failed", "high", null, null, null,
                 Instant.parse("2026-06-30T12:00:00Z"), Instant.parse("2026-06-30T12:05:00Z"),

@@ -164,9 +164,14 @@ test("bounded report export creation stays within the write threshold", async ()
     "/api/v1/reports/definitions",
     maximumReadMs,
   );
-  const rows = Array.isArray(definitions.data)
-    ? (definitions.data as Record<string, unknown>[])
-    : [];
+  const definitionPayload = definitions.data;
+  const rows = Array.isArray(definitionPayload)
+    ? (definitionPayload as Record<string, unknown>[])
+    : definitionPayload !== null &&
+        typeof definitionPayload === "object" &&
+        Array.isArray((definitionPayload as { content?: unknown }).content)
+      ? (definitionPayload as { content: Record<string, unknown>[] }).content
+      : [];
   expect(rows.length, "seeded report definition").toBeGreaterThan(0);
   const definition = rows[0];
   expect(definition).toBeDefined();

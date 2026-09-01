@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { EmployeeListPage } from "./EmployeeListPage";
@@ -57,6 +57,12 @@ const page = {
 describe("Employee List foundation", () => {
   it("strictly adapts the privacy-minimal backend summary", () => {
     expect(adaptEmployeeListItem(payload)).toEqual(payload);
+    expect(
+      adaptEmployeeListItem({
+        ...payload,
+        id: "a212d1dc-e84f-f083-0dd9-afd64cda2f62",
+      }).id,
+    ).toBe("a212d1dc-e84f-f083-0dd9-afd64cda2f62");
     expect(() =>
       adaptEmployeeListItem({ ...payload, status: "UNKNOWN" }),
     ).toThrow();
@@ -244,10 +250,21 @@ describe("Employee List foundation", () => {
     expect(screen.getByRole("heading", { name: "Employees" })).toBeVisible();
     expect(screen.getByText("Test Employee")).toBeVisible();
     expect(screen.getByText("موظف اختبار")).toBeVisible();
+    expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
+    const filterButton = screen.getByRole("button", { name: "Filters" });
+    expect(filterButton).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(filterButton);
+    expect(filterButton).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByRole("searchbox")).toHaveAttribute(
       "autocomplete",
       "off",
     );
+    expect(
+      screen.getByRole("combobox", { name: "Legal entity" }),
+    ).toBeVisible();
+    expect(screen.getByRole("combobox", { name: "Department" })).toBeVisible();
+    expect(screen.getByRole("combobox", { name: "Brand" })).toBeVisible();
+    expect(screen.getByRole("combobox", { name: "Outlet" })).toBeVisible();
     expect(screen.getByText("Expired document")).toBeVisible();
     expect(screen.getByText("Server total: 21")).toBeVisible();
     expect(screen.getByRole("button", { name: "Previous page" })).toBeEnabled();

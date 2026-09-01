@@ -29,7 +29,6 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class DefaultCashierMenuService implements CashierMenuService {
@@ -60,20 +59,19 @@ public class DefaultCashierMenuService implements CashierMenuService {
     }
 
     @Override
-    @Transactional(readOnly = true)
     public CashierMenuResponse getMenu(
-            UUID brandId, UUID outletId, String locale, CurrentUser user) {
+            UUID outletId, String locale, CurrentUser user) {
         Objects.requireNonNull(user, "user is required");
         permissions.require(user, MANAGE, RequiredScope.outlet(outletId));
+        var outlet = outlets.findAccessibleById(outletId)
+                .filter(value -> value.belongsToIkalCompany(user.ikalCompanyId()))
+                .filter(value -> value.getStatus() == OutletStatus.ACTIVE)
+                .orElseThrow(() -> new IllegalArgumentException("Outlet not found"));
+        UUID brandId = outlet.getBrandId();
         var brand = brands.findAccessibleById(brandId)
                 .filter(value -> value.belongsToIkalCompany(user.ikalCompanyId()))
                 .filter(value -> value.getStatus() == BrandStatus.ACTIVE)
                 .orElseThrow(() -> new IllegalArgumentException("Brand not found"));
-        outlets.findAccessibleById(outletId)
-                .filter(value -> value.belongsToIkalCompany(user.ikalCompanyId()))
-                .filter(value -> value.belongsToBrand(brandId))
-                .filter(value -> value.getStatus() == OutletStatus.ACTIVE)
-                .orElseThrow(() -> new IllegalArgumentException("Outlet not found"));
         var channel = salesChannels.findByCodeAndDeletedAtIsNull(IN_BRANCH)
                 .filter(value -> value.getStatus() == SalesChannelStatus.ACTIVE)
                 .orElseThrow(() -> new IllegalStateException("In-branch sales channel is unavailable"));

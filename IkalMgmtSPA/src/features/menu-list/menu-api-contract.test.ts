@@ -1,4 +1,3 @@
-/* eslint-disable no-restricted-syntax -- Expected literals pin the KB route contract. */
 import { describe, expect, it } from "vitest";
 import { generatedOperationPath } from "@shared/api/adapters/generated-operations";
 

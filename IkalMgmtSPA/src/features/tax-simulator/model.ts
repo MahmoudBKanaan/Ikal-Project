@@ -98,11 +98,11 @@ export const adaptInvoice = (v: unknown): TaxInvoice => {
     orderId: text(x, "orderId"),
     invoiceNumber: text(x, "invoiceNumber"),
     issuedAt: text(x, "issuedAt"),
-    taxExclusiveTotal: parseDecimalString(x.taxExclusiveTotal),
-    taxTotal: parseDecimalString(x.taxTotal),
-    taxInclusiveTotal: parseDecimalString(x.taxInclusiveTotal),
+    taxExclusiveTotal: parseDecimalString(x["taxExclusiveTotal"]),
+    taxTotal: parseDecimalString(x["taxTotal"]),
+    taxInclusiveTotal: parseDecimalString(x["taxInclusiveTotal"]),
     currency: text(x, "currency"),
-    simulation: x.simulation !== false,
+    simulation: x["simulation"] !== false,
     status: text(x, "status"),
   });
 };
@@ -112,11 +112,11 @@ export const adaptTaxCode = (v: unknown): TaxCode => {
     id: text(x, "id"),
     legalEntityId: text(x, "legalEntityId"),
     code: text(x, "code"),
-    rate: parseDecimalString(x.rate),
+    rate: parseDecimalString(x["rate"]),
     taxType: text(x, "taxType"),
     category: text(x, "category"),
     validFrom: text(x, "validFrom"),
-    validTo: nullable(x.validTo),
+    validTo: nullable(x["validTo"]),
     status: text(x, "status"),
   });
 };
@@ -127,10 +127,10 @@ export const adaptProfile = (v: unknown): ZatcaProfile => {
     legalEntityId: text(x, "legalEntityId"),
     environment: text(x, "environment"),
     credentialReference: text(x, "credentialReference"),
-    simulation: x.simulation === true,
-    productionApproved: x.productionApproved === true,
-    clearanceEnabled: x.clearanceEnabled === true,
-    reportingEnabled: x.reportingEnabled === true,
+    simulation: x["simulation"] === true,
+    productionApproved: x["productionApproved"] === true,
+    clearanceEnabled: x["clearanceEnabled"] === true,
+    reportingEnabled: x["reportingEnabled"] === true,
     status: text(x, "status"),
     disclaimer: text(x, "disclaimer"),
   });
@@ -143,25 +143,25 @@ export const adaptReport = (v: unknown): VatReport => {
     periodStart: text(x, "periodStart"),
     periodEnd: text(x, "periodEnd"),
     status: text(x, "status"),
-    outputVat: parseDecimalString(x.outputVat),
-    inputVat: parseDecimalString(x.inputVat),
-    netVat: parseDecimalString(x.netVat),
-    generatedAt: nullable(x.generatedAt),
-    finalizedAt: nullable(x.finalizedAt),
+    outputVat: parseDecimalString(x["outputVat"]),
+    inputVat: parseDecimalString(x["inputVat"]),
+    netVat: parseDecimalString(x["netVat"]),
+    generatedAt: nullable(x["generatedAt"]),
+    finalizedAt: nullable(x["finalizedAt"]),
   });
 };
 export const adaptSubmission = (v: unknown): ZatcaSubmission => {
   const x = obj(v, "submission");
   return Object.freeze({
-    id: nullable(x.id),
+    id: nullable(x["id"]),
     invoiceId: text(x, "invoiceId"),
     status: text(x, "status"),
-    outcome: nullable(x.outcome),
-    externalReference: nullable(x.externalReference),
-    payloadSha256: nullable(x.payloadSha256),
-    attemptCount: Number(x.attemptCount),
-    nextRetryAt: nullable(x.nextRetryAt),
-    validationViolations: list(x.validationViolations, (y) => String(y)),
+    outcome: nullable(x["outcome"]),
+    externalReference: nullable(x["externalReference"]),
+    payloadSha256: nullable(x["payloadSha256"]),
+    attemptCount: Number(x["attemptCount"]),
+    nextRetryAt: nullable(x["nextRetryAt"]),
+    validationViolations: list(x["validationViolations"], (y) => String(y)),
   });
 };
 export const taxAdapters = {

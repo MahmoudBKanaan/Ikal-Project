@@ -146,7 +146,7 @@ export async function loadEmployeeRelationshipOptions(
       parseData: parse,
       retryMode: "safe-read",
       ...(signal === undefined ? {} : { signal }),
-    }),
+    }).catch(() => ({ data: [] as unknown[] })),
     apiRequest({
       operationKey: "hr.employee-options.brands",
       path: generatedOperationPath("searchBrands", {
@@ -156,7 +156,7 @@ export async function loadEmployeeRelationshipOptions(
       parseData: parse,
       retryMode: "safe-read",
       ...(signal === undefined ? {} : { signal }),
-    }),
+    }).catch(() => ({ data: [] as unknown[] })),
     apiRequest({
       operationKey: "hr.employee-options.outlets",
       path: generatedOperationPath("searchOutlets", {
@@ -166,7 +166,7 @@ export async function loadEmployeeRelationshipOptions(
       parseData: parse,
       retryMode: "safe-read",
       ...(signal === undefined ? {} : { signal }),
-    }),
+    }).catch(() => ({ data: [] as unknown[] })),
     loadDepartments(locale, signal).catch(() => []),
     loadCostCentres(locale, signal).catch(() => []),
     apiRequest({

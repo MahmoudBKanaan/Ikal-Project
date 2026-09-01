@@ -52,23 +52,27 @@ export function Drawer({
   label,
   children,
   onClose,
+  closeLabel = "Close",
+  className,
 }: {
   readonly label: string;
   readonly children: ReactNode;
   readonly onClose: () => void;
+  readonly closeLabel?: string;
+  readonly className?: string;
 }) {
   const drawerRef = useFocusLayer<HTMLDivElement>(onClose);
   return (
     <div
       aria-label={label}
       aria-modal="true"
-      className="drawer"
+      className={["drawer", className].filter(Boolean).join(" ")}
       ref={drawerRef}
       role="dialog"
       tabIndex={-1}
     >
       <button onClick={onClose} type="button">
-        Close
+        {closeLabel}
       </button>
       {children}
     </div>

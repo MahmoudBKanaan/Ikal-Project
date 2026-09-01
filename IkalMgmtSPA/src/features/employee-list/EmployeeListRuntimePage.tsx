@@ -7,6 +7,11 @@ import { sessionHasPermission } from "@shared/permissions/permission-set";
 import { loadEmployees } from "./api";
 import { EmployeeListPage } from "./EmployeeListPage";
 import type { EmployeeListFilters, EmployeeListState } from "./model";
+import { loadEmployeeRelationshipOptions } from "@features/employee-form/api";
+import {
+  enabledEmployeeRelationshipOptions,
+  type EmployeeRelationshipOptions,
+} from "@features/employee-form/relationship-options";
 
 const initialFilters: EmployeeListFilters = Object.freeze({
   legalEntityId: null,
@@ -18,6 +23,14 @@ const initialFilters: EmployeeListFilters = Object.freeze({
   query: null,
   page: 0,
   size: 20,
+});
+
+const emptyFilterOptions: EmployeeRelationshipOptions = Object.freeze({
+  legalEntities: Object.freeze([]),
+  brands: Object.freeze([]),
+  outlets: Object.freeze([]),
+  departments: Object.freeze([]),
+  costCentres: Object.freeze([]),
 });
 
 export function EmployeeListRuntimePage(props: {
@@ -46,6 +59,16 @@ export function EmployeeListRuntimePage(props: {
       mayLoad
         ? loadEmployees(props.locale, effectiveFilters, signal)
         : Promise.resolve(null),
+  );
+  const companyId = props.session?.ikalCompanyId ?? props.scope.company?.id;
+  const optionsResult = useBackendResource(
+    JSON.stringify(["employee-filters", props.locale, companyId, mayLoad]),
+    (signal) =>
+      mayLoad && companyId
+        ? loadEmployeeRelationshipOptions(props.locale, companyId, signal)
+            .then(enabledEmployeeRelationshipOptions)
+            .catch(() => emptyFilterOptions)
+        : Promise.resolve(emptyFilterOptions),
   );
   const hasFilters =
     effectiveFilters.legalEntityId !== null ||
@@ -76,6 +99,11 @@ export function EmployeeListRuntimePage(props: {
         Permission.HrEmployeeSensitiveRead,
       )}
       filters={effectiveFilters}
+      filterOptions={
+        optionsResult.kind === "success"
+          ? optionsResult.value
+          : emptyFilterOptions
+      }
       lockedFilters={{
         legalEntity: props.scope.legalEntity !== null,
         department: props.scope.department != null,

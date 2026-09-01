@@ -131,7 +131,22 @@ class CurrentUserTest {
         assertThat(systemAdmin.hasPermission("orders.order.refund")).isFalse();
         assertThat(systemAdmin.hasPermission("payroll.run.approve")).isFalse();
         assertThat(systemAdmin.hasScope(ScopeType.BRAND, UUID.randomUUID())).isFalse();
-        assertThat(systemAdmin.hasScope(ScopeType.IKAL_COMPANY, companyId)).isTrue();
+        assertThat(systemAdmin.hasScope(ScopeType.IKAL_COMPANY, companyId)).isFalse();
+    }
+
+    @Test
+    void tenantIdDoesNotGrantCompanyScopeButPersistedExactScopeDoes() {
+        UUID companyId = UUID.randomUUID();
+        CurrentUser tenantOnly = new CurrentUser(
+                UUID.randomUUID(), companyId, "tenant-only",
+                Set.of("security.user.manage"), Set.of());
+        CurrentUser explicitlyScoped = new CurrentUser(
+                UUID.randomUUID(), companyId, "explicitly-scoped",
+                Set.of("security.user.manage"),
+                Set.of(new ResolvedScope(ScopeType.IKAL_COMPANY, companyId)));
+
+        assertThat(tenantOnly.hasScope(ScopeType.IKAL_COMPANY, companyId)).isFalse();
+        assertThat(explicitlyScoped.hasScope(ScopeType.IKAL_COMPANY, companyId)).isTrue();
     }
 
     @Test

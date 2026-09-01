@@ -26,7 +26,13 @@ public interface LegalEntityRepository extends JpaRepository<LegalEntity, UUID> 
             from LegalEntity legalEntity
             where legalEntity.ikalCompanyId = :ikalCompanyId
               and legalEntity.deletedAt is null
-              and (:brandId is null or legalEntity.brandId = :brandId)
+              and (:brandId is null or exists (
+                    select brand.id
+                    from Brand brand
+                    where brand.id = :brandId
+                      and brand.legalEntityId = legalEntity.id
+                      and brand.deletedAt is null
+                  ))
               and (:status is null or legalEntity.status = :status)
               and (cast(:query as string) is null
                    or lower(legalEntity.legalNameEn) like lower(concat('%', cast(:query as string), '%'))

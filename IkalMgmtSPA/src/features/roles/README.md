@@ -6,17 +6,17 @@ defaults to `false` and is enabled in local-dev.
 
 ## Verified contracts
 
-| Operation            | Path                                | Permission                 |
-| -------------------- | ----------------------------------- | -------------------------- |
-| List roles           | `GET /api/v1/security/roles`        | `security.role.read`       |
-| Create role          | `POST /api/v1/security/roles`       | `security.role.manage`     |
-| Role detail          | `GET /api/v1/security/roles/{id}`   | `security.role.read`       |
-| Update role          | `PATCH /api/v1/security/roles/{id}` | `security.role.manage`     |
-| Activate role        | `POST /api/v1/security/roles/{id}/activate` | `security.role.manage` |
-| Deactivate role      | `POST /api/v1/security/roles/{id}/deactivate` | `security.role.manage` |
-| Assign permission    | `POST /api/v1/security/roles/{id}/permissions` | `security.role.manage` |
-| Remove permission    | `DELETE /api/v1/security/roles/{id}/permissions/{permissionId}` | `security.role.manage` |
-| Permission catalogue | `GET /api/v1/security/permissions`  | `security.permission.read` |
+| Operation            | Path                                                            | Permission                 |
+| -------------------- | --------------------------------------------------------------- | -------------------------- |
+| List roles           | `GET /api/v1/security/roles`                                    | `security.role.read`       |
+| Create role          | `POST /api/v1/security/roles`                                   | `security.role.manage`     |
+| Role detail          | `GET /api/v1/security/roles/{id}`                               | `security.role.read`       |
+| Update role          | `PATCH /api/v1/security/roles/{id}`                             | `security.role.manage`     |
+| Activate role        | `POST /api/v1/security/roles/{id}/activate`                     | `security.role.manage`     |
+| Deactivate role      | `POST /api/v1/security/roles/{id}/deactivate`                   | `security.role.manage`     |
+| Assign permission    | `POST /api/v1/security/roles/{id}/permissions`                  | `security.role.manage`     |
+| Remove permission    | `DELETE /api/v1/security/roles/{id}/permissions/{permissionId}` | `security.role.manage`     |
+| Permission catalogue | `GET /api/v1/security/permissions`                              | `security.permission.read` |
 
 Generated operation IDs only. Strict adapters expose role and permission
 catalogue fields, never persistence entities. Role read, manage, and catalogue

@@ -4,7 +4,13 @@
  * (springdoc default operationId = Java method name) plus any checked-in OpenAPI
  * snapshots.
  */
-import { readdirSync, readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
+import {
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+  mkdirSync,
+  existsSync,
+} from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -26,7 +32,9 @@ function classRequestMapping(source) {
   const match = source.match(/@RequestMapping\s*(?:\(([^)]*)\)|("([^"]+)")|)/);
   if (!match) return "";
   const args = match[1] ?? match[2] ?? "";
-  const value = args.match(/(?:value|path)\s*=\s*\{?\s*"([^"]+)"/) || args.match(/"([^"]+)"/);
+  const value =
+    args.match(/(?:value|path)\s*=\s*\{?\s*"([^"]+)"/) ||
+    args.match(/"([^"]+)"/);
   return value ? value[1] : "";
 }
 
@@ -58,7 +66,8 @@ function addOperation({ operationId, method, path, source }) {
     paths: [],
     sources: [],
   };
-  if (method && !existing.methods.includes(method)) existing.methods.push(method);
+  if (method && !existing.methods.includes(method))
+    existing.methods.push(method);
   if (path && !existing.paths.includes(path)) existing.paths.push(path);
   if (!existing.sources.includes(source)) existing.sources.push(source);
   existing.methods.sort();
@@ -68,20 +77,39 @@ function addOperation({ operationId, method, path, source }) {
 }
 
 for (const file of walk(javaRoot)) {
-  if (!file.includes(`${join("api")}`) && !/Controller\.java$/.test(file)) continue;
+  if (!file.includes(`${join("api")}`) && !/Controller\.java$/.test(file))
+    continue;
   const source = readFileSync(file, "utf8");
-  if (!source.includes("@RestController") && !source.includes("@Controller")) continue;
+  if (!source.includes("@RestController") && !source.includes("@Controller"))
+    continue;
   const prefix = classRequestMapping(source);
   const rel = relative(root, file).replaceAll("\\", "/");
 
   const regex =
-    /@(GetMapping|PostMapping|PutMapping|PatchMapping|DeleteMapping|RequestMapping)\s*(?:\(([^)]*)\))?\s*(?:\n\s*@[^\n]+)*\s*(?:public|protected|private)?\s*[\w.<>,\[\]\s]+\s+(\w+)\s*\(/g;
+    /@(GetMapping|PostMapping|PutMapping|PatchMapping|DeleteMapping|RequestMapping)\s*(?:\(([^)]*)\))?/g;
   let match;
   while ((match = regex.exec(source)) !== null) {
     const annotation = match[1];
     const args = match[2] ?? "";
-    const methodName = match[3];
-    let http = methodAnnotations.find(([name]) => name === annotation)?.[1] ?? null;
+    const following = source.slice(regex.lastIndex);
+    const nextMapping = following.search(
+      /\n\s*@(GetMapping|PostMapping|PutMapping|PatchMapping|DeleteMapping|RequestMapping)\b/u,
+    );
+    const declarationWindow =
+      nextMapping >= 0 ? following.slice(0, nextMapping) : following;
+    const methodMatch =
+      /\b(?:public|protected|private)\s+[\w.<>,?\[\]\s]+\s+(\w+)\s*\(/u.exec(
+        declarationWindow,
+      );
+    if (
+      !methodMatch ||
+      /\bclass\s+\w+/u.test(declarationWindow.slice(0, methodMatch.index))
+    ) {
+      continue;
+    }
+    const methodName = methodMatch[1];
+    let http =
+      methodAnnotations.find(([name]) => name === annotation)?.[1] ?? null;
     if (annotation === "RequestMapping") {
       const methodMatch = args.match(/method\s*=\s*RequestMethod\.([A-Z]+)/);
       http = methodMatch ? methodMatch[1] : "GET";
@@ -123,7 +151,9 @@ for (const snapshot of snapshotCandidates) {
       addOperation({
         operationId,
         method: method.toUpperCase(),
-        path: path.startsWith("/api/") ? path : `/api/v1${path.startsWith("/") ? path : `/${path}`}`,
+        path: path.startsWith("/api/")
+          ? path
+          : `/api/v1${path.startsWith("/") ? path : `/${path}`}`,
         source: rel,
       });
     }

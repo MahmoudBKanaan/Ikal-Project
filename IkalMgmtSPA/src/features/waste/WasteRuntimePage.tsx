@@ -72,7 +72,7 @@ export function WasteRuntimePage(props: {
     try {
       const event = await action();
       setRevision((value) => value + 1);
-      navigate(destination ?? `/inventory/waste/${event.id}`);
+      void navigate(destination ?? `/inventory/waste/${event.id}`);
     } catch {
       setError(
         props.locale === "ar"

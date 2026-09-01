@@ -21,4 +21,7 @@ export type {
   DeliveryBoardViewModel,
   DeliveryViewModel,
   DeliveryZoneViewModel,
+  CarrierAssignmentPolicyViewModel,
+  CarrierVehicleType,
 } from "./model";
+export { CarrierManagementPage } from "./CarrierManagementPage";

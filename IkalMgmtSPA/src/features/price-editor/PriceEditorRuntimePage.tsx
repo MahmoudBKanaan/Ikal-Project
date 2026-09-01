@@ -5,6 +5,7 @@ import {
 import type { CurrentUserSession } from "@shared/auth/auth-contracts";
 import type { CurrentScope } from "@shared/scope/current-scope";
 import { useBackendResource } from "@shared/api/use-backend-resource";
+import { formatCurrencyAmount } from "@shared/api/adapters/money";
 import {
   createPrice,
   deactivatePrice,
@@ -88,17 +89,18 @@ export function PriceEditorRuntimePage(props: {
   };
   const optionalValue = (value: string | undefined) =>
     value === undefined || value === "" ? null : value;
-  const body = (values: Readonly<Record<string, string>>) => ({
-    price: values["price"],
-    currency:
-      values["currency"] ??
-      (loadedState.kind === "success" ? loadedState.currency : ""),
-    taxIncluded: values["taxIncluded"] === "true",
-    validFrom: values["validFrom"],
-    ...(optionalValue(values["validTo"]) === null
-      ? {}
-      : { validTo: optionalValue(values["validTo"]) }),
-  });
+  const body = (values: Readonly<Record<string, string>>) => {
+    const validTo = optionalValue(values["validTo"]);
+    return {
+      price: values["price"] ?? "",
+      currency:
+        values["currency"] ??
+        (loadedState.kind === "success" ? loadedState.currency : ""),
+      taxIncluded: values["taxIncluded"] === "true",
+      validFrom: values["validFrom"] ?? "",
+      ...(validTo === null ? {} : { validTo }),
+    };
+  };
   const edit = async (
     price: PriceEditorRowViewModel,
     values: Readonly<Record<string, string>>,
@@ -117,7 +119,11 @@ export function PriceEditorRuntimePage(props: {
       state={state}
       confirmPriceChange={async (summary) =>
         await requestConfirmation(
-          `${summary.exactAmount} ${summary.currency}\n${summary.validFrom}`,
+          `${formatCurrencyAmount(
+            summary.exactAmount,
+            summary.currency,
+            props.locale,
+          )}\n${summary.validFrom}`,
         )
       }
       onCreatePrice={(values) => {

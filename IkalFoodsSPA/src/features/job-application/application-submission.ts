@@ -14,6 +14,7 @@ import {
   toApplicationWriteBody,
   type ApplicationDraft,
 } from './application-draft';
+import { missingRequiredQuestionIds, type ApplicationQuestion } from './application-questions';
 
 import type {
   PublicJobApplicationRequestWritable,
@@ -29,9 +30,7 @@ function asString(value: unknown): string | undefined {
   return typeof value === 'string' && value.trim().length > 0 ? value.trim() : undefined;
 }
 
-export function parseApplicationSubmission(
-  data: unknown,
-): PublicJobApplicationSubmissionResponse {
+export function parseApplicationSubmission(data: unknown): PublicJobApplicationSubmissionResponse {
   if (!isRecord(data)) {
     throw new Error('Application submission receipt must be an object.');
   }
@@ -57,30 +56,32 @@ export function parseApplicationSubmission(
 export type ApplicationSubmitGateReason =
   | 'missing-personal'
   | 'missing-clean-cv'
+  | 'missing-required-questions'
   | 'missing-recruitment-consent'
   | 'already-submitted';
 
 export type ApplicationSubmitGate =
-  | Readonly<{ ok: true }>
-  | Readonly<{ ok: false; reason: ApplicationSubmitGateReason }>;
+  Readonly<{ ok: true }> | Readonly<{ ok: false; reason: ApplicationSubmitGateReason }>;
 
 /** S-015 / S-017 / S-019: client gate before calling the write API. */
 export function canSubmitApplication(
   draft: ApplicationDraft,
-  options: Readonly<{ alreadySubmitted?: boolean }> = {},
+  options: Readonly<{
+    alreadySubmitted?: boolean;
+    questions?: readonly ApplicationQuestion[];
+  }> = {},
 ): ApplicationSubmitGate {
   if (options.alreadySubmitted) {
     return Object.freeze({ ok: false, reason: 'already-submitted' });
   }
-  if (
-    !draft.applicantName.trim() ||
-    !draft.applicantEmail.trim() ||
-    !draft.applicantPhone.trim()
-  ) {
+  if (!draft.applicantName.trim() || !draft.applicantEmail.trim() || !draft.applicantPhone.trim()) {
     return Object.freeze({ ok: false, reason: 'missing-personal' });
   }
   if (!hasBackendApprovedCleanCv(draft)) {
     return Object.freeze({ ok: false, reason: 'missing-clean-cv' });
+  }
+  if (missingRequiredQuestionIds(options.questions ?? [], draft.questionAnswers).length > 0) {
+    return Object.freeze({ ok: false, reason: 'missing-required-questions' });
   }
   // S-019: recruitment consent required; never auto-satisfied.
   if (!draft.privacyAcknowledged) {

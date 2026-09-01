@@ -54,8 +54,25 @@ describe("Legal entity management", () => {
               ikalCompanyId: id,
               legalNameEn: "Ikal Trading",
               legalNameAr: "إيكال",
+              commercialRegistrationNumber: "CR-1",
+              vatRegistrationNumber: "VAT-3",
+              nationalAddress: "King Fahd Road, Abha",
+              city: "Abha",
               countryCode: "SA",
+              street: "King Fahd Road",
+              buildingNumber: "21",
+              postalCode: "62521",
               status: "ACTIVE",
+              version: 2,
+              relatedBrands: [
+                {
+                  id: "brand-1",
+                  nameEn: "Luqma",
+                  nameAr: "لقمة",
+                  status: "ACTIVE",
+                },
+              ],
+              relatedOutlets: [],
             }),
           ],
         }}
@@ -64,6 +81,20 @@ describe("Legal entity management", () => {
     expect(
       screen.getByRole("heading", { name: "Legal Entity Management" }),
     ).toBeVisible();
+    expect(
+      screen.getByRole("heading", { name: "Registration details" }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("heading", { name: "Registered address" }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("heading", { name: "Associated brands" }),
+    ).toBeVisible();
+    expect(screen.getByText("King Fahd Road, Abha")).toBeVisible();
+    expect(screen.getByText("Luqma")).toBeVisible();
+    expect(document.querySelectorAll(".legal-entity-data-block")).toHaveLength(
+      9,
+    );
     await user.click(
       screen.getByRole("button", { name: "Create legal entity" }),
     );

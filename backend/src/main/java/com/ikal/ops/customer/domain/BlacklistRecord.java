@@ -18,6 +18,7 @@ import org.springframework.util.StringUtils;
 @Entity
 @Table(name = "customer_blacklist_records")
 public class BlacklistRecord extends BaseEntity {
+    private static final int MAX_CASE_NAME_LENGTH = 160;
     private static final int MAX_REASON_LENGTH = 2000;
     private static final int MAX_EVIDENCE_LENGTH = 4000;
     private static final Set<ScopeType> ALLOWED_SCOPES = Set.of(
@@ -31,6 +32,9 @@ public class BlacklistRecord extends BaseEntity {
 
     @Column(name = "customer_id", nullable = false, updatable = false)
     private UUID customerId;
+
+    @Column(name = "case_name", nullable = false, length = MAX_CASE_NAME_LENGTH)
+    private String caseName;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "scope_type", nullable = false, length = 32)
@@ -67,6 +71,7 @@ public class BlacklistRecord extends BaseEntity {
 
     public BlacklistRecord(
             UUID customerId,
+            String caseName,
             ScopeType scopeType,
             UUID scopeId,
             BlacklistReasonCode reasonCode,
@@ -76,6 +81,7 @@ public class BlacklistRecord extends BaseEntity {
             Instant endsAt,
             UUID createdBy) {
         this.customerId = Objects.requireNonNull(customerId, "customerId is required");
+        this.caseName = requirePlainText(caseName, "caseName", MAX_CASE_NAME_LENGTH);
         this.scopeType = requireScopeType(scopeType);
         this.scopeId = Objects.requireNonNull(scopeId, "scopeId is required");
         this.reasonCode = Objects.requireNonNull(reasonCode, "reasonCode is required");
@@ -87,6 +93,7 @@ public class BlacklistRecord extends BaseEntity {
     }
 
     public void updateDraft(
+            String caseName,
             ScopeType scopeType,
             UUID scopeId,
             BlacklistReasonCode reasonCode,
@@ -96,6 +103,7 @@ public class BlacklistRecord extends BaseEntity {
             Instant endsAt,
             UUID actorId) {
         requireDraft();
+        this.caseName = requirePlainText(caseName, "caseName", MAX_CASE_NAME_LENGTH);
         this.scopeType = requireScopeType(scopeType);
         this.scopeId = Objects.requireNonNull(scopeId, "scopeId is required");
         this.reasonCode = Objects.requireNonNull(reasonCode, "reasonCode is required");
@@ -136,6 +144,10 @@ public class BlacklistRecord extends BaseEntity {
 
     public UUID getCustomerId() {
         return customerId;
+    }
+
+    public String getCaseName() {
+        return caseName;
     }
 
     public ScopeType getScopeType() {

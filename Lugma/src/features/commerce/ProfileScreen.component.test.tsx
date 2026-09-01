@@ -908,11 +908,18 @@ describe('ProfileScreen', () => {
     expect(
       StyleSheet.flatten(screen.getByTestId('address-delete-card').props.style),
     ).toMatchObject({
-      backgroundColor: 'transparent',
-      shadowOpacity: 0,
-      elevation: 0,
+      backgroundColor: '#EAF2ED',
+      borderRadius: 34,
+      paddingHorizontal: 24,
+      elevation: 12,
     });
     expect(screen.getByText('Delete the Home address?')).toBeTruthy();
+    expect(
+      screen.getByText(
+        'This address will no longer be available for new orders.',
+      ),
+    ).toBeTruthy();
+    expect(screen.getByTestId('address-delete-actions')).toBeTruthy();
 
     fireEvent.press(screen.getByTestId('address-delete-cancel'));
     expect(screen.queryByTestId('address-delete-card')).toBeNull();

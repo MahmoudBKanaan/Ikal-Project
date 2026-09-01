@@ -2,7 +2,6 @@ package com.ikal.ops.kitchen.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.ikal.ops.kitchen.dto.BrandKitchenResponse;
 import com.ikal.ops.kitchen.dto.KitchenResponse;
 import com.ikal.ops.kitchen.dto.KitchenSummary;
 import java.lang.reflect.Method;
@@ -21,17 +20,21 @@ import org.springframework.web.bind.annotation.RequestMapping;
 class KitchenIfmApiContractTest {
 
     @Test
-    void exposesCompleteSkbIfmKitchenRouteSurfaceAndSharedKitchenAssignments() {
+    void exposesCompleteSkbIfmKitchenRouteSurfaceAndOutletLocalStations() {
         assertThat(KitchenController.class.getAnnotation(RequestMapping.class).value())
                 .containsExactly("/api/v1/kitchens");
         assertRoute("searchKitchens", GetMapping.class, "", "kitchen.read");
         assertRoute("getKitchen", GetMapping.class, "/{id}", "kitchen.read");
         assertRoute("createKitchen", PostMapping.class, "", "kitchen.manage");
         assertRoute("updateKitchen", PatchMapping.class, "/{id}", "kitchen.manage");
-        assertRoute("assignBrandToKitchen", PostMapping.class,
-                "/brand-assignments", "kitchen.manage");
-        assertRoute("updateBrandKitchenAssignment", PatchMapping.class,
-                "/brand-assignments/{id}", "kitchen.manage");
+        assertRoute("activateKitchen", PostMapping.class, "/{id}/activate", "kitchen.manage");
+        assertRoute("deactivateKitchen", PostMapping.class, "/{id}/deactivate", "kitchen.manage");
+        assertRoute("listStations", GetMapping.class, "/{id}/stations", "kitchen.read");
+        assertRoute("createStation", PostMapping.class, "/{id}/stations", "kitchen.manage");
+        assertRoute("updateStation", PatchMapping.class,
+                "/{id}/stations/{stationId}", "kitchen.manage");
+        assertRoute("deactivateStation", PostMapping.class,
+                "/{id}/stations/{stationId}/deactivate", "kitchen.manage");
     }
 
     @Test
@@ -41,9 +44,10 @@ class KitchenIfmApiContractTest {
                 .contains("id", "ikalCompanyId", "outletId", "brandId",
                         "brandNameEn", "brandNameAr", "city", "nameEn", "nameAr",
                         "kitchenType", "capacityLevel", "status");
-        assertThat(Arrays.stream(BrandKitchenResponse.class.getRecordComponents())
+        assertThat(Arrays.stream(KitchenResponse.class.getRecordComponents())
                 .map(component -> component.getName()))
-                .contains("id", "brandId", "kitchenId");
+                .contains("id", "ikalCompanyId", "outletId", "nameEn", "nameAr",
+                        "kitchenType", "capacityLevel", "status", "version");
     }
 
     @Test

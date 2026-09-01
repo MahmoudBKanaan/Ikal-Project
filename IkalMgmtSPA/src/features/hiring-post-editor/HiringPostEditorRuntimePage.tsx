@@ -18,9 +18,10 @@ import {
 import { HiringPostEditorPage } from "./HiringPostEditorPage";
 import { Permission } from "@shared/permissions/permission-catalogue";
 import { sessionHasPermission } from "@shared/permissions/permission-set";
-import type { HiringPostEditorState } from "./model";
+import type { HiringPostEditorState, JobQuestionViewModel } from "./model";
 import type { HiringPostInput } from "./validation";
 import { parseUtcInstant } from "@shared/api/adapters/date-time";
+import { loadBrandChoices } from "@features/brand-selector/api";
 
 export function HiringPostEditorRuntimePage(props: {
   readonly jobId: string;
@@ -30,6 +31,9 @@ export function HiringPostEditorRuntimePage(props: {
 }) {
   const [generation, setGeneration] = useState(0);
   const [submitting, setSubmitting] = useState(false);
+  const [draftQuestions, setDraftQuestions] = useState<
+    readonly JobQuestionViewModel[]
+  >([]);
   const creating = props.jobId === "new";
   const result = useBackendResource(
     JSON.stringify([props.locale, props.scope, props.jobId, generation]),
@@ -59,13 +63,20 @@ export function HiringPostEditorRuntimePage(props: {
         : await loadHiringPost(props.locale, props.jobId, signal);
       const questions = creating
         ? []
-        : await loadHiringQuestions(props.locale, props.jobId, signal).catch(
-            () => [],
-          );
+        : await loadHiringQuestions(props.locale, props.jobId, signal);
       const preview = creating
         ? null
         : await loadHiringPostPreview(props.locale, props.jobId, signal);
-      return { job, questions, preview };
+      const brands =
+        props.scope.company !== null
+          ? await loadBrandChoices(
+              props.locale,
+              props.scope.company.id,
+              props.scope.legalEntity?.id ?? null,
+              signal,
+            ).catch(() => [])
+          : [];
+      return { job, questions, preview, brands };
     },
   );
   const state: HiringPostEditorState =
@@ -79,12 +90,20 @@ export function HiringPostEditorRuntimePage(props: {
           ),
         }
       : result;
+  const mayManageQuestions =
+    sessionHasPermission(props.session, Permission.RecruitmentJobManage) &&
+    (creating ||
+      (result.kind === "success" && result.value.job.status === "DRAFT"));
   const save = async (input: HiringPostInput) => {
     if (submitting) return;
     setSubmitting(true);
     try {
       if (creating) {
-        const created = await createHiringPost(props.locale, input);
+        const created = await createHiringPost(
+          props.locale,
+          input,
+          draftQuestions,
+        );
         navigateTo(`/recruitment/jobs/${created.id}/edit`);
       } else {
         await updateHiringPost(props.locale, props.jobId, input);
@@ -104,7 +123,6 @@ export function HiringPostEditorRuntimePage(props: {
         !result.value.job.allowedActions.includes("PUBLISH")
           ? undefined
           : async () => {
-              if (result.kind !== "success") return;
               await transitionHiringPost(
                 props.locale,
                 props.jobId,
@@ -120,7 +138,6 @@ export function HiringPostEditorRuntimePage(props: {
         !result.value.job.allowedActions.includes("CLOSE")
           ? undefined
           : async () => {
-              if (result.kind !== "success") return;
               await transitionHiringPost(
                 props.locale,
                 props.jobId,
@@ -136,7 +153,6 @@ export function HiringPostEditorRuntimePage(props: {
         !result.value.job.allowedActions.includes("ARCHIVE")
           ? undefined
           : async () => {
-              if (result.kind !== "success") return;
               await transitionHiringPost(
                 props.locale,
                 props.jobId,
@@ -147,47 +163,135 @@ export function HiringPostEditorRuntimePage(props: {
             }
       }
       onCreateQuestion={
-        creating
+        !mayManageQuestions
           ? undefined
-          : async (input) => {
-              await createHiringQuestion(
-                props.locale,
-                props.jobId,
-                input,
-                result.kind === "success" ? result.value.questions.length : 0,
-              );
-              setGeneration((value) => value + 1);
-            }
+          : creating
+            ? (input) => {
+                setDraftQuestions((current) => [
+                  ...current,
+                  {
+                    id: `draft-${crypto.randomUUID()}`,
+                    jobPostId: "new",
+                    promptEn: input.promptEn,
+                    promptAr: input.promptAr,
+                    responseType: input.responseType,
+                    required: input.required,
+                    options: input.options,
+                    sortOrder: current.length,
+                    version: 0,
+                  },
+                ]);
+              }
+            : async (input) => {
+                await createHiringQuestion(
+                  props.locale,
+                  props.jobId,
+                  input,
+                  result.kind === "success" ? result.value.questions.length : 0,
+                );
+                setGeneration((value) => value + 1);
+              }
       }
       onUpdateQuestion={
-        creating
+        !mayManageQuestions
           ? undefined
-          : async (question) => {
-              await updateHiringQuestion(props.locale, question);
-              setGeneration((value) => value + 1);
-            }
+          : creating
+            ? (question) => {
+                setDraftQuestions((current) =>
+                  current.map((item) =>
+                    item.id === question.id ? question : item,
+                  ),
+                );
+              }
+            : async (question) => {
+                await updateHiringQuestion(props.locale, question);
+                setGeneration((value) => value + 1);
+              }
       }
       onReorderQuestions={
-        creating
+        !mayManageQuestions
           ? undefined
-          : async (ids) => {
-              await reorderHiringQuestions(props.locale, props.jobId, ids);
-              setGeneration((value) => value + 1);
-            }
+          : creating
+            ? (ids) => {
+                setDraftQuestions((current) =>
+                  ids.flatMap((id, sortOrder) => {
+                    const question = current.find((item) => item.id === id);
+                    return question === undefined
+                      ? []
+                      : [{ ...question, sortOrder }];
+                  }),
+                );
+              }
+            : async (ids) => {
+                await reorderHiringQuestions(props.locale, props.jobId, ids);
+                setGeneration((value) => value + 1);
+              }
       }
       onDeleteQuestion={
-        creating
+        !mayManageQuestions
           ? undefined
-          : async (questionId, version) => {
-              await deleteHiringQuestion(props.locale, questionId, version);
-              setGeneration((value) => value + 1);
-            }
+          : creating
+            ? (questionId) => {
+                setDraftQuestions((current) =>
+                  current
+                    .filter((question) => question.id !== questionId)
+                    .map((question, sortOrder) => ({
+                      ...question,
+                      sortOrder,
+                    })),
+                );
+              }
+            : async (questionId, version) => {
+                await deleteHiringQuestion(props.locale, questionId, version);
+                setGeneration((value) => value + 1);
+              }
       }
-      questions={result.kind === "success" ? result.value.questions : []}
+      questions={
+        creating
+          ? draftQuestions
+          : result.kind === "success"
+            ? result.value.questions
+            : []
+      }
+      brandOptions={
+        result.kind === "success"
+          ? editorBrandOptions(result.value.brands, props.scope)
+          : []
+      }
       preview={result.kind === "success" ? result.value.preview : null}
-      state={submitting ? { kind: "submitting" } : state}
+      saving={submitting}
+      state={state}
     />
   );
 }
 
 export default HiringPostEditorRuntimePage;
+
+function editorBrandOptions(
+  brands: readonly Readonly<{
+    id: string;
+    name: Readonly<{ en: string; ar: string }>;
+    status: string;
+  }>[],
+  scope: CurrentScope,
+) {
+  const options = brands.map((brand) => ({
+    id: brand.id,
+    name: brand.name,
+    status: brand.status,
+  }));
+  if (
+    scope.brand !== null &&
+    !options.some((brand) => brand.id === scope.brand?.id)
+  ) {
+    options.push({
+      id: scope.brand.id,
+      name: {
+        en: scope.brand.labels?.en ?? scope.brand.label,
+        ar: scope.brand.labels?.ar ?? scope.brand.label,
+      },
+      status: "ACTIVE",
+    });
+  }
+  return options;
+}

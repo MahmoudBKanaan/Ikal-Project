@@ -20,6 +20,12 @@ import {
   reviewConsentSchema,
 } from '@features/job-application/application-form-schema';
 import {
+  missingRequiredQuestionIds,
+  normalizeApplicationQuestions,
+  type ApplicationQuestion,
+  type ApplicationQuestionAnswers,
+} from '@features/job-application/application-questions';
+import {
   canSubmitApplication,
   submitJobApplication,
   toSubmittableApplicationBody,
@@ -48,7 +54,10 @@ import { Checkbox } from '@shared/ui/forms/Checkbox';
 import { FilledField } from '@shared/ui/forms/FilledField';
 import { FilledTextArea } from '@shared/ui/forms/FilledTextArea';
 import { FormErrorSummary } from '@shared/ui/forms/FormErrorSummary';
-import { ApplicationReview } from '@shared/ui/recruitment/ApplicationReview';
+import {
+  ApplicationReview,
+  type ApplicationReviewField,
+} from '@shared/ui/recruitment/ApplicationReview';
 import { ApplicationStepper } from '@shared/ui/recruitment/ApplicationStepper';
 import { PageContainer } from '@shared/ui/shell/PageContainer';
 import { Skeleton } from '@shared/ui/Skeleton/Skeleton';
@@ -125,6 +134,7 @@ function JobApplicationFlow({ jobId, guessedId }: { jobId: string; guessedId: bo
   }, [jobId]);
 
   const projection = successData ? buildJobDetailProjection(successData) : null;
+  const questions = normalizeApplicationQuestions(successData?.questions);
   const unavailable =
     guessedId ||
     (!loading && failureData !== null && isJobGenericUnavailableResult(failureData)) ||
@@ -258,6 +268,7 @@ function JobApplicationFlow({ jobId, guessedId }: { jobId: string; guessedId: bo
 
       {step === 2 ? (
         <ApplicationDetailsStep
+          questions={questions}
           onBack={() => {
             setStep(1);
           }}
@@ -271,6 +282,7 @@ function JobApplicationFlow({ jobId, guessedId }: { jobId: string; guessedId: bo
       {step === 3 ? (
         <ReviewStep
           jobTitle={projection.title}
+          questions={questions}
           onBack={() => {
             setStep(2);
           }}
@@ -362,12 +374,20 @@ function PersonalDetailsStep({ onNext }: { onNext: (values: PersonalDetailsValue
 function ApplicationDetailsStep({
   onBack,
   onNext,
+  questions,
 }: {
   onBack: () => void;
-  onNext: (values: ApplicationDetailsValues) => void;
+  onNext: (
+    values: ApplicationDetailsValues & { questionAnswers: ApplicationQuestionAnswers },
+  ) => void;
+  questions: readonly ApplicationQuestion[];
 }) {
   const { t } = useTranslation();
   const { draft } = useApplicationDraft();
+  const [questionAnswers, setQuestionAnswers] = useState<ApplicationQuestionAnswers>(
+    draft.questionAnswers,
+  );
+  const [questionErrors, setQuestionErrors] = useState<readonly string[]>([]);
   const {
     formState: { errors },
     handleSubmit,
@@ -388,9 +408,13 @@ function ApplicationDetailsStep({
       noValidate
       onSubmit={(event) => {
         void handleSubmit((values) => {
+          const missing = missingRequiredQuestionIds(questions, questionAnswers);
+          setQuestionErrors(missing);
+          if (missing.length > 0) return;
           onNext({
             ...values,
             cvFileName: draft.cvFileName,
+            questionAnswers,
           });
         })(event);
       }}
@@ -405,6 +429,38 @@ function ApplicationDetailsStep({
         rows={5}
         {...register('coverLetter')}
       />
+
+      {questions.length > 0 ? (
+        <section
+          aria-labelledby="application-questions-title"
+          className="job-application-route__questions"
+          data-testid="application-questions"
+        >
+          <div className="job-application-route__questions-heading">
+            <h3 className="type-title-medium" id="application-questions-title">
+              {t('routes.jobApplication.questionsTitle')}
+            </h3>
+            <p className="type-body-medium">{t('routes.jobApplication.questionsHelper')}</p>
+          </div>
+          {questionErrors.length > 0 ? (
+            <p className="job-application-route__question-summary type-body-medium" role="alert">
+              {t('routes.jobApplication.requiredQuestionsMissing')}
+            </p>
+          ) : null}
+          {questions.map((question) => (
+            <ApplicationQuestionField
+              answer={questionAnswers[question.id] ?? []}
+              error={questionErrors.includes(question.id)}
+              key={question.id}
+              onChange={(values) => {
+                setQuestionAnswers((current) => ({ ...current, [question.id]: values }));
+                setQuestionErrors((current) => current.filter((id) => id !== question.id));
+              }}
+              question={question}
+            />
+          ))}
+        </section>
+      ) : null}
 
       {/* S-008–S-013: constraints, local usability, grant, signed PUT, complete, scan receipt */}
       <CvUploadControl />
@@ -421,14 +477,132 @@ function ApplicationDetailsStep({
   );
 }
 
+function ApplicationQuestionField({
+  answer,
+  error,
+  onChange,
+  question,
+}: {
+  answer: readonly string[];
+  error: boolean;
+  onChange: (values: readonly string[]) => void;
+  question: ApplicationQuestion;
+}) {
+  const { t } = useTranslation();
+  const label = `${question.prompt}${question.required ? ` — ${t('routes.jobApplication.requiredQuestion')}` : ''}`;
+  const errorText = error ? t('routes.jobApplication.questionRequired') : undefined;
+
+  if (question.responseType === 'SHORT_TEXT') {
+    return (
+      <FilledField
+        aria-invalid={error || undefined}
+        errorText={errorText}
+        label={label}
+        maxLength={500}
+        onChange={(event) => {
+          onChange([event.target.value]);
+        }}
+        required={question.required}
+        value={answer[0] ?? ''}
+      />
+    );
+  }
+  if (question.responseType === 'LONG_TEXT') {
+    return (
+      <FilledTextArea
+        aria-invalid={error || undefined}
+        errorText={errorText}
+        label={label}
+        maxLength={4000}
+        onChange={(event) => {
+          onChange([event.target.value]);
+        }}
+        optional={!question.required}
+        required={question.required}
+        rows={4}
+        value={answer[0] ?? ''}
+      />
+    );
+  }
+
+  const options =
+    question.responseType === 'BOOLEAN'
+      ? [
+          { label: t('routes.jobApplication.yes'), value: 'true' },
+          { label: t('routes.jobApplication.no'), value: 'false' },
+        ]
+      : question.options.map((option) => ({ label: option, value: option }));
+  const multiple = question.responseType === 'MULTIPLE_CHOICE';
+
+  return (
+    <fieldset
+      aria-describedby={error ? `question-${question.id}-error` : undefined}
+      className="job-application-route__question-card"
+    >
+      <legend className="type-title-small">
+        <span className="job-application-route__question-legend-content">
+          <span className="job-application-route__question-prompt">{question.prompt}</span>
+          {question.required ? (
+            <span className="job-application-route__required type-label-medium">
+              {t('routes.jobApplication.requiredQuestion')}
+            </span>
+          ) : null}
+        </span>
+      </legend>
+      <div className="job-application-route__question-options">
+        {options.map((option) => {
+          const checked = answer.includes(option.value);
+          return (
+            <label
+              className="job-application-route__question-option type-body-medium"
+              key={option.value}
+            >
+              <input
+                checked={checked}
+                name={`question-${question.id}`}
+                onChange={(event) => {
+                  if (!multiple) {
+                    onChange([option.value]);
+                    return;
+                  }
+                  onChange(
+                    event.target.checked
+                      ? [...answer, option.value]
+                      : answer.filter((value) => value !== option.value),
+                  );
+                }}
+                required={question.required}
+                type={multiple ? 'checkbox' : 'radio'}
+                value={option.value}
+              />
+              <span>{option.label}</span>
+            </label>
+          );
+        })}
+      </div>
+      {errorText ? (
+        <p
+          className="job-application-route__question-error type-body-small"
+          id={`question-${question.id}-error`}
+          role="alert"
+        >
+          {errorText}
+        </p>
+      ) : null}
+    </fieldset>
+  );
+}
+
 function ReviewStep({
   jobTitle,
   onBack,
   onEdit,
+  questions,
 }: {
   jobTitle: string;
   onBack: () => void;
   onEdit: (step: ApplicationStepId) => void;
+  questions: readonly ApplicationQuestion[];
 }) {
   const { t } = useTranslation();
   const { draft, patchDraft } = useApplicationDraft();
@@ -481,11 +655,14 @@ function ReviewStep({
   // T-006: consent is not effective until the applicant notice is published.
   const privacyAcknowledged = legalNoticeReady && draft.privacyAcknowledged;
   const cleanCv = hasBackendApprovedCleanCv(draft);
-  const submitGate = canSubmitApplication({ ...draft, privacyAcknowledged }, { alreadySubmitted });
+  const submitGate = canSubmitApplication(
+    { ...draft, privacyAcknowledged },
+    { alreadySubmitted, questions },
+  );
   const captchaReady = captchaSession.mode !== 'unavailable';
   const canSubmit = submitGate.ok && !submitting && captchaReady && legalNoticeReady;
 
-  const fields = [
+  const fields: ApplicationReviewField[] = [
     {
       id: 'name',
       label: t('routes.jobApplication.nameLabel'),
@@ -524,6 +701,24 @@ function ReviewStep({
       },
       editLabel: t('routes.jobApplication.edit'),
     },
+    ...questions.map((question) => ({
+      id: `question-${question.id}`,
+      label: question.prompt,
+      value:
+        (draft.questionAnswers[question.id] ?? [])
+          .map((value) =>
+            question.responseType === 'BOOLEAN'
+              ? value === 'true'
+                ? t('routes.jobApplication.yes')
+                : t('routes.jobApplication.no')
+              : value,
+          )
+          .join(', ') || t('routes.jobApplication.notProvided'),
+      onEdit: () => {
+        onEdit(2);
+      },
+      editLabel: t('routes.jobApplication.edit'),
+    })),
   ];
 
   if (submitSuccess) {
@@ -565,12 +760,14 @@ function ReviewStep({
               return;
             }
 
-            const gate = canSubmitApplication(nextDraft, { alreadySubmitted });
+            const gate = canSubmitApplication(nextDraft, { alreadySubmitted, questions });
             if (!gate.ok) {
               setSubmitError(
                 gate.reason === 'missing-clean-cv'
                   ? t('routes.jobApplication.cvRequiredClean')
-                  : t('validation.required'),
+                  : gate.reason === 'missing-required-questions'
+                    ? t('routes.jobApplication.requiredQuestionsMissing')
+                    : t('validation.required'),
               );
               return;
             }
@@ -610,6 +807,7 @@ function ReviewStep({
                 applicantEmail: '',
                 applicantPhone: '',
                 coverLetter: '',
+                questionAnswers: Object.freeze({}),
                 captchaToken: '',
                 cvFileId: '',
                 cvFileName: '',

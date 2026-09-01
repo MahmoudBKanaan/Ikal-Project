@@ -417,7 +417,17 @@ export type CustomerDetailState =
       readonly customer: CustomerDetailViewModel;
       readonly selectedSection: CustomerDetailSection;
       readonly addresses: readonly CustomerAddressViewModel[] | null;
-      readonly addressesLoading: boolean;
+      readonly addressesState:
+        | "idle"
+        | "loading"
+        | "success"
+        | "validation"
+        | "conflict"
+        | "rate-limited"
+        | "not-found"
+        | "integration-error"
+        | "offline"
+        | "permission-limited";
       readonly records: readonly Record<string, unknown>[];
       readonly recordsLoading: boolean;
       readonly loyalty: LoyaltyAccount | null;

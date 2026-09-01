@@ -8,6 +8,8 @@ import com.ikal.ops.notification.dto.NotificationManagementDtos.SendRequest;
 import com.ikal.ops.notification.dto.NotificationTemplateManagementDtos.CreateRequest;
 import com.ikal.ops.notification.service.NotificationManagementService;
 import com.ikal.ops.security.CurrentUser;
+import com.ikal.ops.security.ResolvedScope;
+import com.ikal.ops.security.ScopeType;
 import java.util.*;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -48,7 +50,8 @@ class NotificationManagementServiceIT {
             return new UserScope(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class));
         });
         CurrentUser actor = new CurrentUser(scope.userId(), scope.companyId(), "notification-it",
-                Set.of("notification.send", "notification.template.manage"), Set.of());
+                Set.of("notification.send", "notification.template.manage"),
+                Set.of(new ResolvedScope(ScopeType.IKAL_COMPANY, scope.companyId())));
         String suffix = UUID.randomUUID().toString().replace("-", "").substring(0, 10).toUpperCase();
         var template = notifications.createTemplate(new CreateRequest("IT_NOTICE_" + suffix,
                 "Delivery notice", "إشعار توصيل", "Delivery accepted", "تم قبول التوصيل",

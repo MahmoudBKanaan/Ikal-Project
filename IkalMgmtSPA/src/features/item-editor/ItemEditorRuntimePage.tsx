@@ -174,7 +174,8 @@ export function ItemEditorRuntimePage(props: {
     priceResult.kind === "success" && priceResult.value !== null
       ? priceResult.value.activePrices
       : [];
-  const currentPrice = activePrices.length === 1 ? activePrices[0] : null;
+  const currentPrice =
+    activePrices.length === 1 ? (activePrices[0] ?? null) : null;
   const priceLoadState =
     priceResult.kind === "success"
       ? activePrices.length > 1
@@ -381,6 +382,7 @@ export function ItemEditorRuntimePage(props: {
           const nextImage = imageFileId === undefined ? oldImage : imageFileId;
           const productId = loadedState.item.productId;
           const productVariantId = loadedState.item.productVariantId;
+          const calories = emptyToNull(values["caloriesKcal"]);
           const common = {
             menuCategoryId: values["menuCategoryId"] ?? "",
             displayNameEn: values["displayNameEn"] ?? "",
@@ -388,10 +390,7 @@ export function ItemEditorRuntimePage(props: {
             descriptionEn: values["descriptionEn"] ?? "",
             descriptionAr: values["descriptionAr"] ?? "",
             estimatedPrepMinutes: Number(values["estimatedPrepMinutes"]),
-            caloriesKcal:
-              emptyToNull(values["caloriesKcal"]) === null
-                ? null
-                : Number(values["caloriesKcal"]),
+            ...(calories === null ? {} : { caloriesKcal: Number(calories) }),
             ...(productId === null ? {} : { productId }),
             ...(productVariantId === null ? {} : { productVariantId }),
             ...(nextImage === null ? {} : { imageFileId: nextImage }),
@@ -423,7 +422,7 @@ export function ItemEditorRuntimePage(props: {
                 : await updateItem(props.locale, props.itemId, {
                     ...common,
                     clearProduct: false,
-                    clearCalories: emptyToNull(values["caloriesKcal"]) === null,
+                    clearCalories: calories === null,
                     version: loadedState.item.version,
                   });
               if (!creating) setSavedItem(saved);

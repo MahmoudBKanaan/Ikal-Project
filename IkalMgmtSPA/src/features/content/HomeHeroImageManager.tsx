@@ -1,5 +1,6 @@
 import { environment } from "@shared/config/environment";
 import { useState, type SyntheticEvent } from "react";
+import type { ContentBlockWriteRequest } from "./api";
 
 const heroImageKeys = new Set([
   "media",
@@ -28,16 +29,10 @@ export function HomeHeroImageManager({
   readonly canManage: boolean;
   readonly submitting: boolean;
   readonly onCreateBlock?:
-    | ((
-        pageId: string,
-        body: Readonly<Record<string, unknown>>,
-      ) => Promise<void>)
+    | ((pageId: string, body: ContentBlockWriteRequest) => Promise<void>)
     | undefined;
   readonly onUpdateBlock?:
-    | ((
-        blockId: string,
-        body: Readonly<Record<string, unknown>>,
-      ) => Promise<void>)
+    | ((blockId: string, body: ContentBlockWriteRequest) => Promise<void>)
     | undefined;
 }) {
   const page = asRecord(detail.page);
@@ -93,8 +88,11 @@ export function HomeHeroImageManager({
       aria-labelledby="home-hero-image-title"
       className="home-hero-image-manager"
     >
-      <header>
+      <header className="content-panel-heading">
         <div>
+          <span className="content-page-eyebrow">
+            {ar ? "الوسائط" : "Media"}
+          </span>
           <h3 id="home-hero-image-title">
             {ar ? "صورة واجهة الصفحة الرئيسية" : "Home page hero image"}
           </h3>

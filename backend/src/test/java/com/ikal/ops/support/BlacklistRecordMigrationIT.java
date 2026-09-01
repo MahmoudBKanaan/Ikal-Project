@@ -35,9 +35,9 @@ class BlacklistRecordMigrationIT extends BaseIntegrationTest {
                     .hasMessageContaining("value too long");
             assertThatThrownBy(() -> statement.execute("""
                             INSERT INTO customer_blacklist_records
-                                (customer_id, reason, status, created_by,
+                                (customer_id, case_name, reason, status, created_by,
                                  scope_type, scope_id, reason_code, evidence)
-                            VALUES ('%s', 'Reason', 'UNKNOWN', '%s',
+                            VALUES ('%s', 'Invalid status case', 'Reason', 'UNKNOWN', '%s',
                                     'IKAL_COMPANY',
                                     '00000000-0000-0000-0000-000000000001',
                                     'OTHER', 'Evidence')
@@ -52,9 +52,9 @@ class BlacklistRecordMigrationIT extends BaseIntegrationTest {
     private static String validRecord(UUID customerId, UUID actorId, String reason) {
         return """
                 INSERT INTO customer_blacklist_records (
-                    customer_id, reason, created_by, status,
+                    customer_id, case_name, reason, created_by, status,
                     scope_type, scope_id, reason_code, evidence)
-                VALUES ('%s', '%s', '%s', 'ACTIVE',
+                VALUES ('%s', 'Migration blacklist case', '%s', '%s', 'ACTIVE',
                     'IKAL_COMPANY', '00000000-0000-0000-0000-000000000001',
                     'OTHER', 'Migration evidence')
                 """.formatted(customerId, reason.replace("'", "''"), actorId);

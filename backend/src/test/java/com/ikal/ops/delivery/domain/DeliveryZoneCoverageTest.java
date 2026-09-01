@@ -1,6 +1,7 @@
 package com.ikal.ops.delivery.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -60,6 +61,48 @@ class DeliveryZoneCoverageTest {
                 new BigDecimal("18.220000"),
                 new BigDecimal("42.510000"));
         assertThat(selected).isSameAs(polygon);
+    }
+
+    @Test
+    void polygonIncludesItsBoundaryAndExcludesInteriorHoles() {
+        DeliveryZone polygon = new DeliveryZone(
+                UUID.randomUUID(), UUID.randomUUID(), "POLY-HOLE", "Polygon", "مضلع");
+        polygon.configure(
+                DeliveryGeometryType.POLYGON,
+                null,
+                null,
+                null,
+                """
+                {"type":"Polygon","coordinates":[
+                  [[42.50,18.21],[42.54,18.21],[42.54,18.25],[42.50,18.25],[42.50,18.21]],
+                  [[42.51,18.22],[42.53,18.22],[42.53,18.24],[42.51,18.24],[42.51,18.22]]
+                ]}
+                """,
+                BigDecimal.ZERO,
+                BigDecimal.ZERO,
+                15,
+                "SAR",
+                DeliveryZoneStatus.ACTIVE);
+
+        assertThat(DeliveryZoneCoverage.covers(
+                polygon, new BigDecimal("18.210000"), new BigDecimal("42.520000"))).isTrue();
+        assertThat(DeliveryZoneCoverage.covers(
+                polygon, new BigDecimal("18.215000"), new BigDecimal("42.505000"))).isTrue();
+        assertThat(DeliveryZoneCoverage.covers(
+                polygon, new BigDecimal("18.230000"), new BigDecimal("42.520000"))).isFalse();
+    }
+
+    @Test
+    void malformedOrNonPolygonGeoJsonIsRejectedWhenZoneIsConfigured() {
+        DeliveryZone zone = new DeliveryZone(
+                UUID.randomUUID(), UUID.randomUUID(), "INVALID", "Invalid", "غير صالح");
+
+        assertThatThrownBy(() -> zone.configure(
+                DeliveryGeometryType.POLYGON, null, null, null,
+                "{\"coordinates\":[[[42.50,18.21],[42.52,18.21],[42.50,18.21]]]}",
+                BigDecimal.ZERO, BigDecimal.ZERO, 15, "SAR", DeliveryZoneStatus.ACTIVE))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("valid GeoJSON Polygon");
     }
 
     private static DeliveryZone radius(String code, String lat, String lon, String km) {

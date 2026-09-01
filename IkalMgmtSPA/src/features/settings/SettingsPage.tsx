@@ -29,7 +29,7 @@ const labels: Record<SettingsSectionCode, readonly [string, string]> = {
   identity: ["الهوية والمصادقة", "Identity & authentication"],
   providerHealth: ["صحة المزودين", "Provider health"],
   integrations: ["إعدادات التكامل", "Integration configuration"],
-  printers: ["طابعة المطبخ", "Kitchen printer"],
+  printers: ["طابعة الفرع الافتراضية", "Default outlet printer"],
 };
 
 export function SettingsPage({
@@ -78,8 +78,7 @@ export function SettingsPage({
   readonly onDevAction?: ((command: DevControlCommand) => void) | undefined;
   readonly printer?: OutletKitchenPrinterViewModel | null;
   readonly onSavePrinter?:
-    | ((input: OutletKitchenPrinterInput) => void)
-    | undefined;
+    ((input: OutletKitchenPrinterInput) => void) | undefined;
 }) {
   const ar = locale === "ar";
   const [provider, setProvider] = useState("all");
@@ -165,15 +164,17 @@ export function SettingsPage({
                       </dl>
                       <button
                         disabled={onRevokeAll === undefined}
-                        onClick={async () => {
-                          if (
-                            await requestConfirmation(
-                              ar
-                                ? "إنهاء جميع الجلسات؟"
-                                : "Revoke all sessions?",
+                        onClick={() => {
+                          void (async () => {
+                            if (
+                              await requestConfirmation(
+                                ar
+                                  ? "إنهاء جميع الجلسات؟"
+                                  : "Revoke all sessions?",
+                              )
                             )
-                          )
-                            onRevokeAll?.();
+                              onRevokeAll?.();
+                          })();
                         }}
                         type="button"
                       >
@@ -208,8 +209,8 @@ export function SettingsPage({
                     scope.outlet === null ? (
                       <p>
                         {ar
-                          ? "اختر نطاق فرع لضبط طابعة المطبخ الخاصة به."
-                          : "Select an outlet scope to configure its kitchen printer."}
+                          ? "اختر نطاق فرع لضبط طابعة الفواتير الحرارية الافتراضية الخاصة به."
+                          : "Select an outlet scope to configure its default thermal bill printer."}
                       </p>
                     ) : (
                       <form
@@ -218,8 +219,8 @@ export function SettingsPage({
                           event.preventDefault();
                           const data = new FormData(event.currentTarget);
                           onSavePrinter?.({
-                            displayName: String(data.get("displayName") ?? "").trim(),
-                            host: String(data.get("host") ?? "").trim(),
+                            displayName: formText(data.get("displayName")),
+                            host: formText(data.get("host")),
                             port: Number(data.get("port")),
                             enabled: data.get("enabled") === "on",
                             version: printer?.version ?? 0,
@@ -227,12 +228,20 @@ export function SettingsPage({
                         }}
                       >
                         <p>
-                          {ar ? "الفرع" : "Outlet"}: <bdi>{scope.outlet.label}</bdi>
+                          {ar ? "الفرع" : "Outlet"}:{" "}
+                          <bdi>{scope.outlet.label}</bdi>
+                        </p>
+                        <p>
+                          {ar
+                            ? "تُرسل فواتير الطلبات وتذاكر المطبخ تلقائيًا إلى طابعة الشبكة هذه."
+                            : "Customer bills and kitchen tickets are sent automatically to this network printer."}
                         </p>
                         <label>
                           {ar ? "اسم الطابعة" : "Printer name"}
                           <input
-                            defaultValue={printer?.displayName ?? "Kitchen printer"}
+                            defaultValue={
+                              printer?.displayName ?? "Default thermal printer"
+                            }
                             maxLength={120}
                             name="displayName"
                             required
@@ -266,9 +275,14 @@ export function SettingsPage({
                             name="enabled"
                             type="checkbox"
                           />
-                          {ar ? "تفعيل الطباعة التلقائية" : "Enable automatic printing"}
+                          {ar
+                            ? "تفعيل الطباعة التلقائية"
+                            : "Enable automatic printing"}
                         </label>
-                        <button disabled={onSavePrinter === undefined} type="submit">
+                        <button
+                          disabled={onSavePrinter === undefined}
+                          type="submit"
+                        >
                           {ar ? "حفظ إعداد الطابعة" : "Save printer setting"}
                         </button>
                       </form>
@@ -429,7 +443,9 @@ export function SettingsPage({
                   {ar ? "المزود" : "Provider"}
                   <input
                     value={provider}
-                    onChange={(event) => setProvider(event.target.value)}
+                    onChange={(event) => {
+                      setProvider(event.target.value);
+                    }}
                   />
                 </label>
                 <label>
@@ -437,19 +453,21 @@ export function SettingsPage({
                   <input
                     inputMode="numeric"
                     value={seconds}
-                    onChange={(event) => setSeconds(event.target.value)}
+                    onChange={(event) => {
+                      setSeconds(event.target.value);
+                    }}
                   />
                 </label>
                 <label>
                   {ar ? "نوع العطل" : "Fault mode"}
                   <select
                     value={faultMode}
-                    onChange={(event) =>
+                    onChange={(event) => {
                       setFaultMode(
                         event.target.value as
                           "FAIL" | "TIMEOUT" | "DEAD_LETTER",
-                      )
-                    }
+                      );
+                    }}
                   >
                     <option value="FAIL">FAIL</option>
                     <option value="TIMEOUT">TIMEOUT</option>
@@ -460,88 +478,97 @@ export function SettingsPage({
                   {ar ? "معرّف الرسالة" : "Message ID"}
                   <input
                     value={messageId}
-                    onChange={(event) => setMessageId(event.target.value)}
+                    onChange={(event) => {
+                      setMessageId(event.target.value);
+                    }}
                   />
                 </label>
                 <button
                   disabled={!onDevAction}
-                  onClick={async () => onDevAction?.({ action: "outbox" })}
+                  onClick={() => {
+                    onDevAction?.({ action: "outbox" });
+                  }}
                   type="button"
                 >
                   {ar ? "تشغيل الصادر" : "Run outbox"}
                 </button>
                 <button
                   disabled={!onDevAction || !validSeconds}
-                  onClick={async () =>
+                  onClick={() => {
                     onDevAction?.({
                       action: "advance",
                       seconds: secondsValue,
-                    })
-                  }
+                    });
+                  }}
                   type="button"
                 >
                   {ar ? "تقديم الوقت" : "Advance time"}
                 </button>
                 <button
                   disabled={!onDevAction || !validProvider}
-                  onClick={async () =>
+                  onClick={() => {
                     onDevAction?.({
                       action: "fault",
                       provider,
                       mode: faultMode,
                       remainingCalls: 1,
                       reason: "Settings simulator failure",
-                    })
-                  }
+                    });
+                  }}
                   type="button"
                 >
                   {ar ? "محاكاة فشل المزود" : "Fail next provider call"}
                 </button>
                 <button
                   disabled={!onDevAction || !validProvider}
-                  onClick={async () =>
+                  onClick={() => {
                     onDevAction?.({
                       action: "clear-faults",
                       ...(provider === "all" ? {} : { provider }),
-                    })
-                  }
+                    });
+                  }}
                   type="button"
                 >
                   {ar ? "مسح أعطال المزود" : "Clear provider faults"}
                 </button>
                 <button
                   disabled={!onDevAction || !validMessageId}
-                  onClick={async () =>
-                    onDevAction?.({ action: "deliver-message", messageId })
-                  }
+                  onClick={() => {
+                    onDevAction?.({
+                      action: "deliver-message",
+                      messageId,
+                    });
+                  }}
                   type="button"
                 >
                   {ar ? "تسليم الرسالة" : "Deliver message"}
                 </button>
                 <button
                   disabled={!onDevAction || !validMessageId}
-                  onClick={async () =>
+                  onClick={() => {
                     onDevAction?.({
                       action: "fail-message",
                       messageId,
                       reason: "Settings simulator failure",
-                    })
-                  }
+                    });
+                  }}
                   type="button"
                 >
                   {ar ? "إفشال الرسالة" : "Fail message"}
                 </button>
                 <button
                   disabled={!onDevAction}
-                  onClick={async () => {
-                    if (
-                      await requestConfirmation(
-                        ar
-                          ? "إعادة ضبط بيئة التطوير؟"
-                          : "Reset the development environment?",
+                  onClick={() => {
+                    void (async () => {
+                      if (
+                        await requestConfirmation(
+                          ar
+                            ? "إعادة ضبط بيئة التطوير؟"
+                            : "Reset the development environment?",
+                        )
                       )
-                    )
-                      onDevAction?.({ action: "reset" });
+                        onDevAction?.({ action: "reset" });
+                    })();
                   }}
                   type="button"
                 >
@@ -562,6 +589,10 @@ export function SettingsPage({
       )}
     </section>
   );
+}
+
+function formText(value: FormDataEntryValue | null): string {
+  return typeof value === "string" ? value.trim() : "";
 }
 
 function stateMessage(
@@ -610,8 +641,11 @@ function organizationUnits(
           {unit.status === "INACTIVE" && onActivate ? (
             <button
               type="button"
-              onClick={async () => {
-                if (await requestConfirmation("Activate?")) onActivate(unit.id);
+              onClick={() => {
+                void (async () => {
+                  if (await requestConfirmation("Activate?"))
+                    onActivate(unit.id);
+                })();
               }}
             >
               {ar ? "تفعيل" : "Activate"}
@@ -620,9 +654,11 @@ function organizationUnits(
           {unit.status === "ACTIVE" && onDeactivate ? (
             <button
               type="button"
-              onClick={async () => {
-                if (await requestConfirmation("Deactivate?"))
-                  onDeactivate(unit.id);
+              onClick={() => {
+                void (async () => {
+                  if (await requestConfirmation("Deactivate?"))
+                    onDeactivate(unit.id);
+                })();
               }}
             >
               {ar ? "إيقاف" : "Deactivate"}

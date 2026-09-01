@@ -4,3015 +4,3045 @@
  */
 export const generatedOperations = [
   {
-    "operationId": "searchChartOfAccounts",
-    "method": "GET",
-    "path": "/api/v1/accounting/accounts"
+    operationId: "searchChartOfAccounts",
+    method: "GET",
+    path: "/api/v1/accounting/accounts",
   },
   {
-    "operationId": "createChartOfAccount",
-    "method": "POST",
-    "path": "/api/v1/accounting/accounts"
+    operationId: "createChartOfAccount",
+    method: "POST",
+    path: "/api/v1/accounting/accounts",
   },
   {
-    "operationId": "getChartOfAccount",
-    "method": "GET",
-    "path": "/api/v1/accounting/accounts/{id}"
+    operationId: "getChartOfAccount",
+    method: "GET",
+    path: "/api/v1/accounting/accounts/{id}",
   },
   {
-    "operationId": "updateChartOfAccount",
-    "method": "PATCH",
-    "path": "/api/v1/accounting/accounts/{id}"
+    operationId: "updateChartOfAccount",
+    method: "PATCH",
+    path: "/api/v1/accounting/accounts/{id}",
   },
   {
-    "operationId": "accountingInvoices",
-    "method": "GET",
-    "path": "/api/v1/accounting/invoices"
+    operationId: "accountingInvoices",
+    method: "GET",
+    path: "/api/v1/accounting/invoices",
   },
   {
-    "operationId": "searchJournalEntries",
-    "method": "GET",
-    "path": "/api/v1/accounting/journals"
+    operationId: "searchJournalEntries",
+    method: "GET",
+    path: "/api/v1/accounting/journals",
   },
   {
-    "operationId": "createJournalEntry",
-    "method": "POST",
-    "path": "/api/v1/accounting/journals"
+    operationId: "createJournalEntry",
+    method: "POST",
+    path: "/api/v1/accounting/journals",
   },
   {
-    "operationId": "getJournalEntry",
-    "method": "GET",
-    "path": "/api/v1/accounting/journals/{id}"
+    operationId: "getJournalEntry",
+    method: "GET",
+    path: "/api/v1/accounting/journals/{id}",
   },
   {
-    "operationId": "postJournalEntry",
-    "method": "POST",
-    "path": "/api/v1/accounting/journals/{id}/post"
+    operationId: "postJournalEntry",
+    method: "POST",
+    path: "/api/v1/accounting/journals/{id}/post",
   },
   {
-    "operationId": "reverseJournalEntry",
-    "method": "POST",
-    "path": "/api/v1/accounting/journals/{id}/reverse"
+    operationId: "reverseJournalEntry",
+    method: "POST",
+    path: "/api/v1/accounting/journals/{id}/reverse",
   },
   {
-    "operationId": "getGeneralLedger",
-    "method": "GET",
-    "path": "/api/v1/accounting/ledger"
+    operationId: "getGeneralLedger",
+    method: "GET",
+    path: "/api/v1/accounting/ledger",
   },
   {
-    "operationId": "searchAccountingPeriods",
-    "method": "GET",
-    "path": "/api/v1/accounting/periods"
+    operationId: "searchAccountingPeriods",
+    method: "GET",
+    path: "/api/v1/accounting/periods",
   },
   {
-    "operationId": "createAccountingPeriod",
-    "method": "POST",
-    "path": "/api/v1/accounting/periods"
+    operationId: "createAccountingPeriod",
+    method: "POST",
+    path: "/api/v1/accounting/periods",
   },
   {
-    "operationId": "getAccountingPeriod",
-    "method": "GET",
-    "path": "/api/v1/accounting/periods/{id}"
+    operationId: "getAccountingPeriod",
+    method: "GET",
+    path: "/api/v1/accounting/periods/{id}",
   },
   {
-    "operationId": "closeAccountingPeriod",
-    "method": "POST",
-    "path": "/api/v1/accounting/periods/{id}/close"
+    operationId: "closeAccountingPeriod",
+    method: "POST",
+    path: "/api/v1/accounting/periods/{id}/close",
   },
   {
-    "operationId": "reopenAccountingPeriod",
-    "method": "POST",
-    "path": "/api/v1/accounting/periods/{id}/reopen"
+    operationId: "reopenAccountingPeriod",
+    method: "POST",
+    path: "/api/v1/accounting/periods/{id}/reopen",
   },
   {
-    "operationId": "reconcileAccountingSourcePostings",
-    "method": "GET",
-    "path": "/api/v1/accounting/source-postings/reconciliation"
+    operationId: "reconcileAccountingSourcePostings",
+    method: "GET",
+    path: "/api/v1/accounting/source-postings/reconciliation",
   },
   {
-    "operationId": "searchAttendanceCorrections",
-    "method": "GET",
-    "path": "/api/v1/attendance/corrections"
+    operationId: "searchAttendanceCorrections",
+    method: "GET",
+    path: "/api/v1/attendance/corrections",
   },
   {
-    "operationId": "requestAttendanceCorrection",
-    "method": "POST",
-    "path": "/api/v1/attendance/corrections"
+    operationId: "requestAttendanceCorrection",
+    method: "POST",
+    path: "/api/v1/attendance/corrections",
   },
   {
-    "operationId": "getAttendanceCorrection",
-    "method": "GET",
-    "path": "/api/v1/attendance/corrections/{id}"
+    operationId: "getAttendanceCorrection",
+    method: "GET",
+    path: "/api/v1/attendance/corrections/{id}",
   },
   {
-    "operationId": "approveAttendanceCorrection",
-    "method": "POST",
-    "path": "/api/v1/attendance/corrections/{id}/approve"
+    operationId: "approveAttendanceCorrection",
+    method: "POST",
+    path: "/api/v1/attendance/corrections/{id}/approve",
   },
   {
-    "operationId": "rejectAttendanceCorrection",
-    "method": "POST",
-    "path": "/api/v1/attendance/corrections/{id}/reject"
+    operationId: "rejectAttendanceCorrection",
+    method: "POST",
+    path: "/api/v1/attendance/corrections/{id}/reject",
   },
   {
-    "operationId": "searchAttendanceEmployees",
-    "method": "GET",
-    "path": "/api/v1/attendance/employees"
+    operationId: "searchAttendanceEmployees",
+    method: "GET",
+    path: "/api/v1/attendance/employees",
   },
   {
-    "operationId": "searchAttendanceRecords",
-    "method": "GET",
-    "path": "/api/v1/attendance/records"
+    operationId: "searchAttendanceRecords",
+    method: "GET",
+    path: "/api/v1/attendance/records",
   },
   {
-    "operationId": "getAttendanceRecord",
-    "method": "GET",
-    "path": "/api/v1/attendance/records/{id}"
+    operationId: "getAttendanceRecord",
+    method: "GET",
+    path: "/api/v1/attendance/records/{id}",
   },
   {
-    "operationId": "checkOutAttendance",
-    "method": "POST",
-    "path": "/api/v1/attendance/records/{id}/check-out"
+    operationId: "checkOutAttendance",
+    method: "POST",
+    path: "/api/v1/attendance/records/{id}/check-out",
   },
   {
-    "operationId": "checkInAttendance",
-    "method": "POST",
-    "path": "/api/v1/attendance/records/check-in"
+    operationId: "checkInAttendance",
+    method: "POST",
+    path: "/api/v1/attendance/records/check-in",
   },
   {
-    "operationId": "searchAttendanceShifts",
-    "method": "GET",
-    "path": "/api/v1/attendance/shifts"
+    operationId: "searchAttendanceShifts",
+    method: "GET",
+    path: "/api/v1/attendance/shifts",
   },
   {
-    "operationId": "createAttendanceShift",
-    "method": "POST",
-    "path": "/api/v1/attendance/shifts"
+    operationId: "createAttendanceShift",
+    method: "POST",
+    path: "/api/v1/attendance/shifts",
   },
   {
-    "operationId": "getAttendanceShift",
-    "method": "GET",
-    "path": "/api/v1/attendance/shifts/{id}"
+    operationId: "getAttendanceShift",
+    method: "GET",
+    path: "/api/v1/attendance/shifts/{id}",
   },
   {
-    "operationId": "updateAttendanceShift",
-    "method": "PATCH",
-    "path": "/api/v1/attendance/shifts/{id}"
+    operationId: "updateAttendanceShift",
+    method: "PATCH",
+    path: "/api/v1/attendance/shifts/{id}",
   },
   {
-    "operationId": "searchAuditEvents",
-    "method": "GET",
-    "path": "/api/v1/audit/events"
+    operationId: "searchAuditEvents",
+    method: "GET",
+    path: "/api/v1/audit/events",
   },
   {
-    "operationId": "getAuditEvent",
-    "method": "GET",
-    "path": "/api/v1/audit/events/{id}"
+    operationId: "getAuditEvent",
+    method: "GET",
+    path: "/api/v1/audit/events/{id}",
   },
   {
-    "operationId": "exportAuditEvents",
-    "method": "POST",
-    "path": "/api/v1/audit/events/exports"
+    operationId: "exportAuditEvents",
+    method: "POST",
+    path: "/api/v1/audit/events/exports",
   },
   {
-    "operationId": "listSecurityEvents",
-    "method": "GET",
-    "path": "/api/v1/audit/security-events"
+    operationId: "listSecurityEvents",
+    method: "GET",
+    path: "/api/v1/audit/security-events",
   },
   {
-    "operationId": "getSecurityEvent",
-    "method": "GET",
-    "path": "/api/v1/audit/security-events/{id}"
+    operationId: "getSecurityEvent",
+    method: "GET",
+    path: "/api/v1/audit/security-events/{id}",
   },
   {
-    "operationId": "resolveSecurityEvent",
-    "method": "POST",
-    "path": "/api/v1/audit/security-events/{id}/resolve"
+    operationId: "resolveSecurityEvent",
+    method: "POST",
+    path: "/api/v1/audit/security-events/{id}/resolve",
   },
   {
-    "operationId": "listUnresolvedSecurityAlerts",
-    "method": "GET",
-    "path": "/api/v1/audit/security-events/alerts"
+    operationId: "listUnresolvedSecurityAlerts",
+    method: "GET",
+    path: "/api/v1/audit/security-events/alerts",
   },
   {
-    "operationId": "searchSecurityEvents",
-    "method": "POST",
-    "path": "/api/v1/audit/security-events/search"
+    operationId: "searchSecurityEvents",
+    method: "POST",
+    path: "/api/v1/audit/security-events/search",
   },
   {
-    "operationId": "disable_1",
-    "method": "DELETE",
-    "path": "/api/v1/auth/biometric"
+    operationId: "disable_1",
+    method: "DELETE",
+    path: "/api/v1/auth/biometric",
   },
   {
-    "operationId": "status",
-    "method": "GET",
-    "path": "/api/v1/auth/biometric"
+    operationId: "status",
+    method: "GET",
+    path: "/api/v1/auth/biometric",
   },
   {
-    "operationId": "challenge",
-    "method": "POST",
-    "path": "/api/v1/auth/biometric/challenge"
+    operationId: "challenge",
+    method: "POST",
+    path: "/api/v1/auth/biometric/challenge",
   },
   {
-    "operationId": "enroll",
-    "method": "POST",
-    "path": "/api/v1/auth/biometric/enroll"
+    operationId: "enroll",
+    method: "POST",
+    path: "/api/v1/auth/biometric/enroll",
   },
   {
-    "operationId": "login_1",
-    "method": "POST",
-    "path": "/api/v1/auth/biometric/login"
+    operationId: "login_1",
+    method: "POST",
+    path: "/api/v1/auth/biometric/login",
   },
   {
-    "operationId": "customerLogin",
-    "method": "POST",
-    "path": "/api/v1/auth/customer/login"
+    operationId: "customerLogin",
+    method: "POST",
+    path: "/api/v1/auth/customer/login",
   },
   {
-    "operationId": "login",
-    "method": "POST",
-    "path": "/api/v1/auth/login"
+    operationId: "login",
+    method: "POST",
+    path: "/api/v1/auth/login",
   },
   {
-    "operationId": "logout_1",
-    "method": "POST",
-    "path": "/api/v1/auth/logout"
+    operationId: "logout_1",
+    method: "POST",
+    path: "/api/v1/auth/logout",
   },
   {
-    "operationId": "attachApple",
-    "method": "POST",
-    "path": "/api/v1/auth/oauth/apple"
+    operationId: "attachApple",
+    method: "POST",
+    path: "/api/v1/auth/oauth/apple",
   },
   {
-    "operationId": "attachGoogle",
-    "method": "POST",
-    "path": "/api/v1/auth/oauth/google"
+    operationId: "attachGoogle",
+    method: "POST",
+    path: "/api/v1/auth/oauth/google",
   },
   {
-    "operationId": "confirm",
-    "method": "POST",
-    "path": "/api/v1/auth/password-reset/confirm"
+    operationId: "confirm",
+    method: "POST",
+    path: "/api/v1/auth/password-reset/confirm",
   },
   {
-    "operationId": "request",
-    "method": "POST",
-    "path": "/api/v1/auth/password-reset/request"
+    operationId: "request",
+    method: "POST",
+    path: "/api/v1/auth/password-reset/request",
   },
   {
-    "operationId": "refresh",
-    "method": "POST",
-    "path": "/api/v1/auth/refresh"
+    operationId: "refresh",
+    method: "POST",
+    path: "/api/v1/auth/refresh",
   },
   {
-    "operationId": "register_1",
-    "method": "POST",
-    "path": "/api/v1/auth/register"
+    operationId: "register_1",
+    method: "POST",
+    path: "/api/v1/auth/register",
   },
   {
-    "operationId": "current",
-    "method": "GET",
-    "path": "/api/v1/auth/session"
+    operationId: "current",
+    method: "GET",
+    path: "/api/v1/auth/session",
   },
   {
-    "operationId": "logout",
-    "method": "POST",
-    "path": "/api/v1/auth/session/logout"
+    operationId: "logout",
+    method: "POST",
+    path: "/api/v1/auth/session/logout",
   },
   {
-    "operationId": "revokeAll",
-    "method": "POST",
-    "path": "/api/v1/auth/session/revoke-all"
+    operationId: "revokeAll",
+    method: "POST",
+    path: "/api/v1/auth/session/revoke-all",
   },
   {
-    "operationId": "blacklistCases",
-    "method": "GET",
-    "path": "/api/v1/blacklist-cases"
+    operationId: "blacklistCases",
+    method: "GET",
+    path: "/api/v1/blacklist-cases",
   },
   {
-    "operationId": "createBlacklist",
-    "method": "POST",
-    "path": "/api/v1/blacklist-cases"
+    operationId: "createBlacklist",
+    method: "POST",
+    path: "/api/v1/blacklist-cases",
   },
   {
-    "operationId": "blacklistCase",
-    "method": "GET",
-    "path": "/api/v1/blacklist-cases/{id}"
+    operationId: "blacklistCase",
+    method: "GET",
+    path: "/api/v1/blacklist-cases/{id}",
   },
   {
-    "operationId": "updateBlacklist",
-    "method": "PATCH",
-    "path": "/api/v1/blacklist-cases/{id}"
+    operationId: "updateBlacklist",
+    method: "PATCH",
+    path: "/api/v1/blacklist-cases/{id}",
   },
   {
-    "operationId": "activateBlacklist",
-    "method": "POST",
-    "path": "/api/v1/blacklist-cases/{id}/activate"
+    operationId: "activateBlacklist",
+    method: "POST",
+    path: "/api/v1/blacklist-cases/{id}/activate",
   },
   {
-    "operationId": "expireBlacklist",
-    "method": "POST",
-    "path": "/api/v1/blacklist-cases/{id}/expire"
+    operationId: "expireBlacklist",
+    method: "POST",
+    path: "/api/v1/blacklist-cases/{id}/expire",
   },
   {
-    "operationId": "restoreBlacklist",
-    "method": "POST",
-    "path": "/api/v1/blacklist-cases/{id}/restore"
+    operationId: "restoreBlacklist",
+    method: "POST",
+    path: "/api/v1/blacklist-cases/{id}/restore",
   },
   {
-    "operationId": "searchBrands",
-    "method": "GET",
-    "path": "/api/v1/brands"
+    operationId: "searchBrands",
+    method: "GET",
+    path: "/api/v1/brands",
   },
   {
-    "operationId": "createBrand",
-    "method": "POST",
-    "path": "/api/v1/brands"
+    operationId: "createBrand",
+    method: "POST",
+    path: "/api/v1/brands",
   },
   {
-    "operationId": "get",
-    "method": "GET",
-    "path": "/api/v1/brands/{brandId}/contact"
+    operationId: "get",
+    method: "GET",
+    path: "/api/v1/brands/{brandId}/contact",
   },
   {
-    "operationId": "upsert",
-    "method": "PUT",
-    "path": "/api/v1/brands/{brandId}/contact"
+    operationId: "upsert",
+    method: "PUT",
+    path: "/api/v1/brands/{brandId}/contact",
   },
   {
-    "operationId": "getBrand",
-    "method": "GET",
-    "path": "/api/v1/brands/{id}"
+    operationId: "getBrand",
+    method: "GET",
+    path: "/api/v1/brands/{id}",
   },
   {
-    "operationId": "updateBrand",
-    "method": "PATCH",
-    "path": "/api/v1/brands/{id}"
+    operationId: "updateBrand",
+    method: "PATCH",
+    path: "/api/v1/brands/{id}",
   },
   {
-    "operationId": "activateBrand",
-    "method": "POST",
-    "path": "/api/v1/brands/{id}/activate"
+    operationId: "activateBrand",
+    method: "POST",
+    path: "/api/v1/brands/{id}/activate",
   },
   {
-    "operationId": "deactivateBrand",
-    "method": "POST",
-    "path": "/api/v1/brands/{id}/deactivate"
+    operationId: "deactivateBrand",
+    method: "POST",
+    path: "/api/v1/brands/{id}/deactivate",
   },
   {
-    "operationId": "listDestinations",
-    "method": "GET",
-    "path": "/api/v1/brands/{id}/destinations"
+    operationId: "listDestinations",
+    method: "GET",
+    path: "/api/v1/brands/{id}/destinations",
   },
   {
-    "operationId": "createDestination",
-    "method": "POST",
-    "path": "/api/v1/brands/{id}/destinations"
+    operationId: "createDestination",
+    method: "POST",
+    path: "/api/v1/brands/{id}/destinations",
   },
   {
-    "operationId": "deleteDestination",
-    "method": "DELETE",
-    "path": "/api/v1/brands/{id}/destinations/{destinationId}"
+    operationId: "deleteDestination",
+    method: "DELETE",
+    path: "/api/v1/brands/{id}/destinations/{destinationId}",
   },
   {
-    "operationId": "updateDestination",
-    "method": "PATCH",
-    "path": "/api/v1/brands/{id}/destinations/{destinationId}"
+    operationId: "updateDestination",
+    method: "PATCH",
+    path: "/api/v1/brands/{id}/destinations/{destinationId}",
   },
   {
-    "operationId": "search",
-    "method": "GET",
-    "path": "/api/v1/complaints"
+    operationId: "search",
+    method: "GET",
+    path: "/api/v1/complaints",
   },
   {
-    "operationId": "createDownloadUrl",
-    "method": "GET",
-    "path": "/api/v1/complaints/{complaintId}/attachments/{attachmentId}/download-url"
+    operationId: "createDownloadUrl",
+    method: "GET",
+    path: "/api/v1/complaints/{complaintId}/attachments/{attachmentId}/download-url",
   },
   {
-    "operationId": "get_7",
-    "method": "GET",
-    "path": "/api/v1/complaints/{id}"
+    operationId: "get_6",
+    method: "GET",
+    path: "/api/v1/complaints/{id}",
   },
   {
-    "operationId": "assign",
-    "method": "POST",
-    "path": "/api/v1/complaints/{id}/assign"
+    operationId: "assign",
+    method: "POST",
+    path: "/api/v1/complaints/{id}/assign",
   },
   {
-    "operationId": "close",
-    "method": "POST",
-    "path": "/api/v1/complaints/{id}/close"
+    operationId: "close",
+    method: "POST",
+    path: "/api/v1/complaints/{id}/close",
   },
   {
-    "operationId": "reject",
-    "method": "POST",
-    "path": "/api/v1/complaints/{id}/reject"
+    operationId: "reject",
+    method: "POST",
+    path: "/api/v1/complaints/{id}/reject",
   },
   {
-    "operationId": "reopen",
-    "method": "POST",
-    "path": "/api/v1/complaints/{id}/reopen"
+    operationId: "reopen",
+    method: "POST",
+    path: "/api/v1/complaints/{id}/reopen",
   },
   {
-    "operationId": "reply",
-    "method": "POST",
-    "path": "/api/v1/complaints/{id}/reply"
+    operationId: "reply",
+    method: "POST",
+    path: "/api/v1/complaints/{id}/reply",
   },
   {
-    "operationId": "resolve",
-    "method": "POST",
-    "path": "/api/v1/complaints/{id}/resolve"
+    operationId: "resolve",
+    method: "POST",
+    path: "/api/v1/complaints/{id}/resolve",
   },
   {
-    "operationId": "unassign",
-    "method": "POST",
-    "path": "/api/v1/complaints/{id}/unassign"
+    operationId: "unassign",
+    method: "POST",
+    path: "/api/v1/complaints/{id}/unassign",
   },
   {
-    "operationId": "listBanners",
-    "method": "GET",
-    "path": "/api/v1/content/banners"
+    operationId: "listBanners",
+    method: "GET",
+    path: "/api/v1/content/banners",
   },
   {
-    "operationId": "createBanner",
-    "method": "POST",
-    "path": "/api/v1/content/banners"
+    operationId: "createBanner",
+    method: "POST",
+    path: "/api/v1/content/banners",
   },
   {
-    "operationId": "updateBanner",
-    "method": "PATCH",
-    "path": "/api/v1/content/banners/{id}"
+    operationId: "updateBanner",
+    method: "PATCH",
+    path: "/api/v1/content/banners/{id}",
   },
   {
-    "operationId": "updateContentBlock",
-    "method": "PATCH",
-    "path": "/api/v1/content/blocks/{id}"
+    operationId: "updateContentBlock",
+    method: "PATCH",
+    path: "/api/v1/content/blocks/{id}",
   },
   {
-    "operationId": "searchContactMessages",
-    "method": "GET",
-    "path": "/api/v1/content/contact-messages"
+    operationId: "searchContactMessages",
+    method: "GET",
+    path: "/api/v1/content/contact-messages",
   },
   {
-    "operationId": "getContactMessage",
-    "method": "GET",
-    "path": "/api/v1/content/contact-messages/{id}"
+    operationId: "getContactMessage",
+    method: "GET",
+    path: "/api/v1/content/contact-messages/{id}",
   },
   {
-    "operationId": "resolveContactMessage",
-    "method": "POST",
-    "path": "/api/v1/content/contact-messages/{id}/resolve"
+    operationId: "resolveContactMessage",
+    method: "POST",
+    path: "/api/v1/content/contact-messages/{id}/resolve",
   },
   {
-    "operationId": "listFaqs",
-    "method": "GET",
-    "path": "/api/v1/content/faqs"
+    operationId: "listFaqs",
+    method: "GET",
+    path: "/api/v1/content/faqs",
   },
   {
-    "operationId": "createFaq",
-    "method": "POST",
-    "path": "/api/v1/content/faqs"
+    operationId: "createFaq",
+    method: "POST",
+    path: "/api/v1/content/faqs",
   },
   {
-    "operationId": "updateFaq",
-    "method": "PATCH",
-    "path": "/api/v1/content/faqs/{id}"
+    operationId: "updateFaq",
+    method: "PATCH",
+    path: "/api/v1/content/faqs/{id}",
   },
   {
-    "operationId": "publishFaq",
-    "method": "POST",
-    "path": "/api/v1/content/faqs/{id}/publish"
+    operationId: "publishFaq",
+    method: "POST",
+    path: "/api/v1/content/faqs/{id}/publish",
   },
   {
-    "operationId": "list_3",
-    "method": "GET",
-    "path": "/api/v1/content/hero-images"
+    operationId: "list_3",
+    method: "GET",
+    path: "/api/v1/content/hero-images",
   },
   {
-    "operationId": "create_5",
-    "method": "POST",
-    "path": "/api/v1/content/hero-images"
+    operationId: "create_5",
+    method: "POST",
+    path: "/api/v1/content/hero-images",
   },
   {
-    "operationId": "remove",
-    "method": "DELETE",
-    "path": "/api/v1/content/hero-images/{id}"
+    operationId: "remove",
+    method: "DELETE",
+    path: "/api/v1/content/hero-images/{id}",
   },
   {
-    "operationId": "reorder",
-    "method": "PUT",
-    "path": "/api/v1/content/hero-images/order"
+    operationId: "reorder",
+    method: "PUT",
+    path: "/api/v1/content/hero-images/order",
   },
   {
-    "operationId": "listLegalDocuments",
-    "method": "GET",
-    "path": "/api/v1/content/legal-documents"
+    operationId: "listLegalDocuments",
+    method: "GET",
+    path: "/api/v1/content/legal-documents",
   },
   {
-    "operationId": "createLegalDocument",
-    "method": "POST",
-    "path": "/api/v1/content/legal-documents"
+    operationId: "createLegalDocument",
+    method: "POST",
+    path: "/api/v1/content/legal-documents",
   },
   {
-    "operationId": "updateLegalDocument",
-    "method": "PATCH",
-    "path": "/api/v1/content/legal-documents/{id}"
+    operationId: "updateLegalDocument",
+    method: "PATCH",
+    path: "/api/v1/content/legal-documents/{id}",
   },
   {
-    "operationId": "publishLegalDocument",
-    "method": "POST",
-    "path": "/api/v1/content/legal-documents/{id}/publish"
+    operationId: "publishLegalDocument",
+    method: "POST",
+    path: "/api/v1/content/legal-documents/{id}/publish",
   },
   {
-    "operationId": "listContentPages",
-    "method": "GET",
-    "path": "/api/v1/content/pages"
+    operationId: "listContentPages",
+    method: "GET",
+    path: "/api/v1/content/pages",
   },
   {
-    "operationId": "createContentPage",
-    "method": "POST",
-    "path": "/api/v1/content/pages"
+    operationId: "createContentPage",
+    method: "POST",
+    path: "/api/v1/content/pages",
   },
   {
-    "operationId": "getContentPage",
-    "method": "GET",
-    "path": "/api/v1/content/pages/{id}"
+    operationId: "getContentPage",
+    method: "GET",
+    path: "/api/v1/content/pages/{id}",
   },
   {
-    "operationId": "updateContentPage",
-    "method": "PATCH",
-    "path": "/api/v1/content/pages/{id}"
+    operationId: "updateContentPage",
+    method: "PATCH",
+    path: "/api/v1/content/pages/{id}",
   },
   {
-    "operationId": "listBlocks",
-    "method": "GET",
-    "path": "/api/v1/content/pages/{id}/blocks"
+    operationId: "listBlocks",
+    method: "GET",
+    path: "/api/v1/content/pages/{id}/blocks",
   },
   {
-    "operationId": "createContentBlock",
-    "method": "POST",
-    "path": "/api/v1/content/pages/{id}/blocks"
+    operationId: "createContentBlock",
+    method: "POST",
+    path: "/api/v1/content/pages/{id}/blocks",
   },
   {
-    "operationId": "reorderContentBlocks",
-    "method": "POST",
-    "path": "/api/v1/content/pages/{id}/blocks/reorder"
+    operationId: "reorderContentBlocks",
+    method: "POST",
+    path: "/api/v1/content/pages/{id}/blocks/reorder",
   },
   {
-    "operationId": "previewContentPage",
-    "method": "POST",
-    "path": "/api/v1/content/pages/{id}/preview"
+    operationId: "previewContentPage",
+    method: "POST",
+    path: "/api/v1/content/pages/{id}/preview",
   },
   {
-    "operationId": "publishContentPage",
-    "method": "POST",
-    "path": "/api/v1/content/pages/{id}/publish"
+    operationId: "publishContentPage",
+    method: "POST",
+    path: "/api/v1/content/pages/{id}/publish",
   },
   {
-    "operationId": "unpublishContentPage",
-    "method": "POST",
-    "path": "/api/v1/content/pages/{id}/unpublish"
+    operationId: "unpublishContentPage",
+    method: "POST",
+    path: "/api/v1/content/pages/{id}/unpublish",
   },
   {
-    "operationId": "searchPromotionCoupons",
-    "method": "GET",
-    "path": "/api/v1/coupons"
+    operationId: "searchPromotionCoupons",
+    method: "GET",
+    path: "/api/v1/coupons",
   },
   {
-    "operationId": "createPromotionCoupon",
-    "method": "POST",
-    "path": "/api/v1/coupons"
+    operationId: "createPromotionCoupon",
+    method: "POST",
+    path: "/api/v1/coupons",
   },
   {
-    "operationId": "deactivatePromotionCoupon",
-    "method": "POST",
-    "path": "/api/v1/coupons/{id}/deactivate"
+    operationId: "deactivatePromotionCoupon",
+    method: "POST",
+    path: "/api/v1/coupons/{id}/deactivate",
   },
   {
-    "operationId": "createPromotionCouponBatch",
-    "method": "POST",
-    "path": "/api/v1/coupons/batches"
+    operationId: "createPromotionCouponBatch",
+    method: "POST",
+    path: "/api/v1/coupons/batches",
   },
   {
-    "operationId": "searchPromotionCouponRedemptions",
-    "method": "GET",
-    "path": "/api/v1/coupons/redemptions"
+    operationId: "searchPromotionCouponRedemptions",
+    method: "GET",
+    path: "/api/v1/coupons/redemptions",
   },
   {
-    "operationId": "list_2",
-    "method": "GET",
-    "path": "/api/v1/customer/addresses"
+    operationId: "list_2",
+    method: "GET",
+    path: "/api/v1/customer/addresses",
   },
   {
-    "operationId": "create_4",
-    "method": "POST",
-    "path": "/api/v1/customer/addresses"
+    operationId: "create_4",
+    method: "POST",
+    path: "/api/v1/customer/addresses",
   },
   {
-    "operationId": "delete",
-    "method": "DELETE",
-    "path": "/api/v1/customer/addresses/{id}"
+    operationId: "delete",
+    method: "DELETE",
+    path: "/api/v1/customer/addresses/{id}",
   },
   {
-    "operationId": "update",
-    "method": "PATCH",
-    "path": "/api/v1/customer/addresses/{id}"
+    operationId: "update",
+    method: "PATCH",
+    path: "/api/v1/customer/addresses/{id}",
   },
   {
-    "operationId": "makeDefault_1",
-    "method": "POST",
-    "path": "/api/v1/customer/addresses/{id}/default"
+    operationId: "makeDefault_1",
+    method: "POST",
+    path: "/api/v1/customer/addresses/{id}/default",
   },
   {
-    "operationId": "list_1",
-    "method": "GET",
-    "path": "/api/v1/customer/complaints"
+    operationId: "list_1",
+    method: "GET",
+    path: "/api/v1/customer/complaints",
   },
   {
-    "operationId": "create_3",
-    "method": "POST",
-    "path": "/api/v1/customer/complaints"
+    operationId: "create_3",
+    method: "POST",
+    path: "/api/v1/customer/complaints",
   },
   {
-    "operationId": "attach",
-    "method": "POST",
-    "path": "/api/v1/customer/complaints/{complaintId}/attachments"
+    operationId: "attach",
+    method: "POST",
+    path: "/api/v1/customer/complaints/{complaintId}/attachments",
   },
   {
-    "operationId": "get_6",
-    "method": "GET",
-    "path": "/api/v1/customer/complaints/{id}"
+    operationId: "get_5",
+    method: "GET",
+    path: "/api/v1/customer/complaints/{id}",
   },
   {
-    "operationId": "messages",
-    "method": "GET",
-    "path": "/api/v1/customer/complaints/{id}/messages"
+    operationId: "messages",
+    method: "GET",
+    path: "/api/v1/customer/complaints/{id}/messages",
   },
   {
-    "operationId": "requestUpload",
-    "method": "POST",
-    "path": "/api/v1/customer/complaints/attachments/upload-request"
+    operationId: "requestUpload",
+    method: "POST",
+    path: "/api/v1/customer/complaints/attachments/upload-request",
   },
   {
-    "operationId": "completeUpload",
-    "method": "POST",
-    "path": "/api/v1/customer/complaints/attachments/upload-request/{id}/complete"
+    operationId: "completeUpload",
+    method: "POST",
+    path: "/api/v1/customer/complaints/attachments/upload-request/{id}/complete",
   },
   {
-    "operationId": "get_5",
-    "method": "GET",
-    "path": "/api/v1/customer/loyalty"
+    operationId: "get_4",
+    method: "GET",
+    path: "/api/v1/customer/loyalty",
   },
   {
-    "operationId": "list_8",
-    "method": "GET",
-    "path": "/api/v1/customer/notifications"
+    operationId: "list_8",
+    method: "GET",
+    path: "/api/v1/customer/notifications",
   },
   {
-    "operationId": "list",
-    "method": "GET",
-    "path": "/api/v1/customer/orders"
+    operationId: "list",
+    method: "GET",
+    path: "/api/v1/customer/orders",
   },
   {
-    "operationId": "create_1",
-    "method": "POST",
-    "path": "/api/v1/customer/orders"
+    operationId: "create_1",
+    method: "POST",
+    path: "/api/v1/customer/orders",
   },
   {
-    "operationId": "getOrder_1",
-    "method": "GET",
-    "path": "/api/v1/customer/orders/{id}"
+    operationId: "getOrder_1",
+    method: "GET",
+    path: "/api/v1/customer/orders/{id}",
   },
   {
-    "operationId": "requestCancellation",
-    "method": "POST",
-    "path": "/api/v1/customer/orders/{id}/cancel-request"
+    operationId: "requestCancellation",
+    method: "POST",
+    path: "/api/v1/customer/orders/{id}/cancel-request",
   },
   {
-    "operationId": "getPayment",
-    "method": "GET",
-    "path": "/api/v1/customer/orders/{id}/payment"
+    operationId: "getPayment",
+    method: "GET",
+    path: "/api/v1/customer/orders/{id}/payment",
   },
   {
-    "operationId": "create_2",
-    "method": "POST",
-    "path": "/api/v1/customer/orders/{id}/rating"
+    operationId: "create_2",
+    method: "POST",
+    path: "/api/v1/customer/orders/{id}/rating",
   },
   {
-    "operationId": "quote_1",
-    "method": "POST",
-    "path": "/api/v1/customer/orders/{id}/reorder-quote"
+    operationId: "quote_1",
+    method: "POST",
+    path: "/api/v1/customer/orders/{id}/reorder-quote",
   },
   {
-    "operationId": "getCustomerOrderTracking",
-    "method": "GET",
-    "path": "/api/v1/customer/orders/{id}/tracking"
+    operationId: "getCustomerOrderTracking",
+    method: "GET",
+    path: "/api/v1/customer/orders/{id}/tracking",
   },
   {
-    "operationId": "get_1",
-    "method": "GET",
-    "path": "/api/v1/customer/orders/{orderId}/receipt"
+    operationId: "get_1",
+    method: "GET",
+    path: "/api/v1/customer/orders/{orderId}/receipt",
   },
   {
-    "operationId": "ensure",
-    "method": "POST",
-    "path": "/api/v1/customer/orders/{orderId}/receipt"
+    operationId: "ensure",
+    method: "POST",
+    path: "/api/v1/customer/orders/{orderId}/receipt",
   },
   {
-    "operationId": "pdf",
-    "method": "GET",
-    "path": "/api/v1/customer/orders/{orderId}/receipt/pdf"
+    operationId: "pdf",
+    method: "GET",
+    path: "/api/v1/customer/orders/{orderId}/receipt/pdf",
   },
   {
-    "operationId": "xml",
-    "method": "GET",
-    "path": "/api/v1/customer/orders/{orderId}/receipt/xml"
+    operationId: "xml",
+    method: "GET",
+    path: "/api/v1/customer/orders/{orderId}/receipt/xml",
   },
   {
-    "operationId": "list_7",
-    "method": "GET",
-    "path": "/api/v1/customer/payment-methods"
+    operationId: "list_7",
+    method: "GET",
+    path: "/api/v1/customer/payment-methods",
   },
   {
-    "operationId": "delete_1",
-    "method": "DELETE",
-    "path": "/api/v1/customer/payment-methods/{id}"
+    operationId: "delete_1",
+    method: "DELETE",
+    path: "/api/v1/customer/payment-methods/{id}",
   },
   {
-    "operationId": "makeDefault",
-    "method": "PUT",
-    "path": "/api/v1/customer/payment-methods/{id}/default"
+    operationId: "makeDefault",
+    method: "PUT",
+    path: "/api/v1/customer/payment-methods/{id}/default",
   },
   {
-    "operationId": "preferences",
-    "method": "GET",
-    "path": "/api/v1/customer/preferences"
+    operationId: "preferences",
+    method: "GET",
+    path: "/api/v1/customer/preferences",
   },
   {
-    "operationId": "updatePreferences",
-    "method": "PUT",
-    "path": "/api/v1/customer/preferences"
+    operationId: "updatePreferences",
+    method: "PUT",
+    path: "/api/v1/customer/preferences",
   },
   {
-    "operationId": "listOwnPrivacyRequests",
-    "method": "GET",
-    "path": "/api/v1/customer/privacy-requests"
+    operationId: "listOwnPrivacyRequests",
+    method: "GET",
+    path: "/api/v1/customer/privacy-requests",
   },
   {
-    "operationId": "createCustomerPrivacyRequest",
-    "method": "POST",
-    "path": "/api/v1/customer/privacy-requests"
+    operationId: "createCustomerPrivacyRequest",
+    method: "POST",
+    path: "/api/v1/customer/privacy-requests",
   },
   {
-    "operationId": "getProfile",
-    "method": "GET",
-    "path": "/api/v1/customer/profile"
+    operationId: "getProfile",
+    method: "GET",
+    path: "/api/v1/customer/profile",
   },
   {
-    "operationId": "updateProfile",
-    "method": "PATCH",
-    "path": "/api/v1/customer/profile"
+    operationId: "updateProfile",
+    method: "PATCH",
+    path: "/api/v1/customer/profile",
   },
   {
-    "operationId": "createProfileImageUploadRequest",
-    "method": "POST",
-    "path": "/api/v1/customer/profile/image/upload-request"
+    operationId: "createProfileImageUploadRequest",
+    method: "POST",
+    path: "/api/v1/customer/profile/image/upload-request",
   },
   {
-    "operationId": "completeProfileImageUpload",
-    "method": "POST",
-    "path": "/api/v1/customer/profile/image/upload-request/{id}/complete"
+    operationId: "completeProfileImageUpload",
+    method: "POST",
+    path: "/api/v1/customer/profile/image/upload-request/{id}/complete",
   },
   {
-    "operationId": "register",
-    "method": "POST",
-    "path": "/api/v1/customer/push-devices"
+    operationId: "register",
+    method: "POST",
+    path: "/api/v1/customer/push-devices",
   },
   {
-    "operationId": "unregister",
-    "method": "DELETE",
-    "path": "/api/v1/customer/push-devices/{deviceId}"
+    operationId: "unregister",
+    method: "DELETE",
+    path: "/api/v1/customer/push-devices/{deviceId}",
   },
   {
-    "operationId": "quote",
-    "method": "POST",
-    "path": "/api/v1/customer/quotes"
+    operationId: "quote",
+    method: "POST",
+    path: "/api/v1/customer/quotes",
   },
   {
-    "operationId": "eligibility",
-    "method": "GET",
-    "path": "/api/v1/customer/rating-eligibility"
+    operationId: "eligibility",
+    method: "GET",
+    path: "/api/v1/customer/rating-eligibility",
   },
   {
-    "operationId": "reportRating",
-    "method": "POST",
-    "path": "/api/v1/customer/ratings/{id}/reports"
+    operationId: "reportRating",
+    method: "POST",
+    path: "/api/v1/customer/ratings/{id}/reports",
   },
   {
-    "operationId": "searchCustomers",
-    "method": "GET",
-    "path": "/api/v1/customers"
+    operationId: "searchCustomers",
+    method: "GET",
+    path: "/api/v1/customers",
   },
   {
-    "operationId": "get_4",
-    "method": "GET",
-    "path": "/api/v1/customers/{id}"
+    operationId: "getCustomer",
+    method: "GET",
+    path: "/api/v1/customers/{id}",
   },
   {
-    "operationId": "list_6",
-    "method": "GET",
-    "path": "/api/v1/customers/{id}/addresses"
+    operationId: "list_6",
+    method: "GET",
+    path: "/api/v1/customers/{id}/addresses",
   },
   {
-    "operationId": "assessCustomerAddressServiceability",
-    "method": "GET",
-    "path": "/api/v1/customers/{id}/addresses/{addressId}/serviceability"
+    operationId: "assessCustomerAddressServiceability",
+    method: "GET",
+    path: "/api/v1/customers/{id}/addresses/{addressId}/serviceability",
   },
   {
-    "operationId": "customerComplaints",
-    "method": "GET",
-    "path": "/api/v1/customers/{id}/complaints"
+    operationId: "customerComplaints",
+    method: "GET",
+    path: "/api/v1/customers/{id}/complaints",
   },
   {
-    "operationId": "customerConsents",
-    "method": "GET",
-    "path": "/api/v1/customers/{id}/consents"
+    operationId: "customerConsents",
+    method: "GET",
+    path: "/api/v1/customers/{id}/consents",
   },
   {
-    "operationId": "customerOrders",
-    "method": "GET",
-    "path": "/api/v1/customers/{id}/orders"
+    operationId: "customerOrders",
+    method: "GET",
+    path: "/api/v1/customers/{id}/orders",
   },
   {
-    "operationId": "privacyRequests",
-    "method": "GET",
-    "path": "/api/v1/customers/{id}/privacy-requests"
+    operationId: "privacyRequests",
+    method: "GET",
+    path: "/api/v1/customers/{id}/privacy-requests",
   },
   {
-    "operationId": "getPrivacyRequest",
-    "method": "GET",
-    "path": "/api/v1/customers/{id}/privacy-requests/{requestId}"
+    operationId: "getPrivacyRequest",
+    method: "GET",
+    path: "/api/v1/customers/{id}/privacy-requests/{requestId}",
   },
   {
-    "operationId": "resolvePrivacyRequest",
-    "method": "POST",
-    "path": "/api/v1/customers/{id}/privacy-requests/{requestId}/resolve"
+    operationId: "resolvePrivacyRequest",
+    method: "POST",
+    path: "/api/v1/customers/{id}/privacy-requests/{requestId}/resolve",
   },
   {
-    "operationId": "customerRatings",
-    "method": "GET",
-    "path": "/api/v1/customers/{id}/ratings"
+    operationId: "customerRatings",
+    method: "GET",
+    path: "/api/v1/customers/{id}/ratings",
   },
   {
-    "operationId": "createCustomerExport",
-    "method": "POST",
-    "path": "/api/v1/customers/exports"
+    operationId: "createCustomerExport",
+    method: "POST",
+    path: "/api/v1/customers/exports",
   },
   {
-    "operationId": "getCustomerExport",
-    "method": "GET",
-    "path": "/api/v1/customers/exports/{id}"
+    operationId: "getCustomerExport",
+    method: "GET",
+    path: "/api/v1/customers/exports/{id}",
   },
   {
-    "operationId": "downloadCustomerExport",
-    "method": "POST",
-    "path": "/api/v1/customers/exports/{id}/download"
+    operationId: "downloadCustomerExport",
+    method: "POST",
+    path: "/api/v1/customers/exports/{id}/download",
   },
   {
-    "operationId": "getManagementDashboard",
-    "method": "GET",
-    "path": "/api/v1/dashboard"
+    operationId: "getManagementDashboard",
+    method: "GET",
+    path: "/api/v1/dashboard",
   },
   {
-    "operationId": "searchDeliveries",
-    "method": "GET",
-    "path": "/api/v1/deliveries"
+    operationId: "searchDeliveries",
+    method: "GET",
+    path: "/api/v1/deliveries",
   },
   {
-    "operationId": "getDelivery",
-    "method": "GET",
-    "path": "/api/v1/deliveries/{id}"
+    operationId: "getDelivery",
+    method: "GET",
+    path: "/api/v1/deliveries/{id}",
   },
   {
-    "operationId": "assignDeliveryCourier",
-    "method": "POST",
-    "path": "/api/v1/deliveries/{id}/assign"
+    operationId: "assignDeliveryCourier",
+    method: "POST",
+    path: "/api/v1/deliveries/{id}/assign",
   },
   {
-    "operationId": "markDeliveryDelivered",
-    "method": "POST",
-    "path": "/api/v1/deliveries/{id}/delivered"
+    operationId: "markDeliveryDelivered",
+    method: "POST",
+    path: "/api/v1/deliveries/{id}/delivered",
   },
   {
-    "operationId": "markDeliveryFailed",
-    "method": "POST",
-    "path": "/api/v1/deliveries/{id}/failed"
+    operationId: "markDeliveryFailed",
+    method: "POST",
+    path: "/api/v1/deliveries/{id}/failed",
   },
   {
-    "operationId": "updateDeliveryLocation",
-    "method": "POST",
-    "path": "/api/v1/deliveries/{id}/location"
+    operationId: "updateDeliveryLocation",
+    method: "POST",
+    path: "/api/v1/deliveries/{id}/location",
   },
   {
-    "operationId": "markDeliveryOutForDelivery",
-    "method": "POST",
-    "path": "/api/v1/deliveries/{id}/out-for-delivery"
+    operationId: "markDeliveryOutForDelivery",
+    method: "POST",
+    path: "/api/v1/deliveries/{id}/out-for-delivery",
   },
   {
-    "operationId": "markDeliveryPickedUp",
-    "method": "POST",
-    "path": "/api/v1/deliveries/{id}/picked-up"
+    operationId: "markDeliveryPickedUp",
+    method: "POST",
+    path: "/api/v1/deliveries/{id}/picked-up",
   },
   {
-    "operationId": "searchDeliveryCouriers",
-    "method": "GET",
-    "path": "/api/v1/delivery/couriers"
+    operationId: "getCarrierAssignmentPolicy",
+    method: "GET",
+    path: "/api/v1/delivery/carrier-assignment-policy",
   },
   {
-    "operationId": "createDeliveryCourier",
-    "method": "POST",
-    "path": "/api/v1/delivery/couriers"
+    operationId: "updateCarrierAssignmentPolicy",
+    method: "PUT",
+    path: "/api/v1/delivery/carrier-assignment-policy",
   },
   {
-    "operationId": "updateDeliveryCourier",
-    "method": "PATCH",
-    "path": "/api/v1/delivery/couriers/{id}"
+    operationId: "searchDeliveryCarriers",
+    method: "GET",
+    path: "/api/v1/delivery/carriers",
   },
   {
-    "operationId": "searchDeliveryZones",
-    "method": "GET",
-    "path": "/api/v1/delivery/zones"
+    operationId: "createDeliveryCarrier",
+    method: "POST",
+    path: "/api/v1/delivery/carriers",
   },
   {
-    "operationId": "createDeliveryZone",
-    "method": "POST",
-    "path": "/api/v1/delivery/zones"
+    operationId: "deleteDeliveryCarrier",
+    method: "DELETE",
+    path: "/api/v1/delivery/carriers/{id}",
   },
   {
-    "operationId": "updateDeliveryZone",
-    "method": "PATCH",
-    "path": "/api/v1/delivery/zones/{id}"
+    operationId: "updateDeliveryCarrier",
+    method: "PATCH",
+    path: "/api/v1/delivery/carriers/{id}",
   },
   {
-    "operationId": "setDevFileScanResult",
-    "method": "POST",
-    "path": "/api/v1/dev/files/{id}/scan-result"
+    operationId: "searchDeliveryCouriers",
+    method: "GET",
+    path: "/api/v1/delivery/couriers",
   },
   {
-    "operationId": "deliverDevMessage",
-    "method": "POST",
-    "path": "/api/v1/dev/messages/{id}/deliver"
+    operationId: "createDeliveryCourier",
+    method: "POST",
+    path: "/api/v1/delivery/couriers",
   },
   {
-    "operationId": "failDevMessage",
-    "method": "POST",
-    "path": "/api/v1/dev/messages/{id}/fail"
+    operationId: "updateDeliveryCourier",
+    method: "PATCH",
+    path: "/api/v1/delivery/couriers/{id}",
   },
   {
-    "operationId": "runDevOutbox",
-    "method": "POST",
-    "path": "/api/v1/dev/outbox/run"
+    operationId: "searchDeliveryZones",
+    method: "GET",
+    path: "/api/v1/delivery/zones",
   },
   {
-    "operationId": "clearDevProviderFaults",
-    "method": "DELETE",
-    "path": "/api/v1/dev/provider-faults"
+    operationId: "createDeliveryZone",
+    method: "POST",
+    path: "/api/v1/delivery/zones",
   },
   {
-    "operationId": "configureDevProviderFault",
-    "method": "POST",
-    "path": "/api/v1/dev/provider-faults"
+    operationId: "updateDeliveryZone",
+    method: "PATCH",
+    path: "/api/v1/delivery/zones/{id}",
   },
   {
-    "operationId": "resetDevEnvironment",
-    "method": "POST",
-    "path": "/api/v1/dev/reset"
+    operationId: "setDevFileScanResult",
+    method: "POST",
+    path: "/api/v1/dev/files/{id}/scan-result",
   },
   {
-    "operationId": "generateDevSecurityEvent",
-    "method": "POST",
-    "path": "/api/v1/dev/security-events"
+    operationId: "deliverDevMessage",
+    method: "POST",
+    path: "/api/v1/dev/messages/{id}/deliver",
   },
   {
-    "operationId": "getDevSeedManifest",
-    "method": "GET",
-    "path": "/api/v1/dev/seed-manifest"
+    operationId: "failDevMessage",
+    method: "POST",
+    path: "/api/v1/dev/messages/{id}/fail",
   },
   {
-    "operationId": "advanceDevTime",
-    "method": "POST",
-    "path": "/api/v1/dev/time/advance"
+    operationId: "runDevOutbox",
+    method: "POST",
+    path: "/api/v1/dev/outbox/run",
   },
   {
-    "operationId": "injectZatcaSimulatorResult",
-    "method": "POST",
-    "path": "/api/v1/dev/zatca-simulator/results"
+    operationId: "clearDevProviderFaults",
+    method: "DELETE",
+    path: "/api/v1/dev/provider-faults",
   },
   {
-    "operationId": "getFileMetadata",
-    "method": "GET",
-    "path": "/api/v1/files/{id}"
+    operationId: "configureDevProviderFault",
+    method: "POST",
+    path: "/api/v1/dev/provider-faults",
   },
   {
-    "operationId": "deactivateFile",
-    "method": "POST",
-    "path": "/api/v1/files/{id}/deactivate"
+    operationId: "resetDevEnvironment",
+    method: "POST",
+    path: "/api/v1/dev/reset",
   },
   {
-    "operationId": "createFileDownloadUrl",
-    "method": "POST",
-    "path": "/api/v1/files/{id}/download-url"
+    operationId: "generateDevSecurityEvent",
+    method: "POST",
+    path: "/api/v1/dev/security-events",
   },
   {
-    "operationId": "getFileScanStatus",
-    "method": "GET",
-    "path": "/api/v1/files/{id}/scan-status"
+    operationId: "getDevSeedManifest",
+    method: "GET",
+    path: "/api/v1/dev/seed-manifest",
   },
   {
-    "operationId": "createFileUploadRequest",
-    "method": "POST",
-    "path": "/api/v1/files/upload-requests"
+    operationId: "advanceDevTime",
+    method: "POST",
+    path: "/api/v1/dev/time/advance",
   },
   {
-    "operationId": "completeFileUploadRequest",
-    "method": "POST",
-    "path": "/api/v1/files/upload-requests/{id}/complete"
+    operationId: "injectZatcaSimulatorResult",
+    method: "POST",
+    path: "/api/v1/dev/zatca-simulator/results",
   },
   {
-    "operationId": "updateEmployeeAssignment",
-    "method": "PATCH",
-    "path": "/api/v1/hr/assignments/{id}"
+    operationId: "getFileMetadata",
+    method: "GET",
+    path: "/api/v1/files/{id}",
   },
   {
-    "operationId": "revokeEmployeeDocument",
-    "method": "POST",
-    "path": "/api/v1/hr/employee-documents/{id}/revoke"
+    operationId: "deactivateFile",
+    method: "POST",
+    path: "/api/v1/files/{id}/deactivate",
   },
   {
-    "operationId": "searchEmployees",
-    "method": "GET",
-    "path": "/api/v1/hr/employees"
+    operationId: "createFileDownloadUrl",
+    method: "POST",
+    path: "/api/v1/files/{id}/download-url",
   },
   {
-    "operationId": "createEmployee",
-    "method": "POST",
-    "path": "/api/v1/hr/employees"
+    operationId: "getFileScanStatus",
+    method: "GET",
+    path: "/api/v1/files/{id}/scan-status",
   },
   {
-    "operationId": "getEmployeeAttendance",
-    "method": "GET",
-    "path": "/api/v1/hr/employees/{employeeId}/attendance"
+    operationId: "createFileUploadRequest",
+    method: "POST",
+    path: "/api/v1/files/upload-requests",
   },
   {
-    "operationId": "listEmployeeDocuments",
-    "method": "GET",
-    "path": "/api/v1/hr/employees/{employeeId}/documents"
+    operationId: "completeFileUploadRequest",
+    method: "POST",
+    path: "/api/v1/files/upload-requests/{id}/complete",
   },
   {
-    "operationId": "createEmployeeDocument",
-    "method": "POST",
-    "path": "/api/v1/hr/employees/{employeeId}/documents"
+    operationId: "updateEmployeeAssignment",
+    method: "PATCH",
+    path: "/api/v1/hr/assignments/{id}",
   },
   {
-    "operationId": "getEmployeeLifecycle",
-    "method": "GET",
-    "path": "/api/v1/hr/employees/{employeeId}/lifecycle"
+    operationId: "revokeEmployeeDocument",
+    method: "POST",
+    path: "/api/v1/hr/employee-documents/{id}/revoke",
   },
   {
-    "operationId": "getEmployee",
-    "method": "GET",
-    "path": "/api/v1/hr/employees/{id}"
+    operationId: "searchEmployees",
+    method: "GET",
+    path: "/api/v1/hr/employees",
   },
   {
-    "operationId": "updateEmployee",
-    "method": "PATCH",
-    "path": "/api/v1/hr/employees/{id}"
+    operationId: "createEmployee",
+    method: "POST",
+    path: "/api/v1/hr/employees",
   },
   {
-    "operationId": "listEmployeeAssignments",
-    "method": "GET",
-    "path": "/api/v1/hr/employees/{id}/assignments"
+    operationId: "getEmployeeAttendance",
+    method: "GET",
+    path: "/api/v1/hr/employees/{employeeId}/attendance",
   },
   {
-    "operationId": "createEmployeeAssignment",
-    "method": "POST",
-    "path": "/api/v1/hr/employees/{id}/assignments"
+    operationId: "listEmployeeDocuments",
+    method: "GET",
+    path: "/api/v1/hr/employees/{employeeId}/documents",
   },
   {
-    "operationId": "resumeEmployeeCreation",
-    "method": "POST",
-    "path": "/api/v1/hr/employees/{id}/orchestration"
+    operationId: "createEmployeeDocument",
+    method: "POST",
+    path: "/api/v1/hr/employees/{employeeId}/documents",
   },
   {
-    "operationId": "employeeSalaryProfiles",
-    "method": "GET",
-    "path": "/api/v1/hr/employees/{id}/salary-profiles"
+    operationId: "getEmployeeLifecycle",
+    method: "GET",
+    path: "/api/v1/hr/employees/{employeeId}/lifecycle",
   },
   {
-    "operationId": "orchestrateEmployeeCreation",
-    "method": "POST",
-    "path": "/api/v1/hr/employees/orchestration"
+    operationId: "getEmployee",
+    method: "GET",
+    path: "/api/v1/hr/employees/{id}",
   },
   {
-    "operationId": "listOnboardingCases",
-    "method": "GET",
-    "path": "/api/v1/hr/onboarding"
+    operationId: "updateEmployee",
+    method: "PATCH",
+    path: "/api/v1/hr/employees/{id}",
   },
   {
-    "operationId": "createOnboardingCase",
-    "method": "POST",
-    "path": "/api/v1/hr/onboarding"
+    operationId: "listEmployeeAssignments",
+    method: "GET",
+    path: "/api/v1/hr/employees/{id}/assignments",
   },
   {
-    "operationId": "getOnboardingCase",
-    "method": "GET",
-    "path": "/api/v1/hr/onboarding/{id}"
+    operationId: "createEmployeeAssignment",
+    method: "POST",
+    path: "/api/v1/hr/employees/{id}/assignments",
   },
   {
-    "operationId": "acceptOnboardingApplication",
-    "method": "POST",
-    "path": "/api/v1/hr/onboarding/{id}/accept-application"
+    operationId: "resumeEmployeeCreation",
+    method: "POST",
+    path: "/api/v1/hr/employees/{id}/orchestration",
   },
   {
-    "operationId": "executeOnboardingAction",
-    "method": "POST",
-    "path": "/api/v1/hr/onboarding/{id}/actions/{action}"
+    operationId: "employeeSalaryProfiles",
+    method: "GET",
+    path: "/api/v1/hr/employees/{id}/salary-profiles",
   },
   {
-    "operationId": "orchestrateOnboardingEmployee",
-    "method": "POST",
-    "path": "/api/v1/hr/onboarding/{id}/employee-orchestration"
+    operationId: "orchestrateEmployeeCreation",
+    method: "POST",
+    path: "/api/v1/hr/employees/orchestration",
   },
   {
-    "operationId": "searchHRRequests",
-    "method": "GET",
-    "path": "/api/v1/hr/requests"
+    operationId: "listOnboardingCases",
+    method: "GET",
+    path: "/api/v1/hr/onboarding",
   },
   {
-    "operationId": "getHRRequest",
-    "method": "GET",
-    "path": "/api/v1/hr/requests/{id}"
+    operationId: "createOnboardingCase",
+    method: "POST",
+    path: "/api/v1/hr/onboarding",
   },
   {
-    "operationId": "approveHRRequest",
-    "method": "POST",
-    "path": "/api/v1/hr/requests/{id}/approve"
+    operationId: "getOnboardingCase",
+    method: "GET",
+    path: "/api/v1/hr/onboarding/{id}",
   },
   {
-    "operationId": "createHRRequestMessage",
-    "method": "POST",
-    "path": "/api/v1/hr/requests/{id}/messages"
+    operationId: "acceptOnboardingApplication",
+    method: "POST",
+    path: "/api/v1/hr/onboarding/{id}/accept-application",
   },
   {
-    "operationId": "rejectHRRequest",
-    "method": "POST",
-    "path": "/api/v1/hr/requests/{id}/reject"
+    operationId: "executeOnboardingAction",
+    method: "POST",
+    path: "/api/v1/hr/onboarding/{id}/actions/{action}",
   },
   {
-    "operationId": "submitOwnHRRequest",
-    "method": "POST",
-    "path": "/api/v1/hr/requests/self"
+    operationId: "orchestrateOnboardingEmployee",
+    method: "POST",
+    path: "/api/v1/hr/onboarding/{id}/employee-orchestration",
   },
   {
-    "operationId": "listTerminationCases",
-    "method": "GET",
-    "path": "/api/v1/hr/terminations"
+    operationId: "searchHRRequests",
+    method: "GET",
+    path: "/api/v1/hr/requests",
   },
   {
-    "operationId": "createTerminationCase",
-    "method": "POST",
-    "path": "/api/v1/hr/terminations"
+    operationId: "getHRRequest",
+    method: "GET",
+    path: "/api/v1/hr/requests/{id}",
   },
   {
-    "operationId": "getTerminationCase",
-    "method": "GET",
-    "path": "/api/v1/hr/terminations/{id}"
+    operationId: "approveHRRequest",
+    method: "POST",
+    path: "/api/v1/hr/requests/{id}/approve",
   },
   {
-    "operationId": "approveTerminationCase",
-    "method": "POST",
-    "path": "/api/v1/hr/terminations/{id}/approve"
+    operationId: "createHRRequestMessage",
+    method: "POST",
+    path: "/api/v1/hr/requests/{id}/messages",
   },
   {
-    "operationId": "executeTerminationCase",
-    "method": "POST",
-    "path": "/api/v1/hr/terminations/{id}/execute"
+    operationId: "rejectHRRequest",
+    method: "POST",
+    path: "/api/v1/hr/requests/{id}/reject",
   },
   {
-    "operationId": "getCompany",
-    "method": "GET",
-    "path": "/api/v1/ikal/company"
+    operationId: "submitOwnHRRequest",
+    method: "POST",
+    path: "/api/v1/hr/requests/self",
   },
   {
-    "operationId": "updateCompany_1",
-    "method": "PATCH",
-    "path": "/api/v1/ikal/company"
+    operationId: "listTerminationCases",
+    method: "GET",
+    path: "/api/v1/hr/terminations",
   },
   {
-    "operationId": "searchIntegrationAccounts",
-    "method": "GET",
-    "path": "/api/v1/integrations/accounts"
+    operationId: "createTerminationCase",
+    method: "POST",
+    path: "/api/v1/hr/terminations",
   },
   {
-    "operationId": "createIntegrationAccount",
-    "method": "POST",
-    "path": "/api/v1/integrations/accounts"
+    operationId: "getTerminationCase",
+    method: "GET",
+    path: "/api/v1/hr/terminations/{id}",
   },
   {
-    "operationId": "updateIntegrationAccount",
-    "method": "PATCH",
-    "path": "/api/v1/integrations/accounts/{id}"
+    operationId: "approveTerminationCase",
+    method: "POST",
+    path: "/api/v1/hr/terminations/{id}/approve",
   },
   {
-    "operationId": "getIntegrationProviderHealth",
-    "method": "GET",
-    "path": "/api/v1/integrations/health"
+    operationId: "executeTerminationCase",
+    method: "POST",
+    path: "/api/v1/hr/terminations/{id}/execute",
   },
   {
-    "operationId": "identityHealth",
-    "method": "GET",
-    "path": "/api/v1/integrations/identity/health"
+    operationId: "getCompany",
+    method: "GET",
+    path: "/api/v1/ikal/company",
   },
   {
-    "operationId": "searchIntegrationInbox",
-    "method": "GET",
-    "path": "/api/v1/integrations/inbox"
+    operationId: "updateCompany_1",
+    method: "PATCH",
+    path: "/api/v1/ikal/company",
   },
   {
-    "operationId": "getIntegrationInboxEvent",
-    "method": "GET",
-    "path": "/api/v1/integrations/inbox/{id}"
+    operationId: "searchIntegrationAccounts",
+    method: "GET",
+    path: "/api/v1/integrations/accounts",
   },
   {
-    "operationId": "searchIntegrationOutbox",
-    "method": "GET",
-    "path": "/api/v1/integrations/outbox"
+    operationId: "createIntegrationAccount",
+    method: "POST",
+    path: "/api/v1/integrations/accounts",
   },
   {
-    "operationId": "getIntegrationOutboxEvent",
-    "method": "GET",
-    "path": "/api/v1/integrations/outbox/{id}"
+    operationId: "updateIntegrationAccount",
+    method: "PATCH",
+    path: "/api/v1/integrations/accounts/{id}",
   },
   {
-    "operationId": "deadLetterIntegrationOutboxEvent",
-    "method": "POST",
-    "path": "/api/v1/integrations/outbox/{id}/dead-letter"
+    operationId: "getIntegrationProviderHealth",
+    method: "GET",
+    path: "/api/v1/integrations/health",
   },
   {
-    "operationId": "retryIntegrationOutboxEvent",
-    "method": "POST",
-    "path": "/api/v1/integrations/outbox/{id}/retry"
+    operationId: "identityHealth",
+    method: "GET",
+    path: "/api/v1/integrations/identity/health",
   },
   {
-    "operationId": "searchIntegrationProviders",
-    "method": "GET",
-    "path": "/api/v1/integrations/providers"
+    operationId: "searchIntegrationInbox",
+    method: "GET",
+    path: "/api/v1/integrations/inbox",
   },
   {
-    "operationId": "getInventoryBalances",
-    "method": "GET",
-    "path": "/api/v1/inventory/balances"
+    operationId: "getIntegrationInboxEvent",
+    method: "GET",
+    path: "/api/v1/integrations/inbox/{id}",
   },
   {
-    "operationId": "searchStockCounts",
-    "method": "GET",
-    "path": "/api/v1/inventory/counts"
+    operationId: "searchIntegrationOutbox",
+    method: "GET",
+    path: "/api/v1/integrations/outbox",
   },
   {
-    "operationId": "startStockCount",
-    "method": "POST",
-    "path": "/api/v1/inventory/counts"
+    operationId: "getIntegrationOutboxEvent",
+    method: "GET",
+    path: "/api/v1/integrations/outbox/{id}",
   },
   {
-    "operationId": "completeStockCount",
-    "method": "POST",
-    "path": "/api/v1/inventory/counts/{id}/complete"
+    operationId: "deadLetterIntegrationOutboxEvent",
+    method: "POST",
+    path: "/api/v1/integrations/outbox/{id}/dead-letter",
   },
   {
-    "operationId": "recordStockCountLine",
-    "method": "POST",
-    "path": "/api/v1/inventory/counts/{id}/lines"
+    operationId: "retryIntegrationOutboxEvent",
+    method: "POST",
+    path: "/api/v1/integrations/outbox/{id}/retry",
   },
   {
-    "operationId": "searchInventoryItems",
-    "method": "GET",
-    "path": "/api/v1/inventory/items"
+    operationId: "searchIntegrationProviders",
+    method: "GET",
+    path: "/api/v1/integrations/providers",
   },
   {
-    "operationId": "createInventoryItem",
-    "method": "POST",
-    "path": "/api/v1/inventory/items"
+    operationId: "getInventoryBalances",
+    method: "GET",
+    path: "/api/v1/inventory/balances",
   },
   {
-    "operationId": "getInventoryItem",
-    "method": "GET",
-    "path": "/api/v1/inventory/items/{id}"
+    operationId: "searchStockCounts",
+    method: "GET",
+    path: "/api/v1/inventory/counts",
   },
   {
-    "operationId": "updateInventoryItem",
-    "method": "PATCH",
-    "path": "/api/v1/inventory/items/{id}"
+    operationId: "startStockCount",
+    method: "POST",
+    path: "/api/v1/inventory/counts",
   },
   {
-    "operationId": "searchStorageLocations",
-    "method": "GET",
-    "path": "/api/v1/inventory/locations"
+    operationId: "completeStockCount",
+    method: "POST",
+    path: "/api/v1/inventory/counts/{id}/complete",
   },
   {
-    "operationId": "createStorageLocation",
-    "method": "POST",
-    "path": "/api/v1/inventory/locations"
+    operationId: "recordStockCountLine",
+    method: "POST",
+    path: "/api/v1/inventory/counts/{id}/lines",
   },
   {
-    "operationId": "updateStorageLocation",
-    "method": "PATCH",
-    "path": "/api/v1/inventory/locations/{id}"
+    operationId: "searchInventoryItems",
+    method: "GET",
+    path: "/api/v1/inventory/items",
   },
   {
-    "operationId": "searchInventoryLots",
-    "method": "GET",
-    "path": "/api/v1/inventory/lots"
+    operationId: "createInventoryItem",
+    method: "POST",
+    path: "/api/v1/inventory/items",
   },
   {
-    "operationId": "createInventoryLot",
-    "method": "POST",
-    "path": "/api/v1/inventory/lots"
+    operationId: "getInventoryItem",
+    method: "GET",
+    path: "/api/v1/inventory/items/{id}",
   },
   {
-    "operationId": "updateInventoryLot",
-    "method": "PATCH",
-    "path": "/api/v1/inventory/lots/{id}"
+    operationId: "updateInventoryItem",
+    method: "PATCH",
+    path: "/api/v1/inventory/items/{id}",
   },
   {
-    "operationId": "searchStockMovements",
-    "method": "GET",
-    "path": "/api/v1/inventory/movements"
+    operationId: "searchStorageLocations",
+    method: "GET",
+    path: "/api/v1/inventory/locations",
   },
   {
-    "operationId": "createStockAdjustment",
-    "method": "POST",
-    "path": "/api/v1/inventory/movements/adjustments"
+    operationId: "createStorageLocation",
+    method: "POST",
+    path: "/api/v1/inventory/locations",
   },
   {
-    "operationId": "transferStock",
-    "method": "POST",
-    "path": "/api/v1/inventory/movements/transfers"
+    operationId: "updateStorageLocation",
+    method: "PATCH",
+    path: "/api/v1/inventory/locations/{id}",
   },
   {
-    "operationId": "searchKitchens",
-    "method": "GET",
-    "path": "/api/v1/kitchens"
+    operationId: "searchInventoryLots",
+    method: "GET",
+    path: "/api/v1/inventory/lots",
   },
   {
-    "operationId": "createKitchen",
-    "method": "POST",
-    "path": "/api/v1/kitchens"
+    operationId: "createInventoryLot",
+    method: "POST",
+    path: "/api/v1/inventory/lots",
   },
   {
-    "operationId": "getKitchen",
-    "method": "GET",
-    "path": "/api/v1/kitchens/{id}"
+    operationId: "updateInventoryLot",
+    method: "PATCH",
+    path: "/api/v1/inventory/lots/{id}",
   },
   {
-    "operationId": "updateKitchen",
-    "method": "PATCH",
-    "path": "/api/v1/kitchens/{id}"
+    operationId: "searchStockMovements",
+    method: "GET",
+    path: "/api/v1/inventory/movements",
   },
   {
-    "operationId": "activateKitchen",
-    "method": "POST",
-    "path": "/api/v1/kitchens/{id}/activate"
+    operationId: "createStockAdjustment",
+    method: "POST",
+    path: "/api/v1/inventory/movements/adjustments",
   },
   {
-    "operationId": "deactivateKitchen",
-    "method": "POST",
-    "path": "/api/v1/kitchens/{id}/deactivate"
+    operationId: "transferStock",
+    method: "POST",
+    path: "/api/v1/inventory/movements/transfers",
   },
   {
-    "operationId": "listStations",
-    "method": "GET",
-    "path": "/api/v1/kitchens/{id}/stations"
+    operationId: "searchKitchens",
+    method: "GET",
+    path: "/api/v1/kitchens",
   },
   {
-    "operationId": "createStation",
-    "method": "POST",
-    "path": "/api/v1/kitchens/{id}/stations"
+    operationId: "createKitchen",
+    method: "POST",
+    path: "/api/v1/kitchens",
   },
   {
-    "operationId": "updateStation",
-    "method": "PATCH",
-    "path": "/api/v1/kitchens/{id}/stations/{stationId}"
+    operationId: "getKitchen",
+    method: "GET",
+    path: "/api/v1/kitchens/{id}",
   },
   {
-    "operationId": "deactivateStation",
-    "method": "POST",
-    "path": "/api/v1/kitchens/{id}/stations/{stationId}/deactivate"
+    operationId: "updateKitchen",
+    method: "PATCH",
+    path: "/api/v1/kitchens/{id}",
   },
   {
-    "operationId": "searchLegalEntities",
-    "method": "GET",
-    "path": "/api/v1/legal-entities"
+    operationId: "activateKitchen",
+    method: "POST",
+    path: "/api/v1/kitchens/{id}/activate",
   },
   {
-    "operationId": "createLegalEntity",
-    "method": "POST",
-    "path": "/api/v1/legal-entities"
+    operationId: "deactivateKitchen",
+    method: "POST",
+    path: "/api/v1/kitchens/{id}/deactivate",
   },
   {
-    "operationId": "getLegalEntity",
-    "method": "GET",
-    "path": "/api/v1/legal-entities/{id}"
+    operationId: "listStations",
+    method: "GET",
+    path: "/api/v1/kitchens/{id}/stations",
   },
   {
-    "operationId": "updateLegalEntity",
-    "method": "PATCH",
-    "path": "/api/v1/legal-entities/{id}"
+    operationId: "createStation",
+    method: "POST",
+    path: "/api/v1/kitchens/{id}/stations",
   },
   {
-    "operationId": "activateLegalEntity",
-    "method": "POST",
-    "path": "/api/v1/legal-entities/{id}/activate"
+    operationId: "updateStation",
+    method: "PATCH",
+    path: "/api/v1/kitchens/{id}/stations/{stationId}",
   },
   {
-    "operationId": "deactivateLegalEntity",
-    "method": "POST",
-    "path": "/api/v1/legal-entities/{id}/deactivate"
+    operationId: "deactivateStation",
+    method: "POST",
+    path: "/api/v1/kitchens/{id}/stations/{stationId}/deactivate",
   },
   {
-    "operationId": "getManagementLoyaltyAccount",
-    "method": "GET",
-    "path": "/api/v1/loyalty/accounts/{customerId}"
+    operationId: "searchLegalEntities",
+    method: "GET",
+    path: "/api/v1/legal-entities",
   },
   {
-    "operationId": "adjustLoyaltyPoints",
-    "method": "POST",
-    "path": "/api/v1/loyalty/accounts/{customerId}/adjustments"
+    operationId: "createLegalEntity",
+    method: "POST",
+    path: "/api/v1/legal-entities",
   },
   {
-    "operationId": "recordLoyaltyEarning",
-    "method": "POST",
-    "path": "/api/v1/loyalty/accounts/{customerId}/earn"
+    operationId: "getLegalEntity",
+    method: "GET",
+    path: "/api/v1/legal-entities/{id}",
   },
   {
-    "operationId": "recordLoyaltyRedemption",
-    "method": "POST",
-    "path": "/api/v1/loyalty/accounts/{customerId}/redeem"
+    operationId: "updateLegalEntity",
+    method: "PATCH",
+    path: "/api/v1/legal-entities/{id}",
   },
   {
-    "operationId": "recordLoyaltyRefund",
-    "method": "POST",
-    "path": "/api/v1/loyalty/accounts/{customerId}/refund"
+    operationId: "activateLegalEntity",
+    method: "POST",
+    path: "/api/v1/legal-entities/{id}/activate",
   },
   {
-    "operationId": "searchLoyaltyCustomers",
-    "method": "GET",
-    "path": "/api/v1/loyalty/customers"
+    operationId: "deactivateLegalEntity",
+    method: "POST",
+    path: "/api/v1/legal-entities/{id}/deactivate",
   },
   {
-    "operationId": "runLoyaltyExpiry",
-    "method": "POST",
-    "path": "/api/v1/loyalty/expiry/run"
+    operationId: "getManagementLoyaltyAccount",
+    method: "GET",
+    path: "/api/v1/loyalty/accounts/{customerId}",
   },
   {
-    "operationId": "reconcileLoyaltyWallet",
-    "method": "GET",
-    "path": "/api/v1/loyalty/reconciliation/{customerId}"
+    operationId: "adjustLoyaltyPoints",
+    method: "POST",
+    path: "/api/v1/loyalty/accounts/{customerId}/adjustments",
   },
   {
-    "operationId": "searchLoyaltyRules",
-    "method": "GET",
-    "path": "/api/v1/loyalty/rules"
+    operationId: "recordLoyaltyEarning",
+    method: "POST",
+    path: "/api/v1/loyalty/accounts/{customerId}/earn",
   },
   {
-    "operationId": "createLoyaltyRule",
-    "method": "POST",
-    "path": "/api/v1/loyalty/rules"
+    operationId: "recordLoyaltyRedemption",
+    method: "POST",
+    path: "/api/v1/loyalty/accounts/{customerId}/redeem",
   },
   {
-    "operationId": "getLoyaltyRule",
-    "method": "GET",
-    "path": "/api/v1/loyalty/rules/{id}"
+    operationId: "recordLoyaltyRefund",
+    method: "POST",
+    path: "/api/v1/loyalty/accounts/{customerId}/refund",
   },
   {
-    "operationId": "updateLoyaltyRule",
-    "method": "PATCH",
-    "path": "/api/v1/loyalty/rules/{id}"
+    operationId: "searchLoyaltyCustomers",
+    method: "GET",
+    path: "/api/v1/loyalty/customers",
   },
   {
-    "operationId": "activateLoyaltyRule",
-    "method": "POST",
-    "path": "/api/v1/loyalty/rules/{id}/activate"
+    operationId: "runLoyaltyExpiry",
+    method: "POST",
+    path: "/api/v1/loyalty/expiry/run",
   },
   {
-    "operationId": "deactivateLoyaltyRule",
-    "method": "POST",
-    "path": "/api/v1/loyalty/rules/{id}/deactivate"
+    operationId: "reconcileLoyaltyWallet",
+    method: "GET",
+    path: "/api/v1/loyalty/reconciliation/{customerId}",
   },
   {
-    "operationId": "listLoyaltyTiers",
-    "method": "GET",
-    "path": "/api/v1/loyalty/tiers"
+    operationId: "searchLoyaltyRules",
+    method: "GET",
+    path: "/api/v1/loyalty/rules",
   },
   {
-    "operationId": "createLoyaltyTier",
-    "method": "POST",
-    "path": "/api/v1/loyalty/tiers"
+    operationId: "createLoyaltyRule",
+    method: "POST",
+    path: "/api/v1/loyalty/rules",
   },
   {
-    "operationId": "updateLoyaltyTier",
-    "method": "PATCH",
-    "path": "/api/v1/loyalty/tiers/{id}"
+    operationId: "getLoyaltyRule",
+    method: "GET",
+    path: "/api/v1/loyalty/rules/{id}",
   },
   {
-    "operationId": "searchItems",
-    "method": "GET",
-    "path": "/api/v1/menu/items"
+    operationId: "updateLoyaltyRule",
+    method: "PATCH",
+    path: "/api/v1/loyalty/rules/{id}",
   },
   {
-    "operationId": "createItem",
-    "method": "POST",
-    "path": "/api/v1/menu/items"
+    operationId: "activateLoyaltyRule",
+    method: "POST",
+    path: "/api/v1/loyalty/rules/{id}/activate",
   },
   {
-    "operationId": "getItem",
-    "method": "GET",
-    "path": "/api/v1/menu/items/{id}"
+    operationId: "deactivateLoyaltyRule",
+    method: "POST",
+    path: "/api/v1/loyalty/rules/{id}/deactivate",
   },
   {
-    "operationId": "updateItem",
-    "method": "PATCH",
-    "path": "/api/v1/menu/items/{id}"
+    operationId: "listLoyaltyTiers",
+    method: "GET",
+    path: "/api/v1/loyalty/tiers",
   },
   {
-    "operationId": "activateItem",
-    "method": "POST",
-    "path": "/api/v1/menu/items/{id}/activate"
+    operationId: "createLoyaltyTier",
+    method: "POST",
+    path: "/api/v1/loyalty/tiers",
   },
   {
-    "operationId": "listItemAvailability",
-    "method": "GET",
-    "path": "/api/v1/menu/items/{id}/availability"
+    operationId: "updateLoyaltyTier",
+    method: "PATCH",
+    path: "/api/v1/loyalty/tiers/{id}",
   },
   {
-    "operationId": "setAvailability",
-    "method": "POST",
-    "path": "/api/v1/menu/items/{id}/availability"
+    operationId: "searchItems",
+    method: "GET",
+    path: "/api/v1/menu/items",
   },
   {
-    "operationId": "replaceAvailability",
-    "method": "PUT",
-    "path": "/api/v1/menu/items/{id}/availability"
+    operationId: "createItem",
+    method: "POST",
+    path: "/api/v1/menu/items",
   },
   {
-    "operationId": "clarify",
-    "method": "POST",
-    "path": "/api/v1/menu/items/{id}/clarifications"
+    operationId: "getItem",
+    method: "GET",
+    path: "/api/v1/menu/items/{id}",
   },
   {
-    "operationId": "markInactive",
-    "method": "POST",
-    "path": "/api/v1/menu/items/{id}/deactivate"
+    operationId: "updateItem",
+    method: "PATCH",
+    path: "/api/v1/menu/items/{id}",
   },
   {
-    "operationId": "previewMenuItem",
-    "method": "GET",
-    "path": "/api/v1/menu/items/{id}/preview"
+    operationId: "activateItem",
+    method: "POST",
+    path: "/api/v1/menu/items/{id}/activate",
   },
   {
-    "operationId": "listPrices",
-    "method": "GET",
-    "path": "/api/v1/menu/items/{id}/prices"
+    operationId: "listItemAvailability",
+    method: "GET",
+    path: "/api/v1/menu/items/{id}/availability",
   },
   {
-    "operationId": "createPrice",
-    "method": "POST",
-    "path": "/api/v1/menu/items/{id}/prices"
+    operationId: "setAvailability",
+    method: "POST",
+    path: "/api/v1/menu/items/{id}/availability",
   },
   {
-    "operationId": "getPriceContext",
-    "method": "GET",
-    "path": "/api/v1/menu/items/{id}/prices/context"
+    operationId: "replaceAvailability",
+    method: "PUT",
+    path: "/api/v1/menu/items/{id}/availability",
   },
   {
-    "operationId": "effectivePrice",
-    "method": "GET",
-    "path": "/api/v1/menu/items/{id}/prices/effective"
+    operationId: "clarify",
+    method: "POST",
+    path: "/api/v1/menu/items/{id}/clarifications",
   },
   {
-    "operationId": "listPriceHistory",
-    "method": "GET",
-    "path": "/api/v1/menu/items/{id}/prices/history"
+    operationId: "markInactive",
+    method: "POST",
+    path: "/api/v1/menu/items/{id}/deactivate",
   },
   {
-    "operationId": "listItemModifierGroupAssignments",
-    "method": "GET",
-    "path": "/api/v1/menu/items/{itemId}/modifier-groups"
+    operationId: "previewMenuItem",
+    method: "GET",
+    path: "/api/v1/menu/items/{id}/preview",
   },
   {
-    "operationId": "assignModifierGroupToItem",
-    "method": "POST",
-    "path": "/api/v1/menu/items/{itemId}/modifier-groups"
+    operationId: "listPrices",
+    method: "GET",
+    path: "/api/v1/menu/items/{id}/prices",
   },
   {
-    "operationId": "unassignModifierGroupFromItem",
-    "method": "DELETE",
-    "path": "/api/v1/menu/items/{itemId}/modifier-groups/{groupId}"
+    operationId: "createPrice",
+    method: "POST",
+    path: "/api/v1/menu/items/{id}/prices",
   },
   {
-    "operationId": "listItemSpecificationGroupAssignments",
-    "method": "GET",
-    "path": "/api/v1/menu/items/{itemId}/specification-groups"
+    operationId: "getPriceContext",
+    method: "GET",
+    path: "/api/v1/menu/items/{id}/prices/context",
   },
   {
-    "operationId": "unassignSpecificationGroupFromItem",
-    "method": "DELETE",
-    "path": "/api/v1/menu/items/{itemId}/specification-groups/{groupId}"
+    operationId: "effectivePrice",
+    method: "GET",
+    path: "/api/v1/menu/items/{id}/prices/effective",
   },
   {
-    "operationId": "assignSpecificationGroupToItem",
-    "method": "POST",
-    "path": "/api/v1/menu/items/{itemId}/specification-groups/{groupId}"
+    operationId: "listPriceHistory",
+    method: "GET",
+    path: "/api/v1/menu/items/{id}/prices/history",
   },
   {
-    "operationId": "specifications",
-    "method": "GET",
-    "path": "/api/v1/menu/items/{itemId}/specifications"
+    operationId: "listItemModifierGroupAssignments",
+    method: "GET",
+    path: "/api/v1/menu/items/{itemId}/modifier-groups",
   },
   {
-    "operationId": "createSpecification",
-    "method": "POST",
-    "path": "/api/v1/menu/items/{itemId}/specifications"
+    operationId: "assignModifierGroupToItem",
+    method: "POST",
+    path: "/api/v1/menu/items/{itemId}/modifier-groups",
   },
   {
-    "operationId": "getPrice",
-    "method": "GET",
-    "path": "/api/v1/menu/items/prices/{priceId}"
+    operationId: "unassignModifierGroupFromItem",
+    method: "DELETE",
+    path: "/api/v1/menu/items/{itemId}/modifier-groups/{groupId}",
   },
   {
-    "operationId": "updatePrice",
-    "method": "PATCH",
-    "path": "/api/v1/menu/items/prices/{priceId}"
+    operationId: "listItemSpecificationGroupAssignments",
+    method: "GET",
+    path: "/api/v1/menu/items/{itemId}/specification-groups",
   },
   {
-    "operationId": "deactivatePrice",
-    "method": "POST",
-    "path": "/api/v1/menu/items/prices/{priceId}/deactivate"
+    operationId: "unassignSpecificationGroupFromItem",
+    method: "DELETE",
+    path: "/api/v1/menu/items/{itemId}/specification-groups/{groupId}",
   },
   {
-    "operationId": "searchModifierGroups",
-    "method": "GET",
-    "path": "/api/v1/menu/modifier-groups"
+    operationId: "assignSpecificationGroupToItem",
+    method: "POST",
+    path: "/api/v1/menu/items/{itemId}/specification-groups/{groupId}",
   },
   {
-    "operationId": "createModifierGroup",
-    "method": "POST",
-    "path": "/api/v1/menu/modifier-groups"
+    operationId: "specifications",
+    method: "GET",
+    path: "/api/v1/menu/items/{itemId}/specifications",
   },
   {
-    "operationId": "listModifierOptions",
-    "method": "GET",
-    "path": "/api/v1/menu/modifier-groups/{groupId}/options"
+    operationId: "createSpecification",
+    method: "POST",
+    path: "/api/v1/menu/items/{itemId}/specifications",
   },
   {
-    "operationId": "createModifierOption",
-    "method": "POST",
-    "path": "/api/v1/menu/modifier-groups/{groupId}/options"
+    operationId: "getPrice",
+    method: "GET",
+    path: "/api/v1/menu/items/prices/{priceId}",
   },
   {
-    "operationId": "deleteModifierGroup",
-    "method": "DELETE",
-    "path": "/api/v1/menu/modifier-groups/{id}"
+    operationId: "updatePrice",
+    method: "PATCH",
+    path: "/api/v1/menu/items/prices/{priceId}",
   },
   {
-    "operationId": "getModifierGroup",
-    "method": "GET",
-    "path": "/api/v1/menu/modifier-groups/{id}"
+    operationId: "deactivatePrice",
+    method: "POST",
+    path: "/api/v1/menu/items/prices/{priceId}/deactivate",
   },
   {
-    "operationId": "updateModifierGroup",
-    "method": "PATCH",
-    "path": "/api/v1/menu/modifier-groups/{id}"
+    operationId: "searchModifierGroups",
+    method: "GET",
+    path: "/api/v1/menu/modifier-groups",
   },
   {
-    "operationId": "transitionModifierGroup",
-    "method": "POST",
-    "path": "/api/v1/menu/modifier-groups/{id}/{action}"
+    operationId: "createModifierGroup",
+    method: "POST",
+    path: "/api/v1/menu/modifier-groups",
   },
   {
-    "operationId": "deleteModifierOption",
-    "method": "DELETE",
-    "path": "/api/v1/menu/modifier-options/{id}"
+    operationId: "listModifierOptions",
+    method: "GET",
+    path: "/api/v1/menu/modifier-groups/{groupId}/options",
   },
   {
-    "operationId": "updateModifierOption",
-    "method": "PATCH",
-    "path": "/api/v1/menu/modifier-options/{id}"
+    operationId: "createModifierOption",
+    method: "POST",
+    path: "/api/v1/menu/modifier-groups/{groupId}/options",
   },
   {
-    "operationId": "transitionModifierOption",
-    "method": "POST",
-    "path": "/api/v1/menu/modifier-options/{id}/{action}"
+    operationId: "deleteModifierGroup",
+    method: "DELETE",
+    path: "/api/v1/menu/modifier-groups/{id}",
   },
   {
-    "operationId": "deleteSpecificationGroupOption",
-    "method": "DELETE",
-    "path": "/api/v1/menu/specification-group-options/{id}"
+    operationId: "getModifierGroup",
+    method: "GET",
+    path: "/api/v1/menu/modifier-groups/{id}",
   },
   {
-    "operationId": "updateSpecificationGroupOption",
-    "method": "PATCH",
-    "path": "/api/v1/menu/specification-group-options/{id}"
+    operationId: "updateModifierGroup",
+    method: "PATCH",
+    path: "/api/v1/menu/modifier-groups/{id}",
   },
   {
-    "operationId": "transitionSpecificationGroupOption",
-    "method": "POST",
-    "path": "/api/v1/menu/specification-group-options/{id}/{action}"
+    operationId: "transitionModifierGroup",
+    method: "POST",
+    path: "/api/v1/menu/modifier-groups/{id}/{action}",
   },
   {
-    "operationId": "searchSpecificationGroups",
-    "method": "GET",
-    "path": "/api/v1/menu/specification-groups"
+    operationId: "deleteModifierOption",
+    method: "DELETE",
+    path: "/api/v1/menu/modifier-options/{id}",
   },
   {
-    "operationId": "createSpecificationGroup",
-    "method": "POST",
-    "path": "/api/v1/menu/specification-groups"
+    operationId: "updateModifierOption",
+    method: "PATCH",
+    path: "/api/v1/menu/modifier-options/{id}",
   },
   {
-    "operationId": "deleteSpecificationGroup",
-    "method": "DELETE",
-    "path": "/api/v1/menu/specification-groups/{id}"
+    operationId: "transitionModifierOption",
+    method: "POST",
+    path: "/api/v1/menu/modifier-options/{id}/{action}",
   },
   {
-    "operationId": "getSpecificationGroup",
-    "method": "GET",
-    "path": "/api/v1/menu/specification-groups/{id}"
+    operationId: "deleteSpecificationGroupOption",
+    method: "DELETE",
+    path: "/api/v1/menu/specification-group-options/{id}",
   },
   {
-    "operationId": "updateSpecificationGroup",
-    "method": "PATCH",
-    "path": "/api/v1/menu/specification-groups/{id}"
+    operationId: "updateSpecificationGroupOption",
+    method: "PATCH",
+    path: "/api/v1/menu/specification-group-options/{id}",
   },
   {
-    "operationId": "transitionSpecificationGroup",
-    "method": "POST",
-    "path": "/api/v1/menu/specification-groups/{id}/{action}"
+    operationId: "transitionSpecificationGroupOption",
+    method: "POST",
+    path: "/api/v1/menu/specification-group-options/{id}/{action}",
   },
   {
-    "operationId": "listSpecificationGroupOptions",
-    "method": "GET",
-    "path": "/api/v1/menu/specification-groups/{id}/options"
+    operationId: "searchSpecificationGroups",
+    method: "GET",
+    path: "/api/v1/menu/specification-groups",
   },
   {
-    "operationId": "createSpecificationGroupOption",
-    "method": "POST",
-    "path": "/api/v1/menu/specification-groups/{id}/options"
+    operationId: "createSpecificationGroup",
+    method: "POST",
+    path: "/api/v1/menu/specification-groups",
   },
   {
-    "operationId": "reorderSpecificationGroupOptions",
-    "method": "POST",
-    "path": "/api/v1/menu/specification-groups/{id}/options/reorder"
+    operationId: "deleteSpecificationGroup",
+    method: "DELETE",
+    path: "/api/v1/menu/specification-groups/{id}",
   },
   {
-    "operationId": "deleteSpecificationOption",
-    "method": "DELETE",
-    "path": "/api/v1/menu/specification-options/{id}"
+    operationId: "getSpecificationGroup",
+    method: "GET",
+    path: "/api/v1/menu/specification-groups/{id}",
   },
   {
-    "operationId": "updateSpecificationOption",
-    "method": "PATCH",
-    "path": "/api/v1/menu/specification-options/{id}"
+    operationId: "updateSpecificationGroup",
+    method: "PATCH",
+    path: "/api/v1/menu/specification-groups/{id}",
   },
   {
-    "operationId": "deleteSpecification",
-    "method": "DELETE",
-    "path": "/api/v1/menu/specifications/{id}"
+    operationId: "transitionSpecificationGroup",
+    method: "POST",
+    path: "/api/v1/menu/specification-groups/{id}/{action}",
   },
   {
-    "operationId": "specification",
-    "method": "GET",
-    "path": "/api/v1/menu/specifications/{id}"
+    operationId: "listSpecificationGroupOptions",
+    method: "GET",
+    path: "/api/v1/menu/specification-groups/{id}/options",
   },
   {
-    "operationId": "updateSpecification",
-    "method": "PATCH",
-    "path": "/api/v1/menu/specifications/{id}"
+    operationId: "createSpecificationGroupOption",
+    method: "POST",
+    path: "/api/v1/menu/specification-groups/{id}/options",
   },
   {
-    "operationId": "specificationOptions",
-    "method": "GET",
-    "path": "/api/v1/menu/specifications/{id}/options"
+    operationId: "reorderSpecificationGroupOptions",
+    method: "POST",
+    path: "/api/v1/menu/specification-groups/{id}/options/reorder",
   },
   {
-    "operationId": "createSpecificationOption",
-    "method": "POST",
-    "path": "/api/v1/menu/specifications/{id}/options"
+    operationId: "deleteSpecificationOption",
+    method: "DELETE",
+    path: "/api/v1/menu/specification-options/{id}",
   },
   {
-    "operationId": "reorderSpecificationOptions",
-    "method": "POST",
-    "path": "/api/v1/menu/specifications/{id}/options/reorder"
+    operationId: "updateSpecificationOption",
+    method: "PATCH",
+    path: "/api/v1/menu/specification-options/{id}",
   },
   {
-    "operationId": "searchMenus",
-    "method": "GET",
-    "path": "/api/v1/menus"
+    operationId: "deleteSpecification",
+    method: "DELETE",
+    path: "/api/v1/menu/specifications/{id}",
   },
   {
-    "operationId": "createMenu",
-    "method": "POST",
-    "path": "/api/v1/menus"
+    operationId: "specification",
+    method: "GET",
+    path: "/api/v1/menu/specifications/{id}",
   },
   {
-    "operationId": "getMenu",
-    "method": "GET",
-    "path": "/api/v1/menus/{id}"
+    operationId: "updateSpecification",
+    method: "PATCH",
+    path: "/api/v1/menu/specifications/{id}",
   },
   {
-    "operationId": "updateMenu",
-    "method": "PATCH",
-    "path": "/api/v1/menus/{id}"
+    operationId: "specificationOptions",
+    method: "GET",
+    path: "/api/v1/menu/specifications/{id}/options",
   },
   {
-    "operationId": "activateMenu",
-    "method": "POST",
-    "path": "/api/v1/menus/{id}/activate"
+    operationId: "createSpecificationOption",
+    method: "POST",
+    path: "/api/v1/menu/specifications/{id}/options",
   },
   {
-    "operationId": "searchMenuCategories",
-    "method": "GET",
-    "path": "/api/v1/menus/{id}/categories"
+    operationId: "reorderSpecificationOptions",
+    method: "POST",
+    path: "/api/v1/menu/specifications/{id}/options/reorder",
   },
   {
-    "operationId": "createMenuCategory",
-    "method": "POST",
-    "path": "/api/v1/menus/{id}/categories"
+    operationId: "searchMenus",
+    method: "GET",
+    path: "/api/v1/menus",
   },
   {
-    "operationId": "getMenuCategory",
-    "method": "GET",
-    "path": "/api/v1/menus/{id}/categories/{categoryId}"
+    operationId: "createMenu",
+    method: "POST",
+    path: "/api/v1/menus",
   },
   {
-    "operationId": "updateMenuCategory",
-    "method": "PATCH",
-    "path": "/api/v1/menus/{id}/categories/{categoryId}"
+    operationId: "getMenu",
+    method: "GET",
+    path: "/api/v1/menus/{id}",
   },
   {
-    "operationId": "activateMenuCategory",
-    "method": "POST",
-    "path": "/api/v1/menus/{id}/categories/{categoryId}/activate"
+    operationId: "updateMenu",
+    method: "PATCH",
+    path: "/api/v1/menus/{id}",
   },
   {
-    "operationId": "deactivateMenuCategory",
-    "method": "POST",
-    "path": "/api/v1/menus/{id}/categories/{categoryId}/deactivate"
+    operationId: "activateMenu",
+    method: "POST",
+    path: "/api/v1/menus/{id}/activate",
   },
   {
-    "operationId": "reorderMenuCategories",
-    "method": "POST",
-    "path": "/api/v1/menus/{id}/categories/reorder"
+    operationId: "searchMenuCategories",
+    method: "GET",
+    path: "/api/v1/menus/{id}/categories",
   },
   {
-    "operationId": "deactivateMenu",
-    "method": "POST",
-    "path": "/api/v1/menus/{id}/deactivate"
+    operationId: "createMenuCategory",
+    method: "POST",
+    path: "/api/v1/menus/{id}/categories",
   },
   {
-    "operationId": "searchNotifications",
-    "method": "GET",
-    "path": "/api/v1/notifications"
+    operationId: "getMenuCategory",
+    method: "GET",
+    path: "/api/v1/menus/{id}/categories/{categoryId}",
   },
   {
-    "operationId": "getNotificationDeliveries",
-    "method": "GET",
-    "path": "/api/v1/notifications/{id}/deliveries"
+    operationId: "updateMenuCategory",
+    method: "PATCH",
+    path: "/api/v1/menus/{id}/categories/{categoryId}",
   },
   {
-    "operationId": "retryNotificationDelivery",
-    "method": "POST",
-    "path": "/api/v1/notifications/{id}/retry"
+    operationId: "activateMenuCategory",
+    method: "POST",
+    path: "/api/v1/menus/{id}/categories/{categoryId}/activate",
   },
   {
-    "operationId": "sendNotification",
-    "method": "POST",
-    "path": "/api/v1/notifications/send"
+    operationId: "deactivateMenuCategory",
+    method: "POST",
+    path: "/api/v1/menus/{id}/categories/{categoryId}/deactivate",
   },
   {
-    "operationId": "searchNotificationTemplates",
-    "method": "GET",
-    "path": "/api/v1/notifications/templates"
+    operationId: "reorderMenuCategories",
+    method: "POST",
+    path: "/api/v1/menus/{id}/categories/reorder",
   },
   {
-    "operationId": "createNotificationTemplate",
-    "method": "POST",
-    "path": "/api/v1/notifications/templates"
+    operationId: "deactivateMenu",
+    method: "POST",
+    path: "/api/v1/menus/{id}/deactivate",
   },
   {
-    "operationId": "getNotificationTemplate",
-    "method": "GET",
-    "path": "/api/v1/notifications/templates/{id}"
+    operationId: "searchNotifications",
+    method: "GET",
+    path: "/api/v1/notifications",
   },
   {
-    "operationId": "updateNotificationTemplate",
-    "method": "PATCH",
-    "path": "/api/v1/notifications/templates/{id}"
+    operationId: "getNotificationDeliveries",
+    method: "GET",
+    path: "/api/v1/notifications/{id}/deliveries",
   },
   {
-    "operationId": "previewNotificationTemplate",
-    "method": "POST",
-    "path": "/api/v1/notifications/templates/{id}/preview"
+    operationId: "retryNotificationDelivery",
+    method: "POST",
+    path: "/api/v1/notifications/{id}/retry",
   },
   {
-    "operationId": "searchOrders",
-    "method": "GET",
-    "path": "/api/v1/orders"
+    operationId: "sendNotification",
+    method: "POST",
+    path: "/api/v1/notifications/send",
   },
   {
-    "operationId": "createCashierOrder",
-    "method": "POST",
-    "path": "/api/v1/orders"
+    operationId: "searchNotificationTemplates",
+    method: "GET",
+    path: "/api/v1/notifications/templates",
   },
   {
-    "operationId": "getOrder",
-    "method": "GET",
-    "path": "/api/v1/orders/{id}"
+    operationId: "createNotificationTemplate",
+    method: "POST",
+    path: "/api/v1/notifications/templates",
   },
   {
-    "operationId": "accept",
-    "method": "POST",
-    "path": "/api/v1/orders/{id}/accept"
+    operationId: "getNotificationTemplate",
+    method: "GET",
+    path: "/api/v1/notifications/templates/{id}",
   },
   {
-    "operationId": "getAllowedActions",
-    "method": "GET",
-    "path": "/api/v1/orders/{id}/allowed-actions"
+    operationId: "updateNotificationTemplate",
+    method: "PATCH",
+    path: "/api/v1/notifications/templates/{id}",
   },
   {
-    "operationId": "cancel",
-    "method": "POST",
-    "path": "/api/v1/orders/{id}/cancel"
+    operationId: "previewNotificationTemplate",
+    method: "POST",
+    path: "/api/v1/notifications/templates/{id}/preview",
   },
   {
-    "operationId": "complete_1",
-    "method": "POST",
-    "path": "/api/v1/orders/{id}/complete"
+    operationId: "searchOrders",
+    method: "GET",
+    path: "/api/v1/orders",
   },
   {
-    "operationId": "history",
-    "method": "GET",
-    "path": "/api/v1/orders/{id}/history"
+    operationId: "createCashierOrder",
+    method: "POST",
+    path: "/api/v1/orders",
   },
   {
-    "operationId": "markOutForDelivery",
-    "method": "POST",
-    "path": "/api/v1/orders/{id}/out-for-delivery"
+    operationId: "getOrder",
+    method: "GET",
+    path: "/api/v1/orders/{id}",
   },
   {
-    "operationId": "markPreparing",
-    "method": "POST",
-    "path": "/api/v1/orders/{id}/preparing"
+    operationId: "accept",
+    method: "POST",
+    path: "/api/v1/orders/{id}/accept",
   },
   {
-    "operationId": "markReady",
-    "method": "POST",
-    "path": "/api/v1/orders/{id}/ready"
+    operationId: "getAllowedActions",
+    method: "GET",
+    path: "/api/v1/orders/{id}/allowed-actions",
   },
   {
-    "operationId": "rejectRefund",
-    "method": "POST",
-    "path": "/api/v1/orders/{id}/refund-reject"
+    operationId: "cancel",
+    method: "POST",
+    path: "/api/v1/orders/{id}/cancel",
   },
   {
-    "operationId": "refund",
-    "method": "POST",
-    "path": "/api/v1/orders/{id}/refund-request"
+    operationId: "complete_1",
+    method: "POST",
+    path: "/api/v1/orders/{id}/complete",
   },
   {
-    "operationId": "sendToKitchen",
-    "method": "POST",
-    "path": "/api/v1/orders/{id}/send-to-kitchen"
+    operationId: "history",
+    method: "GET",
+    path: "/api/v1/orders/{id}/history",
   },
   {
-    "operationId": "getCashierMenu",
-    "method": "GET",
-    "path": "/api/v1/orders/cashier-menu"
+    operationId: "markOutForDelivery",
+    method: "POST",
+    path: "/api/v1/orders/{id}/out-for-delivery",
   },
   {
-    "operationId": "company",
-    "method": "GET",
-    "path": "/api/v1/organization/company"
+    operationId: "markPreparing",
+    method: "POST",
+    path: "/api/v1/orders/{id}/preparing",
   },
   {
-    "operationId": "updateCompany",
-    "method": "PATCH",
-    "path": "/api/v1/organization/company"
+    operationId: "markReady",
+    method: "POST",
+    path: "/api/v1/orders/{id}/ready",
   },
   {
-    "operationId": "getCostCentres",
-    "method": "GET",
-    "path": "/api/v1/organization/cost-centres"
+    operationId: "rejectRefund",
+    method: "POST",
+    path: "/api/v1/orders/{id}/refund-reject",
   },
   {
-    "operationId": "createCostCentre",
-    "method": "POST",
-    "path": "/api/v1/organization/cost-centres"
+    operationId: "refund",
+    method: "POST",
+    path: "/api/v1/orders/{id}/refund-request",
   },
   {
-    "operationId": "getCostCentre",
-    "method": "GET",
-    "path": "/api/v1/organization/cost-centres/{id}"
+    operationId: "sendToKitchen",
+    method: "POST",
+    path: "/api/v1/orders/{id}/send-to-kitchen",
   },
   {
-    "operationId": "updateCostCentre",
-    "method": "PATCH",
-    "path": "/api/v1/organization/cost-centres/{id}"
+    operationId: "getCashierMenu",
+    method: "GET",
+    path: "/api/v1/orders/cashier-menu",
   },
   {
-    "operationId": "activateCostCentre",
-    "method": "POST",
-    "path": "/api/v1/organization/cost-centres/{id}/activate"
+    operationId: "company",
+    method: "GET",
+    path: "/api/v1/organization/company",
   },
   {
-    "operationId": "deactivateCostCentre",
-    "method": "POST",
-    "path": "/api/v1/organization/cost-centres/{id}/deactivate"
+    operationId: "updateCompany",
+    method: "PATCH",
+    path: "/api/v1/organization/company",
   },
   {
-    "operationId": "getDepartments",
-    "method": "GET",
-    "path": "/api/v1/organization/departments"
+    operationId: "getCostCentres",
+    method: "GET",
+    path: "/api/v1/organization/cost-centres",
   },
   {
-    "operationId": "createDepartment",
-    "method": "POST",
-    "path": "/api/v1/organization/departments"
+    operationId: "createCostCentre",
+    method: "POST",
+    path: "/api/v1/organization/cost-centres",
   },
   {
-    "operationId": "getDepartment",
-    "method": "GET",
-    "path": "/api/v1/organization/departments/{id}"
+    operationId: "getCostCentre",
+    method: "GET",
+    path: "/api/v1/organization/cost-centres/{id}",
   },
   {
-    "operationId": "updateDepartment",
-    "method": "PATCH",
-    "path": "/api/v1/organization/departments/{id}"
+    operationId: "updateCostCentre",
+    method: "PATCH",
+    path: "/api/v1/organization/cost-centres/{id}",
   },
   {
-    "operationId": "activateDepartment",
-    "method": "POST",
-    "path": "/api/v1/organization/departments/{id}/activate"
+    operationId: "activateCostCentre",
+    method: "POST",
+    path: "/api/v1/organization/cost-centres/{id}/activate",
   },
   {
-    "operationId": "deactivateDepartment",
-    "method": "POST",
-    "path": "/api/v1/organization/departments/{id}/deactivate"
+    operationId: "deactivateCostCentre",
+    method: "POST",
+    path: "/api/v1/organization/cost-centres/{id}/deactivate",
   },
   {
-    "operationId": "searchOutlets",
-    "method": "GET",
-    "path": "/api/v1/outlets"
+    operationId: "getDepartments",
+    method: "GET",
+    path: "/api/v1/organization/departments",
   },
   {
-    "operationId": "createOutlet",
-    "method": "POST",
-    "path": "/api/v1/outlets"
+    operationId: "createDepartment",
+    method: "POST",
+    path: "/api/v1/organization/departments",
   },
   {
-    "operationId": "getOutlet",
-    "method": "GET",
-    "path": "/api/v1/outlets/{id}"
+    operationId: "getDepartment",
+    method: "GET",
+    path: "/api/v1/organization/departments/{id}",
   },
   {
-    "operationId": "updateOutlet",
-    "method": "PATCH",
-    "path": "/api/v1/outlets/{id}"
+    operationId: "updateDepartment",
+    method: "PATCH",
+    path: "/api/v1/organization/departments/{id}",
   },
   {
-    "operationId": "activateOutlet",
-    "method": "POST",
-    "path": "/api/v1/outlets/{id}/activate"
+    operationId: "activateDepartment",
+    method: "POST",
+    path: "/api/v1/organization/departments/{id}/activate",
   },
   {
-    "operationId": "deactivateOutlet",
-    "method": "POST",
-    "path": "/api/v1/outlets/{id}/deactivate"
+    operationId: "deactivateDepartment",
+    method: "POST",
+    path: "/api/v1/organization/departments/{id}/deactivate",
   },
   {
-    "operationId": "getHours",
-    "method": "GET",
-    "path": "/api/v1/outlets/{id}/hours"
+    operationId: "searchOutlets",
+    method: "GET",
+    path: "/api/v1/outlets",
   },
   {
-    "operationId": "replaceHours",
-    "method": "PUT",
-    "path": "/api/v1/outlets/{id}/hours"
+    operationId: "createOutlet",
+    method: "POST",
+    path: "/api/v1/outlets",
   },
   {
-    "operationId": "listServiceAreas",
-    "method": "GET",
-    "path": "/api/v1/outlets/{id}/service-areas"
+    operationId: "getOutlet",
+    method: "GET",
+    path: "/api/v1/outlets/{id}",
   },
   {
-    "operationId": "createServiceArea",
-    "method": "POST",
-    "path": "/api/v1/outlets/{id}/service-areas"
+    operationId: "updateOutlet",
+    method: "PATCH",
+    path: "/api/v1/outlets/{id}",
   },
   {
-    "operationId": "deleteServiceArea",
-    "method": "DELETE",
-    "path": "/api/v1/outlets/{id}/service-areas/{areaId}"
+    operationId: "activateOutlet",
+    method: "POST",
+    path: "/api/v1/outlets/{id}/activate",
   },
   {
-    "operationId": "updateServiceArea",
-    "method": "PATCH",
-    "path": "/api/v1/outlets/{id}/service-areas/{areaId}"
+    operationId: "deactivateOutlet",
+    method: "POST",
+    path: "/api/v1/outlets/{id}/deactivate",
   },
   {
-    "operationId": "searchManagementPayments",
-    "method": "GET",
-    "path": "/api/v1/payments"
+    operationId: "getHours",
+    method: "GET",
+    path: "/api/v1/outlets/{id}/hours",
   },
   {
-    "operationId": "getManagementPayment",
-    "method": "GET",
-    "path": "/api/v1/payments/{id}"
+    operationId: "replaceHours",
+    method: "PUT",
+    path: "/api/v1/outlets/{id}/hours",
   },
   {
-    "operationId": "markManagementPaymentFailed",
-    "method": "POST",
-    "path": "/api/v1/payments/{id}/mark-failed"
+    operationId: "listServiceAreas",
+    method: "GET",
+    path: "/api/v1/outlets/{id}/service-areas",
   },
   {
-    "operationId": "refundManagementPayment",
-    "method": "POST",
-    "path": "/api/v1/payments/{id}/refunds"
+    operationId: "createServiceArea",
+    method: "POST",
+    path: "/api/v1/outlets/{id}/service-areas",
   },
   {
-    "operationId": "retryManagementPayment",
-    "method": "POST",
-    "path": "/api/v1/payments/{id}/retry"
+    operationId: "deleteServiceArea",
+    method: "DELETE",
+    path: "/api/v1/outlets/{id}/service-areas/{areaId}",
   },
   {
-    "operationId": "verifyManagementPayment",
-    "method": "POST",
-    "path": "/api/v1/payments/{id}/verify"
+    operationId: "updateServiceArea",
+    method: "PATCH",
+    path: "/api/v1/outlets/{id}/service-areas/{areaId}",
   },
   {
-    "operationId": "searchAdvancePaymentRequests",
-    "method": "GET",
-    "path": "/api/v1/payroll/advances"
+    operationId: "searchManagementPayments",
+    method: "GET",
+    path: "/api/v1/payments",
   },
   {
-    "operationId": "createAdvancePaymentRequest",
-    "method": "POST",
-    "path": "/api/v1/payroll/advances"
+    operationId: "getManagementPayment",
+    method: "GET",
+    path: "/api/v1/payments/{id}",
   },
   {
-    "operationId": "approveAdvancePaymentRequest",
-    "method": "POST",
-    "path": "/api/v1/payroll/advances/{id}/approve"
+    operationId: "markManagementPaymentFailed",
+    method: "POST",
+    path: "/api/v1/payments/{id}/mark-failed",
   },
   {
-    "operationId": "searchEndOfServiceCalculations",
-    "method": "GET",
-    "path": "/api/v1/payroll/eos"
+    operationId: "refundManagementPayment",
+    method: "POST",
+    path: "/api/v1/payments/{id}/refunds",
   },
   {
-    "operationId": "calculateEndOfService",
-    "method": "POST",
-    "path": "/api/v1/payroll/eos/{employeeId}/calculate"
+    operationId: "retryManagementPayment",
+    method: "POST",
+    path: "/api/v1/payments/{id}/retry",
   },
   {
-    "operationId": "previewEndOfService",
-    "method": "GET",
-    "path": "/api/v1/payroll/eos/{employeeId}/preview"
+    operationId: "verifyManagementPayment",
+    method: "POST",
+    path: "/api/v1/payments/{id}/verify",
   },
   {
-    "operationId": "searchPayrollRuns",
-    "method": "GET",
-    "path": "/api/v1/payroll/runs"
+    operationId: "searchAdvancePaymentRequests",
+    method: "GET",
+    path: "/api/v1/payroll/advances",
   },
   {
-    "operationId": "createPayrollRun",
-    "method": "POST",
-    "path": "/api/v1/payroll/runs"
+    operationId: "createAdvancePaymentRequest",
+    method: "POST",
+    path: "/api/v1/payroll/advances",
   },
   {
-    "operationId": "getPayrollRun",
-    "method": "GET",
-    "path": "/api/v1/payroll/runs/{id}"
+    operationId: "approveAdvancePaymentRequest",
+    method: "POST",
+    path: "/api/v1/payroll/advances/{id}/approve",
   },
   {
-    "operationId": "approvePayrollRun",
-    "method": "POST",
-    "path": "/api/v1/payroll/runs/{id}/approve"
+    operationId: "searchEndOfServiceCalculations",
+    method: "GET",
+    path: "/api/v1/payroll/eos",
   },
   {
-    "operationId": "calculatePayrollRun",
-    "method": "POST",
-    "path": "/api/v1/payroll/runs/{id}/calculate"
+    operationId: "calculateEndOfService",
+    method: "POST",
+    path: "/api/v1/payroll/eos/{employeeId}/calculate",
   },
   {
-    "operationId": "postPayrollRun",
-    "method": "POST",
-    "path": "/api/v1/payroll/runs/{id}/post"
+    operationId: "previewEndOfService",
+    method: "GET",
+    path: "/api/v1/payroll/eos/{employeeId}/preview",
   },
   {
-    "operationId": "submitPayrollRun",
-    "method": "POST",
-    "path": "/api/v1/payroll/runs/{id}/submit"
+    operationId: "searchPayrollRuns",
+    method: "GET",
+    path: "/api/v1/payroll/runs",
   },
   {
-    "operationId": "searchSalaryProfiles",
-    "method": "GET",
-    "path": "/api/v1/payroll/salary-profiles"
+    operationId: "createPayrollRun",
+    method: "POST",
+    path: "/api/v1/payroll/runs",
   },
   {
-    "operationId": "createSalaryProfile",
-    "method": "POST",
-    "path": "/api/v1/payroll/salary-profiles"
+    operationId: "getPayrollRun",
+    method: "GET",
+    path: "/api/v1/payroll/runs/{id}",
   },
   {
-    "operationId": "updateSalaryProfile",
-    "method": "PATCH",
-    "path": "/api/v1/payroll/salary-profiles/{id}"
+    operationId: "approvePayrollRun",
+    method: "POST",
+    path: "/api/v1/payroll/runs/{id}/approve",
   },
   {
-    "operationId": "searchPlatformOrders",
-    "method": "GET",
-    "path": "/api/v1/platform-orders"
+    operationId: "calculatePayrollRun",
+    method: "POST",
+    path: "/api/v1/payroll/runs/{id}/calculate",
   },
   {
-    "operationId": "getPlatformOrderPayload",
-    "method": "GET",
-    "path": "/api/v1/platform-orders/{id}"
+    operationId: "postPayrollRun",
+    method: "POST",
+    path: "/api/v1/payroll/runs/{id}/post",
   },
   {
-    "operationId": "mapPlatformOrderPayload",
-    "method": "POST",
-    "path": "/api/v1/platform-orders/{id}/map"
+    operationId: "submitPayrollRun",
+    method: "POST",
+    path: "/api/v1/payroll/runs/{id}/submit",
   },
   {
-    "operationId": "reprocessPlatformOrderPayload",
-    "method": "POST",
-    "path": "/api/v1/platform-orders/{id}/reprocess"
+    operationId: "searchSalaryProfiles",
+    method: "GET",
+    path: "/api/v1/payroll/salary-profiles",
   },
   {
-    "operationId": "listProducts",
-    "method": "GET",
-    "path": "/api/v1/products"
+    operationId: "createSalaryProfile",
+    method: "POST",
+    path: "/api/v1/payroll/salary-profiles",
   },
   {
-    "operationId": "createProduct",
-    "method": "POST",
-    "path": "/api/v1/products"
+    operationId: "updateSalaryProfile",
+    method: "PATCH",
+    path: "/api/v1/payroll/salary-profiles/{id}",
   },
   {
-    "operationId": "getProduct",
-    "method": "GET",
-    "path": "/api/v1/products/{id}"
+    operationId: "searchPlatformOrders",
+    method: "GET",
+    path: "/api/v1/platform-orders",
   },
   {
-    "operationId": "updateProduct",
-    "method": "PATCH",
-    "path": "/api/v1/products/{id}"
+    operationId: "getPlatformOrderPayload",
+    method: "GET",
+    path: "/api/v1/platform-orders/{id}",
   },
   {
-    "operationId": "listProductAllergens",
-    "method": "GET",
-    "path": "/api/v1/products/{id}/allergens"
+    operationId: "mapPlatformOrderPayload",
+    method: "POST",
+    path: "/api/v1/platform-orders/{id}/map",
   },
   {
-    "operationId": "replaceProductAllergens",
-    "method": "PUT",
-    "path": "/api/v1/products/{id}/allergens"
+    operationId: "reprocessPlatformOrderPayload",
+    method: "POST",
+    path: "/api/v1/platform-orders/{id}/reprocess",
   },
   {
-    "operationId": "listProductRecipes",
-    "method": "GET",
-    "path": "/api/v1/products/{id}/recipes"
+    operationId: "listProducts",
+    method: "GET",
+    path: "/api/v1/products",
   },
   {
-    "operationId": "createProductRecipe",
-    "method": "POST",
-    "path": "/api/v1/products/{id}/recipes"
+    operationId: "createProduct",
+    method: "POST",
+    path: "/api/v1/products",
   },
   {
-    "operationId": "listProductVariants",
-    "method": "GET",
-    "path": "/api/v1/products/{id}/variants"
+    operationId: "getProduct",
+    method: "GET",
+    path: "/api/v1/products/{id}",
   },
   {
-    "operationId": "createProductVariant",
-    "method": "POST",
-    "path": "/api/v1/products/{id}/variants"
+    operationId: "updateProduct",
+    method: "PATCH",
+    path: "/api/v1/products/{id}",
   },
   {
-    "operationId": "updateProductVariant",
-    "method": "PATCH",
-    "path": "/api/v1/products/{id}/variants/{variantId}"
+    operationId: "listProductAllergens",
+    method: "GET",
+    path: "/api/v1/products/{id}/allergens",
   },
   {
-    "operationId": "listAllergens",
-    "method": "GET",
-    "path": "/api/v1/products/allergens"
+    operationId: "replaceProductAllergens",
+    method: "PUT",
+    path: "/api/v1/products/{id}/allergens",
   },
   {
-    "operationId": "listProductCategories",
-    "method": "GET",
-    "path": "/api/v1/products/categories"
+    operationId: "listProductRecipes",
+    method: "GET",
+    path: "/api/v1/products/{id}/recipes",
   },
   {
-    "operationId": "createProductCategory",
-    "method": "POST",
-    "path": "/api/v1/products/categories"
+    operationId: "createProductRecipe",
+    method: "POST",
+    path: "/api/v1/products/{id}/recipes",
   },
   {
-    "operationId": "updateProductCategory",
-    "method": "PATCH",
-    "path": "/api/v1/products/categories/{id}"
+    operationId: "listProductVariants",
+    method: "GET",
+    path: "/api/v1/products/{id}/variants",
   },
   {
-    "operationId": "searchPromotionCampaigns",
-    "method": "GET",
-    "path": "/api/v1/promotions"
+    operationId: "createProductVariant",
+    method: "POST",
+    path: "/api/v1/products/{id}/variants",
   },
   {
-    "operationId": "createPromotionCampaign",
-    "method": "POST",
-    "path": "/api/v1/promotions"
+    operationId: "updateProductVariant",
+    method: "PATCH",
+    path: "/api/v1/products/{id}/variants/{variantId}",
   },
   {
-    "operationId": "getPromotionCampaign",
-    "method": "GET",
-    "path": "/api/v1/promotions/{id}"
+    operationId: "listAllergens",
+    method: "GET",
+    path: "/api/v1/products/allergens",
   },
   {
-    "operationId": "updatePromotionCampaign",
-    "method": "PATCH",
-    "path": "/api/v1/promotions/{id}"
+    operationId: "listProductCategories",
+    method: "GET",
+    path: "/api/v1/products/categories",
   },
   {
-    "operationId": "deactivatePromotionCampaign",
-    "method": "POST",
-    "path": "/api/v1/promotions/{id}/deactivate"
+    operationId: "createProductCategory",
+    method: "POST",
+    path: "/api/v1/products/categories",
   },
   {
-    "operationId": "publishPromotionCampaign",
-    "method": "POST",
-    "path": "/api/v1/promotions/{id}/publish"
+    operationId: "updateProductCategory",
+    method: "PATCH",
+    path: "/api/v1/products/categories/{id}",
   },
   {
-    "operationId": "simulatePromotionCampaign",
-    "method": "POST",
-    "path": "/api/v1/promotions/{id}/simulate"
+    operationId: "searchPromotionCampaigns",
+    method: "GET",
+    path: "/api/v1/promotions",
   },
   {
-    "operationId": "getPromotionCampaignOptions",
-    "method": "GET",
-    "path": "/api/v1/promotions/options"
+    operationId: "createPromotionCampaign",
+    method: "POST",
+    path: "/api/v1/promotions",
   },
   {
-    "operationId": "listBrands",
-    "method": "GET",
-    "path": "/api/v1/public/brands"
+    operationId: "getPromotionCampaign",
+    method: "GET",
+    path: "/api/v1/promotions/{id}",
   },
   {
-    "operationId": "getBrand_1",
-    "method": "GET",
-    "path": "/api/v1/public/brands/{brandCode}"
+    operationId: "updatePromotionCampaign",
+    method: "PATCH",
+    path: "/api/v1/promotions/{id}",
   },
   {
-    "operationId": "get_3",
-    "method": "GET",
-    "path": "/api/v1/public/brands/{brandCode}/contact"
+    operationId: "deactivatePromotionCampaign",
+    method: "POST",
+    path: "/api/v1/promotions/{id}/deactivate",
   },
   {
-    "operationId": "listPublicHeroImages",
-    "method": "GET",
-    "path": "/api/v1/public/brands/{brandCode}/hero-images"
+    operationId: "publishPromotionCampaign",
+    method: "POST",
+    path: "/api/v1/promotions/{id}/publish",
   },
   {
-    "operationId": "getBrandMenu",
-    "method": "GET",
-    "path": "/api/v1/public/brands/{brandCode}/menu"
+    operationId: "simulatePromotionCampaign",
+    method: "POST",
+    path: "/api/v1/promotions/{id}/simulate",
   },
   {
-    "operationId": "getBrandOutlets",
-    "method": "GET",
-    "path": "/api/v1/public/brands/{brandCode}/outlets"
+    operationId: "getPromotionCampaignOptions",
+    method: "GET",
+    path: "/api/v1/promotions/options",
   },
   {
-    "operationId": "submit_1",
-    "method": "POST",
-    "path": "/api/v1/public/contact-messages"
+    operationId: "listBrands",
+    method: "GET",
+    path: "/api/v1/public/brands",
   },
   {
-    "operationId": "content",
-    "method": "GET",
-    "path": "/api/v1/public/hero-images/{id}/content"
+    operationId: "getBrand_1",
+    method: "GET",
+    path: "/api/v1/public/brands/{brandCode}",
   },
   {
-    "operationId": "submit",
-    "method": "POST",
-    "path": "/api/v1/public/job-applications"
+    operationId: "get_3",
+    method: "GET",
+    path: "/api/v1/public/brands/{brandCode}/contact",
   },
   {
-    "operationId": "create",
-    "method": "POST",
-    "path": "/api/v1/public/job-applications/cv/upload-request"
+    operationId: "listPublicHeroImages",
+    method: "GET",
+    path: "/api/v1/public/brands/{brandCode}/hero-images",
   },
   {
-    "operationId": "complete",
-    "method": "POST",
-    "path": "/api/v1/public/job-applications/cv/upload-request/{id}/complete"
+    operationId: "getBrandMenu",
+    method: "GET",
+    path: "/api/v1/public/brands/{brandCode}/menu",
   },
   {
-    "operationId": "list_5",
-    "method": "GET",
-    "path": "/api/v1/public/jobs"
+    operationId: "getBrandOutlets",
+    method: "GET",
+    path: "/api/v1/public/brands/{brandCode}/outlets",
   },
   {
-    "operationId": "get_2",
-    "method": "GET",
-    "path": "/api/v1/public/jobs/{id}"
+    operationId: "submit_1",
+    method: "POST",
+    path: "/api/v1/public/contact-messages",
   },
   {
-    "operationId": "listLegalDocuments_1",
-    "method": "GET",
-    "path": "/api/v1/public/legal-documents"
+    operationId: "content",
+    method: "GET",
+    path: "/api/v1/public/hero-images/{id}/content",
   },
   {
-    "operationId": "getLegalDocument",
-    "method": "GET",
-    "path": "/api/v1/public/legal-documents/{type}"
+    operationId: "submit",
+    method: "POST",
+    path: "/api/v1/public/job-applications",
   },
   {
-    "operationId": "searchSaudiCities",
-    "method": "GET",
-    "path": "/api/v1/public/locations/cities"
+    operationId: "create",
+    method: "POST",
+    path: "/api/v1/public/job-applications/cv/upload-request",
   },
   {
-    "operationId": "getSaudiCity",
-    "method": "GET",
-    "path": "/api/v1/public/locations/cities/{cityId}"
+    operationId: "complete",
+    method: "POST",
+    path: "/api/v1/public/job-applications/cv/upload-request/{id}/complete",
   },
   {
-    "operationId": "searchSaudiNeighborhoods",
-    "method": "GET",
-    "path": "/api/v1/public/locations/cities/{cityId}/neighborhoods"
+    operationId: "list_5",
+    method: "GET",
+    path: "/api/v1/public/jobs",
   },
   {
-    "operationId": "getPublicMenuCategoryIcon",
-    "method": "GET",
-    "path": "/api/v1/public/menu-categories/{id}/icon"
+    operationId: "get_2",
+    method: "GET",
+    path: "/api/v1/public/jobs/{id}",
   },
   {
-    "operationId": "getMenuItem",
-    "method": "GET",
-    "path": "/api/v1/public/menu-items/{id}"
+    operationId: "listLegalDocuments_1",
+    method: "GET",
+    path: "/api/v1/public/legal-documents",
   },
   {
-    "operationId": "getPublicMenuItemImage",
-    "method": "GET",
-    "path": "/api/v1/public/menu-items/{id}/image"
+    operationId: "getLegalDocument",
+    method: "GET",
+    path: "/api/v1/public/legal-documents/{type}",
   },
   {
-    "operationId": "getRatings",
-    "method": "GET",
-    "path": "/api/v1/public/menu-items/{id}/ratings"
+    operationId: "searchSaudiCities",
+    method: "GET",
+    path: "/api/v1/public/locations/cities",
   },
   {
-    "operationId": "list_4",
-    "method": "GET",
-    "path": "/api/v1/public/offers"
+    operationId: "getSaudiCity",
+    method: "GET",
+    path: "/api/v1/public/locations/cities/{cityId}",
   },
   {
-    "operationId": "getPage",
-    "method": "GET",
-    "path": "/api/v1/public/pages/{slug}"
+    operationId: "searchSaudiNeighborhoods",
+    method: "GET",
+    path: "/api/v1/public/locations/cities/{cityId}/neighborhoods",
   },
   {
-    "operationId": "searchPurchasingInventoryDestinations",
-    "method": "GET",
-    "path": "/api/v1/purchasing/inventory-destinations"
+    operationId: "getPublicMenuCategoryIcon",
+    method: "GET",
+    path: "/api/v1/public/menu-categories/{id}/icon",
   },
   {
-    "operationId": "searchPurchasingItems",
-    "method": "GET",
-    "path": "/api/v1/purchasing/items"
+    operationId: "getMenuItem",
+    method: "GET",
+    path: "/api/v1/public/menu-items/{id}",
   },
   {
-    "operationId": "searchPurchaseOrders",
-    "method": "GET",
-    "path": "/api/v1/purchasing/orders"
+    operationId: "getPublicMenuItemImage",
+    method: "GET",
+    path: "/api/v1/public/menu-items/{id}/image",
   },
   {
-    "operationId": "createPurchaseOrder",
-    "method": "POST",
-    "path": "/api/v1/purchasing/orders"
+    operationId: "getRatings",
+    method: "GET",
+    path: "/api/v1/public/menu-items/{id}/ratings",
   },
   {
-    "operationId": "getPurchaseOrder",
-    "method": "GET",
-    "path": "/api/v1/purchasing/orders/{id}"
+    operationId: "list_4",
+    method: "GET",
+    path: "/api/v1/public/offers",
   },
   {
-    "operationId": "updatePurchaseOrder",
-    "method": "PATCH",
-    "path": "/api/v1/purchasing/orders/{id}"
+    operationId: "getPage",
+    method: "GET",
+    path: "/api/v1/public/pages/{slug}",
   },
   {
-    "operationId": "approvePurchaseOrder",
-    "method": "POST",
-    "path": "/api/v1/purchasing/orders/{id}/approve"
+    operationId: "searchPurchasingInventoryDestinations",
+    method: "GET",
+    path: "/api/v1/purchasing/inventory-destinations",
   },
   {
-    "operationId": "cancelPurchaseOrder",
-    "method": "POST",
-    "path": "/api/v1/purchasing/orders/{id}/cancel"
+    operationId: "searchPurchasingItems",
+    method: "GET",
+    path: "/api/v1/purchasing/items",
   },
   {
-    "operationId": "receiveGoods",
-    "method": "POST",
-    "path": "/api/v1/purchasing/orders/{id}/receipts"
+    operationId: "searchPurchaseOrders",
+    method: "GET",
+    path: "/api/v1/purchasing/orders",
   },
   {
-    "operationId": "submitPurchaseOrder",
-    "method": "POST",
-    "path": "/api/v1/purchasing/orders/{id}/submit"
+    operationId: "createPurchaseOrder",
+    method: "POST",
+    path: "/api/v1/purchasing/orders",
   },
   {
-    "operationId": "searchGoodsReceipts",
-    "method": "GET",
-    "path": "/api/v1/purchasing/receipts"
+    operationId: "getPurchaseOrder",
+    method: "GET",
+    path: "/api/v1/purchasing/orders/{id}",
   },
   {
-    "operationId": "getGoodsReceipt",
-    "method": "GET",
-    "path": "/api/v1/purchasing/receipts/{id}"
+    operationId: "updatePurchaseOrder",
+    method: "PATCH",
+    path: "/api/v1/purchasing/orders/{id}",
   },
   {
-    "operationId": "searchSuppliers",
-    "method": "GET",
-    "path": "/api/v1/purchasing/suppliers"
+    operationId: "approvePurchaseOrder",
+    method: "POST",
+    path: "/api/v1/purchasing/orders/{id}/approve",
   },
   {
-    "operationId": "createSupplier",
-    "method": "POST",
-    "path": "/api/v1/purchasing/suppliers"
+    operationId: "cancelPurchaseOrder",
+    method: "POST",
+    path: "/api/v1/purchasing/orders/{id}/cancel",
   },
   {
-    "operationId": "getSupplier",
-    "method": "GET",
-    "path": "/api/v1/purchasing/suppliers/{id}"
+    operationId: "receiveGoods",
+    method: "POST",
+    path: "/api/v1/purchasing/orders/{id}/receipts",
   },
   {
-    "operationId": "updateSupplier",
-    "method": "PATCH",
-    "path": "/api/v1/purchasing/suppliers/{id}"
+    operationId: "submitPurchaseOrder",
+    method: "POST",
+    path: "/api/v1/purchasing/orders/{id}/submit",
   },
   {
-    "operationId": "searchRatings",
-    "method": "GET",
-    "path": "/api/v1/ratings"
+    operationId: "searchGoodsReceipts",
+    method: "GET",
+    path: "/api/v1/purchasing/receipts",
   },
   {
-    "operationId": "getRating",
-    "method": "GET",
-    "path": "/api/v1/ratings/{id}"
+    operationId: "getGoodsReceipt",
+    method: "GET",
+    path: "/api/v1/purchasing/receipts/{id}",
   },
   {
-    "operationId": "hideRating",
-    "method": "POST",
-    "path": "/api/v1/ratings/{id}/hide"
+    operationId: "searchSuppliers",
+    method: "GET",
+    path: "/api/v1/purchasing/suppliers",
   },
   {
-    "operationId": "publishRating",
-    "method": "POST",
-    "path": "/api/v1/ratings/{id}/publish"
+    operationId: "createSupplier",
+    method: "POST",
+    path: "/api/v1/purchasing/suppliers",
   },
   {
-    "operationId": "rejectRating",
-    "method": "POST",
-    "path": "/api/v1/ratings/{id}/reject"
+    operationId: "getSupplier",
+    method: "GET",
+    path: "/api/v1/purchasing/suppliers/{id}",
   },
   {
-    "operationId": "searchRecruitmentApplications",
-    "method": "GET",
-    "path": "/api/v1/recruitment/applications"
+    operationId: "updateSupplier",
+    method: "PATCH",
+    path: "/api/v1/purchasing/suppliers/{id}",
   },
   {
-    "operationId": "getRecruitmentApplication",
-    "method": "GET",
-    "path": "/api/v1/recruitment/applications/{id}"
+    operationId: "searchRatings",
+    method: "GET",
+    path: "/api/v1/ratings",
   },
   {
-    "operationId": "listApplicationInterviews",
-    "method": "GET",
-    "path": "/api/v1/recruitment/applications/{id}/interviews"
+    operationId: "getRating",
+    method: "GET",
+    path: "/api/v1/ratings/{id}",
   },
   {
-    "operationId": "createApplicationInterview",
-    "method": "POST",
-    "path": "/api/v1/recruitment/applications/{id}/interviews"
+    operationId: "hideRating",
+    method: "POST",
+    path: "/api/v1/ratings/{id}/hide",
   },
   {
-    "operationId": "sendApplicantCommunication",
-    "method": "POST",
-    "path": "/api/v1/recruitment/applications/{id}/messages"
+    operationId: "publishRating",
+    method: "POST",
+    path: "/api/v1/ratings/{id}/publish",
   },
   {
-    "operationId": "applicationNotes",
-    "method": "GET",
-    "path": "/api/v1/recruitment/applications/{id}/notes"
+    operationId: "rejectRating",
+    method: "POST",
+    path: "/api/v1/ratings/{id}/reject",
   },
   {
-    "operationId": "createApplicationNote",
-    "method": "POST",
-    "path": "/api/v1/recruitment/applications/{id}/notes"
+    operationId: "searchRecruitmentApplications",
+    method: "GET",
+    path: "/api/v1/recruitment/applications",
   },
   {
-    "operationId": "changeRecruitmentApplicationStatus",
-    "method": "POST",
-    "path": "/api/v1/recruitment/applications/{id}/status"
+    operationId: "getRecruitmentApplication",
+    method: "GET",
+    path: "/api/v1/recruitment/applications/{id}",
   },
   {
-    "operationId": "updateApplicationInterview",
-    "method": "PATCH",
-    "path": "/api/v1/recruitment/interviews/{id}"
+    operationId: "listApplicationInterviews",
+    method: "GET",
+    path: "/api/v1/recruitment/applications/{id}/interviews",
   },
   {
-    "operationId": "listRecruitmentJobs",
-    "method": "GET",
-    "path": "/api/v1/recruitment/jobs"
+    operationId: "createApplicationInterview",
+    method: "POST",
+    path: "/api/v1/recruitment/applications/{id}/interviews",
   },
   {
-    "operationId": "createRecruitmentJob",
-    "method": "POST",
-    "path": "/api/v1/recruitment/jobs"
+    operationId: "sendApplicantCommunication",
+    method: "POST",
+    path: "/api/v1/recruitment/applications/{id}/messages",
   },
   {
-    "operationId": "getRecruitmentJob",
-    "method": "GET",
-    "path": "/api/v1/recruitment/jobs/{id}"
+    operationId: "applicationNotes",
+    method: "GET",
+    path: "/api/v1/recruitment/applications/{id}/notes",
   },
   {
-    "operationId": "updateRecruitmentJob",
-    "method": "PATCH",
-    "path": "/api/v1/recruitment/jobs/{id}"
+    operationId: "createApplicationNote",
+    method: "POST",
+    path: "/api/v1/recruitment/applications/{id}/notes",
   },
   {
-    "operationId": "archiveRecruitmentJob",
-    "method": "POST",
-    "path": "/api/v1/recruitment/jobs/{id}/archive"
+    operationId: "changeRecruitmentApplicationStatus",
+    method: "POST",
+    path: "/api/v1/recruitment/applications/{id}/status",
   },
   {
-    "operationId": "closeRecruitmentJob",
-    "method": "POST",
-    "path": "/api/v1/recruitment/jobs/{id}/close"
+    operationId: "updateApplicationInterview",
+    method: "PATCH",
+    path: "/api/v1/recruitment/interviews/{id}",
   },
   {
-    "operationId": "previewRecruitmentJob",
-    "method": "GET",
-    "path": "/api/v1/recruitment/jobs/{id}/preview"
+    operationId: "listRecruitmentJobs",
+    method: "GET",
+    path: "/api/v1/recruitment/jobs",
   },
   {
-    "operationId": "publishRecruitmentJob",
-    "method": "POST",
-    "path": "/api/v1/recruitment/jobs/{id}/publish"
+    operationId: "createRecruitmentJob",
+    method: "POST",
+    path: "/api/v1/recruitment/jobs",
   },
   {
-    "operationId": "listJobQuestions",
-    "method": "GET",
-    "path": "/api/v1/recruitment/jobs/{id}/questions"
+    operationId: "getRecruitmentJob",
+    method: "GET",
+    path: "/api/v1/recruitment/jobs/{id}",
   },
   {
-    "operationId": "createJobQuestion",
-    "method": "POST",
-    "path": "/api/v1/recruitment/jobs/{id}/questions"
+    operationId: "updateRecruitmentJob",
+    method: "PATCH",
+    path: "/api/v1/recruitment/jobs/{id}",
   },
   {
-    "operationId": "reorderJobQuestions",
-    "method": "POST",
-    "path": "/api/v1/recruitment/jobs/{id}/questions/reorder"
+    operationId: "archiveRecruitmentJob",
+    method: "POST",
+    path: "/api/v1/recruitment/jobs/{id}/archive",
   },
   {
-    "operationId": "deleteJobQuestion",
-    "method": "DELETE",
-    "path": "/api/v1/recruitment/questions/{id}"
+    operationId: "closeRecruitmentJob",
+    method: "POST",
+    path: "/api/v1/recruitment/jobs/{id}/close",
   },
   {
-    "operationId": "updateJobQuestion",
-    "method": "PATCH",
-    "path": "/api/v1/recruitment/questions/{id}"
+    operationId: "previewRecruitmentJob",
+    method: "GET",
+    path: "/api/v1/recruitment/jobs/{id}/preview",
   },
   {
-    "operationId": "exportReport",
-    "method": "POST",
-    "path": "/api/v1/reports/{code}/exports"
+    operationId: "publishRecruitmentJob",
+    method: "POST",
+    path: "/api/v1/recruitment/jobs/{id}/publish",
   },
   {
-    "operationId": "runReport",
-    "method": "POST",
-    "path": "/api/v1/reports/{code}/run"
+    operationId: "listJobQuestions",
+    method: "GET",
+    path: "/api/v1/recruitment/jobs/{id}/questions",
   },
   {
-    "operationId": "reportDefinitions",
-    "method": "GET",
-    "path": "/api/v1/reports/definitions"
+    operationId: "createJobQuestion",
+    method: "POST",
+    path: "/api/v1/recruitment/jobs/{id}/questions",
   },
   {
-    "operationId": "getReportExport",
-    "method": "GET",
-    "path": "/api/v1/reports/exports/{id}"
+    operationId: "reorderJobQuestions",
+    method: "POST",
+    path: "/api/v1/recruitment/jobs/{id}/questions/reorder",
   },
   {
-    "operationId": "getRuntimeConfig",
-    "method": "GET",
-    "path": "/api/v1/runtime-config"
+    operationId: "deleteJobQuestion",
+    method: "DELETE",
+    path: "/api/v1/recruitment/questions/{id}",
   },
   {
-    "operationId": "authPolicy",
-    "method": "GET",
-    "path": "/api/v1/security/auth-policy"
+    operationId: "updateJobQuestion",
+    method: "PATCH",
+    path: "/api/v1/recruitment/questions/{id}",
   },
   {
-    "operationId": "createInternalUser",
-    "method": "POST",
-    "path": "/api/v1/security/internal-users"
+    operationId: "exportReport",
+    method: "POST",
+    path: "/api/v1/reports/{code}/exports",
   },
   {
-    "operationId": "getPermissions",
-    "method": "GET",
-    "path": "/api/v1/security/permissions"
+    operationId: "runReport",
+    method: "POST",
+    path: "/api/v1/reports/{code}/run",
   },
   {
-    "operationId": "getRoles",
-    "method": "GET",
-    "path": "/api/v1/security/roles"
+    operationId: "reportDefinitions",
+    method: "GET",
+    path: "/api/v1/reports/definitions",
   },
   {
-    "operationId": "createRole",
-    "method": "POST",
-    "path": "/api/v1/security/roles"
+    operationId: "getReportExport",
+    method: "GET",
+    path: "/api/v1/reports/exports/{id}",
   },
   {
-    "operationId": "getRole",
-    "method": "GET",
-    "path": "/api/v1/security/roles/{id}"
+    operationId: "getRuntimeConfig",
+    method: "GET",
+    path: "/api/v1/runtime-config",
   },
   {
-    "operationId": "updateRole",
-    "method": "PATCH",
-    "path": "/api/v1/security/roles/{id}"
+    operationId: "authPolicy",
+    method: "GET",
+    path: "/api/v1/security/auth-policy",
   },
   {
-    "operationId": "activateRole",
-    "method": "POST",
-    "path": "/api/v1/security/roles/{id}/activate"
+    operationId: "createInternalUser",
+    method: "POST",
+    path: "/api/v1/security/internal-users",
   },
   {
-    "operationId": "deactivateRole",
-    "method": "POST",
-    "path": "/api/v1/security/roles/{id}/deactivate"
+    operationId: "getPermissions",
+    method: "GET",
+    path: "/api/v1/security/permissions",
   },
   {
-    "operationId": "assignRolePermission",
-    "method": "POST",
-    "path": "/api/v1/security/roles/{id}/permissions"
+    operationId: "getRoles",
+    method: "GET",
+    path: "/api/v1/security/roles",
   },
   {
-    "operationId": "removeRolePermission",
-    "method": "DELETE",
-    "path": "/api/v1/security/roles/{id}/permissions/{permissionId}"
+    operationId: "createRole",
+    method: "POST",
+    path: "/api/v1/security/roles",
   },
   {
-    "operationId": "listAccessScopes",
-    "method": "GET",
-    "path": "/api/v1/security/scopes"
+    operationId: "getRole",
+    method: "GET",
+    path: "/api/v1/security/roles/{id}",
   },
   {
-    "operationId": "getScope",
-    "method": "GET",
-    "path": "/api/v1/security/scopes/{id}"
+    operationId: "updateRole",
+    method: "PATCH",
+    path: "/api/v1/security/roles/{id}",
   },
   {
-    "operationId": "getUsers",
-    "method": "GET",
-    "path": "/api/v1/security/users"
+    operationId: "activateRole",
+    method: "POST",
+    path: "/api/v1/security/roles/{id}/activate",
   },
   {
-    "operationId": "createUser",
-    "method": "POST",
-    "path": "/api/v1/security/users"
+    operationId: "deactivateRole",
+    method: "POST",
+    path: "/api/v1/security/roles/{id}/deactivate",
   },
   {
-    "operationId": "getUser",
-    "method": "GET",
-    "path": "/api/v1/security/users/{id}"
+    operationId: "assignRolePermission",
+    method: "POST",
+    path: "/api/v1/security/roles/{id}/permissions",
   },
   {
-    "operationId": "activateUser",
-    "method": "POST",
-    "path": "/api/v1/security/users/{id}/activate"
+    operationId: "removeRolePermission",
+    method: "DELETE",
+    path: "/api/v1/security/roles/{id}/permissions/{permissionId}",
   },
   {
-    "operationId": "listUserSessions",
-    "method": "GET",
-    "path": "/api/v1/security/users/{id}/sessions"
+    operationId: "listAccessScopes",
+    method: "GET",
+    path: "/api/v1/security/scopes",
   },
   {
-    "operationId": "updateUser",
-    "method": "PATCH",
-    "path": "/api/v1/security/users/{userId}"
+    operationId: "getScope",
+    method: "GET",
+    path: "/api/v1/security/scopes/{id}",
   },
   {
-    "operationId": "disable",
-    "method": "POST",
-    "path": "/api/v1/security/users/{userId}/disable"
+    operationId: "getUsers",
+    method: "GET",
+    path: "/api/v1/security/users",
   },
   {
-    "operationId": "effectiveAccess",
-    "method": "GET",
-    "path": "/api/v1/security/users/{userId}/effective-access"
+    operationId: "createUser",
+    method: "POST",
+    path: "/api/v1/security/users",
   },
   {
-    "operationId": "assignRole",
-    "method": "POST",
-    "path": "/api/v1/security/users/{userId}/roles"
+    operationId: "getUser",
+    method: "GET",
+    path: "/api/v1/security/users/{id}",
   },
   {
-    "operationId": "removeRole",
-    "method": "DELETE",
-    "path": "/api/v1/security/users/{userId}/roles/{roleId}"
+    operationId: "activateUser",
+    method: "POST",
+    path: "/api/v1/security/users/{id}/activate",
   },
   {
-    "operationId": "assignScope",
-    "method": "POST",
-    "path": "/api/v1/security/users/{userId}/scopes"
+    operationId: "listUserSessions",
+    method: "GET",
+    path: "/api/v1/security/users/{id}/sessions",
   },
   {
-    "operationId": "removeScope",
-    "method": "DELETE",
-    "path": "/api/v1/security/users/{userId}/scopes/{scopeId}"
+    operationId: "updateUser",
+    method: "PATCH",
+    path: "/api/v1/security/users/{userId}",
   },
   {
-    "operationId": "revokeSessions",
-    "method": "POST",
-    "path": "/api/v1/security/users/{userId}/sessions/revoke-all"
+    operationId: "disable",
+    method: "POST",
+    path: "/api/v1/security/users/{userId}/disable",
   },
   {
-    "operationId": "getOutletKitchenPrinter",
-    "method": "GET",
-    "path": "/api/v1/settings/outlet-printers/{outletId}"
+    operationId: "effectiveAccess",
+    method: "GET",
+    path: "/api/v1/security/users/{userId}/effective-access",
   },
   {
-    "operationId": "saveOutletKitchenPrinter",
-    "method": "PUT",
-    "path": "/api/v1/settings/outlet-printers/{outletId}"
+    operationId: "assignRole",
+    method: "POST",
+    path: "/api/v1/security/users/{userId}/roles",
   },
   {
-    "operationId": "searchTaxCodes",
-    "method": "GET",
-    "path": "/api/v1/tax/codes"
+    operationId: "removeRole",
+    method: "DELETE",
+    path: "/api/v1/security/users/{userId}/roles/{roleId}",
   },
   {
-    "operationId": "createTaxCode",
-    "method": "POST",
-    "path": "/api/v1/tax/codes"
+    operationId: "assignScope",
+    method: "POST",
+    path: "/api/v1/security/users/{userId}/scopes",
   },
   {
-    "operationId": "updateTaxCode",
-    "method": "PATCH",
-    "path": "/api/v1/tax/codes/{id}"
+    operationId: "removeScope",
+    method: "DELETE",
+    path: "/api/v1/security/users/{userId}/scopes/{scopeId}",
   },
   {
-    "operationId": "searchTaxInvoices",
-    "method": "GET",
-    "path": "/api/v1/tax/invoices"
+    operationId: "revokeSessions",
+    method: "POST",
+    path: "/api/v1/security/users/{userId}/sessions/revoke-all",
   },
   {
-    "operationId": "invoicePdf",
-    "method": "GET",
-    "path": "/api/v1/tax/invoices/{invoiceId}/pdf"
+    operationId: "getOutletKitchenPrinter",
+    method: "GET",
+    path: "/api/v1/settings/outlet-printers/{outletId}",
   },
   {
-    "operationId": "invoiceXml",
-    "method": "GET",
-    "path": "/api/v1/tax/invoices/{invoiceId}/xml"
+    operationId: "saveOutletKitchenPrinter",
+    method: "PUT",
+    path: "/api/v1/settings/outlet-printers/{outletId}",
   },
   {
-    "operationId": "searchVatReports",
-    "method": "GET",
-    "path": "/api/v1/vat/reports"
+    operationId: "searchTaxCodes",
+    method: "GET",
+    path: "/api/v1/tax/codes",
   },
   {
-    "operationId": "getVatReport",
-    "method": "GET",
-    "path": "/api/v1/vat/reports/{id}"
+    operationId: "createTaxCode",
+    method: "POST",
+    path: "/api/v1/tax/codes",
   },
   {
-    "operationId": "finalizeVatReport",
-    "method": "POST",
-    "path": "/api/v1/vat/reports/{id}/finalize"
+    operationId: "updateTaxCode",
+    method: "PATCH",
+    path: "/api/v1/tax/codes/{id}",
   },
   {
-    "operationId": "generateVatReport",
-    "method": "POST",
-    "path": "/api/v1/vat/reports/generate"
+    operationId: "searchTaxInvoices",
+    method: "GET",
+    path: "/api/v1/tax/invoices",
   },
   {
-    "operationId": "getManagementWalletAccount",
-    "method": "GET",
-    "path": "/api/v1/wallet/accounts/{customerId}"
+    operationId: "invoicePdf",
+    method: "GET",
+    path: "/api/v1/tax/invoices/{invoiceId}/pdf",
   },
   {
-    "operationId": "adjustWalletBalance",
-    "method": "POST",
-    "path": "/api/v1/wallet/accounts/{customerId}/adjustments"
+    operationId: "invoiceXml",
+    method: "GET",
+    path: "/api/v1/tax/invoices/{invoiceId}/xml",
   },
   {
-    "operationId": "recordWalletRefund",
-    "method": "POST",
-    "path": "/api/v1/wallet/accounts/{customerId}/refund"
+    operationId: "searchVatReports",
+    method: "GET",
+    path: "/api/v1/vat/reports",
   },
   {
-    "operationId": "searchWasteEvents",
-    "method": "GET",
-    "path": "/api/v1/waste/events"
+    operationId: "getVatReport",
+    method: "GET",
+    path: "/api/v1/vat/reports/{id}",
   },
   {
-    "operationId": "createWasteEvent",
-    "method": "POST",
-    "path": "/api/v1/waste/events"
+    operationId: "finalizeVatReport",
+    method: "POST",
+    path: "/api/v1/vat/reports/{id}/finalize",
   },
   {
-    "operationId": "getWasteEvent",
-    "method": "GET",
-    "path": "/api/v1/waste/events/{id}"
+    operationId: "generateVatReport",
+    method: "POST",
+    path: "/api/v1/vat/reports/generate",
   },
   {
-    "operationId": "updateWasteEvent",
-    "method": "PATCH",
-    "path": "/api/v1/waste/events/{id}"
+    operationId: "getManagementWalletAccount",
+    method: "GET",
+    path: "/api/v1/wallet/accounts/{customerId}",
   },
   {
-    "operationId": "approveWasteEvent",
-    "method": "POST",
-    "path": "/api/v1/waste/events/{id}/approve"
+    operationId: "adjustWalletBalance",
+    method: "POST",
+    path: "/api/v1/wallet/accounts/{customerId}/adjustments",
   },
   {
-    "operationId": "rejectWasteEvent",
-    "method": "POST",
-    "path": "/api/v1/waste/events/{id}/reject"
+    operationId: "recordWalletRefund",
+    method: "POST",
+    path: "/api/v1/wallet/accounts/{customerId}/refund",
   },
   {
-    "operationId": "receiveFileScanResultWebhook",
-    "method": "POST",
-    "path": "/api/v1/webhooks/files/scan-results"
+    operationId: "searchWasteEvents",
+    method: "GET",
+    path: "/api/v1/waste/events",
   },
   {
-    "operationId": "receivePaymentProviderWebhook",
-    "method": "POST",
-    "path": "/api/v1/webhooks/payments/{provider}"
+    operationId: "createWasteEvent",
+    method: "POST",
+    path: "/api/v1/waste/events",
   },
   {
-    "operationId": "receivePlatformOrderWebhook",
-    "method": "POST",
-    "path": "/api/v1/webhooks/platform-orders/{provider}"
+    operationId: "getWasteEvent",
+    method: "GET",
+    path: "/api/v1/waste/events/{id}",
   },
   {
-    "operationId": "submitZatcaInvoice",
-    "method": "POST",
-    "path": "/api/v1/zatca/invoices/{invoiceId}/submit"
+    operationId: "updateWasteEvent",
+    method: "PATCH",
+    path: "/api/v1/waste/events/{id}",
   },
   {
-    "operationId": "validateZatcaInvoice",
-    "method": "POST",
-    "path": "/api/v1/zatca/invoices/{invoiceId}/validate"
+    operationId: "approveWasteEvent",
+    method: "POST",
+    path: "/api/v1/waste/events/{id}/approve",
   },
   {
-    "operationId": "searchZatcaProfiles",
-    "method": "GET",
-    "path": "/api/v1/zatca/profiles"
+    operationId: "rejectWasteEvent",
+    method: "POST",
+    path: "/api/v1/waste/events/{id}/reject",
   },
   {
-    "operationId": "updateZatcaProfile",
-    "method": "PATCH",
-    "path": "/api/v1/zatca/profiles/{id}"
+    operationId: "receiveFileScanResultWebhook",
+    method: "POST",
+    path: "/api/v1/webhooks/files/scan-results",
   },
   {
-    "operationId": "getZatcaSubmission",
-    "method": "GET",
-    "path": "/api/v1/zatca/submissions/{id}"
+    operationId: "receivePaymentProviderWebhook",
+    method: "POST",
+    path: "/api/v1/webhooks/payments/{provider}",
   },
   {
-    "operationId": "retryZatcaSubmission",
-    "method": "POST",
-    "path": "/api/v1/zatca/submissions/{id}/retry"
-  }
+    operationId: "receivePlatformOrderWebhook",
+    method: "POST",
+    path: "/api/v1/webhooks/platform-orders/{provider}",
+  },
+  {
+    operationId: "submitZatcaInvoice",
+    method: "POST",
+    path: "/api/v1/zatca/invoices/{invoiceId}/submit",
+  },
+  {
+    operationId: "validateZatcaInvoice",
+    method: "POST",
+    path: "/api/v1/zatca/invoices/{invoiceId}/validate",
+  },
+  {
+    operationId: "searchZatcaProfiles",
+    method: "GET",
+    path: "/api/v1/zatca/profiles",
+  },
+  {
+    operationId: "updateZatcaProfile",
+    method: "PATCH",
+    path: "/api/v1/zatca/profiles/{id}",
+  },
+  {
+    operationId: "getZatcaSubmission",
+    method: "GET",
+    path: "/api/v1/zatca/submissions/{id}",
+  },
+  {
+    operationId: "retryZatcaSubmission",
+    method: "POST",
+    path: "/api/v1/zatca/submissions/{id}/retry",
+  },
 ] as const;
 
 export type GeneratedOperation = (typeof generatedOperations)[number];

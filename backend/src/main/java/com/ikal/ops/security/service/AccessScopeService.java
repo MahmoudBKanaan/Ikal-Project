@@ -33,7 +33,11 @@ public class AccessScopeService {
         permissions.require(user, READ_PERMISSION,
                 RequiredScope.ikalCompany(user.ikalCompanyId()));
         String normalized = StringUtils.hasText(query) ? query.trim() : null;
-        return scopes.searchAccessible(user.ikalCompanyId(), normalized).stream()
+        List<AccessScope> accessible = normalized == null
+                ? scopes.findAllByIkalCompanyIdAndDeletedAtIsNullOrderByNameEnAsc(
+                        user.ikalCompanyId())
+                : scopes.searchAccessible(user.ikalCompanyId(), normalized);
+        return accessible.stream()
                 .map(AccessScopeService::toResponse)
                 .toList();
     }

@@ -21,6 +21,10 @@ import com.ikal.ops.order.repository.OrderItemRepository;
 import com.ikal.ops.order.repository.OrderItemSpecificationOptionRepository;
 import com.ikal.ops.order.repository.OrderRepository;
 import com.ikal.ops.outlet.repository.OutletRepository;
+import com.ikal.ops.payment.domain.Payment;
+import com.ikal.ops.payment.domain.PaymentMethod;
+import com.ikal.ops.payment.domain.PaymentStatus;
+import com.ikal.ops.payment.repository.PaymentRepository;
 import com.ikal.ops.platformorder.repository.SalesChannelRepository;
 import com.ikal.ops.security.CurrentUser;
 import com.ikal.ops.security.PermissionService;
@@ -52,11 +56,13 @@ class DefaultManagementOrderDetailServiceTest {
     @Mock private OutletRepository outletRepository;
     @Mock private KitchenRepository kitchenRepository;
     @Mock private SalesChannelRepository salesChannelRepository;
+    @Mock private PaymentRepository paymentRepository;
     @Mock private Order order;
     @Mock private Brand brand;
     @Mock private OrderItem item;
     @Mock private OrderItemModifier modifier;
     @Mock private OrderItemSpecificationOption specification;
+    @Mock private Payment payment;
 
     @BeforeEach
     void defaultOrderStatus() {
@@ -82,6 +88,12 @@ class DefaultManagementOrderDetailServiceTest {
         when(brand.getNameAr()).thenReturn("لقمة");
         when(order.getGrandTotal()).thenReturn(new BigDecimal("42.0000"));
         when(order.getCurrency()).thenReturn("SAR");
+        when(paymentRepository
+                .findFirstByOrderIdAndIkalCompanyIdAndDeletedAtIsNullOrderByCreatedAtDesc(
+                        orderId, companyId))
+                .thenReturn(Optional.of(payment));
+        when(payment.getMethod()).thenReturn(PaymentMethod.CASH);
+        when(payment.getStatus()).thenReturn(PaymentStatus.INITIATED);
         when(itemRepository.findAllByOrderIdAndDeletedAtIsNullOrderByCreatedAtAsc(orderId))
                 .thenReturn(List.of(item));
         when(item.getId()).thenReturn(itemId);
@@ -111,6 +123,8 @@ class DefaultManagementOrderDetailServiceTest {
         assertThat(detail.grandTotal()).isEqualByComparingTo("42.0000");
         assertThat(detail.brandNameEn()).isEqualTo("Lugma");
         assertThat(detail.brandNameAr()).isEqualTo("لقمة");
+        assertThat(detail.paymentMethod()).isEqualTo(PaymentMethod.CASH);
+        assertThat(detail.paymentStatus()).isEqualTo(PaymentStatus.INITIATED);
         assertThat(detail.items()).singleElement().satisfies(line -> {
             assertThat(line.nameEn()).isEqualTo("Snapshot item");
             assertThat(line.nameAr()).isEqualTo("صنف محفوظ");
@@ -245,7 +259,7 @@ class DefaultManagementOrderDetailServiceTest {
                 orderRepository, itemRepository, modifierRepository,
                 specificationRepository, permissionService, legalEntityRepository,
                 brandRepository, outletRepository, kitchenRepository,
-                salesChannelRepository);
+                salesChannelRepository, paymentRepository);
     }
 
     private static CurrentUser user(UUID companyId, Set<ResolvedScope> scopes) {

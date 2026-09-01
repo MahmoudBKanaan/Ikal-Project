@@ -27,6 +27,7 @@ public class DefaultOrderCancellationService implements OrderCancellationService
     private final AuditService auditService;
     private final OfferRedemptionLifecycleService offerRedemptions;
     private final Clock clock;
+    private OrderLoyaltyLifecycleService loyalty = OrderLoyaltyLifecycleService.NONE;
 
     @org.springframework.beans.factory.annotation.Autowired
     public DefaultOrderCancellationService(OrderRepository orderRepository,
@@ -62,6 +63,11 @@ public class DefaultOrderCancellationService implements OrderCancellationService
         this.clock = Objects.requireNonNull(clock, "clock is required");
     }
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setLoyalty(OrderLoyaltyLifecycleService loyalty) {
+        this.loyalty = Objects.requireNonNull(loyalty, "loyalty is required");
+    }
+
     @Override
     @Transactional
     public OrderTransitionResult cancelOrder(UUID orderId, CurrentUser user) {
@@ -86,6 +92,7 @@ public class DefaultOrderCancellationService implements OrderCancellationService
         order.markUpdated(user.userId());
         orderRepository.save(order);
         offerRedemptions.reverseForOrder(orderId);
+        loyalty.voidForCancelledOrder(order, user.userId());
         Instant changedAt = clock.instant();
         historyRepository.save(new OrderStatusHistory(orderId, previous, OrderStatus.CANCELLED,
                 user.userId(), reason.trim(), changedAt));

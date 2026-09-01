@@ -55,6 +55,45 @@ describe("Hiring Post API and safety", () => {
     );
   });
 
+  it("includes staged questions in the same new-job request", async () => {
+    const request = vi.fn().mockResolvedValue({});
+    const client = new HiringPostClient(
+      { request } as unknown as HttpTransport,
+      () => "en",
+    );
+
+    const stagedQuestion = {
+      id: "draft-question",
+      jobPostId: "new",
+      promptEn: "Why Ikal?",
+      promptAr: "لماذا إكال؟",
+      responseType: "LONG_TEXT" as const,
+      required: true,
+      options: [],
+      sortOrder: 17,
+      version: 0,
+    };
+
+    await client.create(input, [stagedQuestion]);
+
+    const firstRequest = request.mock.calls[0]?.[0] as
+      { readonly body: string } | undefined;
+    expect(JSON.parse(firstRequest?.body ?? "null")).toEqual({
+      ...input,
+      titleEn: "Test job",
+      questions: [
+        {
+          promptEn: "Why Ikal?",
+          promptAr: "لماذا إكال؟",
+          responseType: "LONG_TEXT",
+          required: true,
+          options: [],
+          sortOrder: 0,
+        },
+      ],
+    });
+  });
+
   it("matches backend Unicode lengths, required fields and control-character rules", () => {
     expect(validateHiringPostInput(input)).toEqual({});
     expect(

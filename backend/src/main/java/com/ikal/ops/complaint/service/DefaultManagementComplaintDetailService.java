@@ -13,6 +13,7 @@ import com.ikal.ops.complaint.repository.ComplaintRepository;
 import com.ikal.ops.complaint.repository.ComplaintStatusHistoryRepository;
 import com.ikal.ops.file.domain.FilePurpose;
 import com.ikal.ops.file.repository.FileAssetRepository;
+import com.ikal.ops.customer.repository.CustomerRepository;
 import com.ikal.ops.security.CurrentUser;
 import com.ikal.ops.security.PermissionService;
 import com.ikal.ops.security.RequiredScope;
@@ -28,6 +29,7 @@ public class DefaultManagementComplaintDetailService implements ManagementCompla
     private final ComplaintReplyRepository replyRepository;
     private final ComplaintStatusHistoryRepository historyRepository;
     private final FileAssetRepository fileRepository;
+    private final CustomerRepository customerRepository;
     private final BrandRepository brandRepository;
     private final PermissionService permissionService;
 
@@ -37,6 +39,7 @@ public class DefaultManagementComplaintDetailService implements ManagementCompla
             ComplaintReplyRepository replyRepository,
             ComplaintStatusHistoryRepository historyRepository,
             FileAssetRepository fileRepository,
+            CustomerRepository customerRepository,
             BrandRepository brandRepository,
             PermissionService permissionService) {
         this.complaintRepository = Objects.requireNonNull(complaintRepository);
@@ -44,6 +47,7 @@ public class DefaultManagementComplaintDetailService implements ManagementCompla
         this.replyRepository = Objects.requireNonNull(replyRepository);
         this.historyRepository = Objects.requireNonNull(historyRepository);
         this.fileRepository = Objects.requireNonNull(fileRepository);
+        this.customerRepository = Objects.requireNonNull(customerRepository);
         this.brandRepository = Objects.requireNonNull(brandRepository);
         this.permissionService = Objects.requireNonNull(permissionService);
     }
@@ -64,6 +68,11 @@ public class DefaultManagementComplaintDetailService implements ManagementCompla
             permissionService.require(user, "complaint.read",
                     RequiredScope.brand(complaint.getBrandId()));
         }
+        var customer = complaint.getCustomerId() == null
+                ? null
+                : customerRepository.findByIdAndDeletedAtIsNull(complaint.getCustomerId())
+                        .filter(value -> value.getIkalCompanyId().equals(user.ikalCompanyId()))
+                        .orElse(null);
         var messages = replyRepository
                 .findByComplaintIdOrderByCreatedAtAscIdAsc(complaintId)
                 .stream()
@@ -87,6 +96,7 @@ public class DefaultManagementComplaintDetailService implements ManagementCompla
                     return ComplaintAttachmentDtos.AttachmentResponse.from(link, file);
                 })
                 .toList();
-        return ManagementComplaintDetail.from(complaint, messages, statusHistory, attachmentDetails);
+        return ManagementComplaintDetail.from(
+                complaint, customer, messages, statusHistory, attachmentDetails);
     }
 }

@@ -17,6 +17,36 @@
       "requiredActions": []
     },
     {
+      "id": "044e1b51-8467-45f9-8996-0064d8ca5376",
+      "username": "courier.ahmed@dev.ikal.test",
+      "email": "courier.ahmed@dev.ikal.test",
+      "firstName": "Ahmed",
+      "lastName": "Al-Qahtani",
+      "enabled": true,
+      "emailVerified": true,
+      "requiredActions": []
+    },
+    {
+      "id": "f3e02aec-df09-46b1-b411-fad5d3cc3bbc",
+      "username": "courier.khalid@dev.ikal.test",
+      "email": "courier.khalid@dev.ikal.test",
+      "firstName": "Khalid",
+      "lastName": "Al-Shahrani",
+      "enabled": true,
+      "emailVerified": true,
+      "requiredActions": []
+    },
+    {
+      "id": "34cd7c5d-d566-4cb7-beb0-27b1f1a07c16",
+      "username": "courier.salem@dev.ikal.test",
+      "email": "courier.salem@dev.ikal.test",
+      "firstName": "Salem",
+      "lastName": "Al-Omari",
+      "enabled": true,
+      "emailVerified": true,
+      "requiredActions": []
+    },
+    {
       "username": "service-account-ikal-backend-user-provisioner",
       "enabled": true,
       "serviceAccountClientId": "ikal-backend-user-provisioner",

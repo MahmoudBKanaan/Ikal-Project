@@ -11,7 +11,11 @@ describe("dashboard transport adapter", () => {
       inventoryItems: 8,
       finance: { purchaseOrders: 3, unpostedJournals: 2 },
       quickActions: [
-        { code: "orders", route: "/orders", requiredPermission: "orders.order.read" },
+        {
+          code: "orders",
+          route: "/orders",
+          requiredPermission: "orders.order.read",
+        },
       ],
     });
 

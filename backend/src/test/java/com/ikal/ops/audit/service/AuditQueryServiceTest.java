@@ -84,7 +84,11 @@ class AuditQueryServiceTest {
                 .contains("correlation_id = ?")
                 .contains("created_at >= ?")
                 .contains("created_at <= ?")
-                .contains("ORDER BY created_at DESC LIMIT ? OFFSET ?");
+                .contains("ORDER BY ae.created_at DESC LIMIT ? OFFSET ?")
+                .contains("actor_display_name_en")
+                .contains("resource_display_name_en")
+                .contains("LEFT JOIN app_users actor")
+                .contains("LEFT JOIN ikal_companies company");
         assertThat(arguments.getValue()).containsExactly(
                 companyId,
                 legalEntityId,
@@ -111,7 +115,7 @@ class AuditQueryServiceTest {
         Instant from = Instant.parse("2026-06-01T00:00:00Z");
         Instant to = Instant.parse("2026-06-30T23:59:59Z");
         SecurityEventSearchRequest request = new SecurityEventSearchRequest(
-                companyId, actorUserId, null, "high", "RESOLVED", null, false,
+                companyId, actorUserId, "AUTH.LOGIN.FAILED", "HIGH", "RESOLVED", null, false,
                 from, to, 20, 40);
         CurrentUser user = user(companyId, null, null);
         when(currentUserResolver.currentUser()).thenReturn(user);
@@ -131,13 +135,17 @@ class AuditQueryServiceTest {
                 org.mockito.ArgumentMatchers.<RowMapper<SecurityEventResponse>>any(),
                 arguments.capture());
         assertThat(sql.getValue())
-                .contains("actor_user_id = ?")
-                .contains("risk_level = ?")
-                .contains("resolved_at IS NOT NULL")
-                .contains("created_at >= ?")
-                .contains("created_at <= ?");
+                .contains("LEFT JOIN app_users actor")
+                .contains("LEFT JOIN app_users resolver")
+                .contains("se.actor_user_id = ?")
+                .contains("LOWER(se.event_type) = LOWER(?)")
+                .contains("LOWER(se.risk_level) = LOWER(?)")
+                .contains("se.resolved_at IS NOT NULL")
+                .contains("se.created_at >= ?")
+                .contains("se.created_at <= ?");
         assertThat(arguments.getValue()).containsExactly(
-                companyId, actorUserId, "high", Timestamp.from(from), Timestamp.from(to), 20, 40);
+                companyId, actorUserId, "AUTH.LOGIN.FAILED", "HIGH",
+                Timestamp.from(from), Timestamp.from(to), 20, 40);
         verify(permissionService).require(
                 user, "audit.security.read", RequiredScope.ikalCompany(companyId));
     }

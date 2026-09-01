@@ -1,6 +1,11 @@
 import { expect, test, type Page, type Request } from '@playwright/test';
 
-import { backendReady, getPublicJson, minimalPdfBytes, publicEnvelopeSchema } from './helpers/backend';
+import {
+  backendReady,
+  getPublicJson,
+  minimalPdfBytes,
+  publicEnvelopeSchema,
+} from './helpers/backend';
 
 /**
  * Z-007–Z-013 local acceptance against the running backend + Public SPA.
@@ -28,21 +33,47 @@ const RETAINED_ROUTES = [
 async function switchToEnglish(page: Page): Promise<void> {
   const lang = await page.locator('html').getAttribute('lang');
   if (lang === 'en') return;
-  const btn = page.getByRole('button', { name: /English|Switch to English/iu });
+  let btn = page.getByRole('button', { name: /English|Switch to English/iu });
+  const menuButton = page.getByRole('button', {
+    name: /فتح قائمة التنقل|Open navigation menu/iu,
+  });
+  await expect(btn.or(menuButton).first()).toBeVisible({ timeout: 15_000 });
+  if (await menuButton.isVisible()) {
+    await menuButton.click();
+    btn = page.getByRole('button', { name: /English|Switch to English/iu });
+  }
   await expect(btn).toBeVisible({ timeout: 15_000 });
   await btn.click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en', { timeout: 10_000 });
   await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
+  const openDialog = page.locator('dialog[open]');
+  if (await openDialog.isVisible()) {
+    await page.getByRole('button', { name: /إغلاق قائمة التنقل|Close navigation/iu }).click();
+    await expect(openDialog).not.toBeVisible();
+  }
 }
 
 async function switchToArabic(page: Page): Promise<void> {
   const lang = await page.locator('html').getAttribute('lang');
   if (lang === 'ar') return;
-  const btn = page.getByRole('button', { name: /العربية|Switch to/iu });
+  let btn = page.getByRole('button', { name: /العربية|Switch to/iu });
+  const menuButton = page.getByRole('button', {
+    name: /فتح قائمة التنقل|Open navigation menu/iu,
+  });
+  await expect(btn.or(menuButton).first()).toBeVisible({ timeout: 15_000 });
+  if (await menuButton.isVisible()) {
+    await menuButton.click();
+    btn = page.getByRole('button', { name: /العربية|Switch to/iu });
+  }
   await expect(btn).toBeVisible({ timeout: 15_000 });
   await btn.click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'ar', { timeout: 10_000 });
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+  const openDialog = page.locator('dialog[open]');
+  if (await openDialog.isVisible()) {
+    await page.getByRole('button', { name: /إغلاق قائمة التنقل|Close navigation/iu }).click();
+    await expect(openDialog).not.toBeVisible();
+  }
 }
 
 function trackPublicApi(page: Page): { calls: string[]; dispose: () => void } {
@@ -73,7 +104,9 @@ test.describe('Z-007–Z-013 local acceptance pack', () => {
     for (const route of RETAINED_ROUTES) {
       await page.goto(route.path);
       if (route.shell === 'public') {
-        await expect(page.locator('[data-shell="public"]').first()).toBeVisible({ timeout: 25_000 });
+        await expect(page.locator('[data-shell="public"]').first()).toBeVisible({
+          timeout: 25_000,
+        });
       } else {
         await expect(page.locator('.application-shell[data-shell="application"]')).toBeVisible({
           timeout: 25_000,
@@ -81,12 +114,16 @@ test.describe('Z-007–Z-013 local acceptance pack', () => {
       }
       // Painted content or intentional state panel (still a successful route open).
       await expect(
-        page.locator('h1, h2, [data-shell="application"] .focused-header, [data-shell="public"]').first(),
+        page
+          .locator('h1, h2, [data-shell="application"] .focused-header, [data-shell="public"]')
+          .first(),
       ).toBeVisible({ timeout: 25_000 });
 
       await page.reload();
       if (route.shell === 'public') {
-        await expect(page.locator('[data-shell="public"]').first()).toBeVisible({ timeout: 25_000 });
+        await expect(page.locator('[data-shell="public"]').first()).toBeVisible({
+          timeout: 25_000,
+        });
       } else {
         await expect(page.locator('.application-shell[data-shell="application"]')).toBeVisible({
           timeout: 25_000,
@@ -122,7 +159,9 @@ test.describe('Z-007–Z-013 local acceptance pack', () => {
       await page.goto('/');
       await expect(page.locator('[data-shell="public"]').first()).toBeVisible({ timeout: 20_000 });
       await expect
-        .poll(() => tracker.calls.some((url) => url.includes('/api/v1/public/')), { timeout: 15_000 })
+        .poll(() => tracker.calls.some((url) => url.includes('/api/v1/public/')), {
+          timeout: 15_000,
+        })
         .toBe(true);
 
       await page.goto('/brands');
@@ -141,10 +180,9 @@ test.describe('Z-007–Z-013 local acceptance pack', () => {
 
       await page.goto('/privacy');
       await expect
-        .poll(
-          () => tracker.calls.some((url) => url.includes('/api/v1/public/legal-documents')),
-          { timeout: 15_000 },
-        )
+        .poll(() => tracker.calls.some((url) => url.includes('/api/v1/public/legal-documents')), {
+          timeout: 15_000,
+        })
         .toBe(true);
 
       for (const url of tracker.calls) {
@@ -158,14 +196,17 @@ test.describe('Z-007–Z-013 local acceptance pack', () => {
     // Display name from API appears on SPA brands list (backend-owned projection).
     const brands = await getPublicJson(request, '/api/v1/public/brands', 'en');
     const list = Array.isArray((brands.body as { data?: unknown })?.data)
-      ? ((brands.body as {
-          data: { brandCode?: string; nameEn?: string; name?: string; displayName?: string }[];
-        }).data)
+      ? (
+          brands.body as {
+            data: { brandCode?: string; nameEn?: string; name?: string; displayName?: string }[];
+          }
+        ).data
       : [];
     expect(list.length).toBeGreaterThan(0);
     const first = list[0] ?? {};
-    const label =
-      String(first.nameEn ?? first.displayName ?? first.name ?? first.brandCode ?? '').trim();
+    const label = String(
+      first.nameEn ?? first.displayName ?? first.name ?? first.brandCode ?? '',
+    ).trim();
     expect(label.length).toBeGreaterThan(0);
     await page.goto('/brands');
     await switchToEnglish(page);
@@ -275,7 +316,10 @@ test.describe('Z-007–Z-013 local acceptance pack', () => {
     expect(borderAudit, borderAudit.join('\n')).toEqual([]);
   });
 
-  test('Z-011 Arabic RTL and English LTR against real backend content', async ({ page, request }) => {
+  test('Z-011 Arabic RTL and English LTR against real backend content', async ({
+    page,
+    request,
+  }) => {
     test.skip(!(await backendReady(request)), 'Local backend not ready');
 
     await page.goto('/brands');
@@ -309,9 +353,12 @@ test.describe('Z-007–Z-013 local acceptance pack', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'الوظائف' })).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
     // Backend-driven open roles list under Arabic chrome (count/actions, not hard-coded SPA strings).
-    await expect(page.locator('[data-shell="public"]')).toContainText(/فرصة مفتوحة|قدّم الآن|عرض الوظيفة/u, {
-      timeout: 15_000,
-    });
+    await expect(page.locator('[data-shell="public"]')).toContainText(
+      /فرصة مفتوحة|قدّم الآن|عرض الوظيفة/u,
+      {
+        timeout: 15_000,
+      },
+    );
   });
 
   test('Z-012 Contact submits successfully to local backend', async ({ page, request }) => {
@@ -333,12 +380,11 @@ test.describe('Z-007–Z-013 local acceptance pack', () => {
         },
         data: {
           senderName: 'Z012 Contact User',
-          senderEmail: 'z012.contact@example.test',
+          senderEmail: `z012.${crypto.randomUUID()}@example.test`,
           senderPhone: '+966501120012',
           subject: 'Z-012 local contact',
           messageBody: 'Automated Z-012 contact submission to local backend.',
           sourcePage: '/contact',
-          privacyAcknowledged: true,
         },
       });
       expect([201, 200].includes(response.status()), `status ${response.status()}`).toBe(true);
@@ -368,9 +414,7 @@ test.describe('Z-007–Z-013 local acceptance pack', () => {
 
     await page.getByRole('button', { name: /Send message/iu }).click();
 
-    await expect
-      .poll(() => sawContactPost, { timeout: 20_000 })
-      .toBe(true);
+    await expect.poll(() => sawContactPost, { timeout: 20_000 }).toBe(true);
 
     const success = page.getByTestId('contact-form-success');
     await expect(success).toBeVisible({ timeout: 30_000 });
@@ -386,7 +430,7 @@ test.describe('Z-007–Z-013 local acceptance pack', () => {
 
     const jobs = await getPublicJson(request, '/api/v1/public/jobs', 'en');
     const items = Array.isArray((jobs.body as { data?: unknown })?.data)
-      ? ((jobs.body as { data: { id?: string }[] }).data)
+      ? (jobs.body as { data: { id?: string }[] }).data
       : [];
     expect(items.length).toBeGreaterThan(0);
     const jobId = String(items.find((job) => job.id === SAMPLE_JOB_ID)?.id ?? items[0]?.id ?? '');
@@ -396,7 +440,11 @@ test.describe('Z-007–Z-013 local acceptance pack', () => {
     page.on('request', (req) => {
       const url = req.url();
       if (url.includes('/api/v1/public/job-applications')) apiEvents.push(`${req.method()} ${url}`);
-      if (url.includes(':10000') || url.includes('localhost:10000') || url.includes('127.0.0.1:10000')) {
+      if (
+        url.includes(':10000') ||
+        url.includes('localhost:10000') ||
+        url.includes('127.0.0.1:10000')
+      ) {
         apiEvents.push(`${req.method()} storage`);
       }
     });
@@ -416,7 +464,7 @@ test.describe('Z-007–Z-013 local acceptance pack', () => {
       timeout: 15_000,
     });
     await page.getByLabel(/Full name/iu).fill('Z013 Applicant');
-    await page.getByLabel(/^Email/iu).fill('z013.applicant@example.test');
+    await page.getByLabel(/^Email/iu).fill(`z013.${crypto.randomUUID()}@example.test`);
     await page.getByLabel(/Mobile phone|Phone/iu).fill('+966501130013');
     await page.getByRole('button', { name: /^Continue$/iu }).click();
 
@@ -437,9 +485,21 @@ test.describe('Z-007–Z-013 local acceptance pack', () => {
     await expect(cvRegion).toContainText(/passed the security scan|clean/iu);
 
     expect(apiEvents.some((event) => event.includes('upload-request'))).toBe(true);
-    expect(
-      apiEvents.some((event) => event.includes('complete') || event.includes('storage')),
-    ).toBe(true);
+    expect(apiEvents.some((event) => event.includes('complete') || event.includes('storage'))).toBe(
+      true,
+    );
+
+    const requiredQuestions = page.getByRole('group').filter({ hasText: /Required|مطلوب/u });
+    for (let index = 0; index < (await requiredQuestions.count()); index += 1) {
+      const question = requiredQuestions.nth(index);
+      const choice = question.getByRole('checkbox').or(question.getByRole('radio')).first();
+      if (await choice.isVisible()) {
+        await choice.check();
+      } else {
+        const answer = question.getByRole('textbox').first();
+        if (await answer.isVisible()) await answer.fill('Automated application answer');
+      }
+    }
 
     await page.getByRole('button', { name: /^Continue$/iu }).click();
 

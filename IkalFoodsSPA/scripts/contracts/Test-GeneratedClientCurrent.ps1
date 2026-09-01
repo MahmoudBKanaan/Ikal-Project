@@ -51,7 +51,19 @@ function Get-TreeHashMap([string]$Root) {
             throw "Generated file resolved outside the expected tree: $filePath"
         }
         $relative = $filePath.Substring($rootPath.Length).Replace('\', '/')
-        $map[$relative] = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash
+        $stream = [System.IO.File]::OpenRead($_.FullName)
+        try {
+            $sha256 = [System.Security.Cryptography.SHA256]::Create()
+            try {
+                $map[$relative] = [System.BitConverter]::ToString(
+                    $sha256.ComputeHash($stream)
+                ).Replace('-', '')
+            } finally {
+                $sha256.Dispose()
+            }
+        } finally {
+            $stream.Dispose()
+        }
     }
     return $map
 }

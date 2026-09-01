@@ -12,12 +12,15 @@ import com.ikal.ops.delivery.domain.CourierStatus;
 import com.ikal.ops.delivery.domain.Delivery;
 import com.ikal.ops.delivery.domain.DeliveryStatus;
 import com.ikal.ops.delivery.domain.DeliveryStatusHistory;
+import com.ikal.ops.delivery.domain.DeliveryZone;
+import com.ikal.ops.delivery.domain.DeliveryZoneCoverage;
 import com.ikal.ops.delivery.repository.CarrierAssignmentPolicyRepository;
 import com.ikal.ops.delivery.repository.CarrierWhatsAppDispatchRepository;
 import com.ikal.ops.delivery.repository.CarrierZoneEligibilityRepository;
 import com.ikal.ops.delivery.repository.CourierRepository;
 import com.ikal.ops.delivery.repository.DeliveryRepository;
 import com.ikal.ops.delivery.repository.DeliveryStatusHistoryRepository;
+import com.ikal.ops.delivery.repository.DeliveryZoneRepository;
 import com.ikal.ops.integration.domain.OutboxEvent;
 import com.ikal.ops.integration.repository.OutboxEventRepository;
 import com.ikal.ops.order.domain.Order;
@@ -33,6 +36,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -48,6 +52,7 @@ public class CarrierAssignmentService {
     private final DeliveryStatusHistoryRepository history;
     private final CarrierAssignmentPolicyRepository policies;
     private final CarrierZoneEligibilityRepository eligibility;
+    private final DeliveryZoneRepository zones;
     private final CarrierWhatsAppDispatchRepository whatsappDispatches;
     private final OutboxEventRepository outbox;
     private final AuditService audit;
@@ -56,6 +61,7 @@ public class CarrierAssignmentService {
     public CarrierAssignmentService(CourierRepository carriers, DeliveryRepository deliveries,
             DeliveryStatusHistoryRepository history, CarrierAssignmentPolicyRepository policies,
             CarrierZoneEligibilityRepository eligibility,
+            DeliveryZoneRepository zones,
             CarrierWhatsAppDispatchRepository whatsappDispatches,
             OutboxEventRepository outbox, AuditService audit, Clock clock) {
         this.carriers = carriers;
@@ -63,6 +69,7 @@ public class CarrierAssignmentService {
         this.history = history;
         this.policies = policies;
         this.eligibility = eligibility;
+        this.zones = zones;
         this.whatsappDispatches = whatsappDispatches;
         this.outbox = outbox;
         this.audit = audit;
@@ -78,6 +85,8 @@ public class CarrierAssignmentService {
         }
         CarrierAssignmentPolicy policy = policy(order.getIkalCompanyId(), order.getOutletId());
         if (!policy.isAutoAssignmentEnabled()) return Optional.empty();
+        List<DeliveryZone> coveringZones = coveringZones(order);
+        if (coveringZones.isEmpty()) return Optional.empty();
 
         List<Courier> candidates = carriers
                 .findAllByIkalCompanyIdAndOutletIdAndStatusAndDeletedAtIsNullOrderByDisplayNameAsc(
@@ -88,7 +97,7 @@ public class CarrierAssignmentService {
         Courier selected = candidates.stream()
                 .filter(candidate -> candidate.canAcceptAutomaticAssignment(
                         loads.getOrDefault(candidate.getId(), 0L).intValue()))
-                .filter(candidate -> acceptsZone(candidate.getId(), delivery.getZoneId(), eligibleZones))
+                .filter(candidate -> acceptsAddress(candidate.getId(), coveringZones, eligibleZones))
                 .min(comparator)
                 .orElse(null);
         if (selected == null) return Optional.empty();
@@ -100,6 +109,11 @@ public class CarrierAssignmentService {
     public void assignManually(Delivery delivery, Courier carrier, Order order, UUID actorId) {
         Objects.requireNonNull(delivery, "delivery is required");
         Objects.requireNonNull(carrier, "carrier is required");
+        Objects.requireNonNull(order, "order is required");
+        if (!acceptsAddress(carrier.getId(), coveringZones(order),
+                eligibleZones(List.of(carrier)))) {
+            throw new IllegalStateException("carrier does not serve the delivery address");
+        }
         long load = activeLoad(carrier.getId());
         if (delivery.getCourierId() != null && delivery.getCourierId().equals(carrier.getId())) return;
         if (!carrier.canAcceptManualAssignment(Math.toIntExact(load))) {
@@ -112,6 +126,11 @@ public class CarrierAssignmentService {
     public long activeLoad(UUID carrierId) {
         return deliveries.countByCourierIdAndStatusInAndDeletedAtIsNull(
                 carrierId, ACTIVE_DELIVERY_STATUSES);
+    }
+
+    public long activeLoadExcluding(UUID carrierId, UUID deliveryId) {
+        return deliveries.countByCourierIdAndIdNotAndStatusInAndDeletedAtIsNull(
+                carrierId, deliveryId, ACTIVE_DELIVERY_STATUSES);
     }
 
     private void assign(Delivery delivery, Courier carrier, Order order,
@@ -135,18 +154,24 @@ public class CarrierAssignmentService {
                         whatsappDispatches.save(value);
                     });
         }
+        long carrierLoadBeforeAssignment = activeLoad(carrier.getId());
         DeliveryStatus previousStatus = delivery.assign(carrier.getId());
-        long newLoad = activeLoad(carrier.getId()) + 1;
+        long newLoad = carrierLoadBeforeAssignment + 1;
         carrier.recordAssignment(Math.toIntExact(newLoad), now);
         carrier.markUpdated(actorId);
         delivery.markUpdated(actorId);
         carriers.save(carrier);
         deliveries.save(delivery);
         history.save(new DeliveryStatusHistory(delivery.getId(), previousStatus,
-                DeliveryStatus.ASSIGNED, actorId,
-                automatic ? "AUTO_ASSIGNED" : "MANUALLY_ASSIGNED", null, null, now));
+                delivery.getStatus(), actorId,
+                automatic ? "AUTO_ASSIGNED"
+                        : previousCarrierId == null ? "MANUALLY_ASSIGNED" : "MANUALLY_REASSIGNED",
+                null, null, now));
         audit.record(AuditCommand.of(delivery.getIkalCompanyId(), null, actorId,
-                automatic ? "delivery.carrier.auto_assigned" : "delivery.carrier.assigned",
+                automatic ? "delivery.carrier.auto_assigned"
+                        : previousCarrierId == null
+                                ? "delivery.carrier.assigned"
+                                : "delivery.carrier.reassigned",
                 "DELIVERY", delivery.getId()).withDetails(
                         "{\"carrierId\":\"" + carrier.getId() + "\"}"));
         if (policy.isWhatsappEnabled()) queueWhatsApp(delivery, carrier, order, policy, actorId, now);
@@ -186,10 +211,20 @@ public class CarrierAssignmentService {
         return result;
     }
 
-    private static boolean acceptsZone(UUID carrierId, UUID deliveryZoneId,
+    private List<DeliveryZone> coveringZones(Order order) {
+        return zones.findAllByIkalCompanyIdAndOutletIdAndDeletedAtIsNullOrderByNameEnAsc(
+                        order.getIkalCompanyId(), order.getOutletId()).stream()
+                .filter(zone -> DeliveryZoneCoverage.covers(
+                        zone, order.getDeliveryLatitude(), order.getDeliveryLongitude()))
+                .toList();
+    }
+
+    private static boolean acceptsAddress(UUID carrierId, List<DeliveryZone> coveringZones,
             Map<UUID, Set<UUID>> eligibleZones) {
+        if (coveringZones.isEmpty()) return false;
         Set<UUID> restricted = eligibleZones.getOrDefault(carrierId, Set.of());
-        return restricted.isEmpty() || (deliveryZoneId != null && restricted.contains(deliveryZoneId));
+        return restricted.isEmpty()
+                || coveringZones.stream().map(DeliveryZone::getId).anyMatch(restricted::contains);
     }
 
     private static Comparator<Courier> comparator(CarrierAssignmentStrategy strategy,
@@ -212,7 +247,7 @@ public class CarrierAssignmentService {
                 ? order.getDeliveryCityNameAr() : order.getDeliveryCity();
         String district = "ar".equals(locale) && order.getDeliveryDistrictNameAr() != null
                 ? order.getDeliveryDistrictNameAr() : order.getDeliveryDistrict();
-        String address = List.of(city, district, order.getDeliveryAddressLine()).stream()
+        String address = Stream.of(city, district, order.getDeliveryAddressLine())
                 .filter(value -> value != null && !value.isBlank()).reduce((a, b) -> a + ", " + b)
                 .orElse("-");
         String map = order.getDeliveryLatitude() == null || order.getDeliveryLongitude() == null

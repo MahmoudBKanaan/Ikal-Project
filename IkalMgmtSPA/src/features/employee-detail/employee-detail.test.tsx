@@ -83,10 +83,15 @@ function successState(): Extract<EmployeeDetailState, { kind: "success" }> {
       items: adaptEmployeeAttendance([
         {
           id,
-          status: "CHECKED_IN",
-          nameEn: "Morning shift",
-          nameAr: "الفترة الصباحية",
-          issuedAt: "2026-08-23T05:00:00Z",
+          employeeId: id,
+          shiftId: brandId,
+          workDate: "2026-08-23",
+          effectiveCheckInAt: "2026-08-23T05:00:00Z",
+          effectiveCheckOutAt: "2026-08-23T13:00:00Z",
+          scheduledStart: "2026-08-23T05:00:00Z",
+          scheduledEnd: "2026-08-23T13:00:00Z",
+          status: "CLOSED",
+          exceptions: [],
         },
       ]),
     },
@@ -150,6 +155,16 @@ describe("Employee Detail", () => {
     expect(successState().payroll).toMatchObject({
       items: [{ baseSalary: "5000", allowances: "500.0000" }],
     });
+    expect(successState().attendance).toMatchObject({
+      items: [
+        {
+          workDate: "2026-08-23",
+          checkInAt: "2026-08-23T05:00:00Z",
+          checkOutAt: "2026-08-23T13:00:00Z",
+          status: "CLOSED",
+        },
+      ],
+    });
     expect(() =>
       adaptEmployeeDocuments([
         { id, fileId, type: "UNKNOWN", status: "ACTIVE" },
@@ -157,10 +172,25 @@ describe("Employee Detail", () => {
     ).toThrow();
   });
 
+  it("accepts canonical PostgreSQL UUIDs used by the employee seed data", () => {
+    expect(
+      adaptEmployeeDetail({
+        ...payload,
+        id: "a212d1dc-e84f-f083-0dd9-afd64cda2f62",
+        legalEntityId: "d50c67c2-89f9-bbb9-0055-fd06bbb529ac",
+        brandId: "00000000-0000-0000-0000-000000000103",
+      }),
+    ).toMatchObject({
+      id: "a212d1dc-e84f-f083-0dd9-afd64cda2f62",
+      legalEntityId: "d50c67c2-89f9-bbb9-0055-fd06bbb529ac",
+      brandId: "00000000-0000-0000-0000-000000000103",
+    });
+  });
+
   it("derives every section permission independently", () => {
     const permissions = new Set([
       Permission.HrEmployeeSensitiveRead,
-      Permission.AttendanceLogRead,
+      Permission.HrAttendanceManage,
       Permission.HrRequestRead,
       Permission.PayrollSalaryProfileRead,
       Permission.FileSensitiveDownload,

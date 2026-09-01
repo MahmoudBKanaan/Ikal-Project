@@ -15,26 +15,7 @@ import type { OutletWriteRequest } from "./api";
 import type { ManagedOutlet, OutletsManagementState } from "./model";
 import { BrandsAdministrationNav } from "@features/brands-management/BrandsAdministrationNav";
 import { CanonicalLocationFields } from "./CanonicalLocationFields";
-
-export function outletGoogleMapsUrl(outlet: {
-  readonly latitude: string | null;
-  readonly longitude: string | null;
-}): string | null {
-  if (outlet.latitude === null || outlet.longitude === null) return null;
-  const latitude = Number(outlet.latitude);
-  const longitude = Number(outlet.longitude);
-  if (
-    !Number.isFinite(latitude) ||
-    !Number.isFinite(longitude) ||
-    latitude < -90 ||
-    latitude > 90 ||
-    longitude < -180 ||
-    longitude > 180
-  ) {
-    return null;
-  }
-  return `https://www.google.com/maps/search/?api=1&query=${latitude},${longitude}`;
-}
+import { outletGoogleMapsUrl } from "./outlet-map-url";
 
 export function OutletsManagementPage({
   locale,
@@ -139,14 +120,21 @@ export function OutletsManagementPage({
         <span className="visually-hidden">{ar ? "بحث" : "Search"}</span>
         <input
           aria-label={ar ? "بحث" : "Search"}
-          onChange={(event) => search.setQuery(event.target.value)}
+          onChange={(event) => {
+            search.setQuery(event.target.value);
+          }}
           placeholder={ar ? "بحث" : "Search"}
           type="search"
           value={search.query}
         />
       </label>
       {canManage ? (
-        <button onClick={() => setEditor("create")} type="button">
+        <button
+          onClick={() => {
+            setEditor("create");
+          }}
+          type="button"
+        >
           {ar ? "إنشاء فرع" : "Create outlet"}
         </button>
       ) : null}
@@ -177,17 +165,37 @@ export function OutletsManagementPage({
               </p>
               {canManage ? (
                 <div className="management-record-actions">
-                  <button onClick={() => setEditor(outlet)} type="button">
+                  <button
+                    onClick={() => {
+                      setEditor(outlet);
+                    }}
+                    type="button"
+                  >
                     {ar ? "تعديل" : "Edit"}
                   </button>
-                  <button onClick={() => setHoursFor(outlet)} type="button">
+                  <button
+                    onClick={() => {
+                      setHoursFor(outlet);
+                    }}
+                    type="button"
+                  >
                     {ar ? "ساعات العمل" : "Hours"}
                   </button>
-                  <button onClick={() => setAreaFor(outlet)} type="button">
+                  <button
+                    onClick={() => {
+                      setAreaFor(outlet);
+                    }}
+                    type="button"
+                  >
                     {ar ? "منطقة الخدمة" : "Service area"}
                   </button>
                   {outlet.status === "ACTIVE" ? (
-                    <button onClick={() => setLifecycle(outlet)} type="button">
+                    <button
+                      onClick={() => {
+                        setLifecycle(outlet);
+                      }}
+                      type="button"
+                    >
                       {ar ? "تعطيل" : "Deactivate"}
                     </button>
                   ) : (
@@ -207,10 +215,16 @@ export function OutletsManagementPage({
       {editor === null ? null : (
         <ManagementFormDialog
           locale={locale}
-          onCancel={() => setEditor(null)}
+          onCancel={() => {
+            setEditor(null);
+          }}
           onSubmit={(data) => {
+            const submittedBrandId = textValue(data, "brandId");
             const request: OutletWriteRequest = {
-              brandId: textValue(data, "brandId") || scope.brand?.id || "",
+              brandId:
+                submittedBrandId !== ""
+                  ? submittedBrandId
+                  : (scope.brand?.id ?? ""),
               legalEntityId: optionalText(data, "legalEntityId"),
               nameEn: textValue(data, "nameEn"),
               nameAr: textValue(data, "nameAr"),
@@ -365,7 +379,9 @@ export function OutletsManagementPage({
       {hoursFor === null ? null : (
         <ManagementFormDialog
           locale={locale}
-          onCancel={() => setHoursFor(null)}
+          onCancel={() => {
+            setHoursFor(null);
+          }}
           onSubmit={(data) => {
             const days = [
               "MONDAY",
@@ -466,7 +482,9 @@ export function OutletsManagementPage({
       {areaFor === null ? null : (
         <ManagementFormDialog
           locale={locale}
-          onCancel={() => setAreaFor(null)}
+          onCancel={() => {
+            setAreaFor(null);
+          }}
           onSubmit={(data) => {
             void onCreateServiceArea?.(areaFor.id, {
               nameEn: textValue(data, "nameEn"),
@@ -550,7 +568,9 @@ export function OutletsManagementPage({
               : "Deactivating an outlet stops new orders and preserves historical records."
           }
           locale={locale}
-          onCancel={() => setLifecycle(null)}
+          onCancel={() => {
+            setLifecycle(null);
+          }}
           onConfirm={(reason) => {
             void onDeactivate?.(lifecycle.id, reason);
             setLifecycle(null);

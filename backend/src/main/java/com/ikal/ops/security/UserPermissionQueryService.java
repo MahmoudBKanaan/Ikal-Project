@@ -28,7 +28,8 @@ public class UserPermissionQueryService {
             """;
 
     private static final String RESOLVED_SCOPES_SQL = """
-            SELECT DISTINCT access_scope.scope_type, access_scope.scope_id
+            SELECT DISTINCT access_scope.scope_type, access_scope.scope_id,
+                            access_scope.name_en, access_scope.name_ar
             FROM user_access_scopes user_scope
             JOIN access_scopes access_scope ON access_scope.id = user_scope.access_scope_id
             WHERE user_scope.user_id = ?
@@ -56,6 +57,8 @@ public class UserPermissionQueryService {
     private ResolvedScope mapResolvedScope(ResultSet resultSet, int rowNumber) throws SQLException {
         return new ResolvedScope(
                 ScopeType.valueOf(resultSet.getString("scope_type")),
-                resultSet.getObject("scope_id", UUID.class));
+                resultSet.getObject("scope_id", UUID.class),
+                resultSet.getString("name_en"),
+                resultSet.getString("name_ar"));
     }
 }

@@ -15,6 +15,8 @@ import com.ikal.ops.audit.repository.SecurityEventRepository;
 import com.ikal.ops.security.CurrentUser;
 import com.ikal.ops.security.PermissionService;
 import com.ikal.ops.security.RequiredScope;
+import com.ikal.ops.security.domain.AppUser;
+import com.ikal.ops.security.repository.AppUserRepository;
 import jakarta.persistence.LockModeType;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -36,6 +38,7 @@ class SecurityEventResolutionServiceTest {
     @Mock private SecurityEventRepository repository;
     @Mock private PermissionService permissionService;
     @Mock private AuditService auditService;
+    @Mock private AppUserRepository userRepository;
 
     @Test
     void resolvesCompanyEventAndWritesResolverAuditRecord() throws Exception {
@@ -47,6 +50,8 @@ class SecurityEventResolutionServiceTest {
         event.attachDetails("{\"accessToken\":\"raw-token\",\"attemptCount\":5}");
         when(repository.findByIdAndIkalCompanyId(eventId, companyId)).thenReturn(Optional.of(event));
         when(repository.save(event)).thenReturn(event);
+        when(userRepository.findAccessibleById(userId, companyId)).thenReturn(Optional.of(
+                new AppUser(companyId, "analyst@ikal.test", "Security Analyst")));
 
         var response = service().resolve(eventId, "Reviewed and contained", user);
 
@@ -59,6 +64,8 @@ class SecurityEventResolutionServiceTest {
         assertThat(response.resolvedBy()).isEqualTo(userId);
         assertThat(response.resolvedAt()).isNotNull();
         assertThat(response.resolutionReason()).isEqualTo("Reviewed and contained");
+        assertThat(response.resolverDisplayName()).isEqualTo("Security Analyst");
+        assertThat(response.resolverEmail()).isEqualTo("analyst@ikal.test");
         assertThat(response.detailsJson())
                 .contains("\"accessToken\":\"[REDACTED]\"")
                 .doesNotContain("raw-token");
@@ -135,7 +142,8 @@ class SecurityEventResolutionServiceTest {
     }
 
     private SecurityEventResolutionService service() {
-        return new SecurityEventResolutionService(repository, permissionService, auditService);
+        return new SecurityEventResolutionService(
+                repository, permissionService, auditService, userRepository);
     }
 
     private static CurrentUser user(UUID userId, UUID companyId) {

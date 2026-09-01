@@ -37,7 +37,9 @@ export const runPlatformOrderAction = (
   apiRequest({
     operationKey: `platform-orders.${action}`,
     path: generatedOperationPath(
-      action === "map" ? "mapPlatformOrderPayload" : "reprocessPlatformOrderPayload",
+      action === "map"
+        ? "mapPlatformOrderPayload"
+        : "reprocessPlatformOrderPayload",
       { path: { id } },
     ),
     locale,

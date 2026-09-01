@@ -84,9 +84,9 @@ export function CustomerListRuntimePage(props: {
         });
         if (!confirmed) return;
         try {
-          await exportCustomers(props.locale, filters, (next) =>
-            setExportStatus(next.phase),
-          );
+          await exportCustomers(props.locale, filters, (next) => {
+            setExportStatus(next.phase);
+          });
         } finally {
           setExportStatus(null);
         }

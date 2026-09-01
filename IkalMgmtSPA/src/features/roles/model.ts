@@ -261,8 +261,12 @@ function optionalText(value: unknown, field: string): string | null {
 
 function uuid(value: unknown, field: string): string {
   const result = text(value, field);
+  // PostgreSQL's UUID type accepts canonical UUID text independently of RFC
+  // version and variant bits. Development fixtures intentionally use stable
+  // version-0 company IDs and version-8 role IDs, so narrowing this API field
+  // to UUID versions 1-5 makes an otherwise valid list response fail closed.
   if (
-    !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu.test(
       result,
     )
   )

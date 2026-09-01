@@ -29,7 +29,7 @@ class ReportControllerContractTest {
         Method export = method("exportReport");
         assertThat(export.getAnnotation(PostMapping.class).value()).containsExactly("/{code}/exports");
         assertThat(export.getAnnotation(PreAuthorize.class).value())
-                .isEqualTo("hasAllAuthorities('analytics.read','analytics.export')");
+                .isEqualTo("hasAuthority('analytics.read') and hasAuthority('analytics.export')");
     }
 
     private static Method method(String name) {

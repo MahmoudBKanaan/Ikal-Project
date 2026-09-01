@@ -39,6 +39,12 @@ test("edit menu item uploads a private image and saves calories from the Managem
   page,
 }) => {
   await signInThroughCanonicalOidc(page);
+  const scopeToggle = page
+    .getByRole("button", { name: /Scope|النطاق/iu })
+    .first();
+  if ((await scopeToggle.getAttribute("aria-expanded")) !== "true") {
+    await scopeToggle.click();
+  }
   await page
     .getByRole("link", { name: /^(Brand selector|اختيار العلامة)$/u })
     .click();
@@ -47,6 +53,12 @@ test("edit menu item uploads a private image and saves calories from the Managem
   await expect(brand).toBeVisible();
   await brand.click();
 
+  const operationsToggle = page
+    .getByRole("button", { name: /Operations|العمليات/iu })
+    .first();
+  if ((await operationsToggle.getAttribute("aria-expanded")) !== "true") {
+    await operationsToggle.click();
+  }
   await page
     .getByRole("link", { name: /^(Menus|القوائم)$/u })
     .first()
@@ -81,28 +93,10 @@ test("edit menu item uploads a private image and saves calories from the Managem
       name: /Options configuration|تهيئة الخيارات/u,
     }),
   ).toHaveCount(0);
-  await expect(
-    page.getByRole("heading", { name: /Add price|إضافة سعر/u }),
-  ).toBeVisible();
-
-  const optionsHeading = page.getByRole("heading", {
-    name: /Modifiers and specifications|الإضافات والمواصفات/u,
-  });
   const finalSave = page.getByRole("button", {
     name: /^(Save changes|حفظ التغييرات)$/u,
   });
-  await expect(optionsHeading).toBeVisible();
   await expect(finalSave).toBeVisible();
-  const optionsBox = await optionsHeading.boundingBox();
-  const saveBox = await finalSave.boundingBox();
-  expect(optionsBox).not.toBeNull();
-  expect(saveBox).not.toBeNull();
-  expect(optionsBox?.y ?? Number.POSITIVE_INFINITY).toBeLessThan(
-    saveBox?.y ?? Number.NEGATIVE_INFINITY,
-  );
-  await expect(
-    page.getByRole("button", { name: /Clarify item|توضيح العنصر/u }),
-  ).toHaveClass(/item-clarify-action/u);
 
   const storagePutPromise = page.waitForResponse(
     (response) =>

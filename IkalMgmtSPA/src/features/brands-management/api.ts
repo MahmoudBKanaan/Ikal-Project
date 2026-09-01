@@ -7,6 +7,7 @@ import {
   adaptBrandDestination,
   adaptBrandContact,
   adaptManagedBrand,
+  adaptManagedBrandSummary,
   type BrandContactDraft,
 } from "./model";
 
@@ -109,7 +110,7 @@ export async function loadManagedBrands(
   companyId: string,
   signal?: AbortSignal,
 ) {
-  return (
+  const summaries = (
     await apiRequest({
       operationKey: "brands.search",
       path: generatedOperationPath("searchBrands", {
@@ -117,17 +118,33 @@ export async function loadManagedBrands(
       }),
       locale,
       parseData: (value) => {
-        const content =
-          typeof value === "object" && value !== null && "content" in value
-            ? (value as { readonly content: unknown }).content
-            : value;
+        const content = collectionContent(value);
         if (!Array.isArray(content)) throw new Error("Invalid brand list");
-        return Object.freeze(content.map(adaptManagedBrand));
+        return Object.freeze(content.map(adaptManagedBrandSummary));
       },
       retryMode: "safe-read",
       ...(signal === undefined ? {} : { signal }),
     })
   ).data;
+
+  const brands = await Promise.all(
+    summaries.map(
+      async (summary) =>
+        (
+          await apiRequest({
+            operationKey: "brands.get",
+            path: generatedOperationPath("getBrand", {
+              path: { id: summary.id },
+            }),
+            locale,
+            parseData: adaptManagedBrand,
+            retryMode: "safe-read",
+            ...(signal === undefined ? {} : { signal }),
+          })
+        ).data,
+    ),
+  );
+  return Object.freeze(brands);
 }
 
 async function writeManagedBrand(
@@ -277,7 +294,8 @@ export function deactivateManagedBrand(
 }
 
 export interface BrandDestinationWriteRequest {
-  readonly destinationType: "WEBSITE" | "APP_DEEP_LINK" | "PUBLIC_SPA" | "SOCIAL" | "OTHER";
+  readonly destinationType:
+    "WEBSITE" | "APP_DEEP_LINK" | "PUBLIC_SPA" | "SOCIAL" | "OTHER";
   readonly url: string;
   readonly labelEn: string;
   readonly labelAr: string;
@@ -286,33 +304,71 @@ export interface BrandDestinationWriteRequest {
   readonly version?: number;
 }
 
-export async function loadBrandDestinations(locale: ApiLocale, brandId: string, signal?: AbortSignal) {
-  return (await apiRequest({
-    operationKey: "brands.destinations.list",
-    path: generatedOperationPath("listDestinations", { path: { id: brandId } }),
+export async function loadBrandDestinations(
+  locale: ApiLocale,
+  brandId: string,
+  signal?: AbortSignal,
+) {
+  return (
+    await apiRequest({
+      operationKey: "brands.destinations.list",
+      path: generatedOperationPath("listDestinations", {
+        path: { id: brandId },
+      }),
+      locale,
+      parseData: (value) => {
+        const content = collectionContent(value);
+        if (!Array.isArray(content))
+          throw new TypeError("Invalid destination list");
+        return Object.freeze(content.map(adaptBrandDestination));
+      },
+      retryMode: "safe-read",
+      ...(signal === undefined ? {} : { signal }),
+    })
+  ).data;
+}
+
+export function createBrandDestination(
+  locale: ApiLocale,
+  brandId: string,
+  request: BrandDestinationWriteRequest,
+) {
+  return writeBrandDestination(
     locale,
-    parseData: (value) => {
-      const content = collectionContent(value);
-      if (!Array.isArray(content)) throw new TypeError("Invalid destination list");
-      return Object.freeze(content.map(adaptBrandDestination));
-    },
-    retryMode: "safe-read",
-    ...(signal === undefined ? {} : { signal }),
-  })).data;
+    "brands.destinations.create",
+    generatedOperationPath("createDestination", { path: { id: brandId } }),
+    "POST",
+    request,
+  );
 }
 
-export function createBrandDestination(locale: ApiLocale, brandId: string, request: BrandDestinationWriteRequest) {
-  return writeBrandDestination(locale, "brands.destinations.create", generatedOperationPath("createDestination", { path: { id: brandId } }), "POST", request);
+export function updateBrandDestination(
+  locale: ApiLocale,
+  brandId: string,
+  destinationId: string,
+  request: BrandDestinationWriteRequest,
+) {
+  return writeBrandDestination(
+    locale,
+    "brands.destinations.update",
+    generatedOperationPath("updateDestination", {
+      path: { id: brandId, destinationId },
+    }),
+    "PATCH",
+    request,
+  );
 }
 
-export function updateBrandDestination(locale: ApiLocale, brandId: string, destinationId: string, request: BrandDestinationWriteRequest) {
-  return writeBrandDestination(locale, "brands.destinations.update", generatedOperationPath("updateDestination", { path: { id: brandId, destinationId } }), "PATCH", request);
-}
-
-export function deleteBrandDestination(locale: ApiLocale, brandId: string, destinationId: string) {
+export function deleteBrandDestination(
+  locale: ApiLocale,
+  brandId: string,
+  destinationId: string,
+) {
   return apiRequest({
     operationKey: "brands.destinations.delete",
-    path: generatedOperationPath("deleteDestination", { path: { id: brandId, destinationId } }),
+    path: generatedOperationPath("deleteDestination", {
+      path: { id: brandId, destinationId },
+    }),
     locale,
     method: "DELETE",
     parseData: () => undefined,
@@ -320,15 +376,23 @@ export function deleteBrandDestination(locale: ApiLocale, brandId: string, desti
   });
 }
 
-async function writeBrandDestination(locale: ApiLocale, operationKey: string, path: `/${string}`, method: "POST" | "PATCH", request: BrandDestinationWriteRequest) {
-  return (await apiRequest({
-    operationKey,
-    path,
-    locale,
-    method,
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(request),
-    parseData: adaptBrandDestination,
-    retryMode: "none",
-  })).data;
+async function writeBrandDestination(
+  locale: ApiLocale,
+  operationKey: string,
+  path: `/${string}`,
+  method: "POST" | "PATCH",
+  request: BrandDestinationWriteRequest,
+) {
+  return (
+    await apiRequest({
+      operationKey,
+      path,
+      locale,
+      method,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(request),
+      parseData: adaptBrandDestination,
+      retryMode: "none",
+    })
+  ).data;
 }

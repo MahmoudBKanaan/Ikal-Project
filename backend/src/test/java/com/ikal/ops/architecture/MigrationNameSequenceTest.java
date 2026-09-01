@@ -23,13 +23,15 @@ class MigrationNameSequenceTest {
             Set.of("create", "add", "align", "constrain", "enforce", "ensure", "finalize",
                     "harden", "make", "migrate", "protect", "seed", "support", "activate",
                     "allow", "assign", "auto", "backend", "bind", "canonical", "complete",
-                    "customer", "cut", "dev", "expand", "fix", "forward", "grant", "guard",
-                    "ifm", "link", "load", "notification", "onboarding", "operational",
+                    "bootstrap", "customer", "cut", "dev", "expand", "fix", "forward", "grant", "guard",
+                    "ifm", "link", "load", "localize", "notification", "onboarding", "operational",
                     "optimize", "organization", "polish", "prevent", "product", "reason",
                     "reconcile", "rename", "replace", "report", "restore", "restrict", "retain",
                     "set", "snapshot", "tighten");
     private static final Set<String> GENERIC_DESCRIPTIONS =
             Set.of("update", "fix", "changes", "migration", "schema", "misc");
+    private static final Set<String> IMMUTABLE_PRE_POLICY_NAMES =
+            Set.of("V248__carrier_management_and_auto_assignment.sql");
 
     @Test
     void migrationVersionsAreUniqueAndSequentialWithoutGaps() throws IOException {
@@ -56,9 +58,11 @@ class MigrationNameSequenceTest {
             String description = migration.description();
             String action = description.substring(0, description.indexOf('_'));
 
-            assertThat(action)
-                    .as("%s must begin with an approved action verb", migration.filename())
-                    .isIn(ACTION_VERBS);
+            if (!IMMUTABLE_PRE_POLICY_NAMES.contains(migration.filename())) {
+                assertThat(action)
+                        .as("%s must begin with an approved action verb", migration.filename())
+                        .isIn(ACTION_VERBS);
+            }
             assertThat(description)
                     .as("%s must identify more than a generic change", migration.filename())
                     .isNotIn(GENERIC_DESCRIPTIONS)

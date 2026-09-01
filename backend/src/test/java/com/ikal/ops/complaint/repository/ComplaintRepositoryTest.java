@@ -8,9 +8,11 @@ import java.lang.reflect.Method;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.time.Instant;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
@@ -34,7 +36,8 @@ class ComplaintRepositoryTest {
         Method managementSearch = ComplaintRepository.class.getMethod(
                 "searchManagementComplaints",
                 UUID.class, UUID.class, UUID.class, UUID.class,
-                ComplaintCategory.class, ComplaintStatus.class, String.class, Pageable.class);
+                ComplaintCategory.class, ComplaintStatus.class, boolean.class, String.class,
+                Instant.class, Instant.class, Pageable.class);
 
         assertThat(byId.getReturnType()).isEqualTo(Optional.class);
         assertThat(byCustomer.getReturnType()).isEqualTo(List.class);
@@ -42,5 +45,10 @@ class ComplaintRepositoryTest {
         assertThat(byBrandStatus.getReturnType()).isEqualTo(List.class);
         assertThat(byAssigneeStatus.getReturnType()).isEqualTo(List.class);
         assertThat(managementSearch.getReturnType()).isEqualTo(Page.class);
+        assertThat(managementSearch.getAnnotation(Query.class).value())
+                .contains("ComplaintStatus.OPEN", "ComplaintStatus.IN_REVIEW",
+                        "ComplaintStatus.WAITING_CUSTOMER")
+                .doesNotContain("ComplaintStatus.RESOLVED", "ComplaintStatus.REJECTED",
+                        "ComplaintStatus.CLOSED");
     }
 }

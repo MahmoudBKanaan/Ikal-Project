@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.ikal.ops.order.dto.ManagementOrderDetail;
+import com.ikal.ops.order.dto.CashierMenuResponse;
 import com.ikal.ops.order.dto.CashierOrderResponse;
 import com.ikal.ops.order.dto.CreateCashierOrderRequest;
 import com.ikal.ops.order.service.ManagementOrderDetailService;
@@ -104,6 +105,25 @@ class OrderManagementControllerTest {
     }
 
     @Test
+    void loadsCashierMenuFromTheExactOutletWithoutRequiringABrandQuery() throws Exception {
+        UUID outletId = UUID.randomUUID();
+        UUID brandId = UUID.randomUUID();
+        UUID salesChannelId = UUID.randomUUID();
+        when(cashierMenuService.getMenu(outletId, "en", user))
+                .thenReturn(new CashierMenuResponse(
+                        brandId, outletId, salesChannelId, List.of(), List.of()));
+
+        mockMvc.perform(get("/api/v1/orders/cashier-menu")
+                        .queryParam("outletId", outletId.toString())
+                        .queryParam("locale", "en"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.brandId").value(brandId.toString()))
+                .andExpect(jsonPath("$.data.outletId").value(outletId.toString()));
+
+        verify(cashierMenuService).getMenu(outletId, "en", user);
+    }
+
+    @Test
     void createsCashierOrderWithReplayProtectionAndSelectionOnlyInput() throws Exception {
         UUID brandId = UUID.randomUUID();
         UUID outletId = UUID.randomUUID();
@@ -115,7 +135,9 @@ class OrderManagementControllerTest {
                 org.mockito.ArgumentMatchers.eq(user)))
                 .thenReturn(new CashierOrderResponse(
                         orderId, "IK-1001", com.ikal.ops.order.domain.OrderStatus.PLACED,
-                        brandId, outletId, "20.00", "0.00", "3.00", "23.00", "SAR", null));
+                        brandId, outletId, "20.00", "0.00", "3.00", "23.00", "SAR", null,
+                        new CashierOrderResponse.BillPrintSummary(
+                                UUID.randomUUID(), "QUEUED", "Front counter")));
 
         mockMvc.perform(post("/api/v1/orders")
                         .header("Idempotency-Key", "cashier-test-key")
@@ -132,7 +154,9 @@ class OrderManagementControllerTest {
                                 """.formatted(brandId, outletId, itemId)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.data.id").value(orderId.toString()))
-                .andExpect(jsonPath("$.data.grandTotal").value("23.00"));
+                .andExpect(jsonPath("$.data.grandTotal").value("23.00"))
+                .andExpect(jsonPath("$.data.billPrint.status").value("QUEUED"))
+                .andExpect(jsonPath("$.data.billPrint.printerName").value("Front counter"));
 
         ArgumentCaptor<CreateCashierOrderRequest> request =
                 ArgumentCaptor.forClass(CreateCashierOrderRequest.class);

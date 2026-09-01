@@ -20,7 +20,7 @@ class RequiredScopeTest {
         UUID resourceId = UUID.randomUUID();
         UUID companyId = type == ScopeType.IKAL_COMPANY ? resourceId : UUID.randomUUID();
         UUID userId = type == ScopeType.SELF ? resourceId : UUID.randomUUID();
-        Set<ResolvedScope> assigned = type == ScopeType.IKAL_COMPANY || type == ScopeType.SELF
+        Set<ResolvedScope> assigned = type == ScopeType.SELF
                 ? Set.of()
                 : Set.of(ResolvedScope.of(type, resourceId));
         CurrentUser user = new CurrentUser(userId, companyId, "oidc-subject", Set.of(), assigned);
@@ -36,9 +36,7 @@ class RequiredScopeTest {
         UUID parentId = UUID.randomUUID();
         UUID descendantId = UUID.randomUUID();
         UUID companyId = parentType == ScopeType.IKAL_COMPANY ? parentId : UUID.randomUUID();
-        Set<ResolvedScope> assigned = parentType == ScopeType.IKAL_COMPANY
-                ? Set.of()
-                : Set.of(ResolvedScope.of(parentType, parentId));
+        Set<ResolvedScope> assigned = Set.of(ResolvedScope.of(parentType, parentId));
         CurrentUser user = new CurrentUser(
                 UUID.randomUUID(), companyId, "oidc-subject", Set.of(), assigned);
 
@@ -133,7 +131,7 @@ class RequiredScopeTest {
                 companyId,
                 "oidc-subject",
                 Set.of("security.user.read"),
-                Set.of());
+                Set.of(ResolvedScope.of(ScopeType.IKAL_COMPANY, companyId)));
 
         assertThat(RequiredScope.ikalCompany(companyId).isSatisfiedBy(user)).isTrue();
         assertThat(RequiredScope.ikalCompany(UUID.randomUUID()).isSatisfiedBy(user)).isFalse();

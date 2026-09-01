@@ -10,6 +10,9 @@ import java.util.UUID;
 public record BlacklistCaseResponse(
         UUID id,
         UUID customerId,
+        String customerName,
+        String customerEmail,
+        String caseName,
         ScopeType scopeType,
         UUID scopeId,
         BlacklistReasonCode reasonCode,
@@ -19,16 +22,27 @@ public record BlacklistCaseResponse(
         Instant startsAt,
         Instant endsAt,
         UUID reviewerId,
+        String reviewerEmail,
         UUID createdBy,
+        String createdByEmail,
         Instant createdAt,
         Instant updatedAt,
         long version,
         boolean restrictsOrdering) {
 
-    public static BlacklistCaseResponse from(BlacklistRecord record, Instant now) {
+    public static BlacklistCaseResponse from(
+            BlacklistRecord record,
+            String customerName,
+            String customerEmail,
+            String reviewerEmail,
+            String createdByEmail,
+            Instant now) {
         return new BlacklistCaseResponse(
                 record.getId(),
                 record.getCustomerId(),
+                customerName,
+                customerEmail,
+                record.getCaseName(),
                 record.getScopeType(),
                 record.getScopeId(),
                 record.getReasonCode(),
@@ -38,7 +52,9 @@ public record BlacklistCaseResponse(
                 record.getStartsAt(),
                 record.getEndsAt(),
                 record.getReviewerId(),
+                reviewerEmail,
                 record.getCreatedBy(),
+                createdByEmail,
                 record.getCreatedAt(),
                 record.getUpdatedAt(),
                 record.getVersion() == null ? 0L : record.getVersion(),

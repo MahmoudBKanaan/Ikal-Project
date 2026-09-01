@@ -13,10 +13,10 @@ export interface SaudiLocationOption {
 const adapt = (value: unknown): SaudiLocationOption => {
   const row = value as Record<string, unknown>;
   return Object.freeze({
-    id: String(row["id"] ?? ""),
+    id: toText(row["id"]),
     ...(typeof row["cityId"] === "string" ? { cityId: row["cityId"] } : {}),
-    nameAr: String(row["nameAr"] ?? row["name"] ?? ""),
-    nameEn: String(row["nameEn"] ?? row["name"] ?? ""),
+    nameAr: toText(row["nameAr"] ?? row["name"]),
+    nameEn: toText(row["nameEn"] ?? row["name"]),
   });
 };
 
@@ -28,24 +28,36 @@ const adaptList = (value: unknown) => {
 
 export async function loadSaudiCities(locale: ApiLocale, signal?: AbortSignal) {
   const query = new URLSearchParams({ page: "0", size: "200" });
-  return (await apiRequest({
-    operationKey: "locations.cities",
-    path: generatedOperationPath("cities", { query }),
-    locale,
-    parseData: adaptList,
-    retryMode: "safe-read",
-    ...(signal === undefined ? {} : { signal }),
-  })).data;
+  return (
+    await apiRequest({
+      operationKey: "locations.cities",
+      path: generatedOperationPath("searchSaudiCities", { query }),
+      locale,
+      parseData: adaptList,
+      retryMode: "safe-read",
+      ...(signal === undefined ? {} : { signal }),
+    })
+  ).data;
 }
 
-export async function loadSaudiNeighborhoods(locale: ApiLocale, cityId: string, signal?: AbortSignal) {
+export async function loadSaudiNeighborhoods(
+  locale: ApiLocale,
+  cityId: string,
+  signal?: AbortSignal,
+) {
   const query = new URLSearchParams({ page: "0", size: "200" });
-  return (await apiRequest({
-    operationKey: "locations.neighborhoods",
-    path: generatedOperationPath("neighborhoods", { path: { cityId }, query }),
-    locale,
-    parseData: adaptList,
-    retryMode: "safe-read",
-    ...(signal === undefined ? {} : { signal }),
-  })).data;
+  return (
+    await apiRequest({
+      operationKey: "locations.neighborhoods",
+      path: generatedOperationPath("searchSaudiNeighborhoods", {
+        path: { cityId },
+        query,
+      }),
+      locale,
+      parseData: adaptList,
+      retryMode: "safe-read",
+      ...(signal === undefined ? {} : { signal }),
+    })
+  ).data;
 }
+import { toText } from "@shared/api/adapters/value-coercion";

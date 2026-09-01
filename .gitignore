@@ -4,6 +4,8 @@
 **/dist/
 **/build/
 **/coverage/
+**/playwright-report/
+**/test-results/
 **/.expo/
 **/.gradle/
 
@@ -17,9 +19,6 @@
 **/.env.*
 !**/.env.example
 !**/.env.*.example
-# This Vite mode contains public browser configuration only and is the canonical
-# local management-SPA profile.
-!**/.env.devlocal
 **/*.pem
 **/*.key
 **/*.p12

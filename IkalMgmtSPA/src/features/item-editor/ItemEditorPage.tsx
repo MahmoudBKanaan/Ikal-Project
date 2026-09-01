@@ -50,17 +50,21 @@ function ItemPriceFields({
 }: {
   readonly ar: boolean;
   readonly currentPrice: PriceEditorRowViewModel | null;
-  readonly defaults?: {
-    readonly currency: string;
-    readonly businessDate: string;
-  };
+  readonly defaults?:
+    | {
+        readonly currency: string;
+        readonly businessDate: string;
+      }
+    | undefined;
   readonly mutationState: ItemPriceMutationState;
-  readonly onSave?: (price: {
-    readonly amount: string;
-    readonly currency: string;
-    readonly taxIncluded: boolean;
-    readonly validFrom: string;
-  }) => void;
+  readonly onSave?:
+    | ((price: {
+        readonly amount: string;
+        readonly currency: string;
+        readonly taxIncluded: boolean;
+        readonly validFrom: string;
+      }) => void)
+    | undefined;
 }) {
   const [amount, setAmount] = useState(currentPrice?.amount ?? "");
   const [currency, setCurrency] = useState(
@@ -260,10 +264,12 @@ export function ItemEditorPage({
   readonly onPreview?: () => void;
   readonly previewState?: ItemPreviewState;
   readonly currentPrice?: PriceEditorRowViewModel | null;
-  readonly priceDefaults?: {
-    readonly currency: string;
-    readonly businessDate: string;
-  };
+  readonly priceDefaults?:
+    | {
+        readonly currency: string;
+        readonly businessDate: string;
+      }
+    | undefined;
   readonly priceLoadState?: "loading" | "ready" | "multiple" | "error";
   readonly priceState?: ItemPriceMutationState;
   readonly saving?: boolean;
@@ -295,7 +301,7 @@ export function ItemEditorPage({
     readonly taxIncluded: boolean;
     readonly validFrom: string;
   }) => void;
-  readonly optionsEditor?: ReactNode;
+  readonly optionsEditor?: ReactNode | undefined;
 }) {
   const ar = locale === "ar";
   useUnsavedChangesGuard(isDirty);

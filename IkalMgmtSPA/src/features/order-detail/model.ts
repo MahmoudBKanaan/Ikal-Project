@@ -201,11 +201,13 @@ export interface OrderDetailViewModel {
   readonly outletName: Readonly<{ en: string; ar: string }>;
   readonly kitchenId: string | null;
   readonly kitchenName: Readonly<{ en: string; ar: string }> | null;
-  readonly customerId: string;
+  readonly customerId: string | null;
   readonly salesChannelId: string;
   readonly salesChannelName: Readonly<{ en: string; ar: string }>;
   readonly orderType: string;
   readonly status: string;
+  readonly paymentMethod: string | null;
+  readonly paymentStatus: string | null;
   readonly subtotal: Money;
   readonly discountTotal: Money;
   readonly deliveryFee: Money;
@@ -311,11 +313,13 @@ export function adaptOrderDetail(data: unknown): OrderDetailViewModel {
       source["kitchenId"] === null || source["kitchenId"] === undefined
         ? null
         : localizedName(source, "kitchen"),
-    customerId: string(source["customerId"], "Customer id"),
+    customerId: optionalString(source["customerId"], "Customer id"),
     salesChannelId: string(source["salesChannelId"], "Sales channel id"),
     salesChannelName: localizedName(source, "salesChannel"),
     orderType: string(source["orderType"], "Order type"),
     status: string(source["status"], "Order status"),
+    paymentMethod: optionalString(source["paymentMethod"], "Payment method"),
+    paymentStatus: optionalString(source["paymentStatus"], "Payment status"),
     subtotal,
     discountTotal,
     deliveryFee,

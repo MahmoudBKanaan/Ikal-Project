@@ -133,6 +133,7 @@ export const catalogAssets = {
     program: require('../../../Assests/22 OffersScreen/Icons-01.webp'),
     points: require('../../../Assests/22 OffersScreen/Icons-02.webp'),
     discount: require('../../../Assests/22 OffersScreen/Icons-03.webp'),
+    defaultOffer: require('../../../Assests/DefaulOfferImage.webp'),
   },
   information: [
     require('../../../Assests/23 InformationScreen/Icons-01.webp'),

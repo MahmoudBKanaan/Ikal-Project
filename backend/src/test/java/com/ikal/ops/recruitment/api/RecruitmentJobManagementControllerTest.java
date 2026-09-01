@@ -25,6 +25,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
+import org.mockito.ArgumentCaptor;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
@@ -49,7 +50,7 @@ class RecruitmentJobManagementControllerTest {
     }
 
     @Test
-    void createsManagementJobPostAndReturnsBothLanguages() throws Exception {
+    void createsManagementJobPostWithStagedQuestionsAndReturnsBothLanguages() throws Exception {
         UUID id = UUID.randomUUID();
         when(jobs.create(any(CreateJobPostRequest.class), any(CurrentUser.class))).thenReturn(
                 new JobPostManagementResponse(id, actor.ikalCompanyId(), "Operations Lead",
@@ -63,7 +64,9 @@ class RecruitmentJobManagementControllerTest {
                                 {"titleEn":"Operations Lead","titleAr":"قائد العمليات",
                                  "descriptionEn":"Lead operations","descriptionAr":"قيادة العمليات",
                                  "requirementsEn":"Five years","requirementsAr":"خمس سنوات",
-                                 "jobType":"FULL_TIME"}
+                                 "jobType":"FULL_TIME",
+                                 "questions":[{"promptEn":"Why Ikal?","promptAr":"لماذا إكال؟",
+                                   "responseType":"LONG_TEXT","required":true,"options":[],"sortOrder":0}]}
                                 """))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.success").value(true))
@@ -74,8 +77,16 @@ class RecruitmentJobManagementControllerTest {
                 .andExpect(jsonPath("$.data.status").value("DRAFT"))
                 .andExpect(jsonPath("$.data.publishedAt").doesNotExist())
                 .andExpect(jsonPath("$.data.closedAt").doesNotExist());
-        verify(jobs).create(any(CreateJobPostRequest.class),
-                org.mockito.ArgumentMatchers.eq(actor));
+        ArgumentCaptor<CreateJobPostRequest> request =
+                ArgumentCaptor.forClass(CreateJobPostRequest.class);
+        verify(jobs).create(request.capture(), org.mockito.ArgumentMatchers.eq(actor));
+        org.assertj.core.api.Assertions.assertThat(request.getValue().questions())
+                .singleElement()
+                .satisfies(question -> {
+                    org.assertj.core.api.Assertions.assertThat(question.promptEn())
+                            .isEqualTo("Why Ikal?");
+                    org.assertj.core.api.Assertions.assertThat(question.required()).isTrue();
+                });
     }
 
     @Test

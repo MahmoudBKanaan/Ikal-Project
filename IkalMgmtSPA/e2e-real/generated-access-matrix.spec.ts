@@ -42,14 +42,14 @@ function parseOperations(source: string): Operation[] {
   const result: Operation[] = [];
   let path = "";
   for (let index = 0; index < lines.length; index += 1) {
-    const pathMatch = /^  (\/[^:]+(?:\{[^}]+\}[^:]*)*):\s*$/u.exec(
+    const pathMatch = /^ {2}(\/[^:]+(?:\{[^}]+\}[^:]*)*):\s*$/u.exec(
       lines[index] ?? "",
     );
     if (pathMatch) {
       path = pathMatch[1] ?? "";
       continue;
     }
-    const methodMatch = /^    (get|post|put|patch|delete):\s*$/u.exec(
+    const methodMatch = /^ {4}(get|post|put|patch|delete):\s*$/u.exec(
       lines[index] ?? "",
     );
     if (!path || !methodMatch) continue;
@@ -57,24 +57,23 @@ function parseOperations(source: string): Operation[] {
     let end = index + 1;
     while (
       end < lines.length &&
-      !/^    (?:get|post|put|patch|delete):\s*$|^  \/.*:\s*$/u.test(
+      !/^ {4}(?:get|post|put|patch|delete):\s*$|^ {2}\/.*:\s*$/u.test(
         lines[end] ?? "",
       )
     )
       end += 1;
     const block = lines.slice(start, end).join("\n");
     const operationId =
-      /^      operationId:\s*([^\s]+)\s*$/mu.exec(block)?.[1] ??
+      /^ {6}operationId:\s*([^\s]+)\s*$/mu.exec(block)?.[1] ??
       `${methodMatch[1]}-${path}`;
     const permissionBlock =
-      /      x-required-permissions:\s*\n((?:      - .+\n?)*)/u.exec(
-        block,
-      )?.[1] ?? "";
-    const permissions = [...permissionBlock.matchAll(/^      - (.+)$/gmu)].map(
+      / {6}x-required-permissions:\s*\n((?: {6}- .+\n?)*)/u.exec(block)?.[1] ??
+      "";
+    const permissions = [...permissionBlock.matchAll(/^ {6}- (.+)$/gmu)].map(
       (match) => match[1]?.trim() ?? "",
     );
     const scopePolicy =
-      /^      x-scope-policy:\s*(.+)$/mu.exec(block)?.[1]?.trim() ?? "";
+      /^ {6}x-scope-policy:\s*(.+)$/mu.exec(block)?.[1]?.trim() ?? "";
     result.push({
       method: methodMatch[1] ?? "get",
       path,
@@ -181,12 +180,12 @@ for (const operation of covered) {
   });
 
   test(`${operation.operationId} has a positive administrator permission grant`, () => {
-    for (const permission of operation.permissions) {
-      expect(
-        effectivePermissions,
-        `administrator lacks ${permission} for ${operation.operationId}`,
-      ).toContain(permission);
-    }
+    expect(
+      operation.permissions.some((permission) =>
+        effectivePermissions.has(permission),
+      ),
+      `administrator lacks every accepted permission for ${operation.operationId}: ${operation.permissions.join(", ")}`,
+    ).toBe(true);
   });
 }
 

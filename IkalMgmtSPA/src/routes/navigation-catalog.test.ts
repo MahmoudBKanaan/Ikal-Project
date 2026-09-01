@@ -81,6 +81,70 @@ describe("permission-aware navigation catalogue", () => {
     ).toEqual({ en: "Branches", ar: "الفروع" });
   });
 
+  it("keeps the operations pages in the operator workflow order", () => {
+    const operationsItems = buildNavigationItems(
+      developmentProfileFeatureFlags,
+      {
+        ...adminSession,
+        effectivePermissions: [
+          Permission.MenuRead,
+          Permission.MenuModifierManage,
+          Permission.OrdersOrderRead,
+          Permission.PromotionRead,
+          Permission.LoyaltyAccountRead,
+          Permission.DeliveryRead,
+          Permission.PlatformOrderManage,
+        ],
+      },
+    ).filter(({ group }) => group.en === "Operations");
+
+    expect(operationsItems.map(({ path }) => path)).toEqual([
+      "/menus",
+      "/menu/modifiers",
+      "/orders",
+      "/marketing/offers",
+      "/marketing/loyalty",
+      "/delivery",
+      "/platform-orders",
+    ]);
+  });
+
+  it("orders the security pages by the administrative workflow", () => {
+    const securityItems = buildNavigationItems(
+      developmentProfileFeatureFlags,
+      adminSession,
+    ).filter(({ group }) => group.en === "Security");
+
+    expect(securityItems.map(({ path }) => path)).toEqual([
+      "/security/scopes",
+      "/security/roles",
+      "/security/users",
+      "/settings/security/authentication",
+      "/audit/events",
+      "/audit/security-events",
+    ]);
+  });
+
+  it("exposes separate Ikal and Luqma content workspaces", () => {
+    const managementContent = buildNavigationItems(
+      developmentProfileFeatureFlags,
+      adminSession,
+    ).filter(({ id }) => id === "ikal-content" || id === "luqma-content");
+
+    expect(
+      managementContent.map(({ path, label }) => ({ path, label })),
+    ).toEqual([
+      {
+        path: "/content/ikal",
+        label: { en: "Ikal Content", ar: "محتوى إيكال" },
+      },
+      {
+        path: "/content/luqma",
+        label: { en: "Luqma Content", ar: "محتوى لقمة" },
+      },
+    ]);
+  });
+
   it("does not expose links without a session, permission, or active flag", () => {
     expect(buildNavigationItems(developmentProfileFeatureFlags, null)).toEqual(
       [],

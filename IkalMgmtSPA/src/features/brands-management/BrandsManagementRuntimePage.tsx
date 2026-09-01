@@ -22,6 +22,7 @@ export function BrandsManagementRuntimePage(props: {
 }) {
   const [generation, setGeneration] = useState(0);
   const [submitting, setSubmitting] = useState(false);
+  const [mutationError, setMutationError] = useState(false);
   const companyId = props.scope.company?.id ?? "";
   const result = useBackendResource(
     JSON.stringify([props.locale, props.scope, generation]),
@@ -38,9 +39,12 @@ export function BrandsManagementRuntimePage(props: {
   const mutate = async (operation: () => Promise<unknown>) => {
     if (submitting) return;
     setSubmitting(true);
+    setMutationError(false);
     try {
       await operation();
       setGeneration((value) => value + 1);
+    } catch {
+      setMutationError(true);
     } finally {
       setSubmitting(false);
     }
@@ -50,6 +54,13 @@ export function BrandsManagementRuntimePage(props: {
       {...props}
       canRead={sessionHasPermission(props.session, Permission.BrandRead)}
       canManage={sessionHasPermission(props.session, Permission.BrandManage)}
+      mutationError={mutationError}
+      onDismissMutationError={() => {
+        setMutationError(false);
+      }}
+      onRetry={() => {
+        setGeneration((value) => value + 1);
+      }}
       onActivate={(id) => mutate(() => activateManagedBrand(props.locale, id))}
       onCreate={(request: BrandWriteRequest) =>
         mutate(() =>
@@ -65,7 +76,8 @@ export function BrandsManagementRuntimePage(props: {
       onUpdate={(id, request) =>
         mutate(() => updateManagedBrand(props.locale, id, request))
       }
-      state={submitting ? { kind: "submitting" } : state}
+      state={state}
+      submitting={submitting}
     />
   );
 }

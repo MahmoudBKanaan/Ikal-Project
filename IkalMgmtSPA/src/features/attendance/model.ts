@@ -88,100 +88,125 @@ const list = <T>(
   if (!Array.isArray(v)) throw new TypeError(`${n} must be an array`);
   return Object.freeze(v.map(adapt));
 };
+const collection = <T>(
+  v: unknown,
+  n: string,
+  adapt: (x: unknown) => T,
+): readonly T[] => {
+  if (Array.isArray(v)) return list(v, n, adapt);
+  const page = obj(v, `${n} page`);
+  return list(page["content"], n, adapt);
+};
 export const adaptAttendanceEmployee = (v: unknown): AttendanceEmployee => {
   const x = obj(v, "employee");
   return Object.freeze({
-    id: text(x.id, "employee.id"),
-    employeeNumber: text(x.employeeNumber, "employee.number"),
-    fullNameEn: text(x.fullNameEn, "employee.nameEn"),
-    fullNameAr: text(x.fullNameAr, "employee.nameAr"),
+    id: text(x["id"], "employee.id"),
+    employeeNumber: text(x["employeeNumber"], "employee.number"),
+    fullNameEn: text(x["fullNameEn"], "employee.nameEn"),
+    fullNameAr: text(x["fullNameAr"], "employee.nameAr"),
   });
 };
 export const adaptAttendanceShift = (v: unknown): AttendanceShift => {
   const x = obj(v, "shift"),
-    status = text(x.status, "shift.status");
+    status = text(x["status"], "shift.status");
   if (status !== "ACTIVE" && status !== "INACTIVE")
     throw new TypeError("invalid shift status");
   return Object.freeze({
-    id: text(x.id, "shift.id"),
-    code: text(x.code, "shift.code"),
-    nameEn: text(x.nameEn, "shift.nameEn"),
-    nameAr: text(x.nameAr, "shift.nameAr"),
-    startLocalTime: text(x.startLocalTime, "shift.start"),
-    endLocalTime: text(x.endLocalTime, "shift.end"),
-    timezone: text(x.timezone, "shift.timezone"),
+    id: text(x["id"], "shift.id"),
+    code: text(x["code"], "shift.code"),
+    nameEn: text(x["nameEn"], "shift.nameEn"),
+    nameAr: text(x["nameAr"], "shift.nameAr"),
+    startLocalTime: text(x["startLocalTime"], "shift.start"),
+    endLocalTime: text(x["endLocalTime"], "shift.end"),
+    timezone: text(x["timezone"], "shift.timezone"),
     status,
-    crossesMidnight: bool(x.crossesMidnight, "shift.crossesMidnight"),
-    durationMinutes: integer(x.durationMinutes, "shift.duration"),
-    version: integer(x.version, "shift.version"),
-    allowedActions: list(x.allowedActions, "shift.actions", (a) => {
-      if (a !== "UPDATE") throw new TypeError("invalid shift action");
-      return a;
-    }),
+    crossesMidnight: bool(x["crossesMidnight"], "shift.crossesMidnight"),
+    durationMinutes: integer(x["durationMinutes"], "shift.duration"),
+    version: integer(x["version"], "shift.version"),
+    allowedActions: list(
+      x["allowedActions"],
+      "shift.actions",
+      (a): "UPDATE" => {
+        if (a !== "UPDATE") throw new TypeError("invalid shift action");
+        return a;
+      },
+    ),
   });
 };
 export const adaptAttendanceRecord = (v: unknown): AttendanceRecord => {
   const x = obj(v, "record"),
-    status = text(x.status, "record.status");
+    status = text(x["status"], "record.status");
   if (status !== "OPEN" && status !== "CLOSED")
     throw new TypeError("invalid record status");
   return Object.freeze({
-    id: text(x.id, "record.id"),
-    employeeId: text(x.employeeId, "record.employeeId"),
-    shiftId: text(x.shiftId, "record.shiftId"),
-    workDate: text(x.workDate, "record.workDate"),
-    checkInEventId: text(x.checkInEventId, "record.checkInEventId"),
-    checkOutEventId: opt(x.checkOutEventId, "record.checkOutEventId"),
-    rawCheckInAt: text(x.rawCheckInAt, "record.rawCheckInAt"),
-    rawCheckOutAt: opt(x.rawCheckOutAt, "record.rawCheckOutAt"),
-    effectiveCheckInAt: text(x.effectiveCheckInAt, "record.effectiveCheckInAt"),
+    id: text(x["id"], "record.id"),
+    employeeId: text(x["employeeId"], "record.employeeId"),
+    shiftId: text(x["shiftId"], "record.shiftId"),
+    workDate: text(x["workDate"], "record.workDate"),
+    checkInEventId: text(x["checkInEventId"], "record.checkInEventId"),
+    checkOutEventId: opt(x["checkOutEventId"], "record.checkOutEventId"),
+    rawCheckInAt: text(x["rawCheckInAt"], "record.rawCheckInAt"),
+    rawCheckOutAt: opt(x["rawCheckOutAt"], "record.rawCheckOutAt"),
+    effectiveCheckInAt: text(
+      x["effectiveCheckInAt"],
+      "record.effectiveCheckInAt",
+    ),
     effectiveCheckOutAt: opt(
-      x.effectiveCheckOutAt,
+      x["effectiveCheckOutAt"],
       "record.effectiveCheckOutAt",
     ),
     status,
-    approvedCorrectionId: opt(x.approvedCorrectionId, "record.correctionId"),
-    scheduledStart: text(x.scheduledStart, "record.scheduledStart"),
-    scheduledEnd: text(x.scheduledEnd, "record.scheduledEnd"),
-    crossesMidnight: bool(x.crossesMidnight, "record.crossesMidnight"),
-    exceptions: list(x.exceptions, "record.exceptions", (a) =>
+    approvedCorrectionId: opt(x["approvedCorrectionId"], "record.correctionId"),
+    scheduledStart: text(x["scheduledStart"], "record.scheduledStart"),
+    scheduledEnd: text(x["scheduledEnd"], "record.scheduledEnd"),
+    crossesMidnight: bool(x["crossesMidnight"], "record.crossesMidnight"),
+    exceptions: list(x["exceptions"], "record.exceptions", (a) =>
       text(a, "exception"),
     ),
-    allowedActions: list(x.allowedActions, "record.actions", (a) => {
-      if (a !== "CHECK_OUT" && a !== "REQUEST_CORRECTION")
-        throw new TypeError("invalid record action");
-      return a;
-    }),
+    allowedActions: list(
+      x["allowedActions"],
+      "record.actions",
+      (a): "CHECK_OUT" | "REQUEST_CORRECTION" => {
+        if (a !== "CHECK_OUT" && a !== "REQUEST_CORRECTION")
+          throw new TypeError("invalid record action");
+        return a;
+      },
+    ),
   });
 };
 export const adaptAttendanceCorrection = (v: unknown): AttendanceCorrection => {
   const x = obj(v, "correction"),
-    status = text(x.status, "correction.status");
+    status = text(x["status"], "correction.status");
   if (!["PENDING", "APPROVED", "REJECTED"].includes(status))
     throw new TypeError("invalid correction status");
   return Object.freeze({
-    id: text(x.id, "correction.id"),
-    attendanceRecordId: text(x.attendanceRecordId, "correction.recordId"),
-    proposedCheckInAt: opt(x.proposedCheckInAt, "correction.checkIn"),
-    proposedCheckOutAt: opt(x.proposedCheckOutAt, "correction.checkOut"),
-    requestReason: text(x.requestReason, "correction.reason"),
+    id: text(x["id"], "correction.id"),
+    attendanceRecordId: text(x["attendanceRecordId"], "correction.recordId"),
+    proposedCheckInAt: opt(x["proposedCheckInAt"], "correction.checkIn"),
+    proposedCheckOutAt: opt(x["proposedCheckOutAt"], "correction.checkOut"),
+    requestReason: text(x["requestReason"], "correction.reason"),
     status: status as AttendanceCorrection["status"],
-    decidedBy: opt(x.decidedBy, "correction.decidedBy"),
-    decidedAt: opt(x.decidedAt, "correction.decidedAt"),
-    decisionReason: opt(x.decisionReason, "correction.decisionReason"),
-    allowedActions: list(x.allowedActions, "correction.actions", (a) => {
-      if (a !== "APPROVE" && a !== "REJECT")
-        throw new TypeError("invalid correction action");
-      return a;
-    }),
+    decidedBy: opt(x["decidedBy"], "correction.decidedBy"),
+    decidedAt: opt(x["decidedAt"], "correction.decidedAt"),
+    decisionReason: opt(x["decisionReason"], "correction.decisionReason"),
+    allowedActions: list(
+      x["allowedActions"],
+      "correction.actions",
+      (a): "APPROVE" | "REJECT" => {
+        if (a !== "APPROVE" && a !== "REJECT")
+          throw new TypeError("invalid correction action");
+        return a;
+      },
+    ),
   });
 };
 export const attendanceAdapters = {
-  employees: (v: unknown) => list(v, "employees", adaptAttendanceEmployee),
-  shifts: (v: unknown) => list(v, "shifts", adaptAttendanceShift),
-  records: (v: unknown) => list(v, "records", adaptAttendanceRecord),
+  employees: (v: unknown) =>
+    collection(v, "employees", adaptAttendanceEmployee),
+  shifts: (v: unknown) => collection(v, "shifts", adaptAttendanceShift),
+  records: (v: unknown) => collection(v, "records", adaptAttendanceRecord),
   corrections: (v: unknown) =>
-    list(v, "corrections", adaptAttendanceCorrection),
+    collection(v, "corrections", adaptAttendanceCorrection),
 };
 export const attendanceQueryKey = (
   scope: CurrentScope,

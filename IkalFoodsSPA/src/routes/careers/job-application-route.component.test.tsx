@@ -187,6 +187,72 @@ describe('JobApplicationRoute S-001–S-007', () => {
     expect(localStorage.length).toBe(0);
   });
 
+  it('renders published management questions in the application details step', async () => {
+    jobState.result = success({
+      id: jobState.jobId,
+      title: 'Barista',
+      description: 'Serve guests.',
+      requirements: 'Food safety',
+      jobType: 'FULL_TIME',
+      publishedAt: '2026-06-01T00:00:00Z',
+      questions: [
+        {
+          id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1',
+          prompt: 'Why do you want this role?',
+          responseType: 'LONG_TEXT',
+          required: true,
+          options: [],
+          sortOrder: 0,
+        },
+      ],
+    });
+    const user = userEvent.setup();
+    renderApply();
+
+    await user.type(screen.getByLabelText(/full name|الاسم|nameLabel/i), 'Sara Applicant');
+    await user.type(screen.getByLabelText(/email|البريد|emailLabel/i), 'sara@example.test');
+    await user.type(screen.getByLabelText(/mobile|الجوال|phoneLabel/i), '+966501234567');
+    await user.click(screen.getByRole('button', { name: /continue|متابعة/i }));
+
+    expect(await screen.findByTestId('application-questions')).toBeInTheDocument();
+    expect(screen.getByLabelText(/Why do you want this role/iu)).toBeRequired();
+  });
+
+  it('keeps selectable question prompts inside the question card', async () => {
+    const longPrompt =
+      'Are you comfortable supporting customers during high-volume service periods while following every food-safety procedure?';
+    jobState.result = success({
+      id: jobState.jobId,
+      title: 'Barista',
+      description: 'Serve guests.',
+      requirements: 'Food safety',
+      jobType: 'FULL_TIME',
+      publishedAt: '2026-06-01T00:00:00Z',
+      questions: [
+        {
+          id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2',
+          prompt: longPrompt,
+          responseType: 'BOOLEAN',
+          required: true,
+          options: [],
+          sortOrder: 0,
+        },
+      ],
+    });
+    const user = userEvent.setup();
+    renderApply();
+
+    await user.type(screen.getByLabelText(/full name|الاسم|nameLabel/i), 'Sara Applicant');
+    await user.type(screen.getByLabelText(/email|البريد|emailLabel/i), 'sara@example.test');
+    await user.type(screen.getByLabelText(/mobile|الجوال|phoneLabel/i), '+966501234567');
+    await user.click(screen.getByRole('button', { name: /continue|متابعة/i }));
+
+    const prompt = await screen.findByText(longPrompt);
+    const card = prompt.closest('fieldset');
+    expect(card).toHaveClass('job-application-route__question-card');
+    expect(prompt).toHaveClass('job-application-route__question-prompt');
+  });
+
   it('S-002: unavailable job blocks the application form', () => {
     jobState.result = {
       ok: false,

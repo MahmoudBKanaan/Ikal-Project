@@ -9,6 +9,7 @@ function config(partial: Partial<RuntimeConfig>): RuntimeConfig {
     appEnvironment: 'local',
     captchaSiteKey: undefined,
     cookieConsentEnabled: false,
+    dataSource: 'backend',
     isDevelopment: true,
     publicAssetOrigin: undefined,
     ...partial,

@@ -69,6 +69,20 @@ describe("Applications List foundation", () => {
     ).toThrow(/CV or cover letter/u);
   });
 
+  it("accepts canonical PostgreSQL UUIDs outside RFC versions 1-5", () => {
+    const deterministicJobPostId = "66aa1039-a029-7f15-773e-2476a6aa3ba1";
+
+    expect(
+      adaptApplicationListItem({
+        ...payload,
+        jobPostId: deterministicJobPostId,
+      }).jobPostId,
+    ).toBe(deterministicJobPostId);
+    expect(() =>
+      adaptApplicationListItem({ ...payload, jobPostId: "not-a-uuid" }),
+    ).toThrow(/jobPostId/u);
+  });
+
   it("adapts bounded zero-based pages and stable totals", () => {
     const page = adaptApplicationQueuePage({
       content: [payload],
@@ -211,6 +225,9 @@ describe("Applications List foundation", () => {
       "href",
       `/recruitment/applications/${id}`,
     );
+    expect(
+      screen.queryByRole("heading", { name: "Activation status" }),
+    ).not.toBeInTheDocument();
     rerender(
       <MemoryRouter>
         <ApplicationsListPage locale="ar" scope={scope} />
@@ -276,6 +293,13 @@ describe("Applications List foundation", () => {
         />
       </MemoryRouter>,
     );
+    expect(
+      screen.queryByRole("group", { name: "Application filters" }),
+    ).not.toBeInTheDocument();
+    const filterToggle = screen.getByRole("button", { name: "Show filters" });
+    expect(filterToggle).toHaveAttribute("aria-expanded", "false");
+    await user.click(filterToggle);
+    expect(filterToggle).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByLabelText("Job identifier")).toBeVisible();
     expect(screen.getByLabelText("Status")).toBeVisible();
     expect(screen.getByLabelText("CV")).toBeVisible();
@@ -286,12 +310,47 @@ describe("Applications List foundation", () => {
     expect(onFiltersChange).toHaveBeenCalledWith(
       expect.objectContaining({ status: "INTERVIEW", page: 0 }),
     );
+    const hideToggle = screen.getByRole("button", { name: "Hide filters" });
+    await user.click(hideToggle);
+    expect(hideToggle).toHaveAttribute("aria-expanded", "false");
+    expect(
+      screen.queryByRole("group", { name: "Application filters" }),
+    ).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Next" }));
     expect(onFiltersChange).toHaveBeenCalledWith(
       expect.objectContaining({ page: 1 }),
     );
     expect(screen.getByRole("button", { name: "Previous" })).toBeDisabled();
     expect(screen.getByText(/Page 1 of 2/u)).toBeVisible();
+  });
+
+  it("presents the filter surface and clears active filters as one action", async () => {
+    const user = userEvent.setup();
+    const onFiltersChange = vi.fn();
+    render(
+      <MemoryRouter>
+        <ApplicationsListPage
+          locale="en"
+          scope={scope}
+          filters={{ ...defaultApplicationFilters, status: "INTERVIEW" }}
+          onFiltersChange={onFiltersChange}
+          state={{ kind: "empty" }}
+        />
+      </MemoryRouter>,
+    );
+
+    expect(
+      screen.getByRole("group", { name: "Application filters" }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Hide filters" }),
+    ).toHaveAttribute("aria-expanded", "true");
+    expect(
+      screen.getByRole("heading", { name: "Filter applicants" }),
+    ).toBeVisible();
+    expect(screen.getByText("1", { selector: "strong" })).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Clear filters" }));
+    expect(onFiltersChange).toHaveBeenCalledWith(defaultApplicationFilters);
   });
 
   it.each([

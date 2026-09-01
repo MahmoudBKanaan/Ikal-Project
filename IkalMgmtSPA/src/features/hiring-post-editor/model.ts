@@ -7,6 +7,8 @@ import {
   parseUtcInstant,
   type UtcInstant,
 } from "@shared/api/adapters/date-time";
+import { collectionContent } from "@shared/api/adapters/collection";
+import { isCanonicalPostgresUuid } from "@shared/api/adapters/postgres-uuid";
 
 export const hiringPostPermission = Permission.RecruitmentJobManage;
 
@@ -26,13 +28,23 @@ const jobTypes = [
 ] as const;
 const statuses = ["DRAFT", "PUBLISHED", "CLOSED", "ARCHIVED"] as const;
 const actions = ["EDIT", "PREVIEW", "PUBLISH", "CLOSE", "ARCHIVE"] as const;
-const responseTypes = [
+export const jobQuestionResponseTypes = [
   "SHORT_TEXT",
   "LONG_TEXT",
   "SINGLE_CHOICE",
   "MULTIPLE_CHOICE",
   "BOOLEAN",
 ] as const;
+
+export type JobQuestionResponseType = (typeof jobQuestionResponseTypes)[number];
+
+export interface JobQuestionInput {
+  readonly promptEn: string;
+  readonly promptAr: string;
+  readonly responseType: JobQuestionResponseType;
+  readonly required: boolean;
+  readonly options: readonly string[];
+}
 
 export interface HiringPostEditorViewModel {
   readonly id: string;
@@ -59,7 +71,7 @@ export interface JobQuestionViewModel {
   readonly jobPostId: string;
   readonly promptEn: string;
   readonly promptAr: string;
-  readonly responseType: (typeof responseTypes)[number];
+  readonly responseType: JobQuestionResponseType;
   readonly required: boolean;
   readonly options: readonly string[];
   readonly sortOrder: number;
@@ -75,7 +87,7 @@ export interface HiringPostPreviewViewModel {
   readonly questions: readonly Readonly<{
     id: string;
     prompt: string;
-    responseType: (typeof responseTypes)[number];
+    responseType: JobQuestionResponseType;
     required: boolean;
     options: readonly string[];
     sortOrder: number;
@@ -115,10 +127,18 @@ export function adaptHiringPost(value: unknown): HiringPostEditorViewModel {
   });
 }
 
+export function adaptHiringPostList(
+  value: unknown,
+): readonly HiringPostEditorViewModel[] {
+  return Object.freeze(
+    array(collectionContent(value), "job list").map(adaptHiringPost),
+  );
+}
+
 export function adaptJobQuestions(
   value: unknown,
 ): readonly JobQuestionViewModel[] {
-  return array(value, "questions")
+  return array(collectionContent(value), "questions")
     .map((item) => {
       if (!record(item)) throw new Error("Invalid question");
       return Object.freeze({
@@ -128,7 +148,7 @@ export function adaptJobQuestions(
         promptAr: text(item["promptAr"], "promptAr"),
         responseType: enumValue(
           item["responseType"],
-          responseTypes,
+          jobQuestionResponseTypes,
           "responseType",
         ),
         required: item["required"] === true,
@@ -159,7 +179,7 @@ export function adaptHiringPostPreview(
         prompt: text(item["prompt"], "prompt"),
         responseType: enumValue(
           item["responseType"],
-          responseTypes,
+          jobQuestionResponseTypes,
           "responseType",
         ),
         required: item["required"] === true,
@@ -257,12 +277,7 @@ function bilingual(value: Record<string, unknown>, prefix: string) {
 
 function uuid(value: unknown, field: string): string {
   const result = text(value, field);
-  if (
-    !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(
-      result,
-    )
-  )
-    throw new Error(`Invalid ${field}`);
+  if (!isCanonicalPostgresUuid(result)) throw new Error(`Invalid ${field}`);
   return result;
 }
 
