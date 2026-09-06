@@ -151,6 +151,27 @@ If it is containerized, attach it to the stable `ikal-local` Docker network and 
 `backend/.env.dev.container.example`; service DNS names are `postgres`, `redis`, and
 `object-storage`. Browser-facing signed URLs use `localhost:10000`.
 
+### LAN development
+
+To expose the complete development stack to other devices on the same private LAN, run
+the coordinated launcher from the repository root. It detects the active private IPv4
+address; pass `-LanAddress` only when the machine has multiple network adapters.
+
+```powershell
+.\scripts\dev\Start-IkalLan.ps1
+
+# Optionally launch the installed Luqma development client on one connected Android phone.
+.\scripts\dev\Start-IkalLan.ps1 -LaunchConnectedAndroid
+```
+
+The launcher binds the public SPA (`6001`), Management SPA (`6002`), backend (`8080`),
+Expo/Metro (`8081`), private object storage (`10000`/`10001`), and development Keycloak
+(`18080`) to the LAN. It also registers the detected Management SPA origin with Keycloak,
+publishes LAN-safe backend and signed-object URLs, and limits new Windows Firewall rules
+to `LocalSubnet` on the Private profile. Run the shell as Administrator when those
+firewall rules do not already exist. PostgreSQL, Redis, SMTP, ClamAV, and simulator ports
+are not opened to LAN clients.
+
 The dev scanner is in-process. In its default `AUTO` mode, ordinary fake filenames scan
 clean; prefixes `pending-`, `rejected-`/`infected-`, and `failure-`/`failed-` simulate the
 other controlled outcomes. These switches are forbidden outside local/dev profiles.

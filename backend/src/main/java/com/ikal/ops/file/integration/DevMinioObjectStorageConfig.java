@@ -26,7 +26,7 @@ import org.springframework.context.annotation.Profile;
 
 /** Explicit MinIO/S3-compatible adapter for fake local CV direct-upload testing. */
 @Configuration(proxyBeanMethods = false)
-@Profile({"local", "dev"})
+@Profile({"local", "dev", "demo"})
 @ConditionalOnProperty(prefix = "ikal.object-storage", name = "enabled", havingValue = "true")
 @EnableConfigurationProperties(DevObjectStorageProperties.class)
 public class DevMinioObjectStorageConfig {

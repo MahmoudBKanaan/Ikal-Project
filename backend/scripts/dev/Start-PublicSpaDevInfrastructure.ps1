@@ -1,5 +1,7 @@
 [CmdletBinding()]
-param()
+param(
+    [string]$ObjectStorageCorsAllowedOrigins = ''
+)
 
 $ErrorActionPreference = 'Stop'
 $backendRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
@@ -9,7 +11,11 @@ if (-not (Test-Path -LiteralPath $environmentPath -PathType Leaf)) {
 }
 
 Push-Location $backendRoot
+$previousObjectStorageCorsAllowedOrigins = $env:OBJECT_STORAGE_CORS_ALLOWED_ORIGINS
 try {
+    if ($ObjectStorageCorsAllowedOrigins) {
+        $env:OBJECT_STORAGE_CORS_ALLOWED_ORIGINS = $ObjectStorageCorsAllowedOrigins
+    }
     docker compose --env-file .env.dev --profile object-storage config --quiet
     if ($LASTEXITCODE -ne 0) { throw 'Docker Compose configuration validation failed.' }
     docker compose --env-file .env.dev --profile object-storage up -d --wait `
@@ -20,6 +26,11 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Private development bucket initialization failed.' }
 } finally {
     Pop-Location
+    if ($null -eq $previousObjectStorageCorsAllowedOrigins) {
+        Remove-Item Env:OBJECT_STORAGE_CORS_ALLOWED_ORIGINS -ErrorAction SilentlyContinue
+    } else {
+        $env:OBJECT_STORAGE_CORS_ALLOWED_ORIGINS = $previousObjectStorageCorsAllowedOrigins
+    }
 }
 
 Write-Output 'Local infrastructure is started; persistent development data was preserved.'

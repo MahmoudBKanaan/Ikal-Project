@@ -64,7 +64,7 @@ ON CONFLICT (user_id) DO UPDATE SET
 
 DO $$
 BEGIN
-  IF current_database() NOT IN ('ikal_ops_dev', 'ikal_ops') THEN
+  IF current_database() NOT IN ('ikal_ops_dev', 'ikal_ops', 'ikal_ops_demo') THEN
     RAISE EXCEPTION 'Refusing to seed unexpected database: %', current_database();
   END IF;
   IF NOT EXISTS (

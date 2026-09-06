@@ -1,7 +1,7 @@
 # Generated API boundary
 
 This directory is produced by `pnpm api:generate` from
-`../contracts/openapi/ikal-api.yaml` (SHA-256 `ea55776b3aa4674ed05f52c49a3164f43b2dbce6fed6a87eb180b2d0066a992f`).
+`../contracts/openapi/ikal-api.yaml` (SHA-256 `091dda1830b1ac500931713aefb46f4f8b0d9287db2ac929785f42e69fd46350`).
 
 Do not edit these files. UI and features import adapters, not this directory.
 

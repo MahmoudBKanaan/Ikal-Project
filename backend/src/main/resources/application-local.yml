@@ -32,6 +32,7 @@ spring:
           jwk-set-uri: ${OIDC_JWK_SET_URI:http://localhost:18080/realms/ikal-local/protocol/openid-connect/certs}
 
 server:
+  address: ${SERVER_ADDRESS:127.0.0.1}
   port: ${SERVER_PORT:8080}
 
 management:

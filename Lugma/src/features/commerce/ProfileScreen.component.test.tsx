@@ -237,8 +237,59 @@ describe('ProfileScreen', () => {
     expect(router.push).toHaveBeenCalledWith('/cart');
   });
 
+  it('keeps saved addresses collapsed until requested and stacks full-width cards', () => {
+    const screen = render(<ProfileScreen />);
+
+    expect(screen.queryByTestId('profile-address-grid')).toBeNull();
+    expect(screen.queryByTestId('address-card-home')).toBeNull();
+    expect(screen.getByTestId('profile-address-summary').props.children).toBe(
+      '2 saved addresses',
+    );
+    expect(
+      screen.getByTestId('addresses-expand-toggle').props.accessibilityState,
+    ).toEqual({ expanded: false });
+    expect(
+      StyleSheet.flatten(
+        screen.getByTestId('profile-address-header-actions').props.style,
+      ),
+    ).toMatchObject({ flexDirection: 'row', alignItems: 'center', gap: 9 });
+    expect(
+      screen.getByTestId('profile-address-header-actions').props.children,
+    ).toHaveLength(2);
+    expect(
+      StyleSheet.flatten(
+        screen.getByTestId('profile-identity-card').props.style,
+      ),
+    ).toMatchObject({ minHeight: 170 });
+    expect(
+      StyleSheet.flatten(screen.getByTestId('profile-email-row').props.style),
+    ).not.toHaveProperty('marginTop');
+    expect(
+      StyleSheet.flatten(screen.getByTestId('profile-phone-row').props.style),
+    ).toMatchObject({ marginTop: 10 });
+
+    fireEvent.press(screen.getByTestId('addresses-expand-toggle'));
+
+    expect(
+      screen.getByTestId('addresses-expand-toggle').props.accessibilityState,
+    ).toEqual({ expanded: true });
+    expect(
+      StyleSheet.flatten(
+        screen.getByTestId('profile-address-grid').props.style,
+      ),
+    ).toMatchObject({ width: '100%', flexDirection: 'column', gap: 12 });
+    ['home', 'work'].forEach((addressId) => {
+      expect(
+        StyleSheet.flatten(
+          screen.getByTestId(`address-card-${addressId}`).props.style,
+        ),
+      ).toMatchObject({ width: '100%', alignItems: 'stretch' });
+    });
+  });
+
   it('reverses every affected English profile row and preserves LTR text', () => {
     const screen = render(<ProfileScreen />);
+    fireEvent.press(screen.getByTestId('addresses-expand-toggle'));
 
     [
       'profile-header',
@@ -247,9 +298,6 @@ describe('ProfileScreen', () => {
       'profile-email-row',
       'profile-phone-row',
       'profile-addresses-header',
-      'profile-address-grid',
-      'address-actions-home',
-      'address-actions-work',
       'profile-order-LQ-532901',
       'profile-order-total-LQ-532901',
     ].forEach((testID) => {
@@ -275,18 +323,18 @@ describe('ProfileScreen', () => {
     ).toMatchObject({ textAlign: 'left' });
     expect(
       StyleSheet.flatten(screen.getByTestId('address-icon-home').props.style),
-    ).toMatchObject({ width: 34, height: 34, flexShrink: 0 });
+    ).toMatchObject({ width: 38, height: 38, flexShrink: 0 });
     expect(
       StyleSheet.flatten(
         screen.getByTestId('address-heading-home').props.style,
       ),
     ).toMatchObject({
       width: '100%',
-      height: 34,
+      minHeight: 38,
       direction: 'ltr',
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 7,
+      gap: 10,
     });
     expect(
       screen.getByTestId('address-title-static-home').props.numberOfLines,
@@ -327,7 +375,17 @@ describe('ProfileScreen', () => {
     ).toMatchObject({ fontSize: 13.77 });
     expect(
       StyleSheet.flatten(screen.getByTestId('profile-phone-row').props.style),
-    ).toMatchObject({ paddingRight: 94 });
+    ).toMatchObject({ paddingRight: 94, marginTop: 10 });
+    expect(
+      StyleSheet.flatten(
+        screen.getByTestId('profile-address-grid').props.style,
+      ),
+    ).toMatchObject({ width: '100%', flexDirection: 'column' });
+    expect(
+      StyleSheet.flatten(
+        screen.getByTestId('address-actions-home').props.style,
+      ),
+    ).toMatchObject({ flexDirection: 'row', direction: 'ltr', gap: 8 });
 
     fireEvent.press(screen.getByTestId('add-address-toggle'));
     expect(
@@ -365,6 +423,7 @@ describe('ProfileScreen', () => {
   it('keeps every Arabic profile group in its existing physical order', () => {
     mockLocale = 'ar';
     const screen = render(<ProfileScreen />);
+    fireEvent.press(screen.getByTestId('addresses-expand-toggle'));
 
     [
       'profile-header',
@@ -373,9 +432,6 @@ describe('ProfileScreen', () => {
       'profile-email-row',
       'profile-phone-row',
       'profile-addresses-header',
-      'profile-address-grid',
-      'address-actions-home',
-      'address-actions-work',
       'profile-order-LQ-532901',
       'profile-order-total-LQ-532901',
     ].forEach((testID) => {
@@ -396,8 +452,15 @@ describe('ProfileScreen', () => {
       StyleSheet.flatten(screen.getByText('العناوين المحفوظة:').props.style),
     ).toMatchObject({ textAlign: 'right' });
     expect(
-      StyleSheet.flatten(screen.getByTestId('address-icon-home').props.style),
-    ).toMatchObject({ right: 9 });
+      StyleSheet.flatten(
+        screen.getByTestId('address-heading-home').props.style,
+      ),
+    ).toMatchObject({ flexDirection: 'row-reverse', direction: 'ltr' });
+    expect(
+      StyleSheet.flatten(
+        screen.getByTestId('address-actions-home').props.style,
+      ),
+    ).toMatchObject({ flexDirection: 'row-reverse', direction: 'ltr' });
 
     fireEvent.press(screen.getByTestId('add-address-toggle'));
     expect(
@@ -511,6 +574,7 @@ describe('ProfileScreen', () => {
 
   it('restores saved selections but requires a fresh GPS capture when editing', async () => {
     const screen = render(<ProfileScreen />);
+    fireEvent.press(screen.getByTestId('addresses-expand-toggle'));
     fireEvent.press(screen.getByTestId('address-edit-home'));
     expect(screen.getByTestId('address-city-selected').props.children).toBe(
       'Abha',
@@ -542,6 +606,7 @@ describe('ProfileScreen', () => {
         granted: false,
       } as never);
     const screen = render(<ProfileScreen />);
+    fireEvent.press(screen.getByTestId('addresses-expand-toggle'));
     fireEvent.press(screen.getByTestId('address-edit-home'));
 
     fireEvent.press(screen.getByTestId('address-gps-locator'));
@@ -879,17 +944,20 @@ describe('ProfileScreen', () => {
 
   it('lets the customer set another saved address as the default', () => {
     const screen = render(<ProfileScreen />);
+    fireEvent.press(screen.getByTestId('addresses-expand-toggle'));
 
     expect(screen.getByTestId('address-default-badge-home')).toBeTruthy();
     expect(screen.queryByTestId('address-set-default-home')).toBeNull();
-    expect(screen.getAllByText('Default')).toHaveLength(2);
+    expect(screen.getByText('Default')).toBeTruthy();
+    expect(screen.getByText('Set default')).toBeTruthy();
 
     ['home', 'work'].forEach((addressId) => {
       const actions = screen.getByTestId(`address-actions-${addressId}`);
       expect(StyleSheet.flatten(actions.props.style)).toMatchObject({
         width: '100%',
-        flexDirection: 'row-reverse',
+        flexDirection: 'row',
         direction: 'ltr',
+        gap: 8,
       });
       expect(actions.props.children).toHaveLength(3);
     });
@@ -902,6 +970,7 @@ describe('ProfileScreen', () => {
 
   it('asks for confirmation before deleting a saved address', () => {
     const screen = render(<ProfileScreen />);
+    fireEvent.press(screen.getByTestId('addresses-expand-toggle'));
 
     fireEvent.press(screen.getByTestId('address-delete-home'));
     expect(screen.getByTestId('address-delete-card')).toBeTruthy();
@@ -935,14 +1004,16 @@ describe('ProfileScreen', () => {
   it('labels address default and delete actions in Arabic', () => {
     mockLocale = 'ar';
     const screen = render(<ProfileScreen />);
+    fireEvent.press(screen.getByTestId('addresses-expand-toggle'));
 
-    expect(screen.getAllByText('افتراضي')).toHaveLength(2);
+    expect(screen.getByText('افتراضي')).toBeTruthy();
+    expect(screen.getByText('تعيين كافتراضي')).toBeTruthy();
     expect(screen.getAllByText('حذف')).toHaveLength(2);
     expect(
       StyleSheet.flatten(
         screen.getByTestId('address-actions-work').props.style,
       ),
-    ).toMatchObject({ flexDirection: 'row', direction: 'ltr' });
+    ).toMatchObject({ flexDirection: 'row-reverse', direction: 'ltr' });
 
     fireEvent.press(screen.getByTestId('address-delete-work'));
     expect(screen.getByText('هل تريد حذف عنوان Work؟')).toBeTruthy();

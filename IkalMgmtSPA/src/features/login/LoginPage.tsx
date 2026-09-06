@@ -15,16 +15,20 @@ export type AuthenticationPageState =
 export interface LoginPageProps {
   readonly locale: "ar" | "en";
   readonly beginAuthorization: () => Promise<void>;
+  readonly localLogin?: (email: string, password: string) => Promise<void>;
   readonly state?: AuthenticationPageState;
 }
 
 export function LoginPage({
   locale,
   beginAuthorization,
+  localLogin,
   state = "ready",
 }: LoginPageProps) {
   const [submitting, setSubmitting] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const status =
     state === "authorization-in-progress"
       ? locale === "ar"
@@ -57,7 +61,10 @@ export function LoginPage({
     setSubmitting(true);
     setFailed(false);
     try {
-      await beginAuthorization();
+      if (localLogin) {
+        await localLogin(email, password);
+        setPassword("");
+      } else await beginAuthorization();
     } catch (error) {
       console.error(
         "OIDC authorization start failed",
@@ -108,31 +115,80 @@ export function LoginPage({
           {status}
         </p>
       ) : null}
-      <button
-        className="login-card__primary-action"
-        disabled={submitting || state === "authorization-in-progress"}
-        onClick={() => void start()}
-        type="button"
-      >
-        <span>
-          {submitting
-            ? locale === "ar"
-              ? "جارٍ بدء تسجيل الدخول…"
-              : "Starting sign-in…"
-            : locale === "ar"
-              ? "المتابعة إلى تسجيل الدخول"
-              : "Continue to sign in"}
-        </span>
-        <span aria-hidden="true" className="login-card__action-icon">
-          {locale === "ar" ? "←" : "→"}
-        </span>
-      </button>
+      {localLogin ? (
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            void start();
+          }}
+        >
+          <label htmlFor="demo-email">
+            {locale === "ar" ? "البريد الإلكتروني" : "Email"}
+          </label>
+          <input
+            id="demo-email"
+            type="email"
+            autoComplete="username"
+            required
+            value={email}
+            onChange={(event) => {
+              setEmail(event.target.value);
+            }}
+            disabled={submitting}
+          />
+          <label htmlFor="demo-password">
+            {locale === "ar" ? "كلمة المرور" : "Password"}
+          </label>
+          <input
+            id="demo-password"
+            type="password"
+            autoComplete="current-password"
+            required
+            value={password}
+            onChange={(event) => {
+              setPassword(event.target.value);
+            }}
+            disabled={submitting}
+          />
+          <button
+            className="login-card__primary-action"
+            type="submit"
+            disabled={submitting}
+          >
+            {locale === "ar" ? "تسجيل الدخول" : "Sign in"}
+          </button>
+        </form>
+      ) : (
+        <button
+          className="login-card__primary-action"
+          disabled={submitting || state === "authorization-in-progress"}
+          onClick={() => void start()}
+          type="button"
+        >
+          <span>
+            {submitting
+              ? locale === "ar"
+                ? "جارٍ بدء تسجيل الدخول…"
+                : "Starting sign-in…"
+              : locale === "ar"
+                ? "المتابعة إلى تسجيل الدخول"
+                : "Continue to sign in"}
+          </span>
+          <span aria-hidden="true" className="login-card__action-icon">
+            {locale === "ar" ? "←" : "→"}
+          </span>
+        </button>
+      )}
       <footer className="login-card__security-note">
         <span aria-hidden="true">✓</span>
         <p>
-          {locale === "ar"
-            ? "لن تطلب هذه الصفحة كلمة المرور أو رمز OTP."
-            : "This page never asks for a password or OTP."}
+          {localLogin
+            ? locale === "ar"
+              ? "حساب العرض التجريبي"
+              : "Demo account"
+            : locale === "ar"
+              ? "لن تطلب هذه الصفحة كلمة المرور أو رمز OTP."
+              : "This page never asks for a password or OTP."}
         </p>
       </footer>
     </article>

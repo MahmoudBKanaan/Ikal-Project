@@ -13949,6 +13949,7 @@ export interface components {
             endSessionEndpoint?: string;
             pkceMethod?: string;
             availableModules?: string[];
+            authenticationMode?: string;
         };
         ApiResponseListReportDefinitionResponse: {
             success?: boolean;

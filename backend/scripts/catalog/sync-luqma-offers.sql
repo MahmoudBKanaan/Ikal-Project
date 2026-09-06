@@ -4,7 +4,7 @@ BEGIN;
 
 DO $$
 BEGIN
-  IF current_database() <> 'ikal_ops_dev' THEN
+  IF current_database() NOT IN ('ikal_ops_dev', 'ikal_ops_demo') THEN
     RAISE EXCEPTION 'Refusing to replace Luqma offers outside ikal_ops_dev (current: %)', current_database();
   END IF;
   IF (SELECT count(*) FROM menu_items item JOIN brands brand ON brand.id = item.brand_id
@@ -108,6 +108,25 @@ ON CONFLICT (brand_id, code) DO UPDATE SET
   total_redemption_limit = EXCLUDED.total_redemption_limit,
   deleted_at = NULL, updated_at = now(), version = public_offers.version + 1;
 
+-- The multi-item relation is authoritative for both the public app and order
+-- pricing. Keep it in sync with the compatibility menu_item_id updated above;
+-- otherwise a catalog refresh can leave offers pointing at superseded items.
+DELETE FROM promotion_menu_items target
+USING public_offers offer, brands brand, luqma_offer_source source
+WHERE target.promotion_id = offer.id
+  AND offer.brand_id = brand.id
+  AND brand.brand_code = 'LUQMA'
+  AND offer.code = source.code;
+
+INSERT INTO promotion_menu_items (promotion_id, menu_item_id, sort_order)
+SELECT offer.id, offer.menu_item_id, 0
+FROM public_offers offer
+JOIN brands brand ON brand.id = offer.brand_id
+JOIN luqma_offer_source source ON source.code = offer.code
+WHERE brand.brand_code = 'LUQMA'
+  AND offer.status = 'PUBLISHED'
+  AND offer.deleted_at IS NULL;
+
 DO $$
 DECLARE published_count INTEGER; distinct_item_count INTEGER; invalid_count INTEGER;
 BEGIN
@@ -123,7 +142,11 @@ BEGIN
   LEFT JOIN menu_items item ON item.id = offer.menu_item_id AND item.brand_id = brand.id
   WHERE brand.brand_code = 'LUQMA' AND offer.status = 'PUBLISHED' AND offer.deleted_at IS NULL
     AND (item.id IS NULL OR offer.discount_type <> 'FIXED_ITEM_PRICE'
-      OR offer.discount_value IS NULL OR offer.promotional_price <> offer.discount_value);
+      OR offer.discount_value IS NULL OR offer.promotional_price <> offer.discount_value
+      OR (SELECT count(*) FROM promotion_menu_items target
+          WHERE target.promotion_id = offer.id) <> 1
+      OR NOT EXISTS (SELECT 1 FROM promotion_menu_items target
+          WHERE target.promotion_id = offer.id AND target.menu_item_id = offer.menu_item_id));
 
   IF published_count <> 10 OR distinct_item_count <> 10 OR invalid_count <> 0 THEN
     RAISE EXCEPTION 'Offer validation failed: published %, distinct items %, invalid %',

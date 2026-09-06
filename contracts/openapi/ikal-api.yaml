@@ -67744,6 +67744,8 @@ components:
           type: array
           items:
             type: string
+        authenticationMode:
+          type: string
     ApiResponseListReportDefinitionResponse:
       type: object
       properties:

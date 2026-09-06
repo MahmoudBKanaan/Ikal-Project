@@ -1,5 +1,8 @@
-type AppEnvironment = "local" | "development" | "staging" | "production";
-type AuthMode = "oidc" | "test-adapter";
+import { isLocalDevelopmentHost } from "./local-development-host";
+
+type AppEnvironment =
+  "local" | "development" | "demo" | "staging" | "production";
+type AuthMode = "oidc" | "test-adapter" | "local-password";
 
 export interface PublicEnvironmentSource {
   readonly apiBaseUrl: string;
@@ -23,6 +26,7 @@ function readAppEnvironment(value: string): AppEnvironment {
   switch (requiredValue) {
     case "local":
     case "development":
+    case "demo":
     case "staging":
     case "production":
       return requiredValue;
@@ -36,15 +40,18 @@ function readApiBaseUrl(value: string, appEnvironment: AppEnvironment): URL {
 
   let url: URL;
   try {
-    url = new URL(requiredValue);
+    url =
+      appEnvironment === "demo" && requiredValue === "/"
+        ? new URL(window.location.origin)
+        : new URL(requiredValue);
   } catch {
     throw new Error("VITE_API_BASE_URL must be an absolute URL");
   }
-  const localHost =
-    url.hostname === "localhost" || url.hostname === "127.0.0.1";
   const canonicalDevelopment =
-    (appEnvironment === "local" || appEnvironment === "development") &&
-    localHost;
+    (appEnvironment === "local" ||
+      appEnvironment === "development" ||
+      appEnvironment === "demo") &&
+    isLocalDevelopmentHost(url.hostname);
   if (url.protocol !== "https:" && !canonicalDevelopment) {
     throw new Error(
       "VITE_API_BASE_URL must use HTTPS outside canonical local development",
@@ -81,8 +88,17 @@ function readDataSource(value: string): "backend" {
 function readAuthMode(value: string, appEnvironment: AppEnvironment): AuthMode {
   const requiredValue = readRequiredValue("VITE_AUTH_MODE", value);
 
-  if (requiredValue !== "oidc" && requiredValue !== "test-adapter") {
+  if (
+    requiredValue !== "oidc" &&
+    requiredValue !== "test-adapter" &&
+    requiredValue !== "local-password"
+  ) {
     throw new Error("VITE_AUTH_MODE is invalid");
+  }
+  if (requiredValue === "local-password" && appEnvironment !== "demo") {
+    throw new Error(
+      "Local password authentication is restricted to the demo environment",
+    );
   }
   if (requiredValue === "test-adapter" && appEnvironment !== "local") {
     throw new Error(

@@ -36,6 +36,12 @@
       "./plugins/with-android-webp-splash",
       "./plugins/with-localized-app-name",
       "./plugins/with-local-android-http",
+      [
+        "expo-navigation-bar",
+        {
+          "hidden": true
+        }
+      ],
       "./plugins/with-animation-lock",
       "expo-localization",
       "expo-secure-store",

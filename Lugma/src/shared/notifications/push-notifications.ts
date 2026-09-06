@@ -63,6 +63,7 @@ async function updateBackendPreference(enabled: boolean, locale: AppLocale): Pro
 }
 
 async function registerCurrentDevice(locale: AppLocale): Promise<void> {
+  if (Constants.expoConfig?.extra?.environment === 'demo') return;
   if (Platform.OS !== 'android' && Platform.OS !== 'ios') return;
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync('orders', {

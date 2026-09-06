@@ -5,6 +5,30 @@ import { describe, expect, it, vi } from "vitest";
 import { LoginPage } from "./LoginPage";
 
 describe("OIDC login page", () => {
+  it("uses the real local credential handler when provided", async () => {
+    const localLogin = vi.fn().mockResolvedValue(undefined);
+    const beginAuthorization = vi.fn();
+    render(
+      <LoginPage
+        beginAuthorization={beginAuthorization}
+        localLogin={localLogin}
+        locale="en"
+      />,
+    );
+    await userEvent.type(
+      screen.getByLabelText("Email"),
+      "manager@demo.ikal.test",
+    );
+    await userEvent.type(screen.getByLabelText("Password"), "demo-password");
+    await userEvent.click(screen.getByRole("button", { name: /^Sign in$/u }));
+    expect(localLogin).toHaveBeenCalledWith(
+      "manager@demo.ikal.test",
+      "demo-password",
+    );
+    expect(beginAuthorization).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("Password")).toHaveValue("");
+  });
+
   it("starts authorization without collecting credentials or OTP", async () => {
     const beginAuthorization = vi.fn().mockResolvedValue(undefined);
     render(<LoginPage beginAuthorization={beginAuthorization} locale="en" />);

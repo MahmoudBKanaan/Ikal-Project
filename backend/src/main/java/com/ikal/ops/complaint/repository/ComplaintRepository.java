@@ -23,10 +23,19 @@ public interface ComplaintRepository extends JpaRepository<Complaint, UUID> {
                   select brand.id from Brand brand
                   where brand.ikalCompanyId = :companyId
                     and brand.deletedAt is null
-                    and (:brandId is null or brand.id = :brandId))
+                    and (:legalEntityId is null or brand.legalEntityId = :legalEntityId)
+                    and (:brandId is null or brand.id = :brandId)
+                    and (:broadAccess = true
+                         or brand.legalEntityId in :allowedLegalEntityIds
+                         or brand.id in :allowedBrandIds))
             """)
     long countUnresolvedForDashboard(
-            @Param("companyId") UUID companyId, @Param("brandId") UUID brandId);
+            @Param("companyId") UUID companyId,
+            @Param("legalEntityId") UUID legalEntityId,
+            @Param("brandId") UUID brandId,
+            @Param("broadAccess") boolean broadAccess,
+            @Param("allowedLegalEntityIds") java.util.Set<UUID> allowedLegalEntityIds,
+            @Param("allowedBrandIds") java.util.Set<UUID> allowedBrandIds);
 
     Optional<Complaint> findByIdAndDeletedAtIsNull(UUID id);
 

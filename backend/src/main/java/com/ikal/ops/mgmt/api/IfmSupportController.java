@@ -65,13 +65,13 @@ public class IfmSupportController {
     @GetMapping("/security/auth-policy")
     @PreAuthorize("hasAnyAuthority('security.read','security.role.read','security.user.read')")
     public ApiResponse<Map<String, Object>> authPolicy() {
-        boolean development = environment.acceptsProfiles(Profiles.of("dev", "local"));
+        boolean development = environment.acceptsProfiles(Profiles.of("dev", "local", "demo"));
         return ApiResponse.success(Map.of(
                 "environment", activeEnvironment(),
                 "issuer", issuer,
                 "mfaRequired", mfaRequired,
                 "mfaDisabledReason", mfaRequired ? "not-applicable" : development ? "dev-profile" : "not-configured",
-                "identityProvider", "keycloak",
+                "identityProvider", environment.acceptsProfiles(Profiles.of("demo")) ? "local-password" : "keycloak",
                 "productionHardeningRequired", development
         ));
     }
@@ -86,10 +86,10 @@ public class IfmSupportController {
                       AND lower(provider) IN ('all', 'keycloak', 'identity')
                 )
                 """, Boolean.class, user.ikalCompanyId());
-        boolean development = environment.acceptsProfiles(Profiles.of("dev", "local"));
+        boolean development = environment.acceptsProfiles(Profiles.of("dev", "local", "demo"));
         return ApiResponse.success(mapOf(
                 "status", Boolean.TRUE.equals(faulted) ? "DEGRADED" : "UP",
-                "provider", "keycloak",
+                "provider", environment.acceptsProfiles(Profiles.of("demo")) ? "local-password" : "keycloak",
                 "mfaRequired", mfaRequired,
                 "mfaDisabledReason", mfaRequired ? null : development ? "dev-profile" : "not-configured",
                 "secretsExposed", false,

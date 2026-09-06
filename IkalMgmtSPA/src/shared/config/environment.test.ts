@@ -1,6 +1,27 @@
 import { createEnvironment } from "./environment";
 
 describe("createEnvironment", () => {
+  it("restricts password authentication to demo", () => {
+    const source = {
+      apiBaseUrl: "http://127.0.0.1:8180",
+      appEnvironment: "demo",
+      authMode: "local-password",
+      dataSource: "backend",
+      releaseId: "demo",
+    };
+    expect(createEnvironment(source).authMode).toBe("local-password");
+    expect(() =>
+      createEnvironment({ ...source, appEnvironment: "local" }),
+    ).toThrow("restricted");
+    expect(() =>
+      createEnvironment({
+        ...source,
+        apiBaseUrl: "https://example.test",
+        appEnvironment: "production",
+      }),
+    ).toThrow("restricted");
+  });
+
   it("creates an immutable validated environment", () => {
     const result = createEnvironment({
       apiBaseUrl: "https://api.example.test",
@@ -73,6 +94,36 @@ describe("createEnvironment", () => {
         releaseId: "release id with spaces",
       }),
     ).toThrow("VITE_RELEASE_ID is invalid");
+  });
+
+  it("allows private-network HTTP only in local development", () => {
+    const local = createEnvironment({
+      apiBaseUrl: "http://192.168.8.3:8080",
+      appEnvironment: "local",
+      authMode: "oidc",
+      dataSource: "backend",
+      releaseId: "lan-dev",
+    });
+    expect(local.apiBaseUrl.origin).toBe("http://192.168.8.3:8080");
+
+    expect(() =>
+      createEnvironment({
+        apiBaseUrl: "http://192.168.8.3:8080",
+        appEnvironment: "production",
+        authMode: "oidc",
+        dataSource: "backend",
+        releaseId: "production",
+      }),
+    ).toThrow("must use HTTPS");
+    expect(() =>
+      createEnvironment({
+        apiBaseUrl: "http://203.0.113.8:8080",
+        appEnvironment: "development",
+        authMode: "oidc",
+        dataSource: "backend",
+        releaseId: "dev",
+      }),
+    ).toThrow("must use HTTPS");
   });
 
   it("rejects runtime mock or fixture data sources", () => {

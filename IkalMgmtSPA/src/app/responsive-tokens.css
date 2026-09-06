@@ -171,7 +171,7 @@
 .dashboard-layout {
   display: grid;
   gap: 1rem;
-  grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr);
+  grid-template-columns: minmax(0, 1fr);
 }
 .dashboard-layout > * {
   border: 1px solid currentColor;
@@ -1452,15 +1452,6 @@
   position: relative;
 }
 
-.login-card::before {
-  background: linear-gradient(90deg, var(--md-primary), var(--md-tertiary));
-  block-size: 0.45rem;
-  content: "";
-  inset-block-start: 0;
-  inset-inline: 0;
-  position: absolute;
-}
-
 .login-card > nav {
   color: var(--md-on-surface-variant);
   font-size: 0.8125rem;
@@ -1700,8 +1691,5 @@
   }
   .mobile-navigation a {
     flex: 1;
-  }
-  .dashboard-layout {
-    grid-template-columns: minmax(0, 1fr);
   }
 }

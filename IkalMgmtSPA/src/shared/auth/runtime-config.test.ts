@@ -22,6 +22,20 @@ describe("OIDC runtime configuration", () => {
     expect(config.availableModules).toEqual(["menuList", "ordersBoard"]);
   });
 
+  it("accepts an RFC1918 issuer for LAN development", () => {
+    const issuer = "http://192.168.8.3:18080/realms/ikal-dev";
+    const config = parseOidcRuntimeConfig({
+      issuer,
+      managementClientId: "ikal-management-spa",
+      authorizationEndpoint: `${issuer}/protocol/openid-connect/auth`,
+      tokenEndpoint: `${issuer}/protocol/openid-connect/token`,
+      endSessionEndpoint: `${issuer}/protocol/openid-connect/logout`,
+      pkceMethod: "S256",
+      availableModules: [],
+    });
+    expect(config.issuer).toBe(issuer);
+  });
+
   it("rejects downgrade, foreign endpoints, and non-S256 PKCE", () => {
     const base = {
       issuer: "https://id.example.test/realms/ikal",

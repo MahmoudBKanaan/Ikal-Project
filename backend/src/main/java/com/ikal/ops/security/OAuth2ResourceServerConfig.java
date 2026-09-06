@@ -17,6 +17,7 @@ import org.springframework.util.StringUtils;
 public class OAuth2ResourceServerConfig {
 
     @Bean
+    @org.springframework.context.annotation.Profile("!demo")
     JwtDecoder jwtDecoder(
             @Value("${spring.security.oauth2.resourceserver.jwt.issuer-uri}") String issuerUri,
             @Value("${spring.security.oauth2.resourceserver.jwt.jwk-set-uri:}") String jwkSetUri,

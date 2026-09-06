@@ -24,6 +24,8 @@ public class RuntimeConfigController {
     private final String issuer;
     private final String managementClientId;
     private final List<String> availableModules;
+    @Value("${ikal.auth.mode:oidc}")
+    private String authenticationMode = "oidc";
 
     public RuntimeConfigController(
             @Value("${spring.security.oauth2.resourceserver.jwt.issuer-uri}") String issuer,
@@ -48,7 +50,8 @@ public class RuntimeConfigController {
                 issuer + "/protocol/openid-connect/token",
                 issuer + "/protocol/openid-connect/logout",
                 "S256",
-                availableModules));
+                availableModules,
+                authenticationMode));
     }
 
     private static String stripTrailingSlash(String value) {
@@ -62,6 +65,7 @@ public class RuntimeConfigController {
             String tokenEndpoint,
             String endSessionEndpoint,
             String pkceMethod,
-            List<String> availableModules) {
+            List<String> availableModules,
+            String authenticationMode) {
     }
 }

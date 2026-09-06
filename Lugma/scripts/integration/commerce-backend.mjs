@@ -110,13 +110,48 @@ const offers = await fetch(
 if (offers.status !== 200)
   throw new Error(`Public offers contract returned ${offers.status}`);
 const offersPayload = await offers.json();
-const inapplicableOffer = offersPayload.data?.content?.find(
-  (offer) => offer.menuItemId != null && offer.menuItemId !== itemId,
-);
+const inapplicableOffer = offersPayload.data?.content?.find((offer) => {
+  const targets = offer.menuItemIds?.length
+    ? offer.menuItemIds
+    : offer.menuItemId
+      ? [offer.menuItemId]
+      : [];
+  return targets.length > 0 && !targets.includes(itemId);
+});
 if (inapplicableOffer)
   throw new Error(
     `Offer ${inapplicableOffer.code ?? inapplicableOffer.id} does not apply to cart item ${itemId}`,
   );
+const allOffersResponse = await fetch(
+  `${baseUrl}/api/v1/public/offers?brandCode=LUQMA&size=100`,
+);
+if (!allOffersResponse.ok)
+  throw new Error(`Public offers failed with ${allOffersResponse.status}`);
+const allOffersPayload = await allOffersResponse.json();
+const catalogItemIds = new Set(menu.data?.items?.map((item) => item.id) ?? []);
+for (const offer of allOffersPayload.data?.content ?? []) {
+  const targets = offer.menuItemIds?.length
+    ? offer.menuItemIds
+    : offer.menuItemId
+      ? [offer.menuItemId]
+      : [];
+  const missingTarget = targets.find((target) => !catalogItemIds.has(target));
+  if (missingTarget)
+    throw new Error(
+      `Offer ${offer.code ?? offer.id} targets unpublished menu item ${missingTarget}`,
+    );
+  if (targets.length > 0 && offer.menuItemId !== targets[0])
+    throw new Error(
+      `Offer ${offer.code ?? offer.id} has inconsistent compatibility and authoritative targets`,
+    );
+  if (offer.imageUrl) {
+    const image = await fetch(new URL(offer.imageUrl, baseUrl));
+    if (!image.ok || !image.headers.get('content-type')?.startsWith('image/'))
+      throw new Error(
+        `Offer ${offer.code ?? offer.id} image failed with ${image.status}`,
+      );
+  }
+}
 const legal = await fetch(
   `${baseUrl}/api/v1/public/legal-documents/PRIVACY_POLICY`,
 );

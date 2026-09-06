@@ -1,12 +1,12 @@
 {
   "artifact": "contracts/openapi/ikal-api.yaml",
   "group": "ikal-api-v1",
-  "source": "ExportIkalOpenApiTest (Springdoc ikal-api-v1)",
-  "backendCommit": "a384676681e8b5d06b025429eaaec04ab9af815e",
+  "source": "Canonical Springdoc snapshot; RuntimeConfigResponse component synchronized from running demo Springdoc (ADR-DEMO-001)",
+  "backendCommit": "e0ec8e1dfa36b1752332fc3d259484cad3dddd83",
   "backendTree": "4ad538fcd6764ae2a570df9ba5eecb1121b904df",
-  "backendWorkingTreeDirty": false,
-  "sha256": "ea55776b3aa4674ed05f52c49a3164f43b2dbce6fed6a87eb180b2d0066a992f",
-  "byteLength": 2138548,
-  "generatedAt": "2026-09-01T06:17:31.777Z",
+  "backendWorkingTreeDirty": true,
+  "sha256": "091dda1830b1ac500931713aefb46f4f8b0d9287db2ac929785f42e69fd46350",
+  "byteLength": 2138599,
+  "generatedAt": "2026-09-06T14:54:06.658Z",
   "authority": "Knowledge Base v3.1; Springdoc from the Ikal Operations Server at this backend tree"
 }

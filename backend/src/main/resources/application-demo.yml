@@ -1,0 +1,112 @@
+spring:
+  config:
+    activate:
+      on-profile: demo
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5544}/ikal_ops_demo
+    username: ikal
+    password: ${DEMO_DB_PASSWORD:ikal_demo_database}
+    hikari:
+      maximum-pool-size: 6
+      minimum-idle: 1
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6394}
+      repositories:
+        enabled: false
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost/demo-local-identity
+  servlet:
+    multipart:
+      max-file-size: 10MB
+  task:
+    execution:
+      pool:
+        core-size: 2
+        max-size: 4
+  jpa:
+    properties:
+      hibernate:
+        jdbc:
+          batch_size: 25
+server:
+  address: 0.0.0.0
+  port: 8080
+  tomcat:
+    threads:
+      max: 24
+      min-spare: 2
+    max-connections: 128
+  servlet:
+    session:
+      timeout: 60m
+      cookie:
+        name: IKAL_DEMO_SESSION
+        http-only: true
+        same-site: lax
+management:
+  health:
+    mail:
+      enabled: false
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+springdoc:
+  swagger-ui:
+    enabled: false
+ikal:
+  runtime:
+    available-modules: dashboardAggregate,brandSelector,legalEntitySelector,branchSelector,menuList,itemEditor,priceEditor,modifierEditor,offersEditor,loyalty,customerList,customerDetail,blacklist,ordersBoard,orderDetail,deliveryOrchestration,complaints,publicContentEditor,brandsManagement,legalEntitiesManagement,outletsManagement,kitchensManagement,inventory,usersManagement,rolesManagement,scopesManagement,hiringPostEditor,applicationsList,applicationDetail,employeeList,employeeDetail,employeeForm,payroll,hireWorkflow,terminationWorkflow,hrRequests,auditEvents,securityEvents,reports,settings,purchasing,waste,attendance,accounting,notifications,integrations,platformOrders,products,authPolicy
+  environment:
+    name: demo
+    fake-data-only: true
+    resettable: true
+  security:
+    cookie-sessions-enabled: true
+    public-form-captcha:
+      enabled: false
+  auth:
+    mode: local
+    management-spa-client-id: ikal-demo-management
+    registration:
+      require-email-verification: false
+    local-mobile-sessions:
+      enabled: true
+      secret: ${DEMO_SESSION_SECRET:ikal-demo-local-session-key-for-synthetic-data-only}
+      access-token-ttl: PT15M
+    management-provisioning:
+      enabled: false
+    password-reset:
+      disclose-token-locally: false
+      email-delivery-enabled: false
+    local-otp:
+      disclose-code-locally: false
+    mfa:
+      exempt-emails: manager@demo.ikal.test
+  cors:
+    allowed-origins: ${DEMO_ORIGINS:http://localhost:6101,http://localhost:6102,http://127.0.0.1:6101,http://127.0.0.1:6102}
+  object-storage:
+    enabled: true
+    access: PRIVATE
+    direct-upload-enabled: true
+    endpoint: ${DEMO_STORAGE_PUBLIC_URL:http://127.0.0.1:10100}
+    internal-endpoint: ${DEMO_STORAGE_INTERNAL_URL:http://localhost:10100}
+    region: us-east-1
+    bucket: ikal-demo
+    access-key: ${DEMO_STORAGE_USER:ikal_demo_storage}
+    secret-key: ${DEMO_STORAGE_PASSWORD:ikal_demo_storage_password}
+    signed-upload-ttl: PT5M
+    signed-download-ttl: PT2M
+  file:
+    dev-scanner:
+      enabled: false
+  notifications:
+    push:
+      provider: disabled
+  content:
+    seed-legal-documents: true

@@ -1,0 +1,11 @@
+IKAL DEMO - SYNTHETIC EMPLOYMENT RECORD
+
+This sample attachment demonstrates private, authorized file downloads.
+Employee: Demonstration Employee
+Position: Outlet Operations
+Currency: SAR
+Monthly basic salary: 5,000
+Monthly allowance: 750
+
+This is fictional demonstration data, not a legal agreement or a real employee record.
+Only this bundled, trusted text is preloaded. Arbitrary uploads are not marked clean.

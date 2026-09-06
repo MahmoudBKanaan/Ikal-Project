@@ -4,7 +4,9 @@ import {
   transportFetch,
 } from "@shared/api/client/fetch-bridge";
 import { safeReturnPath } from "./safe-return-path";
+import { sha256 } from "./sha256";
 import type { OidcRuntimeConfig } from "./runtime-config";
+import { isLocalDevelopmentHost } from "@shared/config/local-development-host";
 
 const transactionKey = "ikal.ifm.oidc.transaction";
 
@@ -44,11 +46,18 @@ function randomValue(bytes = 32): string {
 }
 
 async function challenge(verifier: string): Promise<string> {
-  return base64Url(
-    new Uint8Array(
-      await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)),
-    ),
-  );
+  const input = new TextEncoder().encode(verifier);
+  const subtle = (crypto as unknown as { readonly subtle?: SubtleCrypto })
+    .subtle;
+  if (subtle !== undefined) {
+    return base64Url(new Uint8Array(await subtle.digest("SHA-256", input)));
+  }
+  if (!isLocalDevelopmentHost(window.location.hostname)) {
+    throw new Error(
+      "Web Crypto is required outside local development networks",
+    );
+  }
+  return base64Url(sha256(input));
 }
 
 function callbackUri(): string {

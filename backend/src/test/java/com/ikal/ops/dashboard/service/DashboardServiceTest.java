@@ -1,6 +1,7 @@
 package com.ikal.ops.dashboard.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -64,7 +65,11 @@ class DashboardServiceTest {
                 org.mockito.ArgumentMatchers.anySet()))
                 .thenReturn(java.util.Collections.singletonList(
                         new Object[] {OrderStatus.PREPARING, 3L}));
-        when(complaints.countUnresolvedForDashboard(companyId, null)).thenReturn(2L);
+        when(complaints.countUnresolvedForDashboard(
+                org.mockito.ArgumentMatchers.eq(companyId),
+                org.mockito.ArgumentMatchers.isNull(), org.mockito.ArgumentMatchers.isNull(),
+                org.mockito.ArgumentMatchers.eq(true), org.mockito.ArgumentMatchers.anySet(),
+                org.mockito.ArgumentMatchers.anySet())).thenReturn(2L);
         when(applications.countByIkalCompanyIdAndStatusInAndDeletedAtIsNull(
                 org.mockito.ArgumentMatchers.eq(companyId), org.mockito.ArgumentMatchers.anySet()))
                 .thenReturn(4L);
@@ -110,20 +115,93 @@ class DashboardServiceTest {
     }
 
     @Test
-    void omitsUnauthorizedSectionsAndNeverQueriesTheirSources() {
+    void accountWithoutAnAssignedBusinessScopeSeesNoDashboardDataOrActions() {
         DashboardResponse result = service.load(user(Set.of("orders.order.read"), Set.of()),
                 null, null, null, null);
 
-        assertThat(result.orderStages()).isNotNull();
+        assertThat(result.orderStages()).isNull();
         assertThat(result.unresolvedComplaints()).isNull();
         assertThat(result.openApplications()).isNull();
         assertThat(result.pendingHrRequests()).isNull();
         assertThat(result.inventoryItems()).isNull();
         assertThat(result.finance()).isNull();
         assertThat(result.unresolvedSecurityAlerts()).isNull();
+        assertThat(result.quickActions()).isEmpty();
+        verify(orders, never()).countDashboardByStatus(
+                org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyBoolean(),
+                org.mockito.ArgumentMatchers.anySet(), org.mockito.ArgumentMatchers.anySet(),
+                org.mockito.ArgumentMatchers.anySet(), org.mockito.ArgumentMatchers.anySet());
         verify(inventory, never()).findAllByIkalCompanyIdAndDeletedAtIsNullOrderByNameEn(companyId);
         verify(purchasing, never())
                 .findAllByIkalCompanyIdAndDeletedAtIsNullOrderByOrderDateDescOrderNumberDesc(companyId);
+    }
+
+    @Test
+    void narrowBrandScopeNeverLoadsCompanyWideOrLegalEntityAggregates() {
+        UUID brandId = UUID.randomUUID();
+        CurrentUser user = user(Set.of(
+                "orders.order.read", "complaint.read", "recruitment.application.read",
+                "hr.request.read", "inventory.read", "purchasing.read", "payroll.run.read",
+                "accounting.read", "audit.security.read"),
+                Set.of(new ResolvedScope(ScopeType.BRAND, brandId)));
+        when(orders.countDashboardByStatus(
+                org.mockito.ArgumentMatchers.eq(companyId),
+                org.mockito.ArgumentMatchers.isNull(), org.mockito.ArgumentMatchers.eq(brandId),
+                org.mockito.ArgumentMatchers.isNull(), org.mockito.ArgumentMatchers.isNull(),
+                org.mockito.ArgumentMatchers.eq(false), org.mockito.ArgumentMatchers.anySet(),
+                org.mockito.ArgumentMatchers.anySet(), org.mockito.ArgumentMatchers.anySet(),
+                org.mockito.ArgumentMatchers.anySet()))
+                .thenReturn(java.util.Collections.singletonList(
+                        new Object[] {OrderStatus.READY, 1L}));
+        when(complaints.countUnresolvedForDashboard(
+                org.mockito.ArgumentMatchers.eq(companyId),
+                org.mockito.ArgumentMatchers.isNull(), org.mockito.ArgumentMatchers.eq(brandId),
+                org.mockito.ArgumentMatchers.eq(false), org.mockito.ArgumentMatchers.anySet(),
+                org.mockito.ArgumentMatchers.anySet())).thenReturn(1L);
+
+        DashboardResponse result = service.load(user, null, brandId, null, null);
+
+        assertThat(result.orderStages().get(OrderStatus.READY.name())).isEqualTo(1L);
+        assertThat(result.unresolvedComplaints()).isEqualTo(1L);
+        assertThat(result.openApplications()).isNull();
+        assertThat(result.pendingHrRequests()).isNull();
+        assertThat(result.inventoryItems()).isNull();
+        assertThat(result.finance()).isNull();
+        assertThat(result.unresolvedSecurityAlerts()).isNull();
+        assertThat(result.quickActions()).extracting(DashboardResponse.QuickAction::code)
+                .containsExactly("orders", "complaints");
+        verify(applications, never())
+                .countByIkalCompanyIdAndStatusInAndDeletedAtIsNull(
+                        org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anySet());
+        verify(hrRequests, never()).countByIkalCompanyIdAndStatusAndDeletedAtIsNull(
+                org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
+        verify(inventory, never()).findAllByIkalCompanyIdAndDeletedAtIsNullOrderByNameEn(companyId);
+        verify(purchasing, never())
+                .findAllByIkalCompanyIdAndDeletedAtIsNullOrderByOrderDateDescOrderNumberDesc(companyId);
+        verify(payroll, never())
+                .findAllByIkalCompanyIdAndDeletedAtIsNullOrderByPeriodStartDesc(companyId);
+        verify(journals, never())
+                .findAllByIkalCompanyIdAndDeletedAtIsNullOrderByEntryDateDescEntryNumberDesc(companyId);
+        verify(security, never()).countByIkalCompanyIdAndResolvedAtIsNull(companyId);
+    }
+
+    @Test
+    void rejectsARequestedScopeThatIsNotDirectlyAssignedEvenForExecutivePermission() {
+        CurrentUser user = user(Set.of("orders.order.read", "analytics.executive.read"),
+                Set.of(new ResolvedScope(ScopeType.LEGAL_ENTITY, legalA)));
+
+        assertThatThrownBy(() -> service.load(user, legalB, null, null, null))
+                .isInstanceOf(org.springframework.security.access.AccessDeniedException.class)
+                .hasMessageContaining("scope is not granted");
+
+        verify(orders, never()).countDashboardByStatus(
+                org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyBoolean(),
+                org.mockito.ArgumentMatchers.anySet(), org.mockito.ArgumentMatchers.anySet(),
+                org.mockito.ArgumentMatchers.anySet(), org.mockito.ArgumentMatchers.anySet());
     }
 
     @Test

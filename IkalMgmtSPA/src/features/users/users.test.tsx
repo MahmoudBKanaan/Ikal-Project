@@ -737,10 +737,23 @@ describe("Users foundation", () => {
     actionDialog = screen.getByRole("dialog", {
       name: "Assign role: Managed User",
     });
-    fireEvent.click(
-      within(actionDialog).getByRole("radio", {
-        name: /Available role · role\.available/u,
-      }),
+    const availableRoleOption = within(actionDialog).getByRole("radio", {
+      name: /Available role · role\.available/u,
+    });
+    expect(availableRoleOption).toHaveClass("user-selection-option__input");
+    expect(availableRoleOption.closest("label")).toHaveAttribute(
+      "data-selected",
+      "false",
+    );
+    expect(
+      availableRoleOption.parentElement?.querySelector(
+        ".user-selection-option__control",
+      ),
+    ).toBeInTheDocument();
+    fireEvent.click(availableRoleOption);
+    expect(availableRoleOption.closest("label")).toHaveAttribute(
+      "data-selected",
+      "true",
     );
     fireEvent.click(
       within(actionDialog).getByRole("button", { name: "Assign role" }),

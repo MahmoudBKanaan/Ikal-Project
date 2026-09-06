@@ -89,14 +89,29 @@ public class DashboardService {
         requireGrantedScope(user, ScopeType.OUTLET, outletId);
         requireGrantedScope(user, ScopeType.KITCHEN, kitchenId);
 
+        boolean companyWide = hasDirectScope(user, ScopeType.IKAL_COMPANY, user.ikalCompanyId());
+        boolean orderVisible = companyWide
+                || !user.allowedLegalEntityIds().isEmpty()
+                || !user.allowedBrandIds().isEmpty()
+                || !user.allowedOutletIds().isEmpty()
+                || !user.allowedKitchenIds().isEmpty();
         boolean brandCompatible = outletId == null && kitchenId == null;
-        boolean companyOnly = legalEntityId == null && brandId == null && outletId == null && kitchenId == null;
+        boolean complaintVisible = companyWide
+                || !user.allowedLegalEntityIds().isEmpty()
+                || !user.allowedBrandIds().isEmpty();
+        boolean companyOnly = companyWide && legalEntityId == null && brandId == null
+                && outletId == null && kitchenId == null;
+        boolean legalCompatible = brandId == null && outletId == null && kitchenId == null;
+        boolean financeVisible = legalCompatible
+                && (companyWide || !user.allowedLegalEntityIds().isEmpty());
 
-        LinkedHashMap<String, Long> orderStages = user.hasPermission("orders.order.read")
-                ? orderStages(user, legalEntityId, brandId, outletId, kitchenId)
+        LinkedHashMap<String, Long> orderStages = user.hasPermission("orders.order.read") && orderVisible
+                ? orderStages(user, legalEntityId, brandId, outletId, kitchenId, companyWide)
                 : null;
-        Long complaintCount = user.hasPermission("complaint.read") && brandCompatible
-                ? complaints.countUnresolvedForDashboard(user.ikalCompanyId(), brandId)
+        Long complaintCount = user.hasPermission("complaint.read") && brandCompatible && complaintVisible
+                ? complaints.countUnresolvedForDashboard(user.ikalCompanyId(), legalEntityId, brandId,
+                        companyWide, nonEmpty(user.allowedLegalEntityIds()),
+                        nonEmpty(user.allowedBrandIds()))
                 : null;
         Long applicationCount = user.hasPermission("recruitment.application.read") && companyOnly
                 ? applications.countByIkalCompanyIdAndStatusInAndDeletedAtIsNull(
@@ -111,12 +126,13 @@ public class DashboardService {
                 ? hrRequests.countByIkalCompanyIdAndStatusAndDeletedAtIsNull(
                         user.ikalCompanyId(), HRRequestStatus.PENDING)
                 : null;
-        Long inventoryCount = user.hasPermission("inventory.read")
+        Long inventoryCount = user.hasPermission("inventory.read") && companyOnly
                 ? (long) inventoryItems.findAllByIkalCompanyIdAndDeletedAtIsNullOrderByNameEn(
                         user.ikalCompanyId()).size()
                 : null;
-        DashboardResponse.FinanceAggregate finance = finance(user, legalEntityId,
-                brandId, outletId, kitchenId);
+        DashboardResponse.FinanceAggregate finance = financeVisible
+                ? finance(user, legalEntityId, companyWide)
+                : null;
         Long securityCount = user.hasPermission("audit.security.read") && companyOnly
                 ? securityEvents.countByIkalCompanyIdAndResolvedAtIsNull(user.ikalCompanyId())
                 : null;
@@ -131,75 +147,78 @@ public class DashboardService {
                 inventoryCount,
                 finance,
                 securityCount,
-                quickActions(user));
+                quickActions(user, orderVisible, brandCompatible && complaintVisible,
+                        companyOnly, financeVisible));
     }
 
     private LinkedHashMap<String, Long> orderStages(
-            CurrentUser user, UUID legalEntityId, UUID brandId, UUID outletId, UUID kitchenId) {
+            CurrentUser user, UUID legalEntityId, UUID brandId, UUID outletId, UUID kitchenId,
+            boolean companyWide) {
         LinkedHashMap<String, Long> result = new LinkedHashMap<>();
         for (OrderStatus status : OrderStatus.values()) result.put(status.name(), 0L);
-        boolean broadAccess = user.isCeo()
-                || (user.allowedLegalEntityIds().isEmpty()
-                    && user.allowedBrandIds().isEmpty()
-                    && user.allowedOutletIds().isEmpty()
-                    && user.allowedKitchenIds().isEmpty());
         orders.countDashboardByStatus(user.ikalCompanyId(), legalEntityId, brandId, outletId, kitchenId,
-                        broadAccess, nonEmpty(user.allowedLegalEntityIds()),
+                        companyWide, nonEmpty(user.allowedLegalEntityIds()),
                         nonEmpty(user.allowedBrandIds()), nonEmpty(user.allowedOutletIds()),
                         nonEmpty(user.allowedKitchenIds()))
                 .forEach(row -> result.put(((OrderStatus) row[0]).name(), (Long) row[1]));
         return result;
     }
 
-    private static List<DashboardResponse.QuickAction> quickActions(CurrentUser user) {
+    private static List<DashboardResponse.QuickAction> quickActions(
+            CurrentUser user, boolean orderVisible, boolean complaintVisible,
+            boolean companyOnly, boolean financeVisible) {
         return java.util.stream.Stream.of(
-                        action(user, "orders.order.read", "orders", "/orders"),
-                        action(user, "complaint.read", "complaints", "/complaints"),
-                        action(user, "recruitment.application.read", "applications", "/recruitment/applications"),
-                        action(user, "hr.request.read", "hrRequests", "/hr/requests"),
-                        action(user, "inventory.read", "inventory", "/inventory"),
-                        action(user, "purchasing.read", "purchasing", "/purchasing"),
-                        actionAny(user, List.of("payroll.run.read", "payroll.read"), "payroll", "/payroll"),
-                        action(user, "accounting.read", "accounting", "/finance/accounting"),
-                        action(user, "audit.security.read", "securityEvents", "/audit/security-events"))
+                        action(user, orderVisible, "orders.order.read", "orders", "/orders"),
+                        action(user, complaintVisible, "complaint.read", "complaints", "/complaints"),
+                        action(user, companyOnly, "recruitment.application.read", "applications", "/recruitment/applications"),
+                        action(user, companyOnly, "hr.request.read", "hrRequests", "/hr/requests"),
+                        action(user, companyOnly, "inventory.read", "inventory", "/inventory"),
+                        action(user, financeVisible, "purchasing.read", "purchasing", "/purchasing"),
+                        actionAny(user, financeVisible, List.of("payroll.run.read", "payroll.read"), "payroll", "/payroll"),
+                        action(user, financeVisible, "accounting.read", "accounting", "/finance/accounting"),
+                        action(user, companyOnly, "audit.security.read", "securityEvents", "/audit/security-events"))
                 .filter(Objects::nonNull)
                 .toList();
     }
 
     private static DashboardResponse.QuickAction action(
-            CurrentUser user, String permission, String code, String route) {
-        return user.hasPermission(permission)
+            CurrentUser user, boolean scopeCompatible, String permission, String code, String route) {
+        return scopeCompatible && user.hasPermission(permission)
                 ? new DashboardResponse.QuickAction(code, route, permission)
                 : null;
     }
 
     private static DashboardResponse.QuickAction actionAny(
-            CurrentUser user, List<String> permissions, String code, String route) {
+            CurrentUser user, boolean scopeCompatible, List<String> permissions,
+            String code, String route) {
+        if (!scopeCompatible) return null;
         return permissions.stream().filter(user::hasPermission).findFirst()
                 .map(permission -> new DashboardResponse.QuickAction(code, route, permission))
                 .orElse(null);
     }
 
     private DashboardResponse.FinanceAggregate finance(
-            CurrentUser user, UUID legalEntityId, UUID brandId, UUID outletId, UUID kitchenId) {
-        if (brandId != null || outletId != null || kitchenId != null) return null;
+            CurrentUser user, UUID legalEntityId, boolean companyWide) {
         Long purchasing = user.hasPermission("purchasing.read")
                 ? purchaseOrders.findAllByIkalCompanyIdAndDeletedAtIsNullOrderByOrderDateDescOrderNumberDesc(
                         user.ikalCompanyId()).stream()
-                        .filter(value -> inLegalScope(value.getLegalEntityId(), legalEntityId, user))
+                        .filter(value -> inLegalScope(value.getLegalEntityId(), legalEntityId, user,
+                                companyWide))
                         .count()
                 : null;
         Long payroll = hasAnyPermission(user, "payroll.run.read", "payroll.read")
                 ? payrollRuns.findAllByIkalCompanyIdAndDeletedAtIsNullOrderByPeriodStartDesc(
                         user.ikalCompanyId()).stream()
-                        .filter(value -> inLegalScope(value.getLegalEntityId(), legalEntityId, user))
+                        .filter(value -> inLegalScope(value.getLegalEntityId(), legalEntityId, user,
+                                companyWide))
                         .count()
                 : null;
         Long accounting = user.hasPermission("accounting.read")
                 ? journals.findAllByIkalCompanyIdAndDeletedAtIsNullOrderByEntryDateDescEntryNumberDesc(
                         user.ikalCompanyId()).stream()
                         .filter(value -> value.getStatus() == JournalStatus.DRAFT)
-                        .filter(value -> inLegalScope(value.getLegalEntityId(), legalEntityId, user))
+                        .filter(value -> inLegalScope(value.getLegalEntityId(), legalEntityId, user,
+                                companyWide))
                         .count()
                 : null;
         return purchasing == null && payroll == null && accounting == null
@@ -208,9 +227,8 @@ public class DashboardService {
     }
 
     private static boolean inLegalScope(UUID resourceLegalEntityId, UUID selectedLegalEntityId,
-            CurrentUser user) {
+            CurrentUser user, boolean companyWide) {
         if (selectedLegalEntityId != null) return selectedLegalEntityId.equals(resourceLegalEntityId);
-        boolean companyWide = user.isCeo() || user.allowedLegalEntityIds().isEmpty();
         return companyWide || user.allowedLegalEntityIds().contains(resourceLegalEntityId);
     }
 
@@ -223,8 +241,12 @@ public class DashboardService {
     }
 
     private static void requireGrantedScope(CurrentUser user, ScopeType type, UUID id) {
-        if (id != null && !user.hasScope(type, id)) {
+        if (id != null && !hasDirectScope(user, type, id)) {
             throw new org.springframework.security.access.AccessDeniedException("Requested dashboard scope is not granted");
         }
+    }
+
+    private static boolean hasDirectScope(CurrentUser user, ScopeType type, UUID id) {
+        return user.scopes().stream().anyMatch(scope -> scope.matches(type, id));
     }
 }

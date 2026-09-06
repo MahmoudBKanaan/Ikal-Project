@@ -1,0 +1,10 @@
+**
+!docker/
+!docker/demo/
+!docker/demo/**
+!IkalFoodsSPA/
+!IkalFoodsSPA/dist-demo/
+!IkalFoodsSPA/dist-demo/**
+!IkalMgmtSPA/
+!IkalMgmtSPA/dist-demo/
+!IkalMgmtSPA/dist-demo/**

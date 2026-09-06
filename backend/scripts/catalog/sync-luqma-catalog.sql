@@ -4,7 +4,7 @@ BEGIN;
 
 DO $$
 BEGIN
-  IF current_database() <> 'ikal_ops_dev' THEN
+  IF current_database() NOT IN ('ikal_ops_dev', 'ikal_ops_demo') THEN
     RAISE EXCEPTION 'Refusing to replace the Luqma catalog outside ikal_ops_dev (current: %)', current_database();
   END IF;
   IF NOT EXISTS (

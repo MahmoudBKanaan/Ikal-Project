@@ -1185,24 +1185,36 @@ function UserAccessActionDialog({
             </p>
           ) : (
             <div className="user-selection-list">
-              {options.map((option) => (
-                <label className="user-selection-option" key={option.id}>
-                  <input
-                    aria-label={`${option.label} · ${option.supporting}`}
-                    checked={selectionId === option.id}
-                    name="access-selection"
-                    onChange={() => {
-                      setSelectionId(option.id);
-                    }}
-                    type="radio"
-                    value={option.id}
-                  />
-                  <span>
-                    <strong>{option.label}</strong>
-                    <small>{option.supporting}</small>
-                  </span>
-                </label>
-              ))}
+              {options.map((option) => {
+                const selected = selectionId === option.id;
+                return (
+                  <label
+                    className="user-selection-option"
+                    data-selected={selected}
+                    key={option.id}
+                  >
+                    <input
+                      aria-label={`${option.label} · ${option.supporting}`}
+                      checked={selected}
+                      className="user-selection-option__input"
+                      name="access-selection"
+                      onChange={() => {
+                        setSelectionId(option.id);
+                      }}
+                      type="radio"
+                      value={option.id}
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="user-selection-option__control"
+                    />
+                    <span className="user-selection-option__content">
+                      <strong>{option.label}</strong>
+                      <small>{option.supporting}</small>
+                    </span>
+                  </label>
+                );
+              })}
             </div>
           )}
         </fieldset>

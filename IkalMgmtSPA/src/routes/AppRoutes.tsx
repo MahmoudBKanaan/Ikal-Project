@@ -133,6 +133,7 @@ export function AppRoutes({
   locale,
   onSessionRevoked,
   beginAuthorization,
+  localLogin,
   authenticationState,
   requestPasswordReset,
   confirmPasswordReset,
@@ -177,6 +178,7 @@ export function AppRoutes({
   readonly locale: "ar" | "en";
   readonly onSessionRevoked: () => Promise<void>;
   readonly beginAuthorization: () => Promise<void>;
+  readonly localLogin?: (email: string, password: string) => Promise<void>;
   readonly authenticationState?: AuthenticationPageState;
   readonly requestPasswordReset: (identifier: string) => Promise<boolean>;
   readonly confirmPasswordReset: (
@@ -238,6 +240,7 @@ export function AppRoutes({
       ].includes(route) ? (
         <LoginPage
           beginAuthorization={beginAuthorization}
+          {...(localLogin ? { localLogin } : {})}
           locale={locale}
           {...(authenticationState === undefined
             ? {}

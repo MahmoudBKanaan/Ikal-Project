@@ -25,7 +25,7 @@ export async function loadDashboard(
         query: parameters,
       }),
       locale,
-      parseData: adaptDashboard,
+      parseData: (value) => adaptDashboard(value, scope),
       retryMode: "safe-read",
       ...(signal === undefined ? {} : { signal }),
     })
@@ -34,9 +34,15 @@ export async function loadDashboard(
 
 type DashboardContract = GeneratedSchema<"DashboardResponse">;
 
-export function adaptDashboard(value: unknown): DashboardProjectionViewModel {
+export function adaptDashboard(
+  value: unknown,
+  expectedScope?: CurrentScope,
+): DashboardProjectionViewModel {
   const contract = value as DashboardContract;
   const record = asRecord(contract, "dashboard");
+  if (expectedScope !== undefined) {
+    assertDashboardScope(record["scope"], expectedScope);
+  }
   const stagesValue = record["orderStages"];
   const stages =
     stagesValue === null
@@ -121,4 +127,25 @@ function requiredNumber(value: unknown, name: string): number {
 }
 function optionalNumber(value: unknown): number | null {
   return value == null ? null : requiredNumber(value, "dashboard count");
+}
+
+function assertDashboardScope(value: unknown, expected: CurrentScope): void {
+  const actual = asRecord(value, "dashboard.scope");
+  const expectedDimensions = Object.freeze({
+    ikalCompanyId: expected.company?.id ?? null,
+    legalEntityId: expected.legalEntity?.id ?? null,
+    brandId: expected.brand?.id ?? null,
+    outletId: expected.outlet?.id ?? null,
+    kitchenId: expected.kitchen?.id ?? null,
+  });
+  for (const [key, expectedId] of Object.entries(expectedDimensions)) {
+    const actualValue = actual[key];
+    const actualId =
+      actualValue == null
+        ? null
+        : requiredString(actualValue, `dashboard.scope.${key}`);
+    if (actualId !== expectedId) {
+      throw new TypeError("dashboard.scope does not match the requested scope");
+    }
+  }
 }

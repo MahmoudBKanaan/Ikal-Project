@@ -8,8 +8,10 @@
   },
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 6001 --strictPort",
+    "dev:lan": "vite --host 0.0.0.0 --port 6001 --strictPort",
     "build": "npm run api:check-generated && npm run typecheck && npm run lint && vite build",
     "preview": "vite preview --host 127.0.0.1 --port 6001 --strictPort",
+    "preview:lan": "vite preview --host 0.0.0.0 --port 6001 --strictPort",
     "runtime-mocks:assert": "node scripts/assert-no-runtime-mocks.mjs",
     "typecheck": "npm run runtime-mocks:assert && tsc --project tsconfig.app.json --noEmit && tsc --project tsconfig.vitest.json --noEmit && tsc --project tsconfig.node.json --noEmit && tsc --project tsconfig.e2e.json --noEmit && npm run typecheck:generated && npm run typecheck:fixtures",
     "typecheck:app": "tsc --project tsconfig.app.json --noEmit",

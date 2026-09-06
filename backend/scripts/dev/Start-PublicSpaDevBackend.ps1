@@ -3,7 +3,12 @@ param(
     [string]$EnvironmentFile = '.env.dev',
     [ValidateSet('dev', 'local')]
     [string]$Profile = 'dev',
-    [string]$SignedUrlTtl = ''
+    [string]$SignedUrlTtl = '',
+    [string]$ServerAddress = '',
+    [string]$CorsAllowedOrigins = '',
+    [string]$OidcIssuerUri = '',
+    [string]$OidcJwkSetUri = '',
+    [string]$ObjectStorageEndpoint = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -24,6 +29,23 @@ foreach ($line in Get-Content -LiteralPath $environmentPath) {
 }
 
 $env:SPRING_PROFILES_ACTIVE = $Profile
+if ($ServerAddress) {
+    $env:SERVER_ADDRESS = $ServerAddress
+}
+if ($CorsAllowedOrigins) {
+    $env:CORS_ALLOWED_ORIGINS = $CorsAllowedOrigins
+}
+if ($OidcIssuerUri) {
+    $env:OIDC_ISSUER_URI = $OidcIssuerUri
+}
+if ($OidcJwkSetUri) {
+    $env:OIDC_JWK_SET_URI = $OidcJwkSetUri
+}
+if ($ObjectStorageEndpoint) {
+    # This is the URL embedded in signed links returned to browsers and phones.
+    # OBJECT_STORAGE_INTERNAL_ENDPOINT remains the loopback URL loaded above.
+    $env:OBJECT_STORAGE_ENDPOINT = $ObjectStorageEndpoint
+}
 if ($SignedUrlTtl) {
     $env:OBJECT_STORAGE_SIGNED_UPLOAD_TTL = $SignedUrlTtl
     $env:OBJECT_STORAGE_SIGNED_DOWNLOAD_TTL = $SignedUrlTtl

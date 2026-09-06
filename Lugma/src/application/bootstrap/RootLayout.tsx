@@ -1,4 +1,5 @@
 import { Stack, router } from 'expo-router';
+import { NavigationBar } from 'expo-navigation-bar';
 import { StatusBar } from 'expo-status-bar';
 import * as NativeSplashScreen from 'expo-splash-screen';
 import { useFonts } from 'expo-font';
@@ -59,6 +60,7 @@ export function RootLayout() {
       testID="app-layout-root"
       style={[styles.root, english && styles.rootLtr]}
     >
+      <NavigationBar hidden />
       <AppProviders>
         <StatusBar style="auto" />
         <Stack screenOptions={{ headerShown: false }} />

@@ -1,0 +1,90 @@
+name: ikal-demo
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ikal_ops_demo
+      POSTGRES_USER: ikal
+      POSTGRES_PASSWORD: ${DEMO_DB_PASSWORD:-ikal_demo_database}
+      POSTGRES_INITDB_ARGS: --encoding=UTF8 --locale=C.UTF-8
+    command: [postgres, -c, shared_buffers=48MB, -c, work_mem=2MB, -c, max_connections=30]
+    mem_limit: 256m
+    volumes:
+      - demo-postgres:/var/lib/postgresql/data
+      - ./backend/scripts:/seed/scripts:ro
+      - ./backend/catalog:/seed/catalog:ro
+      - ./scripts/demo:/seed/demo:ro
+      - ./backend/src/main/resources/demo:/seed/demo-assets:ro
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U ikal -d ikal_ops_demo']
+      interval: 5s
+      timeout: 3s
+      retries: 30
+  redis:
+    image: redis:7-alpine
+    command: [redis-server, --maxmemory, 32mb, --maxmemory-policy, noeviction, --save, '', --appendonly, 'no']
+    mem_limit: 64m
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  storage:
+    image: minio/minio:RELEASE.2025-04-22T22-12-26Z
+    command: server /data --console-address :9001
+    environment:
+      MINIO_ROOT_USER: ${DEMO_STORAGE_USER:-ikal_demo_storage}
+      MINIO_ROOT_PASSWORD: ${DEMO_STORAGE_PASSWORD:-ikal_demo_storage_password}
+      MINIO_API_CORS_ALLOW_ORIGIN: '*'
+      GOMEMLIMIT: 160MiB
+    mem_limit: 256m
+    ports:
+      - '${DEMO_BIND_ADDRESS:-127.0.0.1}:10100:9000'
+    volumes:
+      - demo-storage:/data
+    healthcheck:
+      test: [CMD, curl, -f, http://localhost:9000/minio/health/live]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.demo
+    environment:
+      SPRING_PROFILES_ACTIVE: demo
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DEMO_DB_PASSWORD: ${DEMO_DB_PASSWORD:-ikal_demo_database}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      DEMO_STORAGE_INTERNAL_URL: http://storage:9000
+      DEMO_STORAGE_PUBLIC_URL: ${DEMO_STORAGE_PUBLIC_URL:-http://127.0.0.1:10100}
+      DEMO_STORAGE_USER: ${DEMO_STORAGE_USER:-ikal_demo_storage}
+      DEMO_STORAGE_PASSWORD: ${DEMO_STORAGE_PASSWORD:-ikal_demo_storage_password}
+      DEMO_SESSION_SECRET: ${DEMO_SESSION_SECRET:-ikal-demo-local-session-key-for-synthetic-data-only}
+      DEMO_ORIGINS: ${DEMO_ORIGINS:-http://localhost:6101,http://localhost:6102,http://127.0.0.1:6101,http://127.0.0.1:6102}
+      JAVA_TOOL_OPTIONS: -Xms128m -Xmx512m -XX:MaxMetaspaceSize=256m -XX:ReservedCodeCacheSize=64m -XX:+UseSerialGC -XX:ActiveProcessorCount=2 -Xss512k
+    mem_limit: 1024m
+    ports:
+      - '${DEMO_BIND_ADDRESS:-127.0.0.1}:8180:8080'
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      storage:
+        condition: service_healthy
+  web:
+    build:
+      context: .
+      dockerfile: docker/demo/Dockerfile
+    mem_limit: 48m
+    ports:
+      - '${DEMO_BIND_ADDRESS:-127.0.0.1}:6101:80'
+      - '${DEMO_BIND_ADDRESS:-127.0.0.1}:6102:81'
+    depends_on:
+      - backend
+volumes:
+  demo-postgres:
+  demo-storage:

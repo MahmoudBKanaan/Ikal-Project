@@ -30,7 +30,7 @@ const optionalPublicValue = z
 const environmentSchema = z.object({
   VITE_API_DIAGNOSTICS_ENABLED: z.enum(['true', 'false']).default('false'),
   VITE_API_BASE_URL: publicUrl.default('/'),
-  VITE_APP_ENV: z.enum(['local', 'development', 'test', 'staging', 'production']).default('local'),
+  VITE_APP_ENV: z.enum(['local', 'development', 'demo', 'test', 'staging', 'production']).default('local'),
   VITE_CAPTCHA_SITE_KEY: optionalPublicValue.default(''),
   VITE_COOKIE_CONSENT_ENABLED: z.enum(['true', 'false']).default('false'),
   VITE_DATA_SOURCE: z.literal('backend'),

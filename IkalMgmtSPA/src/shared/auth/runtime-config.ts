@@ -5,6 +5,7 @@ import {
   transportFetch,
 } from "@shared/api/client/fetch-bridge";
 import { defaultFeatureFlags } from "@shared/config/feature-flags";
+import { isLocalDevelopmentHost } from "@shared/config/local-development-host";
 
 export type OidcRuntimeConfig = Readonly<{
   readonly issuer: string;
@@ -61,9 +62,9 @@ export function parseOidcRuntimeConfig(value: unknown): OidcRuntimeConfig {
         "OIDC endpoints must belong to the configured issuer",
       );
   }
-  if (issuer.protocol !== "https:" && issuer.hostname !== "localhost")
+  if (issuer.protocol !== "https:" && !isLocalDevelopmentHost(issuer.hostname))
     throw new TypeError(
-      "OIDC issuer must use HTTPS outside canonical localhost development",
+      "OIDC issuer must use HTTPS outside local development networks",
     );
   return Object.freeze(config as OidcRuntimeConfig);
 }
@@ -103,5 +104,24 @@ export async function loadOidcRuntimeConfig(
   );
   if (!response.ok || !parsed.success)
     throw new Error("Runtime configuration unavailable");
+  return parsed.data;
+}
+
+export async function loadDemoRuntimeConfig(apiBaseUrl: URL) {
+  const response = await transportFetch(
+    undefined,
+    new URL(generatedOperationPath("getRuntimeConfig"), apiBaseUrl),
+    { credentials: "omit", headers: { Accept: "application/json" } },
+  );
+  const parsed = parseApiResponse(await readUnknownJson(response), (value) => {
+    const source = value as Record<string, unknown>;
+    if (source["authenticationMode"] !== "local")
+      throw new Error("A demo backend is required");
+    return {
+      availableModules: parseAvailableModules(source["availableModules"]),
+    };
+  });
+  if (!response.ok || !parsed.success)
+    throw new Error("Demo configuration unavailable");
   return parsed.data;
 }

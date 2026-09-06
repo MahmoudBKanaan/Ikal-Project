@@ -7,6 +7,7 @@ const state = vi.hoisted(() => ({
   routePush: vi.fn(),
   responseListener: undefined as ((response: unknown) => void) | undefined,
   removeListener: vi.fn(),
+  extra: {} as { environment?: string },
 }));
 
 vi.mock('@react-native-async-storage/async-storage', () => ({
@@ -17,7 +18,7 @@ vi.mock('@react-native-async-storage/async-storage', () => ({
   },
 }));
 vi.mock('expo-constants', () => ({
-  default: { easConfig: { projectId: 'test-project' }, expoConfig: { extra: {} } },
+  default: { easConfig: { projectId: 'test-project' }, expoConfig: { extra: state.extra } },
 }));
 vi.mock('expo-router', () => ({ router: { push: state.routePush } }));
 vi.mock('react-native', () => ({ Platform: { OS: 'android' } }));
@@ -65,6 +66,7 @@ describe('Luqma push notification synchronization', () => {
     state.removeListener.mockReset();
     state.responseListener = undefined;
     state.locale = 'en';
+    delete state.extra.environment;
     state.apiRequest.mockImplementation(async (path: string) => {
       if (path === '/api/v1/customer/preferences') {
         return { success: true, data: { notificationsEnabled: true, preferredLocale: 'en' } };
@@ -105,6 +107,17 @@ describe('Luqma push notification synchronization', () => {
       expect.objectContaining({ method: 'PUT', body: expect.stringContaining('false') }));
     expect(state.apiRequest).toHaveBeenCalledWith('/api/v1/customer/push-devices/device-1',
       expect.objectContaining({ method: 'DELETE' }));
+  });
+
+  it('keeps demo preferences without requesting an external push token', async () => {
+    const notifications = await import('expo-notifications');
+    vi.mocked(notifications.getExpoPushTokenAsync).mockClear();
+    vi.mocked(notifications.requestPermissionsAsync).mockClear();
+    state.extra.environment = 'demo';
+    await synchronizePushNotifications();
+    expect(notifications.getExpoPushTokenAsync).not.toHaveBeenCalled();
+    expect(notifications.requestPermissionsAsync).not.toHaveBeenCalled();
+    expect(apiCalls().some(([path]) => path === '/api/v1/customer/push-devices')).toBe(false);
   });
 
   it('deep-links order and offer notification taps', () => {

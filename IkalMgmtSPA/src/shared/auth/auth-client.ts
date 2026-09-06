@@ -31,6 +31,23 @@ export class AuthClient {
     private readonly locale: () => ApiLocale,
   ) {}
 
+  login(email: string, password: string) {
+    return this.post(
+      generatedOperationPath("login"),
+      "auth.login",
+      { email, password },
+      (value) => {
+        const result = value as {
+          mfaRequired?: boolean;
+          passwordResetRequired?: boolean;
+        };
+        if (result.mfaRequired || result.passwordResetRequired)
+          throw new Error("Additional authentication is required");
+        return value;
+      },
+    );
+  }
+
   revokeSession(signal?: AbortSignal) {
     return this.post(
       generatedOperationPath("revokeAll"),

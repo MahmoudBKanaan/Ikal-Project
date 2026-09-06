@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { RouterProvider } from "react-router-dom";
 
 import { appRouter } from "@routes/router";
+import { installLocalDevelopmentCryptoFallbacks } from "@shared/config/local-development-crypto";
 import { environment } from "@shared/config/environment";
 import { AppErrorBoundary } from "@shared/errors/AppErrorBoundary";
 import "@app/styles.css";
@@ -10,6 +11,7 @@ import "@app/responsive-tokens.css";
 import "@app/design-tokens.css";
 
 function bootstrap() {
+  installLocalDevelopmentCryptoFallbacks();
   const dataSource: string = environment.dataSource;
   if (dataSource !== "backend") {
     throw new Error(

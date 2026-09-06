@@ -89,6 +89,7 @@ describe("DashboardPage", () => {
     ).toBeDisabled();
     expect(within(quickActions).getAllByRole("listitem")).toHaveLength(2);
     expect(screen.getByText(/15:00/u)).toBeInTheDocument();
+    expect(screen.queryByText("Contract status")).not.toBeInTheDocument();
   });
 
   it("omits cards and finance submetrics the backend did not authorize", () => {
@@ -123,5 +124,6 @@ describe("DashboardPage", () => {
       "لوحة التحكم",
     );
     expect(screen.getByText("IFM-DASHBOARD-PROJECTION")).toBeInTheDocument();
+    expect(screen.queryByText("حالة العقد")).not.toBeInTheDocument();
   });
 });

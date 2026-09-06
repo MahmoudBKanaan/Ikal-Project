@@ -1242,17 +1242,6 @@ main {
   padding: clamp(1.25rem, 2.5vw, 2rem) !important;
 }
 
-.dashboard-layout > aside {
-  align-self: start;
-  background: var(--md-secondary-container) !important;
-  box-shadow: var(--elevation-1);
-  color: var(--md-on-secondary-container);
-}
-
-.dashboard-layout > aside :is(h2, p) {
-  color: inherit;
-}
-
 .dashboard-kpi-grid {
   gap: var(--space-4) !important;
   grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)) !important;
@@ -1306,6 +1295,16 @@ main {
   font-size: 1rem !important;
   letter-spacing: normal;
   margin-block-start: var(--space-4);
+}
+
+.dashboard-finance-summary {
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: color-mix(
+    in srgb,
+    var(--md-surface-container-lowest) 32%,
+    transparent
+  );
 }
 
 .dashboard-finance-summary li {

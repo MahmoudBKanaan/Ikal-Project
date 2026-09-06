@@ -99,6 +99,7 @@ export function ProfileScreen() {
   const { openSupport, supportHost } = useSupportComplaint();
   const queryClient = useQueryClient();
   const [showAddressForm, setShowAddressForm] = useState(false);
+  const [addressesExpanded, setAddressesExpanded] = useState(false);
   const [addressDraft, setAddressDraft] = useState<AddressDraft>(emptyAddress);
   const [selectedCity, setSelectedCity] = useState<LocationRecord | null>(null);
   const [selectedNeighborhood, setSelectedNeighborhood] =
@@ -145,6 +146,7 @@ export function ProfileScreen() {
     setGpsError(undefined);
     locationSearch.setCityQuery('');
     locationSearch.setNeighborhoodQuery('');
+    setAddressesExpanded(true);
     setShowAddressForm(true);
   };
   const account = useQuery({
@@ -469,6 +471,7 @@ export function ProfileScreen() {
                     testID="profile-phone-row"
                     style={[
                       styles.contact,
+                      styles.phoneRowSpacing,
                       !rtl && styles.englishPhysicalReverse,
                       !rtl && styles.phoneRowEnglish,
                       rtl && styles.phoneRowRtl,
@@ -567,31 +570,68 @@ export function ProfileScreen() {
                     !rtl && styles.englishPhysicalReverse,
                   ]}
                 >
-                  <Pressable
-                    testID="add-address-toggle"
-                    onPress={() => {
-                      if (showAddressForm) {
-                        resetAddressForm();
-                        return;
-                      }
-                      setEditingAddressId(null);
-                      setAddressDraft(emptyAddress);
-                      setSelectedCity(null);
-                      setSelectedNeighborhood(null);
-                      gpsRequestId.current += 1;
-                      setGpsCaptured(false);
-                      setGpsLocating(false);
-                      setGpsError(undefined);
-                      locationSearch.setCityQuery('');
-                      locationSearch.setNeighborhoodQuery('');
-                      setShowAddressForm(true);
-                    }}
+                  <View
+                    style={styles.addressHeaderActions}
+                    testID="profile-address-header-actions"
                   >
-                    <Image
-                      source={catalogAssets.profile.add}
-                      style={styles.add}
-                    />
-                  </Pressable>
+                    <Pressable
+                      accessibilityLabel={
+                        showAddressForm
+                          ? rtl
+                            ? 'إغلاق نموذج العنوان'
+                            : 'Close address form'
+                          : rtl
+                            ? 'إضافة عنوان'
+                            : 'Add address'
+                      }
+                      accessibilityRole="button"
+                      hitSlop={5}
+                      testID="add-address-toggle"
+                      onPress={() => {
+                        if (showAddressForm) {
+                          resetAddressForm();
+                          return;
+                        }
+                        setEditingAddressId(null);
+                        setAddressDraft(emptyAddress);
+                        setSelectedCity(null);
+                        setSelectedNeighborhood(null);
+                        gpsRequestId.current += 1;
+                        setGpsCaptured(false);
+                        setGpsLocating(false);
+                        setGpsError(undefined);
+                        locationSearch.setCityQuery('');
+                        locationSearch.setNeighborhoodQuery('');
+                        setShowAddressForm(true);
+                      }}
+                    >
+                      <Image
+                        source={catalogAssets.profile.add}
+                        style={styles.add}
+                      />
+                    </Pressable>
+                    <Pressable
+                      accessibilityLabel={
+                        addressesExpanded
+                          ? rtl
+                            ? 'إخفاء العناوين المحفوظة'
+                            : 'Hide saved addresses'
+                          : rtl
+                            ? 'عرض العناوين المحفوظة'
+                            : 'Show saved addresses'
+                      }
+                      accessibilityRole="button"
+                      accessibilityState={{ expanded: addressesExpanded }}
+                      hitSlop={5}
+                      onPress={() =>
+                        setAddressesExpanded((current) => !current)
+                      }
+                      style={styles.addressExpandButton}
+                      testID="addresses-expand-toggle"
+                    >
+                      <AddressChevron expanded={addressesExpanded} />
+                    </Pressable>
+                  </View>
                   <Text
                     style={[
                       styles.sectionTitle,
@@ -813,40 +853,26 @@ export function ProfileScreen() {
                     ) : null}
                   </View>
                 ) : null}
-                <View
-                  testID="profile-address-grid"
-                  style={[
-                    styles.addressGrid,
-                    !rtl && styles.englishPhysicalReverse,
-                  ]}
-                >
-                  {(rtl ? [...data.addresses].reverse() : data.addresses).map(
-                    (address) => {
-                      const isWorkAddress = /work|عمل/i.test(address.label);
+                {addressesExpanded ? (
+                  <View
+                    testID="profile-address-grid"
+                    style={styles.addressGrid}
+                  >
+                    {(rtl ? [...data.addresses].reverse() : data.addresses).map(
+                      (address) => {
+                        const isWorkAddress = /work|عمل/i.test(address.label);
 
-                      return (
-                        <View key={address.id} style={styles.address}>
-                          {rtl ? (
-                            <>
-                              <Image
-                                source={
-                                  isWorkAddress
-                                    ? catalogAssets.profile.work
-                                    : catalogAssets.profile.home
-                                }
-                                style={[
-                                  styles.addressIcon,
-                                  styles.addressIconRight,
-                                ]}
-                                testID={`address-icon-${address.id}`}
-                              />
-                              <Text style={styles.addressTitle}>
-                                {address.label}
-                              </Text>
-                            </>
-                          ) : (
+                        return (
+                          <View
+                            key={address.id}
+                            style={styles.address}
+                            testID={`address-card-${address.id}`}
+                          >
                             <View
-                              style={styles.englishAddressHeading}
+                              style={[
+                                styles.addressHeading,
+                                rtl && styles.addressHeadingRtl,
+                              ]}
                               testID={`address-heading-${address.id}`}
                             >
                               <Image
@@ -855,127 +881,162 @@ export function ProfileScreen() {
                                     ? catalogAssets.profile.work
                                     : catalogAssets.profile.home
                                 }
-                                style={styles.englishAddressIcon}
+                                style={styles.addressIcon}
                                 testID={`address-icon-${address.id}`}
                               />
-                              <LoopingAddressTitle
-                                addressId={address.id}
-                                title={address.label}
-                              />
+                              {rtl ? (
+                                <Text
+                                  numberOfLines={1}
+                                  style={[
+                                    styles.addressTitle,
+                                    styles.addressTitleRtl,
+                                  ]}
+                                >
+                                  {address.label}
+                                </Text>
+                              ) : (
+                                <LoopingAddressTitle
+                                  addressId={address.id}
+                                  title={address.label}
+                                />
+                              )}
                             </View>
-                          )}
-                          <Text style={styles.addressText}>
-                            {localizedLocationName(
-                              {
-                                name: address.city,
-                                nameAr: address.cityAr ?? undefined,
-                                nameEn: address.cityEn ?? undefined,
-                              },
-                              locale,
-                            )}
-                            ،{' '}
-                            {localizedLocationName(
-                              {
-                                name: address.district,
-                                nameAr: address.districtAr ?? undefined,
-                                nameEn: address.districtEn ?? undefined,
-                              },
-                              locale,
-                            )}
-                            {`\n${address.addressLine}`}
-                          </Text>
-                          <View
-                            style={[
-                              styles.addressActions,
-                              !rtl && styles.englishPhysicalReverse,
-                            ]}
-                            testID={`address-actions-${address.id}`}
-                          >
-                            <Pressable
-                              accessibilityRole="button"
-                              accessibilityLabel={
-                                address.defaultAddress
-                                  ? rtl
-                                    ? `${address.label} هو العنوان الافتراضي`
-                                    : `${address.label} is the default address`
-                                  : rtl
-                                    ? `تعيين ${address.label} كعنوان افتراضي`
-                                    : `Set ${address.label} as default address`
-                              }
-                              disabled={
-                                !isOnline ||
-                                address.defaultAddress ||
-                                setDefaultAddress.isPending
-                              }
-                              onPress={() =>
-                                setDefaultAddress.mutate(address.id)
-                              }
+                            <Text
                               style={[
-                                styles.addressAction,
-                                address.defaultAddress &&
-                                  styles.addressDefaultAction,
+                                styles.addressText,
+                                rtl && styles.addressTextRtl,
                               ]}
-                              testID={
-                                address.defaultAddress
-                                  ? `address-default-badge-${address.id}`
-                                  : `address-set-default-${address.id}`
-                              }
                             >
-                              <Text
+                              {localizedLocationName(
+                                {
+                                  name: address.city,
+                                  nameAr: address.cityAr ?? undefined,
+                                  nameEn: address.cityEn ?? undefined,
+                                },
+                                locale,
+                              )}
+                              ،{' '}
+                              {localizedLocationName(
+                                {
+                                  name: address.district,
+                                  nameAr: address.districtAr ?? undefined,
+                                  nameEn: address.districtEn ?? undefined,
+                                },
+                                locale,
+                              )}
+                              {`\n${address.addressLine}`}
+                            </Text>
+                            <View
+                              style={[
+                                styles.addressActions,
+                                rtl && styles.rowRtl,
+                              ]}
+                              testID={`address-actions-${address.id}`}
+                            >
+                              <Pressable
+                                accessibilityRole="button"
+                                accessibilityLabel={
+                                  address.defaultAddress
+                                    ? rtl
+                                      ? `${address.label} هو العنوان الافتراضي`
+                                      : `${address.label} is the default address`
+                                    : rtl
+                                      ? `تعيين ${address.label} كعنوان افتراضي`
+                                      : `Set ${address.label} as default address`
+                                }
+                                disabled={
+                                  !isOnline ||
+                                  address.defaultAddress ||
+                                  setDefaultAddress.isPending
+                                }
+                                onPress={() =>
+                                  setDefaultAddress.mutate(address.id)
+                                }
                                 style={[
-                                  styles.addressActionText,
+                                  styles.addressAction,
                                   address.defaultAddress &&
-                                    styles.addressDefaultText,
+                                    styles.addressDefaultAction,
                                 ]}
+                                testID={
+                                  address.defaultAddress
+                                    ? `address-default-badge-${address.id}`
+                                    : `address-set-default-${address.id}`
+                                }
                               >
-                                {rtl ? 'افتراضي' : 'Default'}
-                              </Text>
-                            </Pressable>
-                            <Pressable
-                              accessibilityRole="button"
-                              accessibilityLabel={
-                                rtl
-                                  ? `تعديل عنوان ${address.label}`
-                                  : `Edit ${address.label} address`
-                              }
-                              onPress={() => startEditAddress(address)}
-                              style={styles.addressAction}
-                              testID={`address-edit-${address.id}`}
-                            >
-                              <Text style={styles.addressActionText}>
-                                {rtl ? 'تعديل' : 'Edit'}
-                              </Text>
-                            </Pressable>
-                            <Pressable
-                              accessibilityRole="button"
-                              accessibilityLabel={
-                                rtl
-                                  ? `حذف عنوان ${address.label}`
-                                  : `Delete ${address.label} address`
-                              }
-                              disabled={!isOnline || removeAddress.isPending}
-                              onPress={() =>
-                                setAddressPendingDelete({
-                                  id: address.id,
-                                  label: address.label,
-                                })
-                              }
-                              style={[
-                                styles.addressAction,
-                                styles.addressDeleteAction,
-                              ]}
-                              testID={`address-delete-${address.id}`}
-                            >
-                              <Text style={styles.addressDeleteText}>
-                                {rtl ? 'حذف' : 'Delete'}
-                              </Text>
-                            </Pressable>
+                                <Text
+                                  style={[
+                                    styles.addressActionText,
+                                    address.defaultAddress &&
+                                      styles.addressDefaultText,
+                                  ]}
+                                >
+                                  {address.defaultAddress
+                                    ? rtl
+                                      ? 'افتراضي'
+                                      : 'Default'
+                                    : rtl
+                                      ? 'تعيين كافتراضي'
+                                      : 'Set default'}
+                                </Text>
+                              </Pressable>
+                              <Pressable
+                                accessibilityRole="button"
+                                accessibilityLabel={
+                                  rtl
+                                    ? `تعديل عنوان ${address.label}`
+                                    : `Edit ${address.label} address`
+                                }
+                                onPress={() => startEditAddress(address)}
+                                style={styles.addressAction}
+                                testID={`address-edit-${address.id}`}
+                              >
+                                <Text style={styles.addressActionText}>
+                                  {rtl ? 'تعديل' : 'Edit'}
+                                </Text>
+                              </Pressable>
+                              <Pressable
+                                accessibilityRole="button"
+                                accessibilityLabel={
+                                  rtl
+                                    ? `حذف عنوان ${address.label}`
+                                    : `Delete ${address.label} address`
+                                }
+                                disabled={!isOnline || removeAddress.isPending}
+                                onPress={() =>
+                                  setAddressPendingDelete({
+                                    id: address.id,
+                                    label: address.label,
+                                  })
+                                }
+                                style={[
+                                  styles.addressAction,
+                                  styles.addressDeleteAction,
+                                ]}
+                                testID={`address-delete-${address.id}`}
+                              >
+                                <Text style={styles.addressDeleteText}>
+                                  {rtl ? 'حذف' : 'Delete'}
+                                </Text>
+                              </Pressable>
+                            </View>
                           </View>
-                        </View>
-                      );
-                    },
-                  )}
-                </View>
+                        );
+                      },
+                    )}
+                  </View>
+                ) : data.addresses.length ? (
+                  <Text
+                    style={[
+                      styles.addressSummary,
+                      rtl && styles.addressSummaryRtl,
+                    ]}
+                    testID="profile-address-summary"
+                  >
+                    {rtl
+                      ? `${data.addresses.length} عناوين محفوظة`
+                      : `${data.addresses.length} saved ${data.addresses.length === 1 ? 'address' : 'addresses'}`}
+                  </Text>
+                ) : null}
                 {setDefaultAddress.isError || removeAddress.isError ? (
                   <Text accessibilityRole="alert" style={styles.error}>
                     {rtl
@@ -1355,6 +1416,18 @@ function LoopingProfileName({ name, rtl }: { name: string; rtl: boolean }) {
   );
 }
 
+function AddressChevron({ expanded }: { expanded: boolean }) {
+  return (
+    <View
+      style={[styles.addressChevron, expanded && styles.addressChevronExpanded]}
+      testID="addresses-expand-chevron"
+    >
+      <View style={[styles.addressChevronStroke, styles.addressChevronLeft]} />
+      <View style={[styles.addressChevronStroke, styles.addressChevronRight]} />
+    </View>
+  );
+}
+
 function LoopingAddressTitle({
   addressId,
   title,
@@ -1596,7 +1669,7 @@ const styles = StyleSheet.create({
   title: { color: '#08764F', fontSize: 27 },
   identity: {
     position: 'relative',
-    minHeight: 160,
+    minHeight: 170,
     padding: 14,
     borderRadius: 28,
     backgroundColor: '#E4EEE8',
@@ -1649,6 +1722,7 @@ const styles = StyleSheet.create({
   contactTextRtl: { textAlign: 'right', writingDirection: 'rtl' },
   phoneRowEnglish: { paddingRight: 94 },
   phoneRowRtl: { paddingLeft: 94 },
+  phoneRowSpacing: { marginTop: 10 },
   phoneTextRtl: { fontSize: 13.6 },
   identityActions: {
     width: 86,
@@ -1903,6 +1977,36 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
+  addressHeaderActions: {
+    flexDirection: 'row',
+    direction: 'ltr',
+    alignItems: 'center',
+    gap: 9,
+  },
+  addressExpandButton: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: '#D6E7DD',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  addressChevron: {
+    width: 30,
+    height: 30,
+    position: 'relative',
+  },
+  addressChevronExpanded: { transform: [{ rotate: '180deg' }] },
+  addressChevronStroke: {
+    position: 'absolute',
+    top: 14,
+    width: 11,
+    height: 3,
+    borderRadius: 2,
+    backgroundColor: '#08764F',
+  },
+  addressChevronLeft: { left: 5, transform: [{ rotate: '45deg' }] },
+  addressChevronRight: { right: 5, transform: [{ rotate: '-45deg' }] },
   sectionTitle: {
     color: '#08764F',
     fontSize: 24,
@@ -1919,44 +2023,37 @@ const styles = StyleSheet.create({
   englishHistoryHeader: { justifyContent: 'flex-start' },
   add: { width: 42, height: 42 },
   addressGrid: {
-    flexDirection: 'row',
-    direction: 'ltr',
-    flexWrap: 'wrap',
-    gap: 10,
+    width: '100%',
+    flexDirection: 'column',
+    gap: 12,
   },
   address: {
-    width: '48%',
-    minHeight: 120,
-    padding: 11,
-    borderRadius: 24,
+    width: '100%',
+    minHeight: 156,
+    padding: 16,
+    borderRadius: 22,
     backgroundColor: '#EAF2ED',
-    alignItems: 'center',
+    alignItems: 'stretch',
     ...shadow,
   },
-  addressIcon: {
-    position: 'absolute',
-    top: 9,
-    width: 34,
-    height: 34,
+  addressHeading: {
+    width: '100%',
+    minHeight: 38,
+    flexDirection: 'row',
+    direction: 'ltr',
+    alignItems: 'center',
+    gap: 10,
   },
-  addressIconRight: { right: 9 },
-  addressIconLeft: { left: 9 },
-  addressTitle: { color: '#FF6554', fontSize: 20, marginTop: 12 },
+  addressHeadingRtl: { flexDirection: 'row-reverse' },
+  addressIcon: { width: 38, height: 38, flexShrink: 0 },
+  addressTitle: { flex: 1, minWidth: 0, color: '#FF6554', fontSize: 21 },
+  addressTitleRtl: { textAlign: 'right', writingDirection: 'rtl' },
   englishAddressTitle: {
     marginTop: 0,
     lineHeight: 27,
     textAlign: 'left',
     writingDirection: 'ltr',
   },
-  englishAddressHeading: {
-    width: '100%',
-    height: 34,
-    flexDirection: 'row',
-    direction: 'ltr',
-    alignItems: 'center',
-    gap: 7,
-  },
-  englishAddressIcon: { width: 34, height: 34, flexShrink: 0 },
   addressTitleViewport: {
     flex: 1,
     minWidth: 0,
@@ -1978,34 +2075,49 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   addressText: {
-    color: '#FF6554',
-    fontSize: 14,
-    lineHeight: 19,
-    textAlign: 'center',
-    marginTop: 8,
+    width: '100%',
+    minHeight: 58,
+    marginTop: 10,
+    paddingHorizontal: 13,
+    paddingVertical: 10,
+    borderRadius: 16,
+    backgroundColor: '#DCE9E2',
+    color: '#315E4F',
+    fontSize: 15,
+    lineHeight: 21,
+    textAlign: 'left',
+    writingDirection: 'ltr',
   },
+  addressTextRtl: { textAlign: 'right', writingDirection: 'rtl' },
+  addressSummary: {
+    marginTop: 2,
+    color: '#547267',
+    fontSize: 15,
+    textAlign: 'left',
+  },
+  addressSummaryRtl: { textAlign: 'right', writingDirection: 'rtl' },
   addressActions: {
     width: '100%',
-    marginTop: 10,
+    marginTop: 12,
     flexDirection: 'row',
     direction: 'ltr',
-    gap: 5,
+    gap: 8,
   },
   addressAction: {
     flex: 1,
     minWidth: 0,
-    minHeight: 38,
-    paddingHorizontal: 3,
-    borderRadius: 18,
+    minHeight: 44,
+    paddingHorizontal: 8,
+    borderRadius: 20,
     backgroundColor: '#08764F',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  addressActionText: { color: 'white', fontSize: 11, textAlign: 'center' },
+  addressActionText: { color: 'white', fontSize: 14, textAlign: 'center' },
   addressDefaultAction: { backgroundColor: '#D8EADF' },
   addressDefaultText: { color: '#08764F' },
   addressDeleteAction: { backgroundColor: '#FF6554' },
-  addressDeleteText: { color: 'white', fontSize: 11, textAlign: 'center' },
+  addressDeleteText: { color: 'white', fontSize: 14, textAlign: 'center' },
   addressForm: {
     marginBottom: 13,
     padding: 11,

@@ -44,7 +44,7 @@ module.exports = function withLocalizedAppName(config) {
         path.join(resourceDirectory, 'strings.xml'),
         '<?xml version="1.0" encoding="utf-8"?>\n' +
           '<resources>\n' +
-          '  <string name="app_name">لقمة</string>\n' +
+          `  <string name="app_name">${config.extra?.environment === 'demo' ? 'لقمة التجريبي' : 'لقمة'}</string>\n` +
           '</resources>\n',
         'utf8',
       );

@@ -9,7 +9,7 @@ BEGIN;
 
 DO $$
 BEGIN
-  IF current_database() NOT IN ('ikal_ops_dev', 'ikal_ops') THEN
+  IF current_database() NOT IN ('ikal_ops_dev', 'ikal_ops', 'ikal_ops_demo') THEN
     RAISE EXCEPTION 'Refusing to publish business content in unexpected database: %',
       current_database();
   END IF;

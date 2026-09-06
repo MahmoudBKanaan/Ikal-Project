@@ -17,6 +17,9 @@ jest.mock('expo-router', () => ({
   router: { replace: jest.fn() },
 }));
 jest.mock('expo-status-bar', () => ({ StatusBar: () => null }));
+jest.mock('expo-navigation-bar', () => ({
+  NavigationBar: jest.fn(() => null),
+}));
 jest.mock('expo-splash-screen', () => ({
   preventAutoHideAsync: jest.fn(),
   hideAsync: () => mockHideAsync(),

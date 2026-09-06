@@ -14,8 +14,12 @@ import {
   configureBrowserSessionStrategy,
 } from "@shared/api/client/session-strategy";
 import { testCookieAuthAdapter } from "@shared/auth/test-cookie-auth-adapter";
+import { cookieSessionStrategy } from "@shared/auth/cookie-session-strategy";
 import { OidcPkceClient } from "@shared/auth/oidc-client";
-import { loadOidcRuntimeConfig } from "@shared/auth/runtime-config";
+import {
+  loadOidcRuntimeConfig,
+  loadDemoRuntimeConfig,
+} from "@shared/auth/runtime-config";
 import { environment } from "@shared/config/environment";
 import { AuthShell } from "@shared/ui/shell/AuthShell";
 import { isPublicRoute, resolveRoute } from "@routes/route-config";
@@ -156,11 +160,13 @@ export function App() {
       new AuthClient(
         new HttpTransport({
           baseUrl: environment.apiBaseUrl,
-          ...(environment.authMode === "test-adapter"
-            ? { session: testCookieAuthAdapter }
-            : oidcClient === null
-              ? {}
-              : { session: oidcClient.sessionStrategy }),
+          ...(environment.authMode === "local-password"
+            ? { session: cookieSessionStrategy }
+            : environment.authMode === "test-adapter"
+              ? { session: testCookieAuthAdapter }
+              : oidcClient === null
+                ? {}
+                : { session: oidcClient.sessionStrategy }),
         }),
         () => useAppState.getState().locale,
       ),
@@ -171,7 +177,10 @@ export function App() {
       new AuthClient(
         new HttpTransport({
           baseUrl: environment.apiBaseUrl,
-          session: testCookieAuthAdapter,
+          session:
+            environment.authMode === "local-password"
+              ? cookieSessionStrategy
+              : testCookieAuthAdapter,
         }),
         () => useAppState.getState().locale,
       ),
@@ -205,7 +214,11 @@ export function App() {
   };
   useEffect(() => {
     if (environment.authMode !== "oidc") {
-      configureBrowserSessionStrategy(testCookieAuthAdapter);
+      configureBrowserSessionStrategy(
+        environment.authMode === "local-password"
+          ? cookieSessionStrategy
+          : testCookieAuthAdapter,
+      );
     }
     let active = true;
     // The synthetic Playwright pass verifies routing, accessibility, and
@@ -225,13 +238,17 @@ export function App() {
         configureBrowserSessionStrategy(anonymousSessionStrategy);
       };
     }
-    void loadOidcRuntimeConfig(environment.apiBaseUrl)
+    void (
+      environment.authMode === "local-password"
+        ? loadDemoRuntimeConfig(environment.apiBaseUrl)
+        : loadOidcRuntimeConfig(environment.apiBaseUrl)
+    )
       .then((config) => {
         if (active) {
           replaceFeatureFlags(
             featureFlagsFromAvailableModules(config.availableModules),
           );
-          if (environment.authMode === "oidc") {
+          if (environment.authMode === "oidc" && "issuer" in config) {
             const client = new OidcPkceClient(config);
             configureBrowserSessionStrategy(client.sessionStrategy);
             setOidcClient(client);
@@ -254,7 +271,7 @@ export function App() {
     };
   }, [replaceFeatureFlags]);
   useEffect(() => {
-    if (environment.authMode !== "test-adapter") return;
+    if (environment.authMode === "oidc") return;
 
     if (environment.releaseId === "e2e") {
       queueMicrotask(() => {
@@ -624,6 +641,24 @@ export function App() {
         navigateTo("/auth/in-progress");
         await oidcClient.beginAuthorization(pendingReturnPath.current);
       }}
+      {...(environment.authMode === "local-password"
+        ? {
+            localLogin: async (email: string, password: string) => {
+              configureBrowserSessionStrategy(cookieSessionStrategy);
+              await authClient.login(email, password);
+              const { data } = await authClient.loadSession();
+              setSession(data);
+              setSessionSource("local");
+              setSessionResolution("authenticated");
+              initializeCurrentScopeFromSession(
+                data,
+                useAppState.getState().currentScope,
+                initializeCurrentScope,
+              );
+              navigateTo("/dashboard");
+            },
+          }
+        : {})}
       authenticationState={authenticationStateForRoute(route, location.state)}
       requestPasswordReset={async (identifier) =>
         (await authClient.requestPasswordReset(identifier)).data

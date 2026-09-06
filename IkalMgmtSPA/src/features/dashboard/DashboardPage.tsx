@@ -44,16 +44,6 @@ export function DashboardPage({
       </header>
       <div className="dashboard-layout">
         <DashboardState locale={locale} viewState={viewState} />
-        <aside aria-labelledby="dashboard-contract">
-          <h2 id="dashboard-contract">
-            {isArabic ? "حالة العقد" : "Contract status"}
-          </h2>
-          <p>
-            {isArabic
-              ? "لم يتم تنفيذ أي طلب أو تجميع للبيانات في المتصفح."
-              : "No request or client-side data aggregation is performed."}
-          </p>
-        </aside>
       </div>
     </section>
   );

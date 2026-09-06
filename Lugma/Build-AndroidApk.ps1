@@ -8,7 +8,8 @@ param(
     [string]$DeviceSerial,
     [switch]$SkipInstall,
     [switch]$SkipPrebuild,
-    [switch]$Universal
+    [switch]$Universal,
+    [string]$ApiUrl = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -16,7 +17,9 @@ Set-StrictMode -Version Latest
 
 $ProjectRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
 $AndroidRoot = Join-Path $ProjectRoot 'android'
-$OutputApk = Join-Path $ProjectRoot 'Luqma.apk'
+$IsDemo = $env:EXPO_PUBLIC_APP_ENV -eq 'demo'
+$ApplicationId = if ($IsDemo) { 'com.ikal.luqma.demo' } else { 'com.ikal.luqma' }
+$OutputApk = Join-Path $ProjectRoot $(if ($IsDemo) { 'Luqma-Demo.apk' } else { 'Luqma.apk' })
 $ToolRoot = Join-Path $ProjectRoot '.build-tools'
 $ToolDrive = 'L:'
 $GradleHome = "$ToolDrive\gradle-home"
@@ -40,7 +43,7 @@ function Assert-Command {
 }
 
 Set-Location -LiteralPath $ProjectRoot
-$LocalApiUrl = if ($LocalTarget -eq 'UsbDevice') { 'http://127.0.0.1:8080' } else { 'http://10.0.2.2:8080' }
+$LocalApiUrl = if ($ApiUrl) { $ApiUrl.TrimEnd('/') } elseif ($LocalTarget -eq 'UsbDevice') { 'http://127.0.0.1:8080' } else { 'http://10.0.2.2:8080' }
 Write-Warning "LOCAL TESTING BUILD: API URL is $LocalApiUrl and cleartext HTTP is enabled only for local hosts. Do not distribute this configuration to production."
 Assert-Command -Name 'node'
 Assert-Command -Name 'npm.cmd'
@@ -110,7 +113,9 @@ if (-not (Test-Path -LiteralPath $GradleWrapper -PathType Leaf)) {
 }
 
 $GradleTask = if ($Configuration -eq 'Release') { 'assembleRelease' } else { 'assembleDebug' }
+if ($IsDemo) { $GradleTask = ":app:$GradleTask" }
 $GradleArguments = @('--no-daemon', $GradleTask)
+if ($IsDemo) { $GradleArguments += '--max-workers=2' }
 if ($Configuration -eq 'Release') {
     $GradleArguments += '-Pandroid.enableMinifyInReleaseBuilds=true'
     $GradleArguments += '-Pandroid.enableShrinkResourcesInReleaseBuilds=true'
@@ -170,8 +175,9 @@ if ($Install) {
     }
 
     if ($LocalTarget -eq 'UsbDevice') {
-        & $Adb -s $SelectedDevice reverse tcp:8080 tcp:8080
-        if ($LASTEXITCODE -ne 0) { throw 'Could not reverse backend port 8080.' }
+        $ApiPort = ([Uri]$LocalApiUrl).Port
+        & $Adb -s $SelectedDevice reverse "tcp:$ApiPort" "tcp:$ApiPort"
+        if ($LASTEXITCODE -ne 0) { throw "Could not reverse backend port $ApiPort." }
         if ($Configuration -eq 'Debug') {
             & $Adb -s $SelectedDevice reverse tcp:8081 tcp:8081
             if ($LASTEXITCODE -ne 0) { throw 'Could not reverse Metro port 8081.' }
@@ -195,12 +201,12 @@ if ($Install) {
     & $Adb -s $SelectedDevice install -r $OutputApk
     if ($LASTEXITCODE -ne 0) { throw "Could not install the APK on '$SelectedDevice'." }
 
-    & $Adb -s $SelectedDevice shell am force-stop com.ikal.luqma
-    & $Adb -s $SelectedDevice shell monkey -p com.ikal.luqma -c android.intent.category.LAUNCHER 1 | Out-Null
+    & $Adb -s $SelectedDevice shell am force-stop $ApplicationId
+    & $Adb -s $SelectedDevice shell monkey -p $ApplicationId -c android.intent.category.LAUNCHER 1 | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "The APK installed, but Luqma could not be launched on '$SelectedDevice'." }
 
     Write-Host "Installed and launched on device: $SelectedDevice"
     if ($LocalTarget -eq 'UsbDevice') {
-        Write-Host 'Backend through USB: http://127.0.0.1:8080 -> host port 8080'
+        Write-Host "Backend through USB: $LocalApiUrl -> host port $ApiPort"
     }
 }
